@@ -1,0 +1,9 @@
+import type { ComponentMeta } from '../../../types'
+
+export default {
+  name: 'Agent Monitor',
+  description: 'One agent at work, as a card – its current step with a clock and the bill so far, the finished steps with each tool\'s logo, and the exact command when it needs your OK.',
+  category: 'Agents',
+  tier: 'pro',
+  source: 'https://www.affectui.com/components/agent-monitor',
+} satisfies ComponentMeta

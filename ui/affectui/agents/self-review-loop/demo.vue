@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import SelfReviewLoop, { type ReviewRound } from './SelfReviewLoop.vue'
+
+const script: ReviewRound[] = [
+  { id: 'r1', draft: 'wrote the first draft, 182 words', critique: 'Too long, no price in the subject', score: 58 },
+  { id: 'r2', draft: 'cut it to 96 words, price in the subject', critique: 'Tone too formal for our list', score: 74 },
+  { id: 'r3', draft: 'rewrote the opening in our voice', critique: 'Clear, on brand, one call to action', score: 91 },
+]
+
+// Writing, reviewing, then a beat on the score before the next round; a long hold once it passes
+const WRITE = 1400
+const REVIEW = 1450
+const SETTLE = 1300
+const HOLD = 6500
+
+const rounds = ref<ReviewRound[]>(script)
+let timer: ReturnType<typeof setTimeout> | undefined
+const wait = (ms: number, fn: () => void) => (timer = setTimeout(fn, ms))
+
+function play(i: number) {
+  const done = script.slice(0, i)
+  const r = script[i]!
+  rounds.value = [...done, { id: r.id, draft: r.draft, phase: 'writing' }]
+  wait(WRITE, () => {
+    rounds.value = [...done, { id: r.id, draft: r.draft, phase: 'reviewing' }]
+    wait(REVIEW, () => {
+      rounds.value = script.slice(0, i + 1)
+      if (i + 1 < script.length) wait(SETTLE, () => play(i + 1))
+      else wait(HOLD, () => play(0))
+    })
+  })
+}
+
+onMounted(() => wait(1400, () => play(0)))
+onBeforeUnmount(() => clearTimeout(timer))
+</script>
+
+<template>
+  <div class="grid min-h-[520px] place-items-center py-8">
+    <SelfReviewLoop
+      class="w-[600px] max-w-full"
+      :rounds="rounds"
+      :writer="{ id: 'writer', name: 'Writer' }"
+      :critic="{ id: 'critic', name: 'Critic', color: '#8b5cf6' }"
+      :threshold="85"
+      :max-rounds="5"
+      task="Launch email for Pricing v2"
+    />
+  </div>
+</template>

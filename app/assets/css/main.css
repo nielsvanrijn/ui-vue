@@ -1,0 +1,30 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/* affectUI is designed in Inter; @nuxt/fonts serves it */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The collection lives outside app/, so Tailwind has to scan it explicitly */
+@source "../../../ui";
+
+/* Text and stage colours measured on affectui.com; zinc (app.config) gives its card greys */
+:root {
+  --ui-text: #0a0a0a;
+  --ui-text-highlighted: #000;
+  --aui-stage: #fafafa;
+  --aui-page: #fcfcfc;
+}
+
+.dark {
+  --ui-text: #ededed;
+  --ui-text-highlighted: #fff;
+  --aui-stage: #1f1f21;
+  --aui-page: #121213;
+}
+
+/* affectui.com's content panel colour, around the stage */
+body {
+  background-color: var(--aui-page);
+}

@@ -1,0 +1,63 @@
+import { readFileSync, utimesSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import type { Plugin } from 'vite'
+
+// Serves a file's text for the docs' Code tab. The server build rewrites `typeof window` and
+// `import.meta.*` even inside string literals, so the text is shipped base64-encoded.
+function uiSource(): Plugin {
+  const prefix = '\0ui-source:'
+  return {
+    name: 'ui-source',
+    enforce: 'pre',
+    resolveId(id, importer) {
+      if (!id.endsWith('?ui-source') || !importer) return
+      return prefix + resolve(dirname(importer.replace(/\?.*$/, '')), id.slice(0, -'?ui-source'.length))
+    },
+    load(id) {
+      if (!id.startsWith(prefix)) return
+      const file = id.slice(prefix.length)
+      this.addWatchFile(file)
+      const b64 = readFileSync(file).toString('base64')
+      return `export default new TextDecoder().decode(Uint8Array.from(atob(${JSON.stringify(b64)}), c => c.charCodeAt(0)))`
+    },
+  }
+}
+
+// ui/ is outside srcDir, so Vite doesn't rerun the catalog's import.meta.glob when a file is added
+// or removed there; touching the catalog makes it rescan
+function uiCatalogWatch(): Plugin {
+  const ui = resolve(import.meta.dirname, 'ui')
+  const catalog = resolve(import.meta.dirname, 'app/utils/catalog.ts')
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return {
+    name: 'ui-catalog-watch',
+    apply: 'serve',
+    configureServer(server) {
+      server.watcher.add(ui)
+      const onChange = (file: string) => {
+        if (!file.startsWith(ui) || !/\.(vue|ts)$/.test(file)) return
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+          const now = new Date()
+          utimesSync(catalog, now, now)
+        }, 150)
+      }
+      server.watcher.on('add', onChange)
+      server.watcher.on('unlink', onChange)
+    },
+  }
+}
+
+export default defineNuxtConfig({
+  modules: ['@nuxt/ui'],
+  css: ['~/assets/css/main.css'],
+  devtools: { enabled: true },
+  compatibilityDate: '2026-12-01',
+  vite: { plugins: [uiSource(), uiCatalogWatch()] },
+  // selfhst isn't in Nuxt Icon's list of known collections, so bundle it explicitly
+  icon: { serverBundle: { collections: ['lucide', 'logos', 'simple-icons', 'selfhst'] } },
+  typescript: {
+    // The collection is only loaded through import.meta.glob, so typecheck it explicitly
+    tsConfig: { include: ['../ui/**/*'] },
+  },
+})

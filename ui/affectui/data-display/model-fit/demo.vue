@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import ModelFit, { type FitModel } from './ModelFit.vue'
+
+const models: FitModel[] = [
+  { id: 'llama-8b', name: 'Llama 3.1', params: 8, context: '128K', icon: 'i-simple-icons-meta', color: '#0866ff' },
+  { id: 'qwen-14b', name: 'Qwen 2.5', params: 14, context: '128K', icon: 'i-simple-icons-qwen', color: '#615ced' },
+  { id: 'mistral-24b', name: 'Mistral Small 3', params: 24, context: '32K', icon: 'i-logos-mistral-ai-icon' },
+  { id: 'gemma-27b', name: 'Gemma 2', params: 27, context: '8K', icon: 'i-simple-icons-googlegemini', color: '#3c6df0' },
+  { id: 'deepseek-32b', name: 'DeepSeek R1', params: 32, context: '128K', icon: 'i-logos-deepseek-icon' },
+  { id: 'llama-70b', name: 'Llama 3.3', params: 70, context: '128K', icon: 'i-simple-icons-meta', color: '#0866ff' },
+]
+
+// Walks the quantizations on its own until someone picks one
+const ORDER = ['q4', 'q8', 'f16', 'q8']
+const quant = ref('q4')
+let step = 0
+let timer: ReturnType<typeof setInterval> | undefined
+const stop = () => clearInterval(timer)
+onMounted(() => {
+  timer = setInterval(() => {
+    step = (step + 1) % ORDER.length
+    quant.value = ORDER[step]!
+  }, 2100)
+})
+onBeforeUnmount(stop)
+</script>
+
+<template>
+  <div class="mfit-stage -m-6 grid min-h-[520px] place-items-center rounded-lg px-6 py-12 sm:-m-10 sm:px-10" @pointerdown="stop" @keydown="stop">
+    <div class="w-full max-w-[520px]">
+      <ModelFit
+        v-model:quant="quant"
+        :models="models"
+        :machine="{ name: 'MacBook Pro', detail: 'M3 Max', total: 36, free: 28, icon: 'i-simple-icons-apple' }"
+      />
+    </div>
+  </div>
+</template>
+
+<style>
+.dark .mfit-stage { background: #1f1f21; }
+</style>
