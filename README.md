@@ -32,3 +32,17 @@ Add the folder to Tailwind's sources (`@source "../path/to/ui";`) so its classes
 | Collection | Original | License |
 | --- | --- | --- |
 | [`affectui`](./ui/affectui) | [affectUI](https://www.affectui.com) (React) | MIT – see [ui/affectui/LICENSE](./ui/affectui/LICENSE) |
+
+## Demo site
+
+The `main` branch is published to GitHub Pages at https://nielsvanrijn.github.io/ui-vue/ by [`.github/workflows/pages.yml`](./.github/workflows/pages.yml). Every push to `main` deploys; work happens on `development`.
+
+Turn the site on or off with the GitHub CLI:
+
+```bash
+scripts/pages.sh on      # enable Pages and deploy main
+scripts/pages.sh off     # take the site down and stop deploying
+scripts/pages.sh status
+```
+
+`off` sets the repository variable `PAGES_ENABLED` to `false`, which skips the workflow, and unpublishes the site. Locally, `NUXT_APP_BASE_URL=/ui-vue/ pnpm generate` builds the same static site into `.output/public`.

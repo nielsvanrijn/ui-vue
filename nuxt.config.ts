@@ -54,8 +54,17 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   compatibilityDate: '2026-12-01',
   vite: { plugins: [uiSource(), uiCatalogWatch()] },
-  // selfhst isn't in Nuxt Icon's list of known collections, so bundle it explicitly
-  icon: { serverBundle: { collections: ['lucide', 'logos', 'simple-icons', 'selfhst'] } },
+  icon: {
+    // selfhst isn't in Nuxt Icon's list of known collections, so bundle it explicitly
+    serverBundle: { collections: ['lucide', 'logos', 'simple-icons', 'selfhst'] },
+    // A static build (GitHub Pages) has no icon endpoint, so ship every icon the source names
+    // The scan skips selfhst icons, so those are listed by hand
+    clientBundle: {
+      scan: { globInclude: ['app/**/*.{vue,ts}', 'ui/**/*.{vue,ts}'] },
+      icons: ['selfhst:adobe-acrobat', 'selfhst:google-gemini', 'selfhst:grok', 'selfhst:microsoft-excel', 'selfhst:microsoft-excel-2018', 'selfhst:microsoft-powerpoint', 'selfhst:microsoft-word', 'selfhst:microsoft-word-2018', 'selfhst:stripe'],
+      sizeLimitKb: 2048,
+    },
+  },
   typescript: {
     // The collection is only loaded through import.meta.glob, so typecheck it explicitly
     tsConfig: { include: ['../ui/**/*'] },
