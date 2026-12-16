@@ -3,7 +3,7 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 
 const nav = computed<NavigationMenuItem[]>(() =>
   categoriesOf().flatMap(group => [
-    { label: `${group.collection} · ${group.category}`, type: 'label' as const },
+    { label: group.category, type: 'label' as const },
     ...group.entries.map(e => ({ label: e.name, to: `/${e.collection}/${e.slug}` })),
   ]),
 )

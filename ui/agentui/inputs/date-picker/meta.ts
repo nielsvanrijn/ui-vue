@@ -1,0 +1,8 @@
+import type { ComponentMeta } from '../../../types'
+
+export default {
+  name: 'Date Picker',
+  description: 'Pick one day in the Text Field\'s look – a month in a small card, today marked, days outside min and max or ruled out stay visible, full keyboard control and the locale\'s own week.',
+  category: 'Inputs',
+  tier: 'free',
+} satisfies ComponentMeta

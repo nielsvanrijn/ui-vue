@@ -24,27 +24,17 @@ useHead({ title: () => entry.value?.name })
 
 <template>
   <UPageBody v-if="entry">
-    <UPageHeader :title="entry.name" :description="entry.description" :headline="`${entry.collection} · ${entry.category}`">
+    <UPageHeader :title="entry.name" :description="entry.description" :headline="entry.category">
       <template #links>
         <UBadge v-if="entry.tier === 'pro'" label="Own build from the public docs" color="neutral" variant="subtle" />
-        <UButton
-          v-if="entry.source"
-          :to="entry.source"
-          target="_blank"
-          label="Original"
-          icon="i-lucide-external-link"
-          color="neutral"
-          variant="outline"
-          size="sm"
-        />
       </template>
     </UPageHeader>
 
     <UTabs :items="[{ label: 'Preview', slot: 'preview' as const }, { label: 'Code', slot: 'code' as const }]" variant="link" class="mt-6">
       <template #preview>
-        <div class="rounded-lg border border-default bg-(--aui-stage) p-6 sm:p-10">
+        <DemoStage>
           <component :is="demo" v-if="demo" />
-        </div>
+        </DemoStage>
       </template>
 
       <template #code>

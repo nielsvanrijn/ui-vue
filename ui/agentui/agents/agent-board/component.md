@@ -1,0 +1,41 @@
+# Agent Board
+
+Comparison with the original, our own build from the public docs and live demo.
+Method: a 15 s dark-mode recording of both versions, split into frames and matched; a light-mode screenshot pair. Diffs are mean grey difference on a 0–255 scale.
+
+## Comparison report
+
+Our Agent Board now looks the same as the original's frame by frame in dark mode, and light mode matches too. Across 150 frame pairs the average pixel difference is **2.69 out of 255** (worst 2.95). Most of what's left is the page background behind the board: theirs is `#1f1f21` and ours is `#1d1d1d`. That colour comes from the docs page, outside this folder. The rest is ours sitting about 0.4 px off horizontally, because the docs page centres the board on a fractional pixel.
+**What differed, and what I changed (all inside `ui/agentui/agents/agent-board/`):**
+- **Size and spacing:** the board is now 772 px wide, like theirs. Card paddings and gaps match. Project cards are laid out as 38 px header, 74 px note, 16 px bars and 24 px footer. Bars have 2 px corners, and footer avatars are 22 px, overlap by 5 px and follow the agent order.
+- **Colours:**
+  - Card background is a mix of the theme tokens (`bg` with 30% `bg-muted`), with their thin ring and shadow, separately tuned for light and dark.
+  - Text uses the theme's main text colour at 46%, 62% and 90%. Agent names on project cards are the agent's colour mixed with 18% of the text colour.
+  - The four agent colours are now theirs. Bars use the agent colour at 70%, lines at 42% and 1.25 px wide (55% when an agent asks you something), and ports at 60%.
+  - The "working" dot is their muted green.
+  - The "needs you" state uses the error colour for the dot, a light red note box, red text, and a small white Review button.
+- **Lines:** lanes are now 14.4 px apart with 6 px corners. A line keeps the colour of the first update that drew it, which is how theirs behaves.
+- **Logos and icons:**
+  - Intercom and Linear are their brand blue and indigo.
+  - Kenny and Keith get round coloured badges I drew myself (a purple circle and a red blob), which replace the pixel marks.
+  - The folder icon is now theirs: a two-tone blue folder.
+  - The OpenAI/Codex logo is already white, so I didn't touch it.
+- **New options on the component:** an `agent-icon` slot and a `project-icon` slot (the agent one gives you the size), and a `color` on a project's source. The demo uses these for the badges and logos.
+- **Motion:**
+  - An agent's update count now goes up when the spark reaches the project, not when it starts.
+  - Counts slide up and blur in.
+  - When a project starts needing you, the whole card content blurs in, including the footer.
+  - Numbers use fixed-width digits; this is also what puts the spaces around hyphens, as in "billing - api".
+- **Demo:** it now runs their sequence:
+  - Same starting state, then their 10 updates in the same order, one every 1.7 s, then a reset.
+  - Claude asks for a sign-off on billing-api, and the question is cleared just before "Merged #603 after your sign-off".
+  - An agent shows as working for 4.2 s after each of its updates.
+
+Two small differences remain. The Intercom bars are a little thicker than theirs, because I used the installed Simple Icons logo on a white backing. Their spark is a lit stretch of the line, ours is a glowing dash, which only shows during the moment it travels.
+
+## Open points
+
+- The Intercom bars are slightly thicker than the original's (Simple Icons logo on a white backing).
+- The spark is a glowing dash that only shows while it travels; the original lights up a stretch of the line.
+- Some colours are hard-coded; consider moving them to theme tokens or component-scoped CSS variables.
+- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

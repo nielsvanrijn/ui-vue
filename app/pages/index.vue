@@ -11,7 +11,7 @@ const groups = categoriesOf()
 
     <section v-for="group in groups" :key="group.key" class="mt-10">
       <h2 class="mb-4 text-sm font-semibold text-muted">
-        {{ group.collection }} · {{ group.category }}
+        {{ group.category }}
       </h2>
       <UPageGrid>
         <UPageCard

@@ -14,7 +14,7 @@ pnpm typecheck
 ui/<collection>/<category>/<slug>/
   Component.vue   # one or more components, plus helpers (.ts)
   demo.vue        # the live demo on the docs site
-  meta.ts         # name, description, category, tier, link to the original
+  meta.ts         # name, description, category, tier
 app/              # the Nuxt docs site; it finds components through meta.ts
 ```
 
@@ -29,9 +29,9 @@ Add the folder to Tailwind's sources (`@source "../path/to/ui";`) so its classes
 
 ## Collections
 
-| Collection | Original | License |
-| --- | --- | --- |
-| [`affectui`](./ui/affectui) | [affectUI](https://www.affectui.com) (React) | MIT – see [ui/affectui/LICENSE](./ui/affectui/LICENSE) |
+| Collection | Contents |
+| --- | --- |
+| [`agentui`](./ui/agentui) | Components for agent and AI interfaces, plus general inputs, cards and navigation |
 
 ## Demo site
 

@@ -1,0 +1,30 @@
+# Agent Inbox
+
+Comparison with the original, our own build from the public docs and live demo.
+Method: a 15 s dark-mode recording of both versions, split into frames and matched; a light-mode screenshot pair. Diffs are mean grey difference on a 0–255 scale.
+
+## Comparison report
+
+The Agent Inbox now matches the original frame for frame in dark mode, and the light-mode screenshot pair also matches.
+**Final average diff:** 3.20 per frame, down from 5.19 before the changes; the worst frame is 6.5. The static frames score about 2.4–3.1. The worst frames are the card sliding between columns, where the two recordings catch the slide at slightly different points. What's left in the static frames is the known page-background difference plus a 0.6 px horizontal offset from where the docs page places the preview, which is outside this folder.
+
+**What differed and what I changed:**
+- **Demo sequence:** I rebuilt it to match the original's 11.7 s loop with its data and timer values:
+  - Start: the board fades in from 40 % opacity, and the waiting "Migrate users table" card unfolds at 0.7 s.
+  - Approve and Running: it's approved at 3.35 s and slides to Running about 0.85 s later, then folds shut.
+  - Done: at 7.6 s it turns done (tools 17, a "Migrated 48,210 rows" step) and slides to Done.
+  - Restart: the loop then starts over.
+- **Component API:** I added a `v-model:open` / `defaultOpen` pair so the demo can control which card is unfolded.
+- **Colours:** we used Nuxt UI tokens. I swapped them for the original's measured light and dark colours, set as CSS variables in the component's own style block. That covers text levels, column, card and border colours, the open card's ring and shadow, the four status colours, the count badge and the Board/List switch.
+- **Layout:** header, switch, column header, card padding, footer row, detail panel and the step timeline (dots and connecting lines) now use the measured sizes. One visible fix: the footer row sat 4 px too high.
+- **Icons:** the status marks now match the original's shapes: a ring that spins every 0.9 s, a filled "!" for failed, a filled triangle for waiting and a dot for done. The extra pulse on the waiting mark is gone, and the four-point sparkle comes in the four status colours. The Board and List glyphs are small inline SVGs; search is an inline SVG and the wrench is `i-lucide-wrench` at 11 px.
+- **Buttons:** Approve and Retry are now solid; Reject and Open are outlined. Before, Retry was outlined and the waiting row had an extra gap.
+- **Motion:** the unfold and fold timings now match the original. During a slide the moving card no longer floats above the others (the original lets later cards draw over it), and a card that changes column now lands at the top of its new column.
+
+The only remaining visible difference is the wrench glyph: `i-lucide-wrench` is slightly different in shape from the original's.
+
+## Open points
+
+- The wrench glyph (`i-lucide-wrench`) differs slightly in shape from the original's.
+- Highest average diff of the batch (3.20); worth a second look once the page centring is fixed.
+- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

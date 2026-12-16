@@ -19,6 +19,7 @@
     "vue-router": "^5.7.1"
   },
   "devDependencies": {
+    "@iconify-json/hugeicons": "^1.2.36",
     "@iconify-json/logos": "^1.2.21",
     "@iconify-json/selfhst": "^1.2.39",
     "@iconify-json/simple-icons": "^1.2.107",

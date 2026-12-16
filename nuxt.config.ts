@@ -51,12 +51,14 @@ function uiCatalogWatch(): Plugin {
 export default defineNuxtConfig({
   modules: ['@nuxt/ui'],
   css: ['~/assets/css/main.css'],
+  // The original serves Inter as a variable font; static weights render text slightly differently
+  fonts: { families: [{ name: 'Inter', provider: 'google', weights: ['100 900'], styles: ['normal', 'italic'] }] },
   devtools: { enabled: true },
   compatibilityDate: '2026-12-01',
   vite: { plugins: [uiSource(), uiCatalogWatch()] },
   icon: {
     // selfhst isn't in Nuxt Icon's list of known collections, so bundle it explicitly
-    serverBundle: { collections: ['lucide', 'logos', 'simple-icons', 'selfhst'] },
+    serverBundle: { collections: ['lucide', 'logos', 'simple-icons', 'selfhst', 'hugeicons'] },
     // A static build (GitHub Pages) has no icon endpoint, so ship every icon the source names
     // The scan skips selfhst icons, so those are listed by hand
     clientBundle: {

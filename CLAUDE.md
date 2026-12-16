@@ -12,14 +12,16 @@ A collection of Vue components on Nuxt UI v4, with a Nuxt docs site in `app/`. S
 - Controlled state follows Vue: `defaultOpen` plus `v-model:open` (`open` defaults to `undefined`).
 - Every folder has a `meta.ts` and a `demo.vue`; demos import components relatively.
 
-## Porting from affectUI
+## Porting
 
-- Source of free items: https://github.com/flohoeller/affectui (`components/`, `motion/`, `illustrations/`, `blocks/`); docs per item in `skills/affectui/references/items/<slug>.md`.
-- Use the **clean** style everywhere: port from `<slug>-clean.tsx` and read `<slug>-clean.md` where it exists, and compare with affectui.com's default (Clean) preview.
+- Where the originals come from (source repo, docs per item, the reference site): see `CLAUDE.local.md`.
+- Use the **clean** style everywhere: port from the clean variant of each item and compare with the original's default (Clean) preview.
 - Keep the behaviour, props, keyboard and accessibility of the original; translate React patterns (`onX` props → emits, or an `onX` prop when its presence changes the UI; `children` → slots).
-- The app font is Inter (as on affectui.com); use the original's font sizes as they are.
-- The theme matches affectui.com: neutral is zinc (dark cards as `color-mix(in oklab, var(--ui-bg), var(--ui-bg-muted) 30%)` give its #1c1c1f), and text / text-highlighted are #0a0a0a / #000 in light and #ededed / #fff in dark. Build colours on these tokens.
+- The app font is Inter (as on the original site); use the original's font sizes as they are.
+- The theme follows the original site: neutral is zinc (dark cards as `color-mix(in oklab, var(--ui-bg), var(--ui-bg-muted) 30%)` give #1c1c1f), and text / text-highlighted are #0a0a0a / #000 in light and #ededed / #fff in dark. Build colours on these tokens.
 - Brand logos: the Iconify sets `i-logos-*`, `i-simple-icons-*` and `i-selfhst-*` are installed.
-- Pro items: build from the `.md` docs only, never from code scraped from affectui.com or replica repos. Set `tier: 'pro'`.
+- Icons: use `i-hugeicons-*` where the original draws Hugeicons, otherwise `i-lucide-*`.
+- Pro items: build from the public `.md` docs only, never from scraped or replica code. Set `tier: 'pro'`.
+- Collection code lives in `ui/agentui/`; keep `ui/agentui/LICENSE` as it is.
 
 Run `pnpm typecheck` after changes.

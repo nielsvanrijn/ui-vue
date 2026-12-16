@@ -1,0 +1,8 @@
+import type { ComponentMeta } from '../../../types'
+
+export default {
+  name: 'Taint Flow',
+  description: 'How a prompt injection spreads through an agent run – a sequence diagram where everything touched by untrusted content turns red until a guardrail stops it.',
+  category: 'Agents',
+  tier: 'pro',
+} satisfies ComponentMeta
