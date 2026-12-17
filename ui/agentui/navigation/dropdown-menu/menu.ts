@@ -4,7 +4,7 @@ export interface DropdownMenuItem {
   label: string
   /** A second line in a lighter color */
   description?: string
-  /** Iconify name for the 16px glyph before the label, e.g. "i-lucide-copy" */
+  /** Iconify name for the 16px glyph before the label, e.g. "i-hugeicons-copy-01" */
   icon?: string
   /** A brand mark (Gmail, Slack …) in place of the icon, in its own colors */
   logo?: Component

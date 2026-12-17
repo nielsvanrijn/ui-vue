@@ -47,9 +47,9 @@ export interface RouterRequest {
 }
 
 export const CHANNEL: Record<RequestChannel, { icon: string, label: string }> = {
-  email: { icon: 'i-lucide-mail', label: 'Email' },
-  chat: { icon: 'i-lucide-message-circle', label: 'Chat' },
-  ticket: { icon: 'i-lucide-ticket', label: 'Ticket' },
+  email: { icon: 'i-hugeicons-mail-01', label: 'Email' },
+  chat: { icon: 'i-hugeicons-message-01', label: 'Chat' },
+  ticket: { icon: 'i-hugeicons-ticket-01', label: 'Ticket' },
   call: { icon: 'i-lucide-phone', label: 'Call' },
   slack: { icon: 'i-logos-slack-icon', label: 'Slack' },
 }

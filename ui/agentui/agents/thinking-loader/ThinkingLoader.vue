@@ -350,7 +350,7 @@ onBeforeUnmount(() => ro?.disconnect())
   color: var(--tl-ink);
 }
 .tl-label--in {
-  animation: tl-in 460ms var(--tl-ease) both;
+  animation: tl-in 460ms var(--tl-ease) backwards;
 }
 .tl-label--out {
   animation: tl-out 320ms var(--tl-ease) both;

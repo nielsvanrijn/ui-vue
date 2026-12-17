@@ -820,7 +820,7 @@ function cardAttrs(kind: 'm' | 't', id: string, active: boolean, faded: boolean)
 .mgr-mark > i { background: var(--mgr-mark); opacity: var(--mgr-on); }
 .mgr-mark[data-working] > i { animation: mgr-pixel 1.2s ease-in-out infinite both; }
 @keyframes mgr-pixel { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
-.mgr-pop { background: var(--mgr-card); box-shadow: 0 0 0 1px var(--ui-border), 0 12px 32px -8px rgb(0 0 0 / 0.16); animation: mgr-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mgr-pop { background: var(--mgr-card); box-shadow: 0 0 0 1px var(--ui-border), 0 12px 32px -8px rgb(0 0 0 / 0.16); animation: mgr-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .dark .mgr-pop { background: #232325; }
 @keyframes mgr-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 .mgr-pill { display: inline-flex; height: 22px; align-items: center; border-radius: 6px; padding: 0 7px; background: var(--ui-bg-elevated); font-size: 12px; color: var(--ui-text-toned); }

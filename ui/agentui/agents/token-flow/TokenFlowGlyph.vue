@@ -15,7 +15,7 @@ withDefaults(defineProps<{ glyph: Glyph, size?: number, twinkle?: boolean }>(), 
 </script>
 
 <template>
-  <UIcon v-if="glyph.type === 'icon'" :name="glyph.name" mode="svg" class="tfl-icon shrink-0" :style="{ width: `${size}px`, height: `${size}px`, color: glyph.color }" />
+  <UIcon v-if="glyph.type === 'icon'" :name="glyph.name" class="tfl-icon shrink-0" :style="{ width: `${size}px`, height: `${size}px`, color: glyph.color }" />
   <img v-else-if="glyph.type === 'avatar'" :src="glyph.src" alt="" class="tfl-avatar shrink-0 rounded-full object-cover" :style="{ width: `${size + 2}px`, height: `${size + 2}px` }">
   <span v-else-if="glyph.type === 'mark'" class="tfl-mark shrink-0" :data-twinkle="twinkle || undefined" :style="{ '--tfl-mark': glyph.color, '--d': `${Math.round(size / 5)}px`, width: `${size}px`, height: `${size}px` }">
     <i v-for="(o, i) in MARK" :key="i" :style="{ opacity: o ? undefined : 0 }" :data-on="o ? i : undefined" />

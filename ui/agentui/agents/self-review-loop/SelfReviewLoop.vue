@@ -371,7 +371,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: 1 1;
-  animation: srl-draw 0.64s cubic-bezier(0.45, 0, 0.25, 1) both;
+  animation: srl-draw 0.64s cubic-bezier(0.45, 0, 0.25, 1) backwards;
 }
 .srl-pass-line { stroke: var(--srl-pass-line); animation-duration: 0.42s; animation-delay: 0.12s; }
 @keyframes srl-draw {
@@ -399,7 +399,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .srl-dot {
   stroke: var(--srl-bg);
   stroke-width: 2;
-  animation: srl-pop 0.22s cubic-bezier(0.32, 0.72, 0.24, 1) 0.544s both;
+  animation: srl-pop 0.22s cubic-bezier(0.32, 0.72, 0.24, 1) 0.544s backwards;
 }
 @keyframes srl-pop {
   from { opacity: 0; transform: scale(0.3); }
@@ -417,7 +417,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   stroke-dasharray: 100 100;
   transform: rotate(-90deg);
   transform-origin: 8px 8px;
-  animation: srl-fill 0.7s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: srl-fill 0.7s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 @keyframes srl-fill { from { stroke-dashoffset: 100; } }
 .srl-ring-turn {
@@ -432,7 +432,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .srl-delta { color: var(--srl-pass); }
 .srl-delta[data-down] { color: var(--srl-muted); }
 b[data-pass].srl-text { color: var(--srl-pass); }
-.srl-in { animation: srl-in 0.3s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.srl-in { animation: srl-in 0.3s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 @keyframes srl-in {
   from { opacity: 0; filter: blur(4px); transform: translateY(3px); }
 }

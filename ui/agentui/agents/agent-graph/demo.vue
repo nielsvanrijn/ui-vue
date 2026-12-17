@@ -6,8 +6,8 @@ import type { GraphCall, GraphNode, GraphNodeStatus } from './graph'
 const CLAUDE = 'i-logos-claude-icon'
 // Tints for the one-colour icons
 const TINT: Record<string, string> = {
-  'i-lucide-search': 'text-[#4fb0fe]',
-  'i-lucide-database': 'text-[#13b3a0]',
+  'i-hugeicons-search-01': 'text-[#4fb0fe]',
+  'i-hugeicons-database-02': 'text-[#13b3a0]',
   'i-simple-icons-hubspot': 'text-[#ff7a59]',
   'i-simple-icons-googlegemini': 'text-[#1c69ff]',
 }
@@ -25,10 +25,10 @@ const AGENTS: GraphNode[] = [
   { id: 'writer', kind: 'agent', name: 'Writer', detail: 'Sonnet 5.5', icon: CLAUDE, cost: 0, doing: 'Drafting the launch copy' },
 ]
 const TOOLS: GraphNode[] = [
-  { id: 'web', kind: 'tool', name: 'Web search', short: 'Search', icon: 'i-lucide-search' },
+  { id: 'web', kind: 'tool', name: 'Web search', short: 'Search', icon: 'i-hugeicons-search-01' },
   { id: 'notion', kind: 'tool', name: 'Notion', icon: 'i-simple-icons-notion' },
   { id: 'hubspot', kind: 'tool', name: 'HubSpot', icon: 'i-simple-icons-hubspot' },
-  { id: 'db', kind: 'tool', name: 'Database', short: 'DB', icon: 'i-lucide-database' },
+  { id: 'db', kind: 'tool', name: 'Database', short: 'DB', icon: 'i-hugeicons-database-02' },
   { id: 'github', kind: 'tool', name: 'GitHub', icon: 'i-simple-icons-github' },
   { id: 'slack', kind: 'tool', name: 'Slack', icon: 'i-logos-slack-icon' },
   { id: 'you', kind: 'user', name: 'You' },

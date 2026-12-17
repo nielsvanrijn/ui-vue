@@ -444,7 +444,7 @@ watch(() => props.comments, () => (added.value = added.value.filter(a => !props.
   -webkit-background-clip: text; background-clip: text; animation: cpn-sweep 1.3s linear infinite;
 }
 .cpn-spin { border-color: var(--cpn-track); border-top-color: var(--cpn-accent); animation: cpn-spin 700ms linear infinite; }
-.cpn-applied { color: var(--cpn-ok); background: var(--cpn-ok-bg); animation: cpn-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cpn-applied { color: var(--cpn-ok); background: var(--cpn-ok-bg); animation: cpn-in 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .cpn-undo { color: var(--cpn-cmd); transition: color 120ms, background-color 120ms; }
 .cpn-undo:hover { color: var(--cpn-text); }
 
@@ -453,7 +453,7 @@ watch(() => props.comments, () => (added.value = added.value.filter(a => !props.
 .cpn-send { background: var(--cpn-send); color: var(--cpn-on-send); transition: opacity 160ms, transform 160ms; }
 .cpn-send:active:not(:disabled) { transform: scale(0.94); }
 
-.cpn-fresh { animation: cpn-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cpn-fresh { animation: cpn-in 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .cpn-drop-enter-active { animation: cpn-drop 160ms cubic-bezier(0.22, 1, 0.36, 1); }
 .cpn-drop-leave-active { transition: opacity 100ms ease; }
 .cpn-drop-leave-to { opacity: 0; }

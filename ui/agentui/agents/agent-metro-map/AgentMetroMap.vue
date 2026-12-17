@@ -797,12 +797,12 @@ const STATE_TAG: Record<string, string> = { current: 'Train here', done: 'Passed
   box-shadow: var(--amm-logo-shadow);
 }
 .amm-line {
-  animation: amm-fade 500ms ease both;
+  animation: amm-fade 500ms ease backwards;
   transition: opacity 260ms ease;
 }
 .amm-stop {
   fill: var(--amm-raised);
-  animation: amm-fade 400ms ease both;
+  animation: amm-fade 400ms ease backwards;
   transition: stroke 200ms, opacity 260ms;
 }
 .amm-stop[data-state="waiting"] {
@@ -843,7 +843,7 @@ const STATE_TAG: Record<string, string> = { current: 'Train here', done: 'Passed
   outline-offset: 1px;
 }
 .amm-card {
-  animation: amm-drop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: amm-drop 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @keyframes amm-fade {
   from { opacity: 0; }

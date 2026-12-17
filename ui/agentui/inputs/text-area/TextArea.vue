@@ -209,12 +209,7 @@ function toggle() {
         @click="toggle"
       >
         <span :key="isExpanded ? 'less' : 'more'" class="tac-swap">
-          <svg v-if="isExpanded" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14.5 5v4.5H19M14.5 9.5 20 4M9.5 19v-4.5H5M9.5 14.5 4 20" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M16.5 3h4.5v4.5M21 3l-6 6M7.5 21H3v-4.5M3 21l6-6" />
-          </svg>
+          <UIcon :name="isExpanded ? 'i-hugeicons-minimize' : 'i-hugeicons-arrow-expand-01'" class="size-4" />
         </span>
       </button>
     </div>
@@ -370,7 +365,7 @@ function toggle() {
 }
 .tac-expand:hover { background: var(--tac-wash); color: var(--tac-ink); }
 .tac-expand:focus-visible { outline: 2px solid var(--tac-focus); outline-offset: -2px; }
-.tac-expand svg { display: block; }
+.tac-expand .iconify { display: block; }
 .tac-swap { display: grid; animation: tac-swap 280ms var(--tac-ease); }
 @media (pointer: coarse) {
   .tac-expand { width: 32px; height: 32px; }

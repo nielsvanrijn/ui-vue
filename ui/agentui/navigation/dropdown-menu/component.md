@@ -23,16 +23,14 @@ The menu itself was already pixel-identical in size and colour: panel 186×225, 
 - **Type and sizes:**
   - Meta lines use `tabular-nums`, which makes them 7px wider, like the original.
   - "Sort:" is regular weight and the value is medium.
-  - The chevron is 13px with a 1.8 stroke.
+  - The chevron is 13px (the original strokes it at 1.8).
   - The icon tiles have 7px corners and 15px glyphs.
-- **Icons:**
-  - The original draws Hugeicons at a 1.5 stroke. Menu icons and tile icons now render lucide as inline SVG with a 1.5 stroke, which matches the weight.
-  - "Copy link" uses `link-interlocked` and Evals uses `goal`, the closest lucide shapes.
-- **Demo data:** the "Move to" submenu now lists Evals, Agents, Experiments and Archive (it had Evals, Docs and Archive). Docs sync and Release notes start in Agents. A run's tile icon now follows its folder, as in the original: moving a run to Experiments shows the flask.
+- **Icons:** the original draws Hugeicons, and the demo now uses the same glyphs through normal icon rendering: `clock-01`, `timer-02`, `coins-01`, `sorting-a-z-01` (sort), `repeat`, `copy-01`, `link-01`, `folder-01`, `notification-03`, `delete-02` (menu), `target-02`, `test-tube-01`, `archive-04` (folders), `arrow-down-01` and `more-horizontal`. The inline-SVG stroke override is gone, and the submenu chevron in `DropdownMenuLevel.vue` is `i-hugeicons-arrow-right-01` instead of an inline copy.
+- **Demo data:** the "Move to" submenu now lists Evals, Agents, Experiments and Archive (it had Evals, Docs and Archive). Docs sync and Release notes start in Agents. A run's tile icon now follows its folder, as in the original: moving a run to Experiments shows the test tube.
 
 ## Open points
 
-- The glyphs are still lucide, not Hugeicons. Rerun (`repeat`), Copy link, Most expensive (`coins`) and Name (`arrow-down-a-z`) have visibly different shapes up close. Weight and size match.
+- The original's plain folder and its Archive glyph (stacked trays) are not in the free Hugeicons set; `folder-01` and `archive-04` are the closest. The trigger chevron and "⋯" are 1.8 strokes in the original, 1.5 in ours.
 - The open animation is the same CSS as the original (220 ms scale and fade), but I didn't compare it frame by frame. The recordings start after the first open, so only the reopen was matched.
 - Hover colour on the Sort trigger is a guess (the same 7% fill as the open "⋯" button). The original showed no hover state in the recordings.
 - I didn't check what Rerun, Duplicate and Delete do in the original. Ours keeps the earlier behaviour: Rerun moves the run to the top as "Just now", Duplicate inserts a copy, and Delete removes the run.

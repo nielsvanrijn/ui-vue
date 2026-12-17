@@ -49,7 +49,7 @@ export interface RelayHandoff {
 export const KIND_ICON: Record<RelayTaskKind, string> = {
   web: 'i-lucide-globe',
   file: 'i-lucide-file-text',
-  reviews: 'i-lucide-star',
+  reviews: 'i-hugeicons-star',
   table: 'i-lucide-table',
 }
 

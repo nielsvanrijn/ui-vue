@@ -14,26 +14,25 @@ const liked = ref(true)
           <span>Runs</span><span class="aib-card-count">24</span>
         </p>
         <div class="flex items-center gap-[6px]">
-          <IconButton variant="secondary" icon="i-lucide-search" label="Search runs" />
-          <IconButton variant="secondary" icon="i-lucide-settings-2" label="Filter" />
+          <IconButton variant="secondary" icon="i-hugeicons-search-01" label="Search runs" />
+          <IconButton variant="secondary" icon="i-hugeicons-filter-horizontal" label="Filter" />
           <IconButton
             variant="secondary"
-            class="aib-tilt"
-            icon="i-lucide-pin"
+            icon="i-hugeicons-pin"
             label="Pinned runs only"
             :pressed="pinned"
             @click="pinned = !pinned"
           />
-          <IconButton variant="primary" icon="i-lucide-plus" label="New run" />
+          <IconButton variant="primary" icon="i-hugeicons-plus-sign" label="New run" />
         </div>
       </header>
       <div class="aib-card-body px-4 pt-[14px] pb-[10px]">
         <p>Summarised 14 support tickets – three mention the export timeout, so I opened a draft fix in billing-api.</p>
         <div class="mt-2 -ml-1 flex items-center gap-[2px]">
-          <IconButton size="sm" icon="i-lucide-copy" label="Copy" />
-          <IconButton size="sm" icon="i-lucide-thumbs-up" label="Good answer" :pressed="liked" @click="liked = !liked" />
-          <IconButton size="sm" icon="i-lucide-rotate-cw" label="Regenerate" disabled />
-          <IconButton size="sm" icon="i-lucide-ellipsis" label="More" />
+          <IconButton size="sm" icon="i-hugeicons-copy-01" label="Copy" />
+          <IconButton size="sm" icon="i-hugeicons-thumbs-up" label="Good answer" :pressed="liked" @click="liked = !liked" />
+          <IconButton size="sm" icon="i-hugeicons-refresh" label="Regenerate" disabled />
+          <IconButton size="sm" icon="i-hugeicons-more-horizontal" label="More" />
         </div>
       </div>
     </section>
@@ -51,8 +50,6 @@ const liked = ref(true)
 .aib-card-title { display: flex; gap: 6px; font-size: 10px; font-weight: 500; line-height: 16px; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(0, 0, 0, 0.61); }
 .aib-card-count { color: rgba(0, 0, 0, 0.27); font-variant-numeric: tabular-nums; }
 .aib-card-body { font-size: 13px; line-height: 20px; color: rgba(0, 0, 0, 0.88); }
-/* The original's pin leans over */
-.aib-tilt .aib-icon { transform: rotate(45deg); }
 .dark .aib-stage { background: #1f1f21; }
 .dark .aib-card { background: #141416; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4); }
 .dark .aib-card > header { box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.08); }

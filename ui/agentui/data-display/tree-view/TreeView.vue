@@ -288,8 +288,8 @@ function onKeydown(ev: KeyboardEvent) {
   color: var(--tvc-faint);
   transition: transform 200ms var(--tvc-ease), color 90ms ease;
 }
-.tvc__chev svg { display: block; }
-.tvc__chev:dir(rtl) svg { transform: scaleX(-1); }
+.tvc__chev > * { display: block; }
+.tvc__chev:dir(rtl) > * { transform: scaleX(-1); }
 .tvc__item[aria-expanded="true"] > .tvc__row > .tvc__chev { transform: rotate(90deg); }
 .tvc__item[aria-expanded="true"] > .tvc__row > .tvc__chev:dir(rtl) { transform: rotate(-90deg); }
 

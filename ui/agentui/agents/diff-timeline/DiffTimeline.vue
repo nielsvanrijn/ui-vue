@@ -535,7 +535,7 @@ const editText = computed(() => {
 .dtl-row {
   grid-template-columns: 16px minmax(0, 0.9fr) minmax(0, 1fr) 57.4px;
   transition: opacity 200ms;
-  animation: dtl-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dtl-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .dtl-row[data-dim] { opacity: 0.35; }
 .dtl-file { color: var(--dtl-doc); }
@@ -543,7 +543,7 @@ const editText = computed(() => {
 .dtl-wash {
   background: color-mix(in srgb, var(--dtl-ink) var(--dtl-wash-a), transparent);
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: dtl-fade 300ms ease both;
+  animation: dtl-fade 300ms ease backwards;
 }
 .dtl-bar {
   display: flex;
@@ -551,7 +551,7 @@ const editText = computed(() => {
   height: 6px;
   transform-origin: left;
   transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: dtl-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dtl-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .dtl-piece {
   display: flex;
@@ -560,12 +560,12 @@ const editText = computed(() => {
   border-radius: 2px;
   overflow: hidden;
   transition: flex-grow 600ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: dtl-piece 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dtl-piece 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .dtl-piece i { flex-basis: 0; }
 .dtl-seg-add { background: color-mix(in srgb, var(--dtl-add) 75%, transparent); }
 .dtl-seg-del { background: color-mix(in srgb, var(--dtl-del) 75%, transparent); }
-.dtl-bin { width: 6px; height: 6px; border-radius: 2px; background: var(--dtl-faint); animation: dtl-fade 400ms ease both; }
+.dtl-bin { width: 6px; height: 6px; border-radius: 2px; background: var(--dtl-faint); animation: dtl-fade 400ms ease backwards; }
 .dtl-key { display: block; width: 12px; height: 2px; border-radius: 1px; }
 .dtl-key-add { background: var(--dtl-add); }
 .dtl-key-del { background: var(--dtl-del); }

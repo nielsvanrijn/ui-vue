@@ -34,8 +34,10 @@ Two quirks in the recordings, neither a real difference:
 - DecisionCard.vue
 - demo.vue
 
+**Icons (Hugeicons pass):** the pager chevrons, the send arrows and, in the demo composer, the Auto chevron and the mic now use the original's Hugeicons (`arrow-left-01`, `arrow-right-01`, `arrow-up-02`, `arrow-down-01`, `mic-01`). The composer's plus and hand are unchanged; the original draws its own glyphs there.
+
 ## Open points
 
 - The first ~30 ms of the collapse scores 3.16 because the capture never lands on that moment; the curve itself matches.
 - The light composer colour was tweaked last and only checked with one static pair.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The pager chevrons (stroke 2) and the small send arrow (2.2) are thicker in the original than the 1.5 Iconify glyphs.

@@ -396,7 +396,7 @@ onBeforeUnmount(() => {
               </span>
             </span>
             <span v-if="ex.action && ex.resolved" class="flex shrink-0 items-center gap-1 text-[11px] text-dimmed">
-              <UIcon name="i-lucide-check" class="size-3" />{{ RESOLVED[ex.action] ?? 'Done' }}
+              <UIcon name="i-hugeicons-tick-02" class="size-3" />{{ RESOLVED[ex.action] ?? 'Done' }}
             </span>
             <button
               v-else-if="ex.action"

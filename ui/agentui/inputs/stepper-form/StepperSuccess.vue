@@ -28,8 +28,8 @@ onMounted(() => head.value?.focus({ preventScroll: true }))
 </template>
 
 <style>
-.stp-pop { animation: stp-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both; }
-.stp-success-tick { stroke-dasharray: 1; animation: stp-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both; }
-.stp-rise { animation: stp-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stp-pop { animation: stp-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms backwards; }
+.stp-success-tick { stroke-dasharray: 1; animation: stp-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) 320ms backwards; }
+.stp-rise { animation: stp-in 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes stp-pop { from { opacity: 0; transform: scale(0.4); } }
 </style>

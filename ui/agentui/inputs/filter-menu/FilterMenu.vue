@@ -377,14 +377,14 @@ const countIn = (g: FilterGroup) => new Set(pickedIn(g.id).filter(id => g.option
   font-weight: 500;
   color: var(--fmc-ink);
   white-space: nowrap;
-  animation: fmc-chip-in 260ms var(--fmc-ease) both;
+  animation: fmc-chip-in 260ms var(--fmc-ease) backwards;
 }
 .fmc__chip-label { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .fmc__chip-x { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 4px; color: var(--fmc-icon); transition: background-color 140ms ease, color 140ms ease; }
 .fmc__chip-x:hover { background: var(--fmc-fill); color: var(--fmc-ink); }
 .fmc__chip-x svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
 .fmc__more { padding: 0 8px; color: var(--fmc-text); font-variant-numeric: tabular-nums; cursor: default; }
-.fmc__roll { display: inline-block; animation: fmc-roll 300ms var(--fmc-ease) both; }
+.fmc__roll { display: inline-block; animation: fmc-roll 300ms var(--fmc-ease) backwards; }
 
 .fmc__groups { display: grid; grid-template-columns: minmax(0, 1fr); padding: 4px; border-top: 0.5px solid var(--fmc-line); }
 .fmc__group-head { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px !important; border-radius: 6px; transition: background-color 140ms ease; }

@@ -529,9 +529,9 @@ function msgLabel(m: SeqMessage) {
 .sqn-tip-l { left: 0; background: linear-gradient(270deg, transparent, var(--sqn-line)); animation-name: sqn-tip-l; }
 .sqn-loop path { stroke-dasharray: 1; animation: sqn-loop 340ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
 .sqn-ripple { opacity: 0; background: color-mix(in srgb, var(--sqn-c) 45%, transparent); animation: sqn-ripple 680ms ease-out; }
-.sqn-rise { animation: sqn-rise 200ms ease-out 140ms both; }
-.sqn-late { animation: sqn-fade 200ms ease 380ms both; }
-.sqn-grow { transform-origin: top; animation: sqn-grow 420ms cubic-bezier(0.32, 0.72, 0.24, 1) 380ms both; }
+.sqn-rise { animation: sqn-rise 200ms ease-out 140ms backwards; }
+.sqn-late { animation: sqn-fade 200ms ease 380ms backwards; }
+.sqn-grow { transform-origin: top; animation: sqn-grow 420ms cubic-bezier(0.32, 0.72, 0.24, 1) 380ms backwards; }
 .sqn-pop { animation: sqn-pop 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes sqn-draw-r { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes sqn-draw-l { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }

@@ -603,7 +603,7 @@ const count = computed(() => value.value.length)
   display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 6px;
   color: var(--cbx-glyph); box-shadow: inset 0 0 0 0.5px var(--cbx-plus-ring);
 }
-.cbx-create, .cbx-empty { animation: cbx-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cbx-create, .cbx-empty { animation: cbx-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .cbx-kbd {
   display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 4px;
   font: inherit; font-size: 10px; font-weight: 500; line-height: 16px;

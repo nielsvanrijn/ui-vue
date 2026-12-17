@@ -15,6 +15,5 @@ Checkbox is pixel-identical to the original in all eight states, in both dark an
 
 ## Open points
 
-- The original's card sits at a fractional y-offset (0.7px) on its docs page, and ours is snapped to whole pixels. The leftover difference comes from the docs stage, which is outside this folder.
 - Keyboard focus rings, the pressed (scale 0.9) state and touch sizes (`pointer: coarse`) were not compared with screenshots. They come straight from the MIT source.
 - The original renders the card as a `<form>` and ours uses a `<div>`. This makes no visual difference.

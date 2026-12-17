@@ -480,7 +480,7 @@ function hover(s: TimingSegment | null) {
   --ui-atg-c0: rgb(77 141 255 / .85);
   box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 1px 2px rgb(0 0 0 / .4);
 }
-.atg-wait-pill { color: var(--ui-atg-wait); background: color-mix(in srgb, var(--ui-atg-wait) 14%, transparent); animation: atg-fade .24s ease both; }
+.atg-wait-pill { color: var(--ui-atg-wait); background: color-mix(in srgb, var(--ui-atg-wait) 14%, transparent); animation: atg-fade .24s ease backwards; }
 .atg-body { grid-template-columns: var(--ui-atg-gutter) minmax(0, 1fr); }
 @container (max-width: 520px) {
   .atg { --ui-atg-gutter: 32px; }
@@ -493,9 +493,9 @@ function hover(s: TimingSegment | null) {
 .atg-now { background: linear-gradient(transparent, var(--ui-atg-now-line) 24px); }
 .atg-now-pill { color: var(--ui-atg-now-text); background: color-mix(in srgb, var(--ui-atg-now) 10%, var(--ui-atg-bg)); }
 .atg-pulse { transform-box: fill-box; transform-origin: center; animation: atg-pulse 1.8s cubic-bezier(.32, .72, .24, 1) infinite; }
-.atg-draw { transform-box: fill-box; animation: atg-draw .2s ease-out both; }
-.atg-land { animation: atg-fade .2s ease .2s both; }
-.atg-card { animation: atg-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.atg-draw { transform-box: fill-box; animation: atg-draw .2s ease-out backwards; }
+.atg-land { animation: atg-fade .2s ease .2s backwards; }
+.atg-card { animation: atg-in 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes atg-pulse { from { transform: scale(1); opacity: .45; } to { transform: scale(3); opacity: 0; } }
 @keyframes atg-draw { from { transform: scaleY(0); } }
 @keyframes atg-fade { from { opacity: 0; } }

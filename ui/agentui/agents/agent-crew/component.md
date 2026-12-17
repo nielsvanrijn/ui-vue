@@ -18,7 +18,9 @@ Agent Crew now matches the original frame for frame in dark mode, and the light-
 
 **Recording problem on this machine:** Chrome's screen recording stopped producing new frames about 15 s into each run. It wasn't our component: their site and our Agent Board page froze the same way, and freezing persisted with all our animations and filters switched off. The machine was heavily loaded by other agents' Chrome instances (load average around 9). So the final comparison uses a screenshot loop instead (about 6–15 frames per second), which captured the whole loop for both sides.
 
+**Icons (Hugeicons):** the folder-picker chevron is `i-hugeicons-arrow-down-01`; the done and needs-you status icons are `i-hugeicons-tick-02` and `i-hugeicons-clock-01`, as in the original. The other status and action icons stay Lucide (not seen as Hugeicons on the original).
+
 ## Open points
 
 - Floor-glow frames differ by a fraction of the fade; no visual difference found.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original draws these Hugeicons glyphs with a heavier stroke (2–2.4); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.

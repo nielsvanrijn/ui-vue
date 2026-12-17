@@ -5,7 +5,7 @@ Method: a 15 s dark-mode recording of both versions (screenshot loop, cropped to
 
 ## Comparison report
 
-In dark mode Context Menu now matches the original frame for frame, apart from the icon glyphs. Final average diff over 168 matched frames is **0.08** at half scale (0.11 at full size). The 2× light-mode pair is 0.27. Every pixel that still differs is in an icon: the original draws Hugeicons, we use lucide. `pnpm typecheck` passes with 0 errors.
+In dark mode Context Menu now matches the original frame for frame, apart from the icon glyphs. Final average diff over 168 matched frames is **0.08** at half scale (0.11 at full size). The 2× light-mode pair is 0.27. Every pixel that still differed was in an icon: the original draws Hugeicons, we used lucide. The demo and the submenu chevron now use the same Hugeicons glyphs. `pnpm typecheck` passes with 0 errors.
 
 The menu component itself (`ContextMenu.vue`, `ContextMenuLevel.vue`, `menu.ts`) already matched the original: same panel size, position, row metrics, colours, shadow and motion. All the changes are in `demo.vue`:
 
@@ -25,19 +25,16 @@ The menu component itself (`ContextMenu.vue`, `ContextMenuLevel.vue`, `menu.ts`)
   - The meta line uses tabular numbers, like the original. This alone made "412 KB · 1h ago" several pixels wider.
 - **File icons:**
   - They use the original's colours: `#f28a2e`, `#0190fe`, `#5fc88a` and `#a651f0`.
-  - The PDF and CSV glyphs are now the top half of `i-lucide-file` with a tiny bold "PDF" or "CSV" label underneath, like the original's.
-  - export.ts uses `file-code-corner` and the PNG file uses `image`.
-  - The pin next to a name is tilted 45°.
+  - They are the original's Hugeicons: `pdf-01`, `file-script`, `csv-01`, `image-01`, and `pin` next to a pinned name.
 - **Menu items:**
   - "Pin to top" is now a checkbox item that shows a check on a pinned file. It used to toggle between "Pin to top" and "Unpin".
-  - Download uses `arrow-down-to-line`.
-  - The pin icon in the menu is tilted like the original's.
-  - In the "Move to" submenu, Evals and Archive use `goal` and `inbox`.
+  - Menu icons are Hugeicons as in the original: `view`, `download-04`, `link-01`, `copy-01`, `folder-01`, `pin`, `delete-02`; the space menu has `file-add`, `upload-04`, `clock-01`; Sort by has `clock-01`, `sorting-a-z-01`, `database-01`; Move to has `target-02`, `folder-01`, `test-tube-01`, `archive-04`.
+  - The submenu chevron in `ContextMenuLevel.vue` is `i-hugeicons-arrow-right-01` instead of an inline copy of it.
   - The "Sort by" submenu now reads Newest, Name, Size, with icons. It used to read Name, Date modified, Size, without icons.
 - **Stage:** the demo is now 444px tall with the card at the top, as in the original. It used to have 64px of padding and a 620px minimum height.
 
 ## Open points
 
-- **Icons:** the menu and file icons are lucide stand-ins for the original's Hugeicons. Copy link, Download, the PDF/CSV and code file glyphs, Duplicate and New file differ slightly in shape; this is all of the remaining diff.
+- **Icons:** the original's plain folder and its Archive glyph (stacked trays) are not in the free Hugeicons set; `folder-01` and `archive-04` are the closest. The pinned-name pin is drawn at 1.8 in the original, 1.5 in ours.
 - **Opening time:** the original's demo menu is already open when the page settles. Ours opens about 0.7 s later (1.2 s after mount), so the first frames of our recording show the card without the menu. The opening animation itself is the same component code and was not compared frame by frame.
 - **Not compared:** the space menu and the submenus were only checked as static pairs. Keyboard opening (Shift F10), long press on touch, and the item actions (duplicate, move, delete, sort) were not compared.

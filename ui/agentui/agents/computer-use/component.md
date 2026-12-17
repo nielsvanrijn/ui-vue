@@ -43,7 +43,7 @@ I've rebuilt the component and demo, but haven't compared any frames yet: the :3
   - The props, emits and screen-reader list are unchanged.
   - The cursor moved to its own layer above the clipped page.
 - **`demo.vue`:** new 960×480 fake page and a script that follows the original's 12.5-second sequence.
-- **Pro-item rules:** I built everything from measured sizes, colours, timings and visible text only. I read none of the original's scripts or registry files. All icons are `i-lucide-*` or the Claude logo, and the few small SVGs (plus, arrow, x, lock, cursor) are my own.
+- **Pro-item rules:** I built everything from measured sizes, colours, timings and visible text only. I read none of the original's scripts or registry files. Icons are Iconify (`i-hugeicons-*`, `i-lucide-*`, the Claude logo); the few small SVGs (plus, lock, cursor) are my own.
 
 **Not yet verified, so likely to need tuning once frames can be compared:**
 - the cursor arrow shape
@@ -78,7 +78,8 @@ Computer Use now matches the original frame for frame in dark mode. The average 
 
 The remaining worst frames are all mid-motion: the cursor or scroll is at a slightly different point in its glide, since timing is allowed to differ. The light-mode pair matches: the "done" state differs by 0.51 on average, and the running state shows the black cursor and dark name tag like the original.
 
+**Icons (Hugeicons pass):** the demo's sidebar toggle and arrows now use the original's Hugeicons (`sidebar-left`, `arrow-right-02`) instead of inline copies; the demo's close cross is Lucide's `x`, as in the original. The plus keeps its inline SVG at the original's 1.6 stroke (the original draws Lucide's plus there). The step glyphs and the hand / undo buttons are not Hugeicons in the original, so they are unchanged.
+
 ## Open points
 
 - The step icons and the cursor are our own SVGs, drawn because no Lucide icon matched; an optional `icon` field per step accepts any Iconify icon.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

@@ -54,7 +54,7 @@ const docs: SourceDoc[] = [
 </script>
 
 <template>
-  <div class="grid min-h-[520px] place-items-center py-8">
+  <div class="grid min-h-[520px] grid-cols-[minmax(0,1fr)] place-items-center py-8">
     <SourceMap class="w-[772px] max-w-full" :docs="docs" :model="{ id: 'field-extractor', name: 'Field extractor' }" />
   </div>
 </template>

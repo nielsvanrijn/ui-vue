@@ -46,6 +46,7 @@ Static pairs:
 - **Compare state:** the band, the ring on the comparison end day and the legend swatch use the original's blue. That is `rgb(77 141 255 / .14 / .55)` in dark mode and `rgb(0 96 226 / .08 / .4)` in light mode. The swatch is 14×8 with 3px corners.
 - **Icons:** Lucide icons now render as inline SVG with thinner strokes (1.65 at 16px), so they match the original's line weight. The nav chevrons are offset by 0.33px, as in the original.
 - **Demo:** the wrapper's vertical padding is gone and its minimum height is 464px, matching the original's stage box.
+- **Compact layout:** as in the original, it now follows the panel's own width (a container query at 600px), not the viewport. Below that, the presets turn into a row of outlined chips without "Custom", only the second month shows with room for six weeks, and Cancel and Apply sit right-aligned under the summary. The panel defaults to `min(652px, 100vw - 32px)`; the demo sizes it to the stage, so a narrow stage (such as a 700px window) gets the compact layout. A 572px compact panel matches the original's section for section.
 
 ## Open points
 
@@ -53,4 +54,5 @@ Static pairs:
 - **Calendar icon:** the original's calendar is a single compact path. Ours is Lucide's `calendar` at 14px, which has taller binder ticks. The difference is about a pixel.
 - **Not checked:** hover and focus colours, the preview band while choosing an end day, the month slide animation and the open/close transition. The original's demo doesn't show these.
 - **Today text colour:** blue for a today that isn't an end day, the same in both themes. The original never shows that state, so it's a guess.
-- **Mobile layout:** the compact layout (presets as chips, one month) and the touch sizes were not compared.
+- **Compact layout:** compared by measured layout only, not pixel diffs. The original scrolls the active preset chip into view; ours starts the row at "Today". The touch sizes were not compared.
+- **Hidden month and keyboard:** in the compact layout the first month is hidden. When the focused day sits in it, Tab skips the grid. Not checked against the original.

@@ -519,7 +519,7 @@ const setBox = (i: number) => (el: unknown) => {
 .otpc__sep { flex: none; width: 8px; height: 1px; border-radius: 1px; background: var(--otpc-faint); transition: opacity 200ms ease; }
 
 /* Digits pop in – a small lift out of a blur, no bounce */
-.otpc__char { display: block; animation: otpc-pop 280ms var(--otpc-ease) both; }
+.otpc__char { display: block; animation: otpc-pop 280ms var(--otpc-ease) backwards; }
 .otpc__slots[data-clearing] .otpc__char { animation: otpc-out 240ms ease both; animation-delay: calc((var(--n) - var(--i)) * 22ms) !important; }
 
 /* One blue outline glides from cell to cell; its thin caret blinks softly in an empty cell */
@@ -665,7 +665,7 @@ const setBox = (i: number) => (el: unknown) => {
 }
 .otpc[data-align="center"] .otpc__resend { justify-content: center; }
 .otpc__resend[data-hidden] { opacity: 0; visibility: hidden; transition: opacity 220ms ease, visibility 0s 220ms; }
-.otpc__swap { display: inline-block; animation: otpc-in 260ms var(--otpc-ease) both; }
+.otpc__swap { display: inline-block; animation: otpc-in 260ms var(--otpc-ease) backwards; }
 .otpc__wait { color: var(--otpc-text); }
 .otpc__time { display: inline-block; min-width: 3.4ch; text-align: left; color: var(--otpc-ink); }
 .otpc__resend-btn {

@@ -22,7 +22,6 @@ Agent Router now matches the original frame for frame in dark mode. Over the 15 
 - **Light mode (static pair):** matches, including theme-aware tag colours via `var(--rtr-red)` and `var(--rtr-violet)`.
 
 **Remaining differences, all small:**
-- Lucide icons (channels, the dashed idle circle) differ slightly in shape from the original's icon set.
 - The glow is a gradient approximation of the original's blurred wavy shape; brightness and timing match.
 - The original's screencast froze after about 17 s on my 25 s capture, so I checked the escalation phase with screenshot pairs instead.
 - In light mode, our side of the pair was rendered about half a pixel off horizontally, which slightly softens the text edges there.
@@ -34,9 +33,11 @@ Agent Router now matches the original frame for frame in dark mode. Over the 15 
 
 The component also gained an `emptyText` prop for the empty request slot.
 
+**Icons (Hugeicons):** the email, chat and ticket channel icons are `i-hugeicons-mail-01`, `i-hugeicons-message-01` and `i-hugeicons-ticket-01`, as in the original. The dashed idle circle and the call icon stay as they were.
+
 ## Open points
 
-- Lucide channel icons and the dashed idle circle differ slightly in shape from the original's.
+- The dashed idle circle differs slightly in shape from the original's.
 - The glow is a gradient approximation of the original's blurred wavy shape.
 - The escalation phase was checked with screenshot pairs (the screencast froze after about 17 s).
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original draws these Hugeicons glyphs with a heavier stroke (1.6); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.

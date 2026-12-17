@@ -453,7 +453,7 @@ function votesLabel(n: number) {
 .acn-ok { color: var(--acn-green); background: var(--acn-green-bg); }
 .acn-warn { color: var(--acn-amber); background: var(--acn-amber-bg); }
 .acn-pill { transition: width 320ms var(--acn-ease); }
-.acn-fade { animation: acn-fade 400ms ease both; }
+.acn-fade { animation: acn-fade 400ms ease backwards; }
 .acn-progress { transition: stroke-dasharray 400ms var(--acn-ease); }
 
 .acn-agent { background: var(--acn-row); }
@@ -482,7 +482,7 @@ function votesLabel(n: number) {
 .acn-port-in[data-win] {
   background: var(--acn-green);
   box-shadow: 0 0 0 1.5px var(--acn-card);
-  animation: acn-pop 300ms var(--acn-ease) both;
+  animation: acn-pop 300ms var(--acn-ease) backwards;
 }
 .acn-badge-wrap { width: 0; opacity: 0; transition: width 320ms var(--acn-ease), opacity 220ms; }
 .acn-badge-wrap[data-on] { width: 84px; opacity: 1; }
@@ -494,12 +494,12 @@ function votesLabel(n: number) {
 .acn-spark { filter: blur(0.4px) drop-shadow(0 0 2.5px currentColor); }
 .acn-spark path { animation: acn-spark 820ms var(--acn-draw) both; }
 
-.acn-bar-enter-active { animation: acn-grow 300ms var(--acn-ease) 460ms both; }
+.acn-bar-enter-active { animation: acn-grow 300ms var(--acn-ease) 460ms backwards; }
 .acn-bar-leave-active { animation: acn-shrink 300ms var(--acn-ease) both; }
 
 .acn-dissent { grid-template-rows: 0fr; transition: grid-template-rows 360ms var(--acn-ease); }
 .acn-dissent[data-open] { grid-template-rows: 1fr; }
-.acn-in { animation: acn-in 300ms var(--acn-ease) both; }
+.acn-in { animation: acn-in 300ms var(--acn-ease) backwards; }
 
 @keyframes acn-draw {
   from { stroke-dashoffset: 1; }

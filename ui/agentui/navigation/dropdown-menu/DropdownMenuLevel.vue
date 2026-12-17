@@ -259,7 +259,7 @@ const roleOf = (item: DropdownMenuItem) => {
       >
         <span v-if="item.logo || item.icon" class="dmc__icon" :data-logo="item.logo ? '' : undefined" aria-hidden="true">
           <component :is="item.logo" v-if="item.logo" />
-          <UIcon v-else :name="item.icon!" mode="svg" />
+          <UIcon v-else :name="item.icon!" />
         </span>
         <span class="dmc__label">
           <span class="dmc__text" :title="item.label">{{ item.label }}</span>
@@ -267,7 +267,7 @@ const roleOf = (item: DropdownMenuItem) => {
         </span>
         <kbd v-if="item.shortcut" class="dmc__kbd">{{ item.shortcut }}</kbd>
         <span v-if="item.submenu" class="dmc__more" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6s6 4.42 6 6-6 6-6 6" /></svg>
+          <UIcon name="i-hugeicons-arrow-right-01" />
         </span>
         <span v-if="roleOf(item) !== 'menuitem'" class="dmc__check" aria-hidden="true">
           <svg v-if="item.checked" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="dmc__tick" d="M5 14 8.5 17.5 19 6.5" pathLength="1" /></svg>

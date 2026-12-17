@@ -572,7 +572,7 @@ function harness(a: Agent) {
   animation: aom-fade 360ms ease backwards;
 }
 .aom-card {
-  animation: aom-drop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: aom-drop 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @keyframes aom-draw {
   from { stroke-dasharray: 1; stroke-dashoffset: 1; }

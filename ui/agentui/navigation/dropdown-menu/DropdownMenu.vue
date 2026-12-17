@@ -270,7 +270,7 @@ defineExpose({ toggle, close: () => close(false) })
   overflow: visible;
   -webkit-font-smoothing: antialiased;
   transform-origin: top left;
-  animation: dmc-in 220ms var(--dmc-ease) both;
+  animation: dmc-in 220ms var(--dmc-ease) backwards;
 }
 .dmc__panel::backdrop { display: none; }
 .dmc__panel[data-align="end"] { transform-origin: top right; }
@@ -339,8 +339,6 @@ defineExpose({ toggle, close: () => close(false) })
 .dmc__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--dmc-icon); transition: color 120ms ease; }
 .dmc__icon > svg, .dmc__icon > .iconify { display: block; width: 15px; height: 15px; }
 .dmc__icon[data-logo] > svg, .dmc__icon[data-logo] > img { width: 14px; height: 14px; }
-/* The original draws its glyphs with a 1.5 stroke */
-.dmc__icon:not([data-logo]) > svg :is(path, circle, rect, line, polyline) { stroke-width: 1.5; }
 .dmc__item:focus .dmc__icon:not([data-logo]), .dmc__item[data-open] .dmc__icon:not([data-logo]) { color: var(--dmc-ink); }
 .dmc__item[data-danger] .dmc__icon { color: var(--dmc-danger); }
 .dmc__item[aria-disabled="true"] .dmc__icon { opacity: 0.5; color: var(--dmc-icon); }
@@ -354,8 +352,8 @@ defineExpose({ toggle, close: () => close(false) })
 .dmc__more, .dmc__check { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
 .dmc__more { color: var(--dmc-faint); }
 .dmc__check { color: var(--dmc-ink); }
-.dmc__more > svg, .dmc__check > svg { display: block; width: 14px; height: 14px; }
-.dmc__tick { stroke-dasharray: 1; animation: dmc-draw 280ms 40ms var(--dmc-ease) both; }
+.dmc__more > .iconify, .dmc__check > svg { display: block; width: 14px; height: 14px; }
+.dmc__tick { stroke-dasharray: 1; animation: dmc-draw 280ms 40ms var(--dmc-ease) backwards; }
 
 .dmc__sep { display: block; height: 1px; margin: 4px 6px; background: var(--dmc-line); }
 .dmc__empty { display: block; padding: 6px 8px; color: var(--dmc-faint); }

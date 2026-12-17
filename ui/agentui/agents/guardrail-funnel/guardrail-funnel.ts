@@ -51,12 +51,12 @@ export interface GuardrailStage {
 }
 
 export const ICONS: Record<GuardrailIcon, string> = {
-  requests: 'i-lucide-square-arrow-down',
-  input: 'i-lucide-shield-check',
-  pii: 'i-lucide-eye-off',
-  tool: 'i-lucide-wrench',
-  output: 'i-lucide-message-square-x',
-  delivered: 'i-lucide-circle-check',
+  requests: 'i-hugeicons-inbox-download',
+  input: 'i-hugeicons-security-check',
+  pii: 'i-hugeicons-view-off-slash',
+  tool: 'i-hugeicons-wrench-01',
+  output: 'i-hugeicons-comment-block-01',
+  delivered: 'i-hugeicons-checkmark-circle-02',
 }
 
 const ORDER: GuardrailIcon[] = ['requests', 'input', 'pii', 'tool', 'output', 'delivered']

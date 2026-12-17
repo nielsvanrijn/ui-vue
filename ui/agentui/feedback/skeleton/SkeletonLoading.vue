@@ -17,6 +17,6 @@ defineSlots<{ default?: () => unknown }>()
 
 <style>
 /* A load under 150ms never shows the skeletons at all */
-.sklc-loading { --sklc-delay: 150ms; animation: sklc-in 300ms ease var(--sklc-delay) both; }
+.sklc-loading { --sklc-delay: 150ms; animation: sklc-in 300ms ease var(--sklc-delay) backwards; }
 @keyframes sklc-in { from { opacity: 0; } }
 </style>

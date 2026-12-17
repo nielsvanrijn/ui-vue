@@ -25,5 +25,4 @@ The component itself already matched. All the differences were in the demo (`dem
 ## Open points
 
 - Mid-transition frames (crossfades, the feedback row folding) differ slightly because the two recordings sample different moments.
-- Our docs page leaves the card at a half-pixel y position (x is snapped), so text can render a little softer. That is outside this folder.
 - Hover tooltips (after the 380 ms delay), Read aloud, thumbs up and the "Other" text field are not part of the demo loop. I checked them only against the source, not in the recordings.

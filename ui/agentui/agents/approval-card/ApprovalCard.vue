@@ -348,7 +348,7 @@ const barProps = computed(() => ({
   stroke-dashoffset: 1;
   animation: apc-draw 420ms cubic-bezier(0.22, 1, 0.36, 1) 300ms forwards;
 }
-.apc-row .apc-badge { animation: apc-pop 460ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both; }
+.apc-row .apc-badge { animation: apc-pop 460ms cubic-bezier(0.22, 1, 0.36, 1) 140ms backwards; }
 /* The old face fades out on top while the height glides to the new one */
 .apc-swap-leave-active { position: absolute; inset: 0 0 auto; transition: opacity 260ms, filter 260ms; }
 .apc-swap-leave-to { opacity: 0; filter: blur(6px); }

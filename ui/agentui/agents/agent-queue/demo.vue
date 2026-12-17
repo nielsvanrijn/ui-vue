@@ -37,7 +37,7 @@ const TASKS: Task[] = [
   { name: 'Refund order', kind: 'tool', icon: 'i-simple-icons-stripe', iconClass: 'text-[#635bff]' },
   { name: 'Sync HubSpot deals', kind: 'tool', icon: 'i-simple-icons-hubspot', iconClass: 'text-[#ff7a59]' },
   { name: 'Triage new GitHub issues', kind: 'agent', ...GITHUB, weight: 2 },
-  { name: 'Run eval suite', kind: 'agent', icon: 'i-lucide-bot', iconClass: 'text-(--agq-agent-fg)' },
+  { name: 'Run eval suite', kind: 'agent', icon: 'i-hugeicons-bot', iconClass: 'text-(--agq-agent-fg)' },
 ]
 const BAG = TASKS.flatMap(t => Array.from({ length: t.weight ?? 1 }, () => t))
 

@@ -271,7 +271,7 @@ function toggle(t: RunningTask) {
         <span class="rnw-word">{{ needsWord }}</span>
       </span>
       <span v-if="!counts.running && !counts.needs" class="truncate">{{ counts.paused ? `${counts.paused} ${L.pausedCount}` : counts.done ? `${counts.done} ${L.done.toLowerCase()}` : L.idle }}</span>
-      <svg class="rnw-icon -ms-0.5 size-3 shrink-0 transition-transform duration-200" :class="!isOpen && 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15c1.5-2 4.5-6 6-6s4.5 4 6 6" /></svg>
+      <UIcon name="i-hugeicons-arrow-up-01" class="rnw-icon -ms-0.5 size-3 shrink-0 transition-transform duration-200" :class="!isOpen && 'rotate-180'" />
     </button>
 
     <div
@@ -329,23 +329,18 @@ function toggle(t: RunningTask) {
               :title="t.state === 'running' ? L.pause : L.resume"
               @click="toggle(t)"
             >
-              <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <template v-if="t.state === 'running'"><rect x="4" y="4" width="6" height="16" rx="2.5" /><rect x="14" y="4" width="6" height="16" rx="2.5" /></template>
-                <path v-else d="M5 7.4c0-2.2 1.4-3.3 3.3-2.3l9.3 5.1c1.9 1 1.9 2.6 0 3.6l-9.3 5.1C6.4 19.9 5 18.8 5 16.6z" />
-              </svg>
+              <UIcon :name="t.state === 'running' ? 'i-hugeicons-pause' : 'i-hugeicons-play'" class="size-3.5" />
             </button>
-            <svg v-else class="rnw-check size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14l3.5 3.5L19 6.5" /></svg>
+            <UIcon v-else name="i-hugeicons-tick-02" class="rnw-check size-3.5" />
           </span>
         </li>
       </ul>
 
       <div v-if="onOpenAll" class="rnw-foot mt-1 -mx-1 -mb-1 p-1">
         <button type="button" class="rnw-row flex h-8 w-full items-center gap-2 rounded-md ps-[9px] pe-2 text-start text-[13px] leading-5" @click="onOpenAll()">
-          <svg class="rnw-icon size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="7" y="2" width="8" height="3" rx="1.5" /><path d="M7 11h8M7 15h3.5" /><path d="M19 13.5V9.5c0-4.4 0-5.6-4-6M7 3.5c-4 .4-4 1.6-4 6V16c0 5 0 6 6 6h3" /><path d="M14 20s1 0 2 2c0 0 2.2-5 5-6" />
-          </svg>
+          <UIcon name="i-hugeicons-task-done-01" class="rnw-icon size-3.5 shrink-0" />
           <span class="rnw-strong-88 min-w-0 flex-1 truncate">{{ L.openAll }}</span>
-          <svg class="rnw-icon size-3 shrink-0 rtl:-scale-x-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6c1.5 1.1 6 4.4 6 6s-4.5 4.9-6 6" /></svg>
+          <UIcon name="i-hugeicons-arrow-right-01" class="rnw-icon size-3 shrink-0 rtl:-scale-x-100" />
         </button>
       </div>
     </div>
@@ -412,7 +407,7 @@ function toggle(t: RunningTask) {
   background: var(--ui-rnw-raised);
   box-shadow: var(--ui-rnw-pop);
   transform-origin: top right;
-  animation: rnw-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rnw-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   outline: none;
 }
 .rnw[data-align="end"] .rnw-pop { inset-inline-end: 0; }
@@ -431,7 +426,7 @@ function toggle(t: RunningTask) {
 .rnw-icon-btn { cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
 .rnw-icon-btn:hover { background: var(--ui-rnw-hover); color: var(--ui-rnw-fg); }
 .rnw-open { cursor: pointer; }
-.rnw-badge, .rnw-open { animation: rnw-in 220ms ease both; }
+.rnw-badge, .rnw-open { animation: rnw-in 220ms ease backwards; }
 @keyframes rnw-in { from { opacity: 0; } }
 .rnw-check { color: var(--ui-rnw-blue); }
 .rnw-foot { border-top: 1px solid var(--ui-rnw-rule); }

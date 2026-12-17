@@ -171,9 +171,7 @@ const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof pr
           </p>
         </div>
         <button v-if="closeLabel" type="button" class="dlg-close" :aria-label="closeLabel" :title="closeLabel" @click="emit('dismiss')">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-            <path d="M18 6L6.00081 17.9992M17.9992 18L6 6.00085" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+          <UIcon name="i-hugeicons-multiplication-sign" class="dlg-close__icon" aria-hidden="true" />
         </button>
       </div>
       <div v-if="hasBody" class="dlg-body">
@@ -234,7 +232,7 @@ const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof pr
   font-weight: 400;
   text-align: start;
   -webkit-font-smoothing: antialiased;
-  animation: dlg-scrim 180ms ease both;
+  animation: dlg-scrim 180ms ease backwards;
 }
 .dark .dlg {
   --dlg-scrim: rgba(0, 0, 0, 0.5);
@@ -277,7 +275,7 @@ const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof pr
   box-shadow: var(--dlg-shadow);
   /* When even the title and the actions don't fit, the whole card scrolls, so the actions stay reachable */
   overflow: hidden auto;
-  animation: dlg-in 240ms var(--dlg-ease) both;
+  animation: dlg-in 240ms var(--dlg-ease) backwards;
 }
 .dlg-panel[data-size="sm"] { --dlg-w: 400px; }
 .dlg-panel[data-size="lg"] { --dlg-w: 720px; }
@@ -308,7 +306,7 @@ const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof pr
   -webkit-tap-highlight-color: transparent;
   transition: background-color 140ms ease, color 140ms ease, transform 160ms var(--dlg-ease);
 }
-.dlg-close svg { display: block; width: 15px; height: 15px; }
+.dlg-close__icon { display: block; width: 15px; height: 15px; }
 .dlg-close:hover { background: var(--dlg-wash); color: var(--dlg-ink); }
 .dlg-close:active { transform: scale(0.94); }
 
@@ -399,7 +397,7 @@ const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof pr
     margin: auto -16px -24px;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
-    animation: dlg-sheet-in 320ms var(--dlg-ease) both;
+    animation: dlg-sheet-in 320ms var(--dlg-ease) backwards;
   }
   .dlg-foot, .dlg-head:last-child { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .dlg-panel[data-alert] .dlg-btn { flex: 1 1 0; }

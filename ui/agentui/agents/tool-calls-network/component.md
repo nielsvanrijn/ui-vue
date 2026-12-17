@@ -5,7 +5,7 @@ Method: a 15 s dark-mode recording of both versions, cropped to the same 804×55
 
 ## Comparison report
 
-Tool Calls Network now looks frame-identical to the original in dark mode, and the light-mode pair matches too. The final average diff over 150 matched frames is **1.84** (it started at 4.34). Only 4 frames are above 3, and they all catch the list in the middle of its smooth scroll after a new row arrives. On still frames the leftover diff of about 1.7 mostly comes from the original sitting half a pixel off the grid (y = .5), which softens its 1px lines. The run's data, row text, the 48 calls and the footer totals (182.4K tokens, 2m 14s) match the original exactly. `pnpm typecheck` passes with 0 errors.
+Tool Calls Network now looks frame-identical to the original in dark mode, and the light-mode pair matches too. The final average diff over 150 matched frames is **1.84** (it started at 4.34). Only 4 frames are above 3, and they all catch the list in the middle of its smooth scroll after a new row arrives. The run's data, row text, the 48 calls and the footer totals (182.4K tokens, 2m 14s) match the original exactly. `pnpm typecheck` passes with 0 errors.
 
 **What differed and what I changed:**
 
@@ -34,7 +34,7 @@ Tool Calls Network now looks frame-identical to the original in dark mode, and t
 - **Toolbar:**
   - The selected filter is now the card colour with a 0.4 shadow, instead of a light fill.
   - The gap inside each filter button is 5px instead of 6px.
-  - The search box uses `i-lucide-search`, 4px right padding and 13px text.
+  - The search box uses `i-hugeicons-search-01`, 4px right padding and 13px text.
 - **Table:**
   - The scrollbar is now thin, so the columns have the original's widths (193.6px name column).
   - Rows start 4px down, so the last row sits flush at the bottom.
@@ -57,8 +57,11 @@ Tool Calls Network now looks frame-identical to the original in dark mode, and t
   - Linear is shown in its brand colour `#5e6ad2`.
 - **Token totals:** two calls were adjusted by under 0.05K, so the running footer reads 77K like the original instead of 77.1K, and the end total stays at 182.4K.
 
+- **Icons:** search, the sort chevrons, the calls icon in the footer, the close button and the copy button are Hugeicons, as in the original. The footer's failed, tokens and time icons are the original's own drawings and stay inline SVG.
+
 ## Open points
 
+- **Icon stroke:** the original draws its Hugeicons at 1.8 (2.4 for the sort chevrons); the Iconify set is 1.5, so ours are thinner.
 - **Details panel:** I didn't compare it frame by frame, because the demo never opens it. The original's panel differs in content and layout:
   - It shows "Started at +1m 38s into the run" and puts the size and tok/s in the Total row.
   - Its Request and Response bodies hold hand-written text for each call, such as system prompts and test output.

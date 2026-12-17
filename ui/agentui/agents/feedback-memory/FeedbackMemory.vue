@@ -278,7 +278,7 @@ function srOf(f: MemoryFeedback) {
               <span v-if="r.topic" class="fbm-topic">{{ r.topic }}</span>
               <span class="fbm-count"><span class="sr-only">from </span>{{ r.corrections }} {{ r.corrections === 1 ? 'correction' : 'corrections' }}</span>
               <span class="fbm-used">
-                <svg viewBox="0 0 14 14" class="size-3.5" aria-hidden="true"><path d="M2.6 9.9A3.2 3.2 0 0 1 4.6 3.6H10L8.6 2.2" /><path d="M11.4 4.1A3.2 3.2 0 0 1 9.4 10.4H4L5.4 11.8" /></svg>
+                <UIcon name="i-hugeicons-repeat" class="size-3.5 text-(--fbm-faint)" aria-hidden="true" />
                 {{ r.used ? `Used ${formatUses(r.used)}×` : 'Not used yet' }}
               </span>
             </div>
@@ -429,7 +429,6 @@ function srOf(f: MemoryFeedback) {
 .fbm-new { padding: 0 6px; }
 .fbm-count { overflow: hidden; text-overflow: ellipsis; animation: fbm-late 150ms ease 450ms backwards; }
 .fbm-used { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding-left: 8px; }
-.fbm-used svg { fill: none; stroke: var(--fbm-faint); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .fbm-actions { display: flex; gap: 6px; margin-left: auto; }
 .fbm-btn { height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; line-height: 22px; font-weight: 500; color: var(--fbm-ink); background: var(--fbm-bg); box-shadow: var(--fbm-ring); cursor: pointer; transition: transform 120ms ease, opacity 160ms ease; }
 .fbm-btn--keep { color: var(--fbm-keep-ink); background: var(--fbm-keep-bg); box-shadow: none; }

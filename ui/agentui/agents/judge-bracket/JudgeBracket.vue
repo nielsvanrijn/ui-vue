@@ -485,7 +485,7 @@ watch(() => props.contenders, () => (pinned.value = null))
 .jbc-slot[data-state='empty'] { background: var(--jbc-empty-bg); box-shadow: none; border: 1px dashed var(--jbc-empty-line); }
 .jbc-slot[data-champ] { transition-delay: 0s, 0.64s; }
 .jbc-slot-in { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; padding: 0 9px 0 10px; }
-.jbc-slot-in[data-fresh] { animation: jbc-arrive 0.42s var(--jbc-ease) both; }
+.jbc-slot-in[data-fresh] { animation: jbc-arrive 0.42s var(--jbc-ease) backwards; }
 @keyframes jbc-arrive { from { opacity: 0; transform: translateX(-28px); filter: blur(2px); } }
 .jbc-tile {
   display: grid;
@@ -525,7 +525,7 @@ watch(() => props.contenders, () => (pinned.value = null))
   border-radius: 5px;
   background: var(--jbc-accent-bg);
   color: var(--jbc-accent);
-  animation: jbc-pop 0.3s var(--jbc-ease) 0.76s both;
+  animation: jbc-pop 0.3s var(--jbc-ease) 0.76s backwards;
 }
 .jbc-cup svg { width: 12px; height: 12px; }
 @keyframes jbc-pop { from { opacity: 0; transform: scale(0.5); } }
@@ -569,7 +569,7 @@ watch(() => props.contenders, () => (pinned.value = null))
   font-weight: 500;
   white-space: nowrap;
   color: var(--jbc-accent);
-  animation: jbc-pop 0.26s var(--jbc-ease) both;
+  animation: jbc-pop 0.26s var(--jbc-ease) backwards;
 }
 .jbc-answer-meta { font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--jbc-faint); }
 .jbc-output { max-height: 72px; margin: 0; overflow: auto; border-radius: 4px; font-size: 12px; line-height: 18px; white-space: pre-line; overflow-wrap: anywhere; outline: none; }

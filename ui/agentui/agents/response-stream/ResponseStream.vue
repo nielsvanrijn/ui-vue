@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
       </button>
       <template v-else-if="status === 'stopped'">
         <button v-if="onContinue" type="button" class="rst-btn" @click="onContinue">
-          <UIcon name="i-lucide-play" class="size-3.5" />
+          <UIcon name="i-hugeicons-play" class="size-3.5" />
           Continue
         </button>
         <button type="button" class="rst-btn" @click="dismiss">
@@ -376,7 +376,7 @@ onBeforeUnmount(() => {
 }
 .rst[data-leaving] { opacity: 0; filter: blur(2px); }
 
-.rst-chip { background: var(--rst-bg); box-shadow: var(--rst-shadow); animation: rst-in 220ms ease-out both; }
+.rst-chip { background: var(--rst-bg); box-shadow: var(--rst-shadow); animation: rst-in 220ms ease-out backwards; }
 .rst-tag[data-kind="steer"] { background: var(--rst-steer-bg); color: var(--rst-steer); }
 .rst-tag[data-kind="queued"] { background: var(--rst-tag-bg); color: var(--rst-muted); }
 .rst-x, .rst-more, .rst-icon { color: var(--rst-text); outline: none; transition: background-color 150ms ease; }
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
 .rst-dash { border-top: 1px dashed var(--rst-dash); }
 
 /* The newest words come in from a light blur */
-.rst-word { display: inline; animation: rst-word 180ms ease-out both; }
+.rst-word { display: inline; animation: rst-word 180ms ease-out backwards; }
 .rst-caret {
   display: inline-block;
   width: 2px;

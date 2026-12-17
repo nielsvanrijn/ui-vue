@@ -360,7 +360,7 @@ provide(FLOW, {
         Stop
       </button>
       <button v-else-if="onRun" type="button" class="flb-run" :disabled="stepCount < 2" @click="onRun()">
-        <svg viewBox="0 0 24 24" class="size-[13px]" aria-hidden="true"><path d="M7 5.6v12.8a1.3 1.3 0 0 0 2 1.1l10-6.4a1.3 1.3 0 0 0 0-2.2L9 4.5a1.3 1.3 0 0 0-2 1.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+        <UIcon name="i-hugeicons-play" class="size-[13px]" aria-hidden="true" />
         Run test
       </button>
     </div>
@@ -566,7 +566,6 @@ provide(FLOW, {
 .flb-tag[data-status='done'] { color: var(--flb-green); background: var(--flb-green-soft); }
 .flb-tag[data-status='failed'] { color: var(--flb-red); background: var(--flb-red-soft); padding-left: 6px; }
 .flb:not([data-intro]) .flb-tag:not([data-status='idle']) { animation: flb-tag 350ms cubic-bezier(0.22, 1, 0.36, 1); }
-.flb-tile svg :is(g, path, circle, rect, ellipse) { stroke-width: 1.5; }
 .flb-spin { box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; animation: flb-spin 0.7s linear infinite; }
 .flb-act { position: relative; color: var(--flb-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flb-step[data-status='running'] .flb-act {
@@ -661,9 +660,9 @@ provide(FLOW, {
 .flb-menu-detail { color: var(--flb-muted); font-size: 11.5px; white-space: nowrap; }
 
 /* Entrance: steps rise one after another, lines draw down, dots and + pop in */
-.flb[data-intro] .flb-step { animation: flb-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--flb-i) * 90ms); }
-.flb[data-intro] .flb-link::before, .flb[data-intro] .flb-fork::before { animation: flb-grow 360ms ease-out both; animation-delay: calc(var(--flb-i) * 90ms - 60ms); }
-.flb[data-intro] :is(.flb-dot, .flb-plus, .flb-path) { animation: flb-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--flb-i) * 90ms + 120ms); }
+.flb[data-intro] .flb-step { animation: flb-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--flb-i) * 90ms); }
+.flb[data-intro] .flb-link::before, .flb[data-intro] .flb-fork::before { animation: flb-grow 360ms ease-out backwards; animation-delay: calc(var(--flb-i) * 90ms - 60ms); }
+.flb[data-intro] :is(.flb-dot, .flb-plus, .flb-path) { animation: flb-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--flb-i) * 90ms + 120ms); }
 
 @keyframes flb-rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes flb-grow { from { transform: scaleY(0); } }

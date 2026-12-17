@@ -16,7 +16,7 @@ I couldn't finish commit-trail: the dev server at :3123 went down partway throug
 | Card | `#1c1c1e`, 12px radius, 0.5px white ring at 10% plus a soft shadow; bottom padding 10px | `#18181b`, 16px radius, Nuxt UI ring → the project's dark-card mix (#1c1c1f), 12px radius, same shadows, bottom padding 10px. Light mode gets its own shadow. |
 | Text colours | white (black in light mode) at fixed opacities: 62% for messages, 46% for the count and sub-commits, 30% for times and the chevron (61/45/27% in light) | zinc tokens, a bit too bright → `color-mix` on `--ui-text-highlighted` at the same percentages |
 | Code chips | 17px tall, padding 4px left / 5px right, 3px gap, white at 5% with a 0.5px inset ring, 11px icon at 30%, sits about 1.5px lower | 20px chip with a 1px border → matched |
-| Chip icons | a note with a folded corner, and a branch-with-arrow icon | file-text and git-branch → closest Lucide matches, each flipped vertically: `i-lucide-file-text` and `i-lucide-git-pull-request-arrow`. Neither is an exact match; no Lucide icon is. |
+| Chip icons | a note with a folded corner, and a branch-with-arrow icon | the original's Hugeicons glyphs `i-hugeicons-file-01` and `i-hugeicons-git-branch`, unflipped → matched |
 | Check circle | 16px, blue `#4fb0fe` at 18% | 18px, `#58b4fe` → 16px, same colour and wash. Light mode accent is `#0190fe`. |
 | Merge branch line | short 14px bends: `M9 0 C9 8 21 6 21 14`, straight down, the same bend back, 2.5px dots | long smooth S-curves, 3px dots → rewrote the path to these bends |
 | Kind tags | 7px side padding, colour at 12% (srgb). Dark: feature `#3ccb7f`, fix `#ffa04d`, release `#f472b6`; light: `#12a150`, `#e8730c`, `#e0388f`. Added/removed counts and the agent mark colour also differ. | 8px padding, 18% oklab, other colours → matched |
@@ -50,12 +50,12 @@ Two notes on the measurement:
 - **Trail tail:** the original fades straight from the last dot over about 23px, and the card is 344px tall. Ours had a short solid piece, then an 18px fade, and the card was 2px taller. It is now one 23px fade with a 14px spacer, so the heights match.
 - **Loop:** I timed the original over 42s. It repeats every 18.4s: pending at +1.6s, landed at +4.4s, second pending at +8.6s, landed at +11.4s. `demo.vue` now uses those times. At the reset the original rebuilds the list, so the dots pop in and the rows rise again. The demo now does the same.
 
-**Light mode:** the static pair matches. The only remaining difference is the small icons in the code chips. The original's branch glyph has three circles and an up-arrow, and its file glyph has two lines. No lucide icon matches either one exactly, so I kept the earlier run's closest choices: `git-pull-request-arrow` and `file-text`, both flipped vertically.
+**Light mode:** the static pair matches.
 
 I didn't record the loop reset of our version on video. The demo now rebuilds the list at the reset, as the original does, but I haven't checked that moment frame by frame.
 
+**Icons (Hugeicons pass):** the branch chevron, chip and tooltip glyphs, the copy button and its ticks now use the original's Hugeicons (`arrow-down-01`, `file-01`, `git-branch`, `copy-01`, `tick-02`); the vertical flip on the chip icons is gone. The commit expand chevrons stay Lucide (the original shows none to compare).
+
 ## Open points
 
-- The chip icons (`git-pull-request-arrow`, `file-text`, flipped) are the closest Lucide matches, not exact.
 - The loop reset was not checked frame by frame.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

@@ -41,9 +41,10 @@ Decision Tree now looks frame-identical to the original in dark mode for the fir
 - **Header:** a tree icon, "Decisions", "N waiting for you", and the progress dots with "x of y".
 - **Text spacing:** 1px differences in the hint and header came from spacing between text runs. I matched them with 1px padding. A non-breaking space in "2:14 AM" makes the context wrap the same way as the original.
 
+**Icons (Hugeicons pass):** the approved ticks and the agent's-note warning now use the original's Hugeicons (`tick-02`, `alert-02`). The empty state's `badge-check` stays Lucide (not seen on the original to compare).
+
 ## Open points
 
-- The docs page places the component at a fractional x position (about .59px), so 1px lines and text render half a pixel soft. That alone adds about 0.8 to the average diff. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove it.
 - When the "Other…" textarea grows, the original's stage re-centres with different rounding. Ours sits 1px lower in those frames, which gives a diff of about 1.2–1.5.
 - Single frames in the middle of a transition (stage fade, press) can reach about 3, because the two recordings catch different moments.
 - I guessed the light-mode hover and lit shadows and the medium-risk light colours. The static light pair only shows the resting state.

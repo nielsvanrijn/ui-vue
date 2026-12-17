@@ -140,7 +140,7 @@ const list = computed(() => slots(page.value, count.value, sib.value))
           <select :id="`${uid}-size`" :value="size" :disabled="disabled" @change="onSize">
             <option v-for="s in sizes" :key="s" :value="s">{{ fmt.format(s) }}</option>
           </select>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M18 9s-4.42 6-6 6-6-6-6-6" /></svg>
+          <UIcon name="i-hugeicons-arrow-down-01" aria-hidden="true" />
         </span>
       </label>
       <span class="pgnc__range" aria-live="polite" aria-atomic="true">
@@ -155,7 +155,7 @@ const list = computed(() => slots(page.value, count.value, sib.value))
     <ul class="pgnc__pages">
       <li>
         <button type="button" class="pgnc__step" aria-label="Previous page" :aria-disabled="disabled || page <= 1 || undefined" @click="go(page - 1)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M15 6s-6 4.42-6 6 6 6 6 6" /></svg>
+          <UIcon name="i-hugeicons-arrow-left-01" aria-hidden="true" />
         </button>
       </li>
       <template v-if="numbers">
@@ -180,7 +180,7 @@ const list = computed(() => slots(page.value, count.value, sib.value))
       </template>
       <li>
         <button type="button" class="pgnc__step" aria-label="Next page" :aria-disabled="disabled || page >= count || undefined" @click="go(page + 1)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M9 6s6 4.42 6 6-6 6-6 6" /></svg>
+          <UIcon name="i-hugeicons-arrow-right-01" aria-hidden="true" />
         </button>
       </li>
     </ul>
@@ -231,7 +231,7 @@ const list = computed(() => slots(page.value, count.value, sib.value))
   color-scheme: dark;
 }
 .pgnc *, .pgnc *::before, .pgnc *::after { box-sizing: border-box; }
-.pgnc svg { display: block; flex: none; }
+.pgnc .iconify { display: block; flex: none; }
 
 .pgnc__info { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .pgnc__range { color: var(--pgnc-text); }
@@ -256,9 +256,9 @@ const list = computed(() => slots(page.value, count.value, sib.value))
   transition: box-shadow 140ms ease;
 }
 .pgnc__select > select:hover:not(:disabled) { box-shadow: var(--pgnc-shadow-hover); }
-.pgnc__select > svg { position: absolute; right: 8px; width: 12px; height: 12px; color: var(--pgnc-muted); pointer-events: none; }
+.pgnc__select > .iconify { position: absolute; right: 8px; width: 12px; height: 12px; color: var(--pgnc-muted); pointer-events: none; }
 .pgnc__select > select:dir(rtl) { padding: 0 10px 0 26px; }
-.pgnc__select > select:dir(rtl) + svg { right: auto; left: 8px; }
+.pgnc__select > select:dir(rtl) + .iconify { right: auto; left: 8px; }
 
 /* The arrows and the numbers: one row, every number as wide as the longest */
 .pgnc__pages { display: flex; align-items: center; gap: 2px; margin: 0 0 0 auto; padding: 0; list-style: none; }
@@ -283,8 +283,8 @@ const list = computed(() => slots(page.value, count.value, sib.value))
 }
 .pgnc__num { min-width: max(var(--pgnc-h), calc(var(--pgnc-digits, 1) * 1ch + 14px)); padding: 0 7px; }
 .pgnc__step { width: var(--pgnc-h); color: var(--pgnc-muted); }
-.pgnc__step > svg { width: 14px; height: 14px; }
-.pgnc__step > svg:dir(rtl) { transform: scaleX(-1); }
+.pgnc__step > .iconify { width: 14px; height: 14px; }
+.pgnc__step > .iconify:dir(rtl) { transform: scaleX(-1); }
 .pgnc__num:hover:not([aria-disabled]),
 .pgnc__step:hover:not([aria-disabled]) { background: var(--pgnc-wash); color: var(--pgnc-ink); }
 /* The page you're on: a gray fill, like an active tab */

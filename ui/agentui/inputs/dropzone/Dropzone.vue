@@ -529,7 +529,7 @@ function color(name: string) {
   animation: dz-sweep 1.6s linear infinite;
 }
 
-.dz-in { animation: dz-in 240ms var(--dz-ease) both; }
+.dz-in { animation: dz-in 240ms var(--dz-ease) backwards; }
 .dz-pop { animation: dz-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .dz-shake { animation: dz-shake 380ms ease both; }
 

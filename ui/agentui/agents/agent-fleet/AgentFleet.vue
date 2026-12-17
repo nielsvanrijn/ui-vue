@@ -449,11 +449,11 @@ watch(taskFor, (id) => {
 }
 
 .ui-agf .agf-tree-enter-active .agf-link,
-.ui-agf .agf-tree-appear-active .agf-link { animation: agf-draw 420ms var(--agf-ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.ui-agf .agf-tree-appear-active .agf-link { animation: agf-draw 420ms var(--agf-ease) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 .ui-agf .agf-tree-enter-active .agf-dot,
-.ui-agf .agf-tree-appear-active .agf-dot { animation: agf-fade 200ms linear both; }
+.ui-agf .agf-tree-appear-active .agf-dot { animation: agf-fade 200ms linear backwards; }
 .ui-agf .agf-tree-enter-active .agf-sub,
-.ui-agf .agf-tree-appear-active .agf-sub { animation: agf-rise 360ms var(--agf-ease) both; animation-delay: calc(90ms + var(--i, 0) * 50ms); }
+.ui-agf .agf-tree-appear-active .agf-sub { animation: agf-rise 360ms var(--agf-ease) backwards; animation-delay: calc(90ms + var(--i, 0) * 50ms); }
 .ui-agf .agf-tree-leave-active .agf-sub { animation: agf-sink 220ms var(--agf-ease) both; animation-delay: calc((var(--n, 1) - var(--i, 0) - 1) * 50ms); }
 .ui-agf .agf-tree-leave-active .agf-link { animation: agf-retract 220ms var(--agf-ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
 .ui-agf .agf-tree-leave-active .agf-dot { animation: agf-fade 220ms linear 150ms reverse both; }
@@ -482,8 +482,8 @@ watch(taskFor, (id) => {
   animation: agf-sweep 1.1s linear infinite;
 }
 .ui-agf .agf-spin { animation: agf-turn 900ms linear infinite; }
-.ui-agf .agf-window { animation: agf-drop 260ms var(--agf-ease) both; transform-origin: top center; }
-.ui-agf .agf-step { animation: agf-fade 260ms ease both; }
+.ui-agf .agf-window { animation: agf-drop 260ms var(--agf-ease) backwards; transform-origin: top center; }
+.ui-agf .agf-step { animation: agf-fade 260ms ease backwards; }
 
 @keyframes agf-rise { from { opacity: 0; transform: translateX(-8px) scale(0.98); } }
 @keyframes agf-sink { to { opacity: 0; transform: translateX(-8px) scale(0.97); } }

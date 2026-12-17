@@ -365,7 +365,7 @@ defineExpose({ send, reset })
           aria-label="Send"
           :aria-disabled="writing || streaming || undefined"
         >
-          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+          <UIcon name="i-hugeicons-arrow-up-02" class="size-4" />
         </button>
       </form>
     </div>
@@ -451,7 +451,7 @@ defineExpose({ send, reset })
 @keyframes wac-drift-b { 50% { transform: translate(-55%, 24%) scale(0.85); } 100% { transform: translate(-22%, -16%) scale(1.25); } }
 @keyframes wac-drift-c { 50% { transform: translate(-45%, -26%) scale(1.2); } 100% { transform: translate(30%, -10%) scale(0.88); } }
 
-.wac-in { animation: wac-in 340ms var(--wac-ease) both; }
+.wac-in { animation: wac-in 340ms var(--wac-ease) backwards; }
 @keyframes wac-in { from { opacity: 0; transform: translateY(6px); } }
 
 .wac-chip {

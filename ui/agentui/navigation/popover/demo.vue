@@ -4,9 +4,9 @@ import Popover from './Popover.vue'
 
 type Plan = 'daily' | 'weekdays' | 'weekly'
 const PLANS: { value: Plan, label: string, meta: string, icon: string }[] = [
-  { value: 'daily', label: 'Every day', meta: 'At 9:00', icon: 'i-lucide-sun-dim' },
-  { value: 'weekdays', label: 'Weekdays', meta: 'Monday to Friday, 9:00', icon: 'i-lucide-briefcase-business' },
-  { value: 'weekly', label: 'Every Monday', meta: 'Covers the week before', icon: 'i-lucide-calendar-1' },
+  { value: 'daily', label: 'Every day', meta: 'At 9:00', icon: 'i-hugeicons-sun-01' },
+  { value: 'weekdays', label: 'Weekdays', meta: 'Monday to Friday, 9:00', icon: 'i-hugeicons-briefcase-01' },
+  { value: 'weekly', label: 'Every Monday', meta: 'Covers the week before', icon: 'i-hugeicons-calendar-01' },
 ]
 
 const plan = ref<Plan>('weekly')
@@ -15,9 +15,6 @@ const draft = ref<Plan>('weekly')
 const open = ref(true)
 const info = ref(false)
 const label = computed(() => PLANS.find(p => p.value === plan.value)!.label)
-// The original draws its icons with a 1.5 stroke
-const thin = (svg: string) => svg.replace(/stroke-width="2"/g, 'stroke-width="1.5"')
-const info16 = (svg: string) => svg.replace(/stroke-width="2"/g, 'stroke-width="1.6"')
 
 // Every opening starts from what is saved
 watch(open, o => o && (draft.value = plan.value))
@@ -37,7 +34,7 @@ function save() {
         </span>
         <span class="popd__anchor">
           <button type="button" class="popd__button" aria-haspopup="dialog" :aria-expanded="open" @click="open = !open">
-            <UIcon name="i-lucide-calendar-days" mode="svg" :customize="thin" class="size-4" />
+            <UIcon name="i-hugeicons-calendar-days" class="size-4" />
             {{ label }}
           </button>
           <Popover
@@ -51,7 +48,7 @@ function save() {
               <div class="popd__options" role="radiogroup" aria-label="How often">
                 <label v-for="p in PLANS" :key="p.value" class="popd__option" :data-checked="draft === p.value || undefined">
                   <input v-model="draft" type="radio" name="popd-plan" :value="p.value">
-                  <UIcon :name="p.icon" mode="svg" :customize="thin" class="popd__icon size-4" />
+                  <UIcon :name="p.icon" class="popd__icon size-4" />
                   <span class="popd__text">
                     <span>{{ p.label }}</span>
                     <span class="popd__meta">{{ p.meta }}</span>
@@ -74,7 +71,7 @@ function save() {
         <span>About 40 credits a run</span>
         <span class="popd__anchor">
           <button type="button" class="popd__info" aria-label="How credits are counted" aria-haspopup="dialog" :aria-expanded="info" @click="info = !info">
-            <UIcon name="i-lucide-info" mode="svg" :customize="info16" class="size-3.5" />
+            <UIcon name="i-hugeicons-information-circle" class="size-3.5" />
           </button>
           <Popover v-model:open="info" side="top" align="center" :width="240" class="popd__tip" aria-label="How credits are counted">
             A run costs what its model reads and writes. Longer weeks with more pull requests cost a little more.

@@ -85,20 +85,7 @@ onMounted(() => {
       </span>
       <span v-else class="avt-initials" dir="auto" aria-hidden="true">
         <template v-if="initials">{{ initials }}</template>
-        <!-- No name: a person outline – Hugeicons Free (MIT, © Hugeicons, hugeicons.com) -->
-        <svg
-          v-else
-          class="avt-anon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M20 21C19.713 17.269 16.729 14.315 12.995 14.066L12 14C11.645 14.01 11.313 14.023 11.001 14.038C7.3 14.219 4.284 17.306 4 21" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
+        <UIcon v-else name="i-hugeicons-user" class="avt-anon" />
       </span>
       <img
         v-if="showImage"

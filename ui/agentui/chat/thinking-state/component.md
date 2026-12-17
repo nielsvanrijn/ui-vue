@@ -9,7 +9,7 @@ Thinking State now looks frame-identical to the original in dark mode, and the l
 
 Layout, spacing, type, chips, tooltips and the step sequence already matched. **What differed and what I changed:**
 
-- **Search icon:** ours was a plain globe with a magnifier. It is now an earth with continents, an open outline and a magnifier in the bottom-right gap. The strokes are 1.6 wide in white at 50% (black at 44.7% in light). Overlapping strokes brighten slightly, like the original.
+- **Search icon:** the original's Hugeicons `global-search` (earth with continents and a magnifier), in white at 50% (black at 44.7% in light).
 - **Colours:**
   - In dark mode the pixel mark, active node and done circle are now solid `#4fb0fe`. Before, they were a darker, translucent blue.
   - In light mode the done circle now uses the pixel blue at 76.5% instead of solid `#0060e2`.
@@ -25,7 +25,6 @@ Layout, spacing, type, chips, tooltips and the step sequence already matched. **
 ## Open points
 
 - The remaining diff comes from mid-animation timing. Every frame that is not changing matches.
-- The search icon is drawn by eye from a zoomed screenshot. It is very close, but the continent curves are not guaranteed to be exact.
 - Chip and logo hover states and the "+3 more" expansion were checked only through computed styles, not recorded.
 - Not compared: collapsing the panel through the header, and the `collapseOnDone` option. The original demo never uses either.
 - The docs page background behind the stage is slightly different (`#1d1d1d` vs `#1f1f21`). That is outside this folder.

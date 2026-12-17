@@ -158,7 +158,7 @@ const rows = computed(() => props.changes.map((c, i) => {
   min-height: 48px;
   padding: 0 16px;
   border-top: 0.5px solid var(--csm-line);
-  animation: csm-in 520ms var(--csm-ease) both;
+  animation: csm-in 520ms var(--csm-ease) backwards;
   transition: background-color 140ms ease;
 }
 .csm-row:hover { background: var(--csm-wash); }

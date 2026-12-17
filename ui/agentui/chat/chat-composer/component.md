@@ -27,7 +27,7 @@ The idle composer now looks frame-identical to the original in dark and light mo
   - mic to send gap: 6px
   - tray buttons: padding 0 8 0 7, gaps 7 and 10px
   - app marks: 13px
-- **Icons:** the chevron, mic and send arrow are inline SVGs. That lets them use the original's thinner strokes (1.6 and 1.8), which the mask-rendered `UIcon` can't do. The mic follows the original's wider capsule. I redrew the tray folder icon in the original's two blues (`#00a1ff` / `#3cc7ff`) with a rounded front.
+- **Icons:** the chevron, mic, send arrow, recording x and ticks, and the Auto sparkle are the original's Hugeicons through `UIcon` (`arrow-down-01`, `mic-01`, `arrow-up-02`, `multiplication-sign`, `tick-02`, `sparkles`). I redrew the tray folder icon in the original's two blues (`#00a1ff` / `#3cc7ff`) with a rounded front.
 - **Hover and open states:** the fill is now a light .04 (tray .05) wash, and text brightens to .9. Transitions take 160ms.
 - **Menus:**
   - **Panels:** the plus menu now uses the composer's own surface: card colour, 16px corners and the shell shadow. The other menus are card-coloured with 10px corners and the original's deep shadow.
@@ -48,5 +48,6 @@ The idle composer now looks frame-identical to the original in dark and light mo
 - On the original the preview panel clips the plus menu to about three rows. Our docs page doesn't clip, so ours shows all nine rows. The component already respects clipping ancestors, so this is a docs-page difference.
 - The original's hand and folder menu icons are thinner filled glyphs. Ours use the lucide icons through `UIcon` at stroke 2, which reads slightly bolder.
 - I didn't measure these states: the hover colours of the send button when ready, the light-mode trace colour (guessed `#0060e2`) and the light-mode menu heading colour of the folder and apps menus.
+- The original strokes the send arrow at 1.8 and the ticks at 2; the Hugeicons glyphs are 1.5, so ours read a little thinner.
 - The recording trace is random on both sides, so only its look was compared, not exact frames.
 - Gmail and ClickUp marks come from `i-logos-*` and differ by a few anti-aliased pixels from the original's own drawings.

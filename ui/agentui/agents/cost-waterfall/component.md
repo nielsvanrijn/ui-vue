@@ -26,7 +26,9 @@ Cost Waterfall now looks frame-identical to the original in dark mode. The avera
 
 **Remaining differences:** the worst-matching frames are single in-between frames of the open/close and fold animations. At 10 fps each recording happens to catch them at slightly different points. The static light-mode pair matches as well.
 
+**Icons (Hugeicons pass):** the collapse chevron and the failed-step warning now use the original's Hugeicons (`arrow-down-01`, `alert-02`). The step tile icons are the original's own coloured glyphs, so they stay as they were.
+
 ## Open points
 
 - The header icon uses the shape of the `i-simple-icons-googlegemini` logo (kept on purpose).
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The warning is drawn at stroke 2 in the original; the Iconify glyph is 1.5, so it looks slightly thinner at 12 px.

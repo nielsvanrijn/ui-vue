@@ -504,8 +504,8 @@ function markRef(name: string) {
 .plib-pip { width: 6px; height: 6px; border-radius: 1.5px; background: var(--plib-pip); transition: background-color 0.3s; }
 .plib-pip[data-on] { background: var(--plib-accent); }
 
-.plib-pane { animation: plib-in 0.36s var(--plib-ease) both; }
-.plib-tokens { animation: plib-blur-in 0.32s ease-out both; }
+.plib-pane { animation: plib-in 0.36s var(--plib-ease) backwards; }
+.plib-tokens { animation: plib-blur-in 0.32s ease-out backwards; }
 .plib-x-leave-active { position: absolute; inset: 0 0 auto; transition: opacity 0.24s, filter 0.24s; pointer-events: none; }
 .plib-x-leave-to { opacity: 0; filter: blur(2px); }
 .plib-x-enter-active { animation: none; }

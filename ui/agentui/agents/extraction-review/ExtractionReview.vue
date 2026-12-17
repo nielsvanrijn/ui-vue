@@ -448,7 +448,7 @@ function openDoc(i: number) {
 .erv-tab:focus-visible { box-shadow: 0 0 0 2px color-mix(in oklab, #3b82f6 50%, transparent); }
 .erv-line { transition: opacity 200ms ease; }
 .erv-wire { stroke: var(--c); stroke-linecap: round; stroke-opacity: 0.45; stroke-width: 1.25; transition: stroke-opacity 220ms ease-out, stroke-width 220ms ease-out; }
-.erv-port { fill: var(--erv-card); stroke: var(--c); stroke-opacity: 0.6; stroke-width: 1.5; animation: erv-port 200ms 220ms ease-out both; }
+.erv-port { fill: var(--erv-card); stroke: var(--c); stroke-opacity: 0.6; stroke-width: 1.5; animation: erv-port 200ms 220ms ease-out backwards; }
 .erv-line--on .erv-wire { stroke-opacity: 1; stroke-width: 1.75; }
 .erv-line--card .erv-wire { stroke-opacity: 0.55; }
 .erv-line--card .erv-port { stroke-opacity: 0.7; }

@@ -535,7 +535,7 @@ watch(() => `${k.value}:${phase.value}`, () => {
 .rwb-cp {
   background: var(--rwb-bg);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rwb-tone) 70%, transparent);
-  animation: rwb-in 240ms ease-out both;
+  animation: rwb-in 240ms ease-out backwards;
   transition: background-color 300ms;
 }
 .rwb-cp[data-used] { background: color-mix(in srgb, var(--rwb-tone) 70%, var(--rwb-bg)); }

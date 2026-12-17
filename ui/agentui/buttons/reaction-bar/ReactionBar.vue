@@ -172,7 +172,7 @@ function label(key: ReactionKey) {
 .rbc-count[data-smooth] { transition: width 400ms var(--rbc-ease); }
 .rbc-digits { display: inline-flex; padding: 0 2px 0 6px; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rbc-digits:empty { padding: 0; }
-.rbc-digit { display: inline-block; animation: rbc-roll 400ms var(--rbc-ease) both; }
+.rbc-digit { display: inline-block; animation: rbc-roll 400ms var(--rbc-ease) backwards; }
 
 @keyframes rbc-pop {
   0% { transform: scale(1); }

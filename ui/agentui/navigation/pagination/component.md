@@ -16,6 +16,8 @@ Pagination is frame-identical to the original in dark and light mode. Over 150 m
 - hovering the select
 - the row list scrolled
 
+Later: the select chevron and the previous/next arrows are now `i-hugeicons-arrow-down-01`, `arrow-left-01` and `arrow-right-01` through UIcon, instead of inline copies of those Hugeicons glyphs.
+
 ## Open points
 
 - Not checked: keyboard focus rings (the Tab presses in the state run didn't reach the pager), the browser's own select menu when it opens, the `disabled`, `compact` and `pageCount` variants, and the narrow layout where the numbers drop out. The demo doesn't show any of these.

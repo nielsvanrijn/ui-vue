@@ -481,7 +481,7 @@ function onField(f: SourceField) {
   stroke-width: 1.25;
   stroke-dasharray: 1 1;
   transition: stroke 0.2s, opacity 0.2s, stroke-width 0.2s;
-  animation: smp-draw 0.62s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: smp-draw 0.62s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .smp-wire[data-lit] { stroke: var(--smp-c); stroke-width: 1.75; }
 .smp-wire[data-dim], .smp-pin[data-dim] { opacity: 0.2; }
@@ -491,7 +491,7 @@ function onField(f: SourceField) {
   stroke: color-mix(in srgb, var(--smp-c) 60%, transparent);
   stroke-width: 1.5;
   transition: opacity 0.2s;
-  animation: smp-fade 0.3s ease both;
+  animation: smp-fade 0.3s ease backwards;
 }
 @keyframes smp-fade { from { opacity: 0; } }
 
@@ -526,9 +526,9 @@ function onField(f: SourceField) {
   animation: smp-sheen 1.4s linear infinite;
 }
 @keyframes smp-sheen { from { background-position-x: 100%; } to { background-position-x: -100%; } }
-.smp-in { animation: smp-blur-in 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.smp-in { animation: smp-blur-in 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 @keyframes smp-blur-in { from { opacity: 0; filter: blur(4px); transform: translateY(2px); } }
-.smp-fade-in { animation: smp-fade 0.3s ease both; }
+.smp-fade-in { animation: smp-fade 0.3s ease backwards; }
 
 /* Old and new document share one grid cell; the old one is held until the new one has settled */
 .smp-docs > * { grid-area: 1 / 1; }

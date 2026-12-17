@@ -35,9 +35,11 @@ Agent Graph now matches the original frame for frame in dark mode. The final ave
 - graph.ts
 - demo.vue
 
+**Icons (Hugeicons):** the Web search and Database tools use `i-hugeicons-search-01` and `i-hugeicons-database-02`, and the done badge `i-hugeicons-tick-02`, as in the original. The needs-you and failed badges stay small custom marks, as the original's are.
+
 ## Open points
 
 - The calls/min and cost numbers in the header drift slightly from the original's.
 - The You glyph is our own drawing (two overlapping squares), not the original's path.
 - The `heatWindow` prop was removed; mention it in a changelog if anyone used it.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original draws these Hugeicons glyphs with a heavier stroke (2–3); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.

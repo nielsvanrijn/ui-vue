@@ -486,7 +486,7 @@ function rowLeave(el: Element, done: () => void) {
   >
     <header class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 border-b border-(--rvc-line) py-2.5 pr-3 pl-4">
       <span class="flex items-center gap-2">
-        <UIcon name="i-lucide-badge-check" class="size-4 text-(--rvc-accent)" aria-hidden="true" />
+        <UIcon name="i-hugeicons-checkmark-badge-01" class="size-4 text-(--rvc-accent)" aria-hidden="true" />
         <span class="text-[13px]/5 font-medium text-(--rvc-strong)">{{ title }}</span>
       </span>
       <span class="flex items-center gap-2">
@@ -501,11 +501,11 @@ function rowLeave(el: Element, done: () => void) {
       <Transition name="rvc-fade" mode="out-in">
         <div v-if="toast" :key="toast.key" class="ml-auto flex h-7 items-center gap-0.5 rounded-md bg-(--rvc-bg) pl-1">
           <span class="flex items-center gap-1.25 text-xs/5 text-(--rvc-muted)">
-            <UIcon :name="toast.decision === 'approved' ? 'i-lucide-check' : 'i-lucide-x'" class="size-3.5" :class="toast.decision === 'approved' ? 'text-(--rvc-add)' : 'text-(--rvc-del)'" aria-hidden="true" />
+            <UIcon :name="toast.decision === 'approved' ? 'i-hugeicons-tick-02' : 'i-hugeicons-multiplication-sign'" class="size-3.5" :class="toast.decision === 'approved' ? 'text-(--rvc-add)' : 'text-(--rvc-del)'" aria-hidden="true" />
             {{ toast.text }}
           </span>
           <button type="button" class="rvc-btn ml-1.5 flex h-6 items-center gap-1.25 rounded-[5px] pr-1 pl-1.5 text-xs/5 font-medium text-(--rvc-strong) hover:bg-(--rvc-chip)" aria-keyshortcuts="Z Meta+Z Control+Z" @click="undo">
-            <UIcon name="i-lucide-rotate-ccw" class="size-3.5 text-(--rvc-muted)" aria-hidden="true" />
+            <UIcon name="i-hugeicons-undo" class="size-3.5 text-(--rvc-muted)" aria-hidden="true" />
             Undo
             <kbd class="rvc-kbd">Z</kbd>
           </button>
@@ -557,7 +557,7 @@ function rowLeave(el: Element, done: () => void) {
                   <span class="flex items-center gap-2">
                     <span class="min-w-0 flex-1 truncate text-[13px]/[18px] font-medium text-(--rvc-fg)">{{ i.title }}</span>
                     <span v-if="fading.has(i.id)" class="grid size-4 shrink-0 place-items-center self-center rounded" :class="fading.get(i.id)!.decision === 'approved' ? 'rvc-done-ok' : 'rvc-done-no'">
-                      <UIcon :name="fading.get(i.id)!.decision === 'approved' ? 'i-lucide-check' : 'i-lucide-x'" class="size-3" />
+                      <UIcon :name="fading.get(i.id)!.decision === 'approved' ? 'i-hugeicons-tick-02' : 'i-hugeicons-multiplication-sign'" class="size-3" />
                     </span>
                     <span v-else class="shrink-0 text-xs tabular-nums" :class="rowTime(i).tone === 'late' ? 'text-(--rvc-late)' : rowTime(i).tone === 'warn' ? 'text-(--rvc-warn)' : 'text-(--rvc-dim)'">{{ rowTime(i).short }}</span>
                   </span>
@@ -682,7 +682,7 @@ function rowLeave(el: Element, done: () => void) {
                 <li v-for="s in current.sources" :key="s.label">
                   <component :is="s.href ? 'a' : 'span'" :href="s.href" :target="s.href ? '_blank' : undefined" :rel="s.href ? 'noreferrer' : undefined" class="flex items-center gap-1.5 text-xs/5 text-(--rvc-muted)" :class="s.href && 'hover:text-(--rvc-fg)'">
                     <span class="grid size-3.5 shrink-0 place-items-center" aria-hidden="true">
-                      <UIcon :name="s.icon ?? 'i-lucide-paperclip'" class="size-3" :style="s.color && { color: s.color }" />
+                      <UIcon :name="s.icon ?? 'i-hugeicons-link-01'" class="size-3" :style="s.color && { color: s.color }" />
                     </span>
                     {{ s.label }}
                   </component>
@@ -698,7 +698,7 @@ function rowLeave(el: Element, done: () => void) {
                   :style="{ top: `${notePos.top}px`, left: `${notePos.left}px` }"
                 >
                   <span class="flex items-center gap-1.5 text-[10px]/4 font-medium tracking-wider text-(--rvc-warn) uppercase">
-                    <UIcon name="i-lucide-triangle-alert" class="size-3" aria-hidden="true" />
+                    <UIcon name="i-hugeicons-alert-02" class="size-3" aria-hidden="true" />
                     Agent's note
                   </span>
                   <p class="m-0 text-[13px]/5 text-pretty text-(--rvc-fg)">
@@ -711,7 +711,7 @@ function rowLeave(el: Element, done: () => void) {
 
             <div v-else key="empty" class="flex h-full min-h-60 flex-col items-center justify-center gap-0.5 px-6 py-12 text-center">
               <span class="mb-3 grid size-10 place-items-center rounded-[10px] bg-(--rvc-bg) shadow-(--rvc-done)" aria-hidden="true">
-                <UIcon name="i-lucide-badge-check" class="size-4.5 text-(--rvc-add)" />
+                <UIcon name="i-hugeicons-checkmark-badge-01" class="size-4.5 text-(--rvc-add)" />
               </span>
               <b class="text-[15px]/6 font-medium text-(--rvc-strong)">All caught up</b>
               <span class="max-w-60 text-[13px]/5 text-(--rvc-muted)">{{ reviewedCount }} of {{ totalCount }} reviewed – new items from your agents show up here</span>
@@ -739,24 +739,24 @@ function rowLeave(el: Element, done: () => void) {
           </div>
           <div v-else-if="mode === 'edit'" class="flex flex-wrap items-center gap-2">
             <button type="button" class="rvc-btn rvc-act" data-primary :data-flash="flash ?? undefined" aria-keyshortcuts="Meta+Enter Control+Enter" @click="save">
-              <UIcon name="i-lucide-check" class="rvc-icon size-4" aria-hidden="true" />Approve with edits<kbd class="rvc-kbd">⌘↵</kbd>
+              <UIcon name="i-hugeicons-tick-02" class="rvc-icon size-4" aria-hidden="true" />Approve with edits<kbd class="rvc-kbd">⌘↵</kbd>
             </button>
             <button type="button" class="rvc-btn rvc-act" aria-keyshortcuts="Escape" @click="cancel">
-              <UIcon name="i-lucide-x" class="rvc-icon size-4" aria-hidden="true" />Cancel<kbd class="rvc-kbd">Esc</kbd>
+              <UIcon name="i-hugeicons-multiplication-sign" class="rvc-icon size-4" aria-hidden="true" />Cancel<kbd class="rvc-kbd">Esc</kbd>
             </button>
           </div>
           <div v-else class="flex w-full flex-wrap items-center gap-2 @max-[640px]:flex-nowrap">
             <button type="button" class="rvc-btn rvc-act" data-primary :data-flash="flash === 'approved' ? 'approved' : undefined" :disabled="!current" aria-keyshortcuts="A" @click="approve">
-              <UIcon name="i-lucide-check" class="rvc-icon size-4" aria-hidden="true" />Approve<kbd class="rvc-kbd">A</kbd>
+              <UIcon name="i-hugeicons-tick-02" class="rvc-icon size-4" aria-hidden="true" />Approve<kbd class="rvc-kbd">A</kbd>
             </button>
             <button type="button" class="rvc-btn rvc-act" :disabled="!editable" aria-keyshortcuts="E" @click="edit()">
-              <UIcon name="i-lucide-square-pen" class="rvc-icon size-4" aria-hidden="true" />Edit<kbd class="rvc-kbd">E</kbd>
+              <UIcon name="i-hugeicons-pencil-edit-02" class="rvc-icon size-4" aria-hidden="true" />Edit<kbd class="rvc-kbd">E</kbd>
             </button>
             <button type="button" class="rvc-btn rvc-act" :data-flash="flash === 'rejected' ? 'rejected' : undefined" :disabled="!current" aria-keyshortcuts="R" @click="reject()">
-              <UIcon name="i-lucide-x" class="rvc-icon size-4" aria-hidden="true" />Reject<kbd class="rvc-kbd">R</kbd>
+              <UIcon name="i-hugeicons-multiplication-sign" class="rvc-icon size-4" aria-hidden="true" />Reject<kbd class="rvc-kbd">R</kbd>
             </button>
             <button type="button" class="rvc-btn rvc-act" :disabled="!current" aria-keyshortcuts="S" @click="skip">
-              <UIcon name="i-lucide-chevron-right" class="rvc-icon size-4" aria-hidden="true" />Skip<kbd class="rvc-kbd">S</kbd>
+              <UIcon name="i-hugeicons-arrow-right-01" class="rvc-icon size-4" aria-hidden="true" />Skip<kbd class="rvc-kbd">S</kbd>
             </button>
           </div>
         </div>

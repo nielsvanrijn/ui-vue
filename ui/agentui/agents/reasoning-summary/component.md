@@ -20,6 +20,7 @@ Reasoning Summary now looks frame-identical to the original in dark mode, includ
 
 ## Open points
 
+- **Icons:** Search is the original's `i-hugeicons-search-01`, drawn there at 1.8, so ours is a little thinner. The other kind icons are the original's own drawings and stay Lucide.
 - The only frames above about 0.3 are mid-transition ones: when a kind row grows in, and the fade between demo rounds. In the original the new round fades in row by row, with the model rows dim at first; ours fades the whole card back in.
 - Our panels animate their height whenever their content is re-measured, for example on a window resize. The original seems to jump instead. Not visible in normal use.
 - The hover states and the keyboard focus rings were not compared.

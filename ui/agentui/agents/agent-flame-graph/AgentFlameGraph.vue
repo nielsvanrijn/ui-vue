@@ -350,7 +350,7 @@ const searchId = useId()
               @click="setZoom(i === 0 ? null : n.id)"
             >
               <span class="afg-dim grid size-3.5 shrink-0 place-items-center">
-                <UIcon v-if="i === 0" name="i-lucide-play" class="size-3" />
+                <UIcon v-if="i === 0" name="i-hugeicons-play" class="size-3" />
                 <FlamePixelMark v-else-if="n.kind === 'agent'" :seed="n.id" :pattern="n.mark" />
                 <slot v-else-if="n.icon || $slots.icon" name="icon" :node="n">
                   <UIcon :name="n.icon!" class="size-3" />
@@ -366,7 +366,7 @@ const searchId = useId()
         </span>
       </nav>
       <label :for="searchId" class="afg-search flex h-7 w-[200px] shrink-0 items-center gap-[7px] rounded-md pr-1 pl-[9px] transition-shadow @max-[520px]:w-36">
-        <UIcon name="i-lucide-search" class="size-3.5 shrink-0" />
+        <UIcon name="i-hugeicons-search-01" class="size-3.5 shrink-0" />
         <input
           :id="searchId"
           :value="query"
@@ -574,7 +574,7 @@ const searchId = useId()
 }
 .ui-afg .afg-title { color: var(--afg-title); }
 .ui-afg .afg-dim { color: var(--afg-dim); }
-.ui-afg .afg-hint { color: var(--afg-hint); animation: afg-slide 260ms ease both; }
+.ui-afg .afg-hint { color: var(--afg-hint); animation: afg-slide 260ms ease backwards; }
 .ui-afg .afg-rule { background: var(--afg-line); }
 .ui-afg .afg-live { color: var(--afg-live); background: var(--afg-live-bg); }
 .ui-afg .afg-pulse { animation: afg-pulse 1.4s ease-in-out infinite; }
@@ -589,7 +589,7 @@ const searchId = useId()
 .ui-afg .afg-thumb { background: var(--afg-bg); box-shadow: var(--afg-thumb-shadow); transition: transform 260ms var(--afg-ease); }
 .ui-afg .afg-seg-btn { color: var(--afg-muted); }
 .ui-afg .afg-seg-btn[aria-checked="true"], .ui-afg .afg-seg-btn:hover { color: var(--afg-title); }
-.ui-afg .afg-crumb { animation: afg-slide 260ms var(--afg-ease) both; }
+.ui-afg .afg-crumb { animation: afg-slide 260ms var(--afg-ease) backwards; }
 .ui-afg .afg-crumb-btn { color: var(--afg-muted); }
 .ui-afg .afg-crumb-btn[aria-current], .ui-afg .afg-crumb-btn:hover { color: var(--afg-title); }
 .ui-afg .afg-crumb-btn:hover { background: var(--afg-field); }
@@ -598,7 +598,7 @@ const searchId = useId()
 .ui-afg .afg-search input { color: var(--afg-title); }
 .ui-afg .afg-search input::placeholder { color: var(--afg-dim); }
 .ui-afg .afg-search input::-webkit-search-cancel-button { display: none; }
-.ui-afg .afg-tick { background: var(--afg-tick); animation: afg-fade 320ms ease both; }
+.ui-afg .afg-tick { background: var(--afg-tick); animation: afg-fade 320ms ease backwards; }
 .ui-afg .afg-tick[data-zero] { background: var(--afg-tick-0); }
 .ui-afg .afg-now { background: var(--afg-now); transition: left 140ms linear; }
 .ui-afg .afg-now::before {
@@ -633,7 +633,7 @@ const searchId = useId()
 .ui-afg .afg-val { margin-left: auto; color: var(--afg-muted); background: var(--afg-bg); font-weight: 400; }
 .ui-afg .afg-block[data-kind="failed"] .afg-val { color: var(--afg-failed-text); }
 .ui-afg .afg-gliding .afg-block { transition-duration: 450ms; transition-timing-function: var(--afg-ease); }
-.ui-afg .afg-pin { opacity: 0.55; animation: afg-fade 320ms ease both; }
+.ui-afg .afg-pin { opacity: 0.55; animation: afg-fade 320ms ease backwards; }
 .ui-afg .afg-pin:hover { opacity: 0.8; }
 
 /* Running: a sheen sweeping across and a breathing leading edge */
@@ -655,7 +655,7 @@ const searchId = useId()
   animation: afg-glow 1.1s ease-in-out infinite alternate;
   pointer-events: none;
 }
-.ui-afg .afg-card { background: var(--afg-bg); color: var(--afg-muted); box-shadow: var(--afg-shadow), 0 8px 24px rgb(0 0 0 / 0.16); animation: afg-pop 200ms var(--afg-ease) both; transform-origin: top left; }
+.ui-afg .afg-card { background: var(--afg-bg); color: var(--afg-muted); box-shadow: var(--afg-shadow), 0 8px 24px rgb(0 0 0 / 0.16); animation: afg-pop 200ms var(--afg-ease) backwards; transform-origin: top left; }
 .ui-afg .afg-card-head { border-bottom: 1px solid var(--afg-line); }
 
 @keyframes afg-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }

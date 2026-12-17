@@ -30,6 +30,7 @@ All of them match, at a mean of 0.000. The only exception is a frame captured mi
 
 ## Open points
 
+- **Icons:** the − and + buttons now use `i-hugeicons-minus-sign` and `plus-sign`. The original draws them with a heavier stroke (1.8 against 1.5), so ours look slightly lighter.
 - The docs stage is 882px wide against the original's 846px. The form is centred in both, so this only shows outside the compared crop.
 - The demo card uses fixed colours (`#ffffff` / `#141416`) to match the original instead of theme tokens. If the theme changes, these colours will not follow it.
 - I did not check the size variants (sm and lg) against the original, or the error, readonly, disabled and touch (`pointer: coarse`) states. The original demo does not show them.

@@ -32,12 +32,12 @@ In dark mode our Guardrail Funnel now looks frame-identical to the original. The
 - **Motion:** when you switch stage, the cards come in with a 240 ms rise and fade.
 - **Demo:**
   - The live counter ticks every 900 ms and adds 0–2 requests each time, which is closer to the original's pace.
-  - The database call uses `i-lucide-server`, which has a shape closer to the original's icon.
+  - The database call uses the original's Hugeicons glyph, `i-hugeicons-database-01`.
   - Gmail uses `i-logos-google-gmail-2020`, the same multi-colour logo as the original.
 
 ## Open points
 
-- **Stage icons:** the original uses its own icons with a thinner stroke (1.6 against Lucide's 2). Two shapes have no close Lucide match: the inbox with an arrow (Requests) and the speech bubble with a no-entry badge (Output check). For these we use `square-arrow-down` and `message-square-x`. The icons are the largest remaining difference.
+- **Stage icons:** they are now the original's Hugeicons (`inbox-download`, `security-check`, `view-off-slash`, `wrench-01`, `comment-block-01`, `checkmark-circle-02`), and the resolved tick is `tick-02`. The original draws them at stroke 1.6 against the glyphs' 1.5, too small a difference to see at 14 px. Its wrench and Output-check bubble are close to, but not exactly, the free-set glyphs (likely a newer Hugeicons version).
 - **Half-pixel position:** the original's docs stage puts the card at a half-pixel y position. For the recordings I moved ours by the same half pixel, using a relative `top` offset in the recording script, so text snaps to the same rows. The component itself is unchanged.
 - **Live counts:** both versions increase the counts at random, so the digits are never the same frame to frame. The pace is matched by eye from about 6 s of sampling.
 - **Not checked:** I didn't compare hover, focus and keyboard states, the narrow (<420px) container layout, switching ranges, or the parts view (Requests/Delivered) frame by frame.

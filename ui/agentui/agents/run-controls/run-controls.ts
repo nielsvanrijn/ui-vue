@@ -8,9 +8,9 @@ export interface RunSteer { at: number, text: string }
 export interface RunQueued { id: string, text: string }
 
 export const PERMISSIONS: { id: RunPermission, label: string, hint: string, icon: string }[] = [
-  { id: 'ask', label: 'Ask first', hint: 'Asks before every change', icon: 'i-lucide-shield' },
-  { id: 'edits', label: 'Auto-edit', hint: 'Edits files, asks for the rest', icon: 'i-lucide-file-pen-line' },
-  { id: 'full', label: 'Full access', hint: 'Runs commands without asking', icon: 'i-lucide-zap' },
+  { id: 'ask', label: 'Ask first', hint: 'Asks before every change', icon: 'i-hugeicons-shield-01' },
+  { id: 'edits', label: 'Auto-edit', hint: 'Edits files, asks for the rest', icon: 'i-hugeicons-pencil-edit-02' },
+  { id: 'full', label: 'Full access', hint: 'Runs commands without asking', icon: 'i-hugeicons-flash' },
 ]
 
 /** Words in a text – Intl.Segmenter where there is one, so languages without spaces count right */

@@ -334,18 +334,18 @@ const MODES: { id: CompareMode, label: string }[] = [
         role="dialog"
         aria-modal="false"
         :aria-label="`Choose a date range`"
-        class="drpc-panel absolute top-full left-0 z-50 mt-1.5 overflow-hidden"
+        class="drpc-panel @container absolute top-full left-0 z-50 mt-1.5 overflow-hidden"
         @keydown="onPanelKey"
       >
         <span class="sr-only" aria-live="polite">{{ announce }}</span>
-        <div class="flex max-[600px]:flex-col">
+        <div class="flex @max-[600px]:flex-col">
           <!-- Presets -->
           <div
-            class="drpc-presets w-[140px] shrink-0 p-1 max-[600px]:w-auto"
+            class="drpc-presets w-[140px] shrink-0 p-1 @max-[600px]:w-auto @max-[600px]:p-2"
             role="listbox"
             aria-label="Presets"
           >
-            <div class="flex flex-col gap-0.5 max-[600px]:flex-row max-[600px]:overflow-x-auto max-[600px]:[scrollbar-width:none]">
+            <div class="flex flex-col gap-0.5 @max-[600px]:flex-row @max-[600px]:gap-1 @max-[600px]:overflow-x-auto @max-[600px]:[scrollbar-width:none]">
               <button
                 v-for="p in presets"
                 :key="p.id"
@@ -358,21 +358,22 @@ const MODES: { id: CompareMode, label: string }[] = [
               >
                 {{ p.label }}
               </button>
-              <span role="option" :aria-selected="!activePreset" aria-disabled="true" class="drpc-preset cursor-default" :class="activePreset ? 'is-dim' : 'is-active'">Custom</span>
+              <span role="option" :aria-selected="!activePreset" aria-disabled="true" class="drpc-preset drpc-custom cursor-default" :class="activePreset ? 'is-dim' : 'is-active'">Custom</span>
             </div>
           </div>
 
           <!-- Calendars -->
-          <div class="relative min-w-0 flex-1 px-3 pt-2.5 pb-9" @mouseleave="hover = null">
+          <div class="relative min-w-0 flex-1 px-3 pt-2.5 pb-9 @max-[600px]:pb-2.5" @mouseleave="hover = null">
             <button type="button" class="drpc-nav left-3" aria-label="Previous month" @click="go(-1)">
               <UIcon name="i-lucide-chevron-left" mode="svg" class="drpc-ico size-4 -translate-x-[0.33px]" />
             </button>
             <button type="button" class="drpc-nav right-3" aria-label="Next month" @click="go(1)">
               <UIcon name="i-lucide-chevron-right" mode="svg" class="drpc-ico size-4 translate-x-[0.33px]" />
             </button>
-            <div class="drpc-height relative" :style="calHeight ? { height: `${calHeight}px` } : undefined">
+            <!-- Compact: room for six weeks, so the footer stays put between months -->
+            <div class="drpc-height relative @max-[600px]:min-h-[260px]" :style="calHeight ? { height: `${calHeight}px` } : undefined">
               <Transition :name="dir > 0 ? 'drpc-next' : 'drpc-prev'">
-                <div :key="key(view)" ref="calInner" class="flex w-full justify-center gap-6 max-[600px]:[&>*:first-child]:hidden">
+                <div :key="key(view)" ref="calInner" class="flex w-full justify-center gap-6 @max-[600px]:[&>*:first-child]:hidden">
                   <div v-for="m in months" :key="key(m)" class="w-56 min-w-0">
                     <div :id="`${uid}-m${key(m)}`" class="text-center text-[13px]/7 font-medium text-(--drpc-strong)">
                       {{ MONTHS[m.getMonth()] }} {{ m.getFullYear() }}
@@ -433,7 +434,7 @@ const MODES: { id: CompareMode, label: string }[] = [
         </div>
 
         <!-- Footer -->
-        <div class="drpc-footer flex items-end gap-3 pt-2.5 pr-2.5 pb-2.5 pl-3.5 max-[600px]:flex-col max-[600px]:items-stretch">
+        <div class="drpc-footer flex items-end gap-3 pt-2.5 pr-2.5 pb-2.5 pl-3.5 @max-[600px]:flex-col @max-[600px]:items-stretch @max-[600px]:pl-3">
           <div class="min-w-0 flex-1">
             <p class="m-0 flex items-baseline gap-2 truncate">
               <span class="font-medium text-(--drpc-strong)">{{ summary.text }}</span>
@@ -461,7 +462,7 @@ const MODES: { id: CompareMode, label: string }[] = [
             </p>
             <div v-else class="h-2" aria-hidden="true" />
           </div>
-          <div class="flex shrink-0 gap-2 max-[600px]:[&>*]:flex-1">
+          <div class="flex shrink-0 justify-end gap-2">
             <button type="button" class="drpc-btn drpc-cancel" @click="setOpen(false)">
               Cancel
             </button>
@@ -531,7 +532,7 @@ const MODES: { id: CompareMode, label: string }[] = [
 .drpc-trigger:hover { background: color-mix(in oklab, var(--drpc-surface), var(--drpc-strong) 3%); }
 .drpc-trigger:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .drpc-panel {
-  width: var(--ui-drpc-panel-width, min(652px, calc(100vw - 16px)));
+  width: var(--ui-drpc-panel-width, min(652px, calc(100vw - 32px)));
   border-radius: 10px;
   background: var(--drpc-surface);
   box-shadow: var(--drpc-float);
@@ -539,8 +540,10 @@ const MODES: { id: CompareMode, label: string }[] = [
 }
 .drpc-presets { border-right: 1px solid var(--drpc-line); }
 .drpc-footer { border-top: 1px solid var(--drpc-line); }
-@media (max-width: 600px) {
+@container (max-width: 600px) {
   .drpc-presets { border-right: 0; border-bottom: 1px solid var(--drpc-line); }
+  .drpc-preset { height: auto; padding: 4px 10px; box-shadow: inset 0 0 0 0.5px var(--drpc-line); }
+  .drpc-custom { display: none; }
 }
 .drpc-ico-box { display: grid; place-items: center; width: 16px; height: 16px; flex-shrink: 0; }
 /* Thinner strokes than Lucide's default 2, as in the original */

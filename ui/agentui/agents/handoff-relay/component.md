@@ -35,7 +35,7 @@ Handoff Relay now matches the original frame for frame in dark mode, and the lig
   - While running, it shows the mark, then "Name · doing" as one inline run. The dot has 0.28 em padding.
   - When finished, it shows the badge, then "in 10.5s · 3 handoffs" with tabular figures.
   - The separate restart button is hidden once the run is finished, so only Replay shows.
-  - Pause is drawn as two solid bars, because lucide's pause is an outline.
+  - Pause is drawn as two solid bars: the original fills the Hugeicons pause glyph, and the Iconify version is an outline.
 - **Logos:**
   - Intercom is a blue tile with a white glyph. The event can now set `logoBg` (a CSS background for the tile) and `logoSize`. The demo uses `i-simple-icons-intercom` at 13.1 px over a 10.4 px white square.
   - Drive is `i-simple-icons-googledrive` in `#1fa463`.
@@ -45,6 +45,7 @@ Handoff Relay now matches the original frame for frame in dark mode, and the lig
 
 - The restart and Replay icons are lucide's `rotate-ccw`. The original's arrow is a small tick at the top left with a slightly thinner (1.8) stroke.
 - The pause bars are drawn in CSS, not with an Iconify icon.
+- Resume now uses the original's `i-hugeicons-play` (checked by pausing the original).
 - The log glide is an ease-out over 200 ms. The original's glide overshoots by about 1 px before it settles. I didn't copy that.
-- I didn't compare hover and focus states, the agent popover card, the paused state (Resume and the play icon) or the failed state. The original's demo never shows them.
+- I didn't compare hover and focus states, the agent popover card, the paused state or the failed state. The original's demo never shows them.
 - `logoBg` and `logoSize` exist mainly for the Intercom tile. A `logo` slot might be the cleaner place for such cases.

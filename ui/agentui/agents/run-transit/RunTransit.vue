@@ -204,7 +204,7 @@ const label = computed(() => {
   height: 0.5px;
   background: linear-gradient(90deg, transparent, var(--ui-rtx-faint) 30%, var(--ui-rtx-faint) 70%, transparent);
 }
-.rtx-pill { color: var(--ui-rtx-pill); letter-spacing: 0.5px; animation: rtx-in 260ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.rtx-pill { color: var(--ui-rtx-pill); letter-spacing: 0.5px; animation: rtx-in 260ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .rtx-dot { color: var(--ui-rtx-faint); }
 .rtx-value { color: var(--ui-rtx-pink); }
 .rtx[data-status="done"] .rtx-value { color: var(--ui-rtx-green); }

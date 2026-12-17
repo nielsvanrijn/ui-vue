@@ -459,12 +459,12 @@ onBeforeUnmount(() => {
     <footer class="drp-foot flex h-[52px] items-center justify-between gap-4 ps-[18px] pe-3.5 py-2">
       <div class="flex min-w-0 items-center gap-[18px]">
         <span class="flex items-center gap-1.5">
-          <UIcon name="i-lucide-globe" class="drp-t3 size-3.5 shrink-0" />
+          <UIcon name="i-hugeicons-globe-02" class="drp-t3 size-3.5 shrink-0" />
           <span class="drp-foot-word text-[12px]">Sources</span>
           <b class="text-[13px] font-medium text-highlighted tabular-nums">{{ num(shown.read) }}<span class="drp-t3 font-normal"> / {{ found }}</span></b>
         </span>
         <span class="flex items-center gap-1.5">
-          <UIcon name="i-lucide-quote" class="drp-t3 size-3.5 shrink-0 rotate-180" />
+          <UIcon name="i-hugeicons-quote-up" class="drp-t3 size-3.5 shrink-0" />
           <span class="drp-foot-word text-[12px]">Citations</span>
           <b class="text-[13px] font-medium text-highlighted tabular-nums">{{ num(shown.cites) }}</b>
         </span>
@@ -582,7 +582,7 @@ onBeforeUnmount(() => {
 .drp-btn:hover { background: color-mix(in srgb, var(--drp-card), var(--drp-t1) 5%); }
 .drp-btn:active { transform: scale(0.97); }
 .drp-btn:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
-.drp-open { color: var(--drp-card); background: var(--ui-text-highlighted); box-shadow: none; animation: drp-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.drp-open { color: var(--drp-card); background: var(--ui-text-highlighted); box-shadow: none; animation: drp-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .drp-open:hover { background: color-mix(in srgb, var(--ui-text-highlighted) 88%, var(--drp-card)); }
 .drp-stop-sq { width: 7px; height: 7px; border-radius: 1.5px; background: currentColor; }
 .drp-reading {
@@ -609,7 +609,7 @@ onBeforeUnmount(() => {
   padding: 0 8px 0 6px;
   border-radius: 8px;
   transition: background-color 240ms ease, opacity 240ms ease;
-  animation: drp-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: drp-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .drp-row[data-status='queued'] { opacity: 0.5; }
 .drp-row[data-status='skipped'] { opacity: 0.45; }

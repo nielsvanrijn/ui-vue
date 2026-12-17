@@ -475,7 +475,7 @@ a.aia-card:hover, .aia-card.aia-lit { background: var(--aia-tint); box-shadow: v
 .aia-mark path { transform-box: fill-box; transform-origin: center; }
 .aia-busy .aia-mark-big { animation: aia-breathe 1.4s ease-in-out infinite; }
 .aia-busy .aia-mark-small { animation: aia-twinkle 1.4s ease-in-out infinite; }
-.aia-label { position: relative; animation: aia-fade 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.aia-label { position: relative; animation: aia-fade 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .aia-shimmer::after {
   content: attr(data-text);
   position: absolute;
@@ -571,9 +571,9 @@ a.aia-pop-item:hover { background: var(--aia-tint); }
 
 .aia-word { animation: aia-word 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .aia-chip { animation: aia-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.aia-fade { animation: aia-fade 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.aia-rise { animation: aia-rise 400ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.aia-acts > * { animation: aia-fade 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.aia-fade { animation: aia-fade 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.aia-rise { animation: aia-rise 400ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.aia-acts > * { animation: aia-fade 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .aia-acts > :nth-child(2) { animation-delay: 45ms; }
 .aia-acts > :nth-child(3) { animation-delay: 90ms; }
 .aia-acts > :nth-child(4) { animation-delay: 130ms; }

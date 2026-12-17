@@ -22,8 +22,9 @@ Collaboration Stream now looks frame-identical to the original in dark mode, and
 
 The light-mode screenshot of theirs comes from an earlier run; I re-shot ours after the last colour fixes.
 
+**Icons (Hugeicons pass):** the send button uses the original's `arrow-up-02`. The close cross stays Lucide's `x` (the original draws that one). The chip icons are not Hugeicons in the original either (filled two-tone), so they stay as they were.
+
 ## Open points
 
 - The chip icons are outline Lucide icons; the original's are filled two-tone.
 - The details panel that opens on click was not compared.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

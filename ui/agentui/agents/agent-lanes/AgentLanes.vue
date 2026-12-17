@@ -435,7 +435,7 @@ function label(a: LaneAgent, t: LaneTask) {
   pointer-events: none;
 }
 
-.aln-pop { animation: aln-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.aln-pop { animation: aln-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes aln-shimmer {
   from { background-position: -100% 0; }
   to { background-position: 200% 0; }

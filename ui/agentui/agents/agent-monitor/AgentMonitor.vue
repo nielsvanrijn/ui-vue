@@ -704,11 +704,11 @@ const foldTag = computed(() => {
 .amo-list.amo-fade-top { mask-image: linear-gradient(to bottom, transparent, #000 14px); }
 .amo-list.amo-fade-bottom { mask-image: linear-gradient(to top, transparent, #000 14px); }
 .amo-list.amo-fade-top.amo-fade-bottom { mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
-.amo-open { animation: amo-open 0.34s var(--amo-ease) both; }
-.amo-morph { animation: amo-morph 0.38s var(--amo-ease) both; }
-.amo-mx-enter-active { animation: amo-morph 0.38s var(--amo-ease) both; }
+.amo-open { animation: amo-open 0.34s var(--amo-ease) backwards; }
+.amo-morph { animation: amo-morph 0.38s var(--amo-ease) backwards; }
+.amo-mx-enter-active { animation: amo-morph 0.38s var(--amo-ease) backwards; }
 .amo-mx-leave-active { position: absolute; left: 0; animation: amo-morph 0.38s var(--amo-ease) reverse both; }
-.amo-roll-enter-active { animation: amo-in 0.38s var(--amo-ease) both; }
+.amo-roll-enter-active { animation: amo-in 0.38s var(--amo-ease) backwards; }
 .amo-roll-leave-active { animation: amo-out 0.38s var(--amo-ease) both; }
 .amo-row-enter-active { animation: amo-drop 0.46s var(--amo-ease) backwards; }
 .amo-faded .amo-glyph {
@@ -725,13 +725,13 @@ const foldTag = computed(() => {
 .amo-stack:hover .amo-tip { opacity: 1; transform: translate(-50%, 0); }
 .amo-stack {
   transition: transform 240ms var(--amo-ease);
-  animation: amo-morph 360ms var(--amo-ease) both;
+  animation: amo-morph 360ms var(--amo-ease) backwards;
 }
 .amo-stack:hover {
   transform: translateY(-2px);
   z-index: 10 !important;
 }
-.amo-info { animation: amo-pop 260ms var(--amo-ease) both; }
+.amo-info { animation: amo-pop 260ms var(--amo-ease) backwards; }
 @keyframes amo-open { from { opacity: 0; transform: scale(0.92); } }
 @keyframes amo-morph { from { opacity: 0; transform: scale(0.88); filter: blur(3px); } }
 @keyframes amo-in { from { opacity: 0; transform: translateY(70%); filter: blur(2px); } }

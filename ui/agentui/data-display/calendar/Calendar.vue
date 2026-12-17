@@ -517,8 +517,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
   outline: 2px solid var(--ui-primary);
   outline-offset: -2px;
 }
-.cal-in { animation: cal-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.cal-fade { animation: cal-in 240ms ease-out both; }
+.cal-in { animation: cal-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.cal-fade { animation: cal-in 240ms ease-out backwards; }
 @keyframes cal-in { from { opacity: 0; transform: translateY(4px); } }
 .cal-next-enter-active, .cal-next-leave-active, .cal-prev-enter-active, .cal-prev-leave-active { transition: opacity 220ms, transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
 /* Month and year size the card, so the leaving view floats on top */

@@ -509,7 +509,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <label class="tcn-search">
-        <UIcon name="i-lucide-search" class="size-3.5 shrink-0" />
+        <UIcon name="i-hugeicons-search-01" class="size-3.5 shrink-0" />
         <input v-model="query" type="search" placeholder="Filter calls" aria-label="Filter calls by name or agent" autocomplete="off" spellcheck="false">
       </label>
     </div>
@@ -549,18 +549,18 @@ onBeforeUnmount(() => {
           <span role="columnheader" aria-label="Status" />
           <span role="columnheader" :aria-sort="ariaSort('name')">
             <button type="button" class="tcn-hbtn" :data-on="sortKey === 'name' || undefined" @click="sortBy('name')">
-              Name<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" :class="{ 'is-up': sortKey === 'name' && sortDir === 1 }"><path d="M18 9s-4.42 6-6 6-6-6-6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Name<UIcon name="i-hugeicons-arrow-down-01" class="tcn-sort" :class="{ 'is-up': sortKey === 'name' && sortDir === 1 }" />
             </button>
           </span>
           <span role="columnheader" class="tcn-col-agent tcn-hlabel">Agent</span>
           <span role="columnheader" class="tcn-col-size justify-end" :aria-sort="ariaSort('size')">
             <button type="button" class="tcn-hbtn" :data-on="sortKey === 'size' || undefined" @click="sortBy('size')">
-              Size<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" :class="{ 'is-up': sortKey === 'size' && sortDir === 1 }"><path d="M18 9s-4.42 6-6 6-6-6-6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Size<UIcon name="i-hugeicons-arrow-down-01" class="tcn-sort" :class="{ 'is-up': sortKey === 'size' && sortDir === 1 }" />
             </button>
           </span>
           <span role="columnheader" class="justify-end" :aria-sort="ariaSort('time')">
             <button type="button" class="tcn-hbtn" :data-on="sortKey === 'time' || undefined" @click="sortBy('time')">
-              Time<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" :class="{ 'is-up': sortKey === 'time' && sortDir === 1 }"><path d="M18 9s-4.42 6-6 6-6-6-6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Time<UIcon name="i-hugeicons-arrow-down-01" class="tcn-sort" :class="{ 'is-up': sortKey === 'time' && sortDir === 1 }" />
             </button>
           </span>
           <span role="columnheader" class="relative" :aria-sort="ariaSort('start')">
@@ -575,7 +575,7 @@ onBeforeUnmount(() => {
               @focus="legend = true"
               @blur="legend = false"
             >
-              Waterfall<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" :class="{ 'is-up': sortKey === 'start' && sortDir === 1 }"><path d="M18 9s-4.42 6-6 6-6-6-6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Waterfall<UIcon name="i-hugeicons-arrow-down-01" class="tcn-sort" :class="{ 'is-up': sortKey === 'start' && sortDir === 1 }" />
             </button>
           </span>
         </div>
@@ -662,7 +662,7 @@ onBeforeUnmount(() => {
             </span>
             <span class="tcn-badge" :data-status="openCall.status">{{ statusWord(openCall) }}</span>
             <button type="button" class="tcn-icon-btn size-7" aria-label="Close details" @click="closeDetails">
-              <svg viewBox="0 0 24 24" fill="none" class="size-3.5" aria-hidden="true"><path d="M19 5 5 19M5 5l14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+              <UIcon name="i-hugeicons-cancel-01" class="size-3.5" />
             </button>
           </div>
           <div class="px-3.5">
@@ -698,7 +698,7 @@ onBeforeUnmount(() => {
                     @click="copy(tab, txt)"
                   >
                     <svg v-if="copied === tab" viewBox="0 0 24 24" fill="none" class="size-[13px]" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                    <svg v-else viewBox="0 0 24 24" fill="none" class="size-[13px]" aria-hidden="true"><path d="M9 15c0-2.83 0-4.24.88-5.12C10.76 9 12.17 9 15 9h1c2.83 0 4.24 0 5.12.88.88.88.88 2.29.88 5.12v1c0 2.83 0 4.24-.88 5.12-.88.88-2.29.88-5.12.88h-1c-2.83 0-4.24 0-5.12-.88C9 20.24 9 18.83 9 16v-1Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><path d="M17 9c0-2.96-.05-4.49-.91-5.54a3.6 3.6 0 0 0-.51-.5C14.45 2 12.8 2 9.5 2 6.2 2 4.55 2 3.46 2.96a3.6 3.6 0 0 0-.5.5C2 4.55 2 6.2 2 9.5c0 3.3 0 4.95.96 6.04.15.18.32.35.5.5C4.51 16.95 6.04 17 9 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    <UIcon v-else name="i-hugeicons-copy-01" class="size-[13px]" />
                   </button>
                   <span class="sr-only" aria-live="polite">{{ copied === tab ? 'Copied' : '' }}</span>
                   <button v-if="clip(txt).more" type="button" class="tcn-more" @click="showAll = true">
@@ -759,7 +759,7 @@ onBeforeUnmount(() => {
     <div class="tcn-foot">
       <span class="flex min-w-0 items-center gap-[13px] overflow-hidden whitespace-nowrap">
         <span class="tcn-stat">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 9H6.66c-1 0-1.51 0-1.64-.31-.12-.3.23-.67.94-1.4L8.29 5M5 15h12.34c1 0 1.51 0 1.64.31.12.3-.23.67-.94 1.4L15.71 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <UIcon name="i-hugeicons-arrow-data-transfer-horizontal" class="tcn-stat-ic" />
           {{ calls.length }}<span class="tcn-hide-sm"> calls</span>
         </span>
         <span class="tcn-stat">
@@ -910,7 +910,7 @@ onBeforeUnmount(() => {
 .tcn-ov:focus-visible { box-shadow: inset 0 0 0 0.5px var(--tcn-line), 0 0 0 2px var(--tcn-now); }
 .tcn-tick { position: absolute; top: 0; bottom: 0; width: 0.5px; background: var(--tcn-line); pointer-events: none; }
 .tcn-tick > span { position: absolute; left: 5px; top: 3px; font-size: 11px; line-height: 14px; color: var(--tcn-fg3); white-space: nowrap; }
-.tcn-mini { position: absolute; height: 4.5px; border-radius: 1.5px; background: var(--tcn-mini-llm); pointer-events: none; animation: tcn-fade .36s ease both; }
+.tcn-mini { position: absolute; height: 4.5px; border-radius: 1.5px; background: var(--tcn-mini-llm); pointer-events: none; animation: tcn-fade .36s ease backwards; }
 .tcn-mini[data-tone='tool'] { background: var(--tcn-mini-tool); }
 .tcn-mini[data-tone='failed'] { background: var(--tcn-mini-fail); }
 .tcn-window { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--tcn-window); box-shadow: inset 0 0 0 0.5px var(--tcn-window-line); pointer-events: none; }
@@ -928,10 +928,10 @@ onBeforeUnmount(() => {
 }
 .tcn-hbtn:hover { color: var(--tcn-fg); background: var(--tcn-fill); }
 .tcn-hbtn[data-on] { color: var(--tcn-fg); }
-.tcn-hbtn svg { width: 10px; height: 10px; opacity: 0; transition: opacity .15s, transform .2s; }
-.tcn-hbtn:hover svg { opacity: .4; }
-.tcn-hbtn[data-on] svg { opacity: .7; }
-.tcn-hbtn svg.is-up { transform: rotate(180deg); }
+.tcn-hbtn .tcn-sort { width: 10px; height: 10px; opacity: 0; transition: opacity .15s, transform .2s; }
+.tcn-hbtn:hover .tcn-sort { opacity: .4; }
+.tcn-hbtn[data-on] .tcn-sort { opacity: .7; }
+.tcn-hbtn .tcn-sort.is-up { transform: rotate(180deg); }
 .tcn-scroll { overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; scrollbar-width: thin; overscroll-behavior: contain; }
 
 .tcn-row {
@@ -1060,7 +1060,7 @@ onBeforeUnmount(() => {
 /* footer */
 .tcn-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 40px; padding: 0 12px 0 14px; border-top: 1px solid var(--tcn-line); color: var(--tcn-fg3); }
 .tcn-stat { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
-.tcn-stat svg { width: 14px; height: 14px; flex-shrink: 0; }
+.tcn-stat svg, .tcn-stat-ic { width: 14px; height: 14px; flex-shrink: 0; }
 .tcn-fail-icon.is-on { color: var(--tcn-red); }
 .tcn-live { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 5px; font-weight: 500; color: var(--tcn-live-text); background: var(--tcn-live-bg); flex-shrink: 0; }
 .tcn-live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: tcn-pulse 1.4s ease-in-out infinite; }

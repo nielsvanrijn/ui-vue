@@ -470,7 +470,7 @@ function onPointerup(e: PointerEvent) {
   line-height: 16px;
   font-variant-numeric: tabular-nums;
   color: var(--segc-text);
-  animation: segc-in 200ms var(--segc-ease) both;
+  animation: segc-in 200ms var(--segc-ease) backwards;
 }
 .segc-opt[data-active] .segc-count { background: var(--segc-card); box-shadow: 0 0 0 0.5px var(--segc-line); color: var(--segc-ink); }
 .segc[data-size="sm"] .segc-count { min-width: 14px; height: 14px; padding: 0 3px; border-radius: 4px; font-size: 10px; line-height: 14px; }

@@ -35,19 +35,19 @@ export interface FlowTemplate {
 }
 
 export const ICONS: Record<FlowIcon, string> = {
-  webhook: 'i-lucide-webhook',
-  schedule: 'i-lucide-calendar-clock',
-  form: 'i-lucide-notepad-text',
-  mail: 'i-lucide-mail',
-  message: 'i-lucide-message-circle',
-  slack: 'i-lucide-slack',
-  database: 'i-lucide-database',
-  http: 'i-lucide-globe',
-  wait: 'i-lucide-clock',
-  branch: 'i-lucide-git-branch',
-  user: 'i-lucide-user-round',
-  task: 'i-lucide-square-check-big',
-  flash: 'i-lucide-zap',
+  webhook: 'i-hugeicons-webhook',
+  schedule: 'i-hugeicons-time-schedule',
+  form: 'i-hugeicons-note-01',
+  mail: 'i-hugeicons-mail-01',
+  message: 'i-hugeicons-message-01',
+  slack: 'i-hugeicons-slack',
+  database: 'i-hugeicons-database',
+  http: 'i-hugeicons-globe-02',
+  wait: 'i-hugeicons-clock-01',
+  branch: 'i-hugeicons-git-branch',
+  user: 'i-hugeicons-user',
+  task: 'i-hugeicons-checkmark-square-02',
+  flash: 'i-hugeicons-flash',
 }
 
 export const KIND_LABEL: Record<FlowKind, string> = {

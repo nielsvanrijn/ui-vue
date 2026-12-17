@@ -82,8 +82,8 @@ function undo(agent: Agent) {
               <span class="dlgd-meta truncate text-xs">{{ agent.meta }}</span>
             </span>
             <span class="flex items-center gap-1">
-              <Button size="sm" variant="secondary" icon="i-lucide-square-pen" @click="edit(agent)">Edit</Button>
-              <Button size="sm" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Delete ${agent.name}`" @click="deleting = agent" />
+              <Button size="sm" variant="secondary" icon="i-hugeicons-pencil-edit-02" @click="edit(agent)">Edit</Button>
+              <Button size="sm" variant="ghost" icon="i-hugeicons-delete-02" :aria-label="`Delete ${agent.name}`" @click="deleting = agent" />
             </span>
           </template>
         </li>

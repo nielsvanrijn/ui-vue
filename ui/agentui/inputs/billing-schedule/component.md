@@ -5,7 +5,7 @@ Method: 15 s dark-mode captures of both versions (both demos are static: every f
 
 ## Comparison report
 
-Billing Schedule now matches the original in layout, size, spacing and colour in both modes. The final average diff is **1.72** in dark and **1.98** in light. What remains is the icon stroke weight and sub-pixel text rasterisation (see Open points). `pnpm typecheck` passes with 0 errors.
+Billing Schedule now matches the original in layout, size, spacing and colour in both modes. The final average diff is **1.72** in dark and **1.98** in light. What remains is the icon stroke weight (see Open points) and sub-pixel text rasterisation. `pnpm typecheck` passes with 0 errors.
 
 **What differed and what I changed** (all in `ui/agentui/inputs/billing-schedule/`):
 
@@ -30,7 +30,6 @@ Billing Schedule now matches the original in layout, size, spacing and colour in
 
 ## Open points
 
-- Icons are `i-lucide-*` drawn at stroke 2. The original's icons are thinner (1.65) and slightly different: its repeat arrows, the calendar, and a stacked-lines "minimum" glyph that `list-filter` only approximates. This accounts for most of the remaining diff. A CSS-mask icon can't change its stroke.
-- On the original the card sits at a fractional y (.44px), so its text rasterises a little differently from ours, which sits on whole pixels. This is visible only when zoomed in.
+- Icons are `i-lucide-*` drawn at stroke 2. The original's icons are thinner (1.65) and slightly different: its repeat arrows, the calendar, and a stacked-lines "minimum" glyph that `list-filter` only approximates. This accounts for most of the remaining diff. These are the original's own glyphs, not Hugeicons, so they stay Lucide.
 - Not compared: open menus (repeat, billing, duration, add product), the calendar popover, hover and focus states, and the discount and minimum rows. The original only shows these after interaction, and their sizes are guesses based on the product row.
 - The light-mode text colours come from our tokens (#0a0a0a default), whereas the original uses black at 88%, which is slightly lighter.

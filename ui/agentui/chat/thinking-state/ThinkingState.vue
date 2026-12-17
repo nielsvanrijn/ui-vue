@@ -174,10 +174,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
           >
             <span class="flex h-5 w-4 shrink-0 items-center justify-center" aria-hidden="true">
               <template v-if="step.kind === 'search'">
-                <UIcon v-if="step.icon" :name="step.icon" class="size-4 text-[var(--ths-icon)]" />
-                <svg v-else class="size-4 text-[var(--ths-icon)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M22 12A10 10 0 1 0 12 22" /><path d="M10.2 2.1c-.3 2 1.9 2.6 2.4 4.4.5 1.7 1.2 2.7 2.4 2.7 1.8 0 2.9-2.7 4.6-3.6" /><path d="M2.1 11.3l4.4.9c1.2.2 1.9.9 2 2.1l.4 5.3" /><path d="M19.7 19.7l2 2M20.75 17a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
-                </svg>
+                <UIcon :name="step.icon ?? 'i-hugeicons-global-search'" class="size-4 text-[var(--ths-icon)]" />
               </template>
               <span v-else class="ths-node" :data-active="i === activeIndex || undefined" />
             </span>
@@ -283,7 +280,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
 /* 3×3 pixel mark */
 .ths-mark { grid-template-columns: repeat(3, 3px); grid-auto-rows: 3px; gap: 1.5px; }
 .ths-mark i { border-radius: 0.75px; background: var(--ths-pixel); animation: ths-pixel 1.2s ease-in-out infinite both; }
-.ths-mark[data-done] i { animation: ths-settle 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ths-mark[data-done] i { animation: ths-settle 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 /* Shimmer: a light sweeps over the text */
 .ths-shimmer { position: relative; }
@@ -333,7 +330,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
 }
 
 /* Sources */
-.ths-chip { animation: ths-chip 420ms cubic-bezier(0.22, 1, 0.36, 1) both; transition: background-color 160ms ease, color 160ms ease; }
+.ths-chip { animation: ths-chip 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; transition: background-color 160ms ease, color 160ms ease; }
 a.ths-chip, span.ths-chip { background: var(--ths-chip); box-shadow: var(--ths-chip-sh); }
 a.ths-chip:hover { background: var(--ths-chip-hover); }
 .ths-more { box-shadow: inset 0 0 0 0.5px var(--ths-ring); }
@@ -351,8 +348,8 @@ a.ths-chip:hover { background: var(--ths-chip-hover); }
 .ths-chip:hover .ths-tip, .ths-chip:focus-visible .ths-tip { opacity: 1; transform: translate(-50%, 0); }
 
 /* Done */
-.ths-pop { animation: ths-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.ths-tick { stroke-dasharray: 1; animation: ths-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both; }
+.ths-pop { animation: ths-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.ths-tick { stroke-dasharray: 1; animation: ths-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) 180ms backwards; }
 
 @keyframes ths-in { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
 @keyframes ths-chip { from { opacity: 0; transform: scale(0.92) translateY(2px); } }

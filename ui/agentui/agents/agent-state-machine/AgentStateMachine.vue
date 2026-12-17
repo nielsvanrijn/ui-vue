@@ -643,11 +643,11 @@ const leadsTo = (s: MachineState) => edges.value.filter(e => e.from === s.id)
 .sm .sm-cur-fin { background-image: linear-gradient(var(--sm-fin-bg), var(--sm-fin-bg)); box-shadow: 0 0 0 1px var(--sm-fin-ring); }
 .sm-pulse { animation: sm-pulse 1.6s ease-in-out infinite; }
 .sm-state, .sm-chip { opacity: 0; }
-.sm-in .sm-state { animation: sm-settle 360ms cubic-bezier(0.32, 0.72, 0.24, 1) both; opacity: 1; }
-.sm-in .sm-state.sm-cur-ask { animation: sm-settle 360ms cubic-bezier(0.32, 0.72, 0.24, 1) both, sm-ask 1.8s ease-in-out 360ms infinite; }
+.sm-in .sm-state { animation: sm-settle 360ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; opacity: 1; }
+.sm-in .sm-state.sm-cur-ask { animation: sm-settle 360ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards, sm-ask 1.8s ease-in-out 360ms infinite; }
 .sm-draw { stroke-dasharray: 1; animation: sm-draw 560ms cubic-bezier(0.32, 0.72, 0.24, 1) 140ms both; }
-.sm-in .sm-chip { animation: sm-fade 240ms ease 560ms both; opacity: 1; }
-.sm-fade { animation: sm-fade 240ms ease 560ms both; }
+.sm-in .sm-chip { animation: sm-fade 240ms ease 560ms backwards; opacity: 1; }
+.sm-fade { animation: sm-fade 240ms ease 560ms backwards; }
 .sm-comet path {
   filter: drop-shadow(0 0 1.5px rgb(var(--sm-blue-rgb) / 0.3));
   animation: sm-comet 530ms cubic-bezier(0.45, 0, 0.2, 1) forwards;

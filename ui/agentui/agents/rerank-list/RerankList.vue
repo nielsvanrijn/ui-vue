@@ -446,7 +446,7 @@ watch(() => props.queries.length, (len) => {
   transition: width 450ms var(--rkl-snap), background-color 240ms ease, box-shadow 240ms ease;
 }
 .rkl-bar[data-tone="rel"] { background: var(--rkl-rel); box-shadow: inset 0 0 0 0.5px var(--rkl-rel-ring); }
-.rkl-move { animation: rkl-rise 320ms ease-out 220ms both; }
+.rkl-move { animation: rkl-rise 320ms ease-out 220ms backwards; }
 
 .rkl-end {
   width: 5px;
@@ -458,7 +458,7 @@ watch(() => props.queries.length, (len) => {
 }
 .rkl-wire--l { background: linear-gradient(to right, transparent, var(--rkl-wire)); }
 .rkl-wire--r { background: linear-gradient(to right, var(--rkl-wire), transparent); }
-.rkl-line { animation: rkl-fade 280ms cubic-bezier(0.5, 1, 0.89, 1) 385ms both; }
+.rkl-line { animation: rkl-fade 280ms cubic-bezier(0.5, 1, 0.89, 1) 385ms backwards; }
 
 .rkl-pager {
   grid-template-rows: 0fr;

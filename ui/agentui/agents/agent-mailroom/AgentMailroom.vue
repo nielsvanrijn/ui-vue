@@ -658,12 +658,12 @@ const openStatus = computed(() => {
   background-clip: text;
   animation: amr-shine 1.1s linear infinite;
 }
-.amr-swap { animation: amr-swap 320ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
-.amr-pop { animation: amr-pop 420ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
-.amr-row-enter-active { animation: amr-in 380ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.amr-swap { animation: amr-swap 320ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.amr-pop { animation: amr-pop 420ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.amr-row-enter-active { animation: amr-in 380ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .amr-row-leave-active { display: none; }
 .amr-row-move, .amr-card-move { transition: transform 460ms cubic-bezier(0.32, 0.72, 0.24, 1); }
-.amr-card-enter-active { animation: amr-drop 460ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.amr-card-enter-active { animation: amr-drop 460ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .amr-dlg-enter-active, .amr-dlg-leave-active { transition: opacity 240ms ease; }
 .amr-dlg-enter-active .amr-window { transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); }
 .amr-dlg-enter-from, .amr-dlg-leave-to { opacity: 0; }

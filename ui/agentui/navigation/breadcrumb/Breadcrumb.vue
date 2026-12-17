@@ -221,10 +221,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
             <template v-if="separator === 'slash'">
               /
             </template>
-            <!-- Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) -->
-            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-              <path d="M9 6s6 4.42 6 6-6 6-6 6" />
-            </svg>
+            <UIcon v-else name="i-hugeicons-arrow-right-01" />
           </slot>
         </li>
 
@@ -241,9 +238,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
             @click="open = !open"
             @keydown="onMoreKey"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
-              <path d="M6 12.5V12m12 .5V12m-6 .5V12m-5 .5a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm12 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm-6 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Z" />
-            </svg>
+            <UIcon name="i-hugeicons-more-horizontal" aria-hidden="true" />
           </button>
           <div
             v-if="open"
@@ -270,11 +265,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
               @click="(item.href || item.onClick) && pick(item, $event)"
             >
               <span class="bcr-menu-icon" aria-hidden="true">
-                <UIcon v-if="item.icon" :name="item.icon" mode="svg" />
-                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                  <path d="M19 15h-7c-3.77 0-5.66 0-6.83-1.17C4 12.66 4 10.77 4 7V4" />
-                  <path d="M15 20s5-3.68 5-5-5-5-5-5" />
-                </svg>
+                <UIcon :name="item.icon || 'i-hugeicons-corner-down-right'" />
               </span>
               <span class="bcr-menu-label" dir="auto">{{ item.label }}</span>
             </component>
@@ -293,7 +284,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
             @pointerenter="fullTitle($event, node.item.label)"
           >
             <span v-if="node.item.icon" class="bcr-icon" aria-hidden="true">
-              <UIcon :name="node.item.icon" mode="svg" />
+              <UIcon :name="node.item.icon" />
             </span>
             <span class="bcr-label" data-label dir="auto">{{ node.item.label }}</span>
           </component>
@@ -361,8 +352,8 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
   color: var(--bcr-faint);
   user-select: none;
 }
-.bcr-sep > svg { display: block; width: 12px; height: 12px; }
-.bcr-sep > svg:dir(rtl) { transform: scaleX(-1); }
+.bcr-sep > .iconify { display: block; width: 12px; height: 12px; }
+.bcr-sep > .iconify:dir(rtl) { transform: scaleX(-1); }
 
 .bcr-link,
 .bcr-current {
@@ -386,7 +377,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
 .bcr-link:not([data-static]):hover { color: var(--bcr-ink); }
 .bcr-link:focus-visible,
 .bcr-more:focus-visible { outline: 2px solid var(--bcr-focus); outline-offset: 2px; }
-.bcr-current { font-weight: 500; color: var(--bcr-ink); cursor: default; animation: bcr-in 260ms var(--bcr-ease) both; }
+.bcr-current { font-weight: 500; color: var(--bcr-ink); cursor: default; animation: bcr-in 260ms var(--bcr-ease) backwards; }
 
 .bcr-label { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bcr-current .bcr-label { max-width: none; }
@@ -412,7 +403,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
   transition: background-color 120ms ease, color 120ms ease;
 }
 .bcr-more:hover, .bcr-more[aria-expanded="true"] { background: var(--bcr-wash); color: var(--bcr-ink); }
-.bcr-more > svg { display: block; width: 16px; height: 16px; }
+.bcr-more > .iconify { display: block; width: 16px; height: 16px; }
 
 .bcr-menu {
   position: fixed;
@@ -439,7 +430,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
   overscroll-behavior: contain;
   -webkit-font-smoothing: antialiased;
   transform-origin: top left;
-  animation: bcr-menu 220ms var(--bcr-ease) both;
+  animation: bcr-menu 220ms var(--bcr-ease) backwards;
 }
 .bcr-menu::backdrop { display: none; }
 .bcr-menu[data-side="top"] { transform-origin: bottom left; animation-name: bcr-menu-up; }
@@ -470,7 +461,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
 .bcr-menu-item[aria-disabled] { cursor: default; }
 .bcr-menu-icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--bcr-muted); }
 .bcr-menu-icon > svg, .bcr-menu-icon > img, .bcr-menu-icon > .iconify { display: block; width: 15px; height: 15px; }
-.bcr-menu-icon > svg:dir(rtl) { transform: scaleX(-1); }
+.bcr-menu-icon > .iconify:dir(rtl) { transform: scaleX(-1); }
 .bcr-menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 @keyframes bcr-in { from { opacity: 0; transform: translateX(-4px); } }

@@ -45,6 +45,7 @@ The worst single frames (1.8–2.2) are the frames caught mid-glide when the tim
 - FlamePixelMark.vue
 - demo.vue
 
-## Open points
+**Icons (Hugeicons):** the Run play icon is `i-hugeicons-play` and the search icon `i-hugeicons-search-01`, as in the original.
 
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+## Open points
+- The original draws these Hugeicons glyphs with a heavier stroke (2); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.

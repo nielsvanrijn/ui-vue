@@ -9,10 +9,11 @@ Tree View matches the original frame for frame in dark mode. The light-mode stil
 
 The port was already faithful: card size, header, rows, guides, chevrons, colours, selection fill and the fold motion all matched. **What differed and what I changed:**
 
-- **Glyph weight:** the original's demo draws its file and folder glyphs with a 1.6px line, and ours used Lucide's 2px. `TreeViewBranch.vue` now renders the icon as an inline SVG (`UIcon mode="svg"`), so CSS can style its strokes. The demo sets the stroke width of these glyphs to 1.6.
+- **Icons:** the original draws Hugeicons. The chevron is `i-hugeicons-arrow-right-01`, and the demo uses `folder-01`, `folder-open`, `file-01`, `file-code`, `csv-01`, `png-01` and `pdf-01`, rendered as normal icons.
 - **Demo timing:** the original opens `runs` 0.9s after mount, `run-418` at 2.0s and selects `report.md` at 3.1s. Ours used 0.6, 1.2 and 2.4s. That made `run-418` open before the first frame of the recording, so I changed ours to the original's timings.
 
 ## Open points
 
-- **Glyph shapes:** the original's demo uses Hugeicons (a folder with a tab, an open folder with lines, a page with the fold at the bottom right, a file marked "CSV"). Ours keeps the closest Lucide icons (`folder`, `folder-open`, `file-text`, `file-spreadsheet`, `file-code`). The weight now matches, but the shapes differ slightly.
+- **Folder glyphs:** the original's closed folder has an inner line and its open folder an arrow; neither is in the free set, so ours use `folder-01` and `folder-open`.
+- **Stroke:** the original draws the chevron at 2px and the file glyphs at 1.6px; Iconify's Hugeicons are 1.5px, so ours are slightly thinner.
 - **Not checked:** hover, focus ring, keyboard navigation and type-ahead were compared in the source but not on recordings. Coarse-pointer sizes (36px rows) were not checked either.

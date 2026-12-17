@@ -271,7 +271,7 @@ function pillOf(t: FanoutTask) {
           </template>
         </div>
         <button v-if="onRetry && failedIds.length" type="button" class="fog-retry" @click="onRetry(failedIds)">
-          <UIcon name="i-lucide-rotate-cw" class="size-[13px]" aria-hidden="true" />
+          <UIcon name="i-hugeicons-refresh" class="size-[13px]" aria-hidden="true" />
           Retry failed
         </button>
       </div>
@@ -367,7 +367,7 @@ function pillOf(t: FanoutTask) {
   background: var(--fog-queued-bg);
   box-shadow: inset 0 0 0 0.5px var(--fog-queued-edge);
   transition: background-color 360ms, box-shadow 200ms, opacity 220ms, transform 160ms;
-  animation: fog-in 420ms var(--fog-ease) both;
+  animation: fog-in 420ms var(--fog-ease) backwards;
   animation-delay: calc(var(--i) * 2ms);
 }
 .fog-cell[data-status='running'] { background: var(--fog-running-bg); box-shadow: inset 0 0 0 0.5px var(--fog-running-edge); }

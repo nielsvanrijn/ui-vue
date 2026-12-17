@@ -351,7 +351,7 @@ function layerLabel(r: (typeof rows.value)[number]) {
   align-items: center;
   column-gap: 10px;
   height: 32px;
-  animation: mpl-in 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: mpl-in 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .mpl-kind { justify-self: center; width: 13.5px; height: 13.5px; color: var(--mpl-muted); }
 .mpl-kind * { stroke-width: 2.1; }

@@ -78,7 +78,7 @@ const delay = (i: number) => `${((i % 3) + Math.floor(i / 3)) * 120}ms`
                     <div><dt>Status</dt><dd>{{ e.agent.status }}</dd></div>
                     <div><dt>This week</dt><dd>{{ e.agent.week }}</dd></div>
                   </dl>
-                  <a class="hcd__open" :href="e.agent.href">Open agent<UIcon name="i-lucide-arrow-up-right" class="size-3.5" /></a>
+                  <a class="hcd__open" :href="e.agent.href">Open agent<UIcon name="i-hugeicons-arrow-up-right-01" class="size-3.5" /></a>
                 </div>
               </template>
             </HoverCard>
@@ -91,7 +91,7 @@ const delay = (i: number) => `${((i % 3) + Math.floor(i / 3)) * 120}ms`
                   <div class="hcd__preview">
                     <div class="hcd__who">
                       <span class="hcd__tile" :data-kind="e.file.kind">
-                        <UIcon :name="e.file.kind === 'code' ? 'i-lucide-file-code-corner' : 'i-lucide-file-spreadsheet'" mode="svg" class="size-4" />
+                        <UIcon :name="e.file.kind === 'code' ? 'i-hugeicons-file-script' : 'i-hugeicons-csv-01'" class="size-4" />
                       </span>
                       <span class="hcd__names">
                         <span class="hcd__name">{{ e.file.name }}</span>
@@ -181,7 +181,6 @@ const delay = (i: number) => `${((i % 3) + Math.floor(i / 3)) * 120}ms`
 .hcd__preview { display: grid; gap: 10px; min-width: 0; }
 .hcd__who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .hcd__tile { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--hcd-tile); color: var(--hcd-muted); }
-.hcd__tile svg :is(path, rect, circle) { stroke-width: 1.5; }
 .hcd__tile[data-kind="code"] { color: #0190fe; }
 .hcd__tile[data-kind="csv"] { color: #5fc88a; }
 .hcd__names { display: grid; min-width: 0; }

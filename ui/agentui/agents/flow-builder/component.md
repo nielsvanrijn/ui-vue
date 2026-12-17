@@ -25,9 +25,9 @@ Flow Builder now matches the original frame for frame in dark mode. The light-mo
   - The spinner is a 10px ring with one bright quarter (0.7s per turn) instead of a dashed SVG circle.
   - The check is thinner, at 11px.
 - **Icons:**
-  - Step icons now render as SVG with a stroke width of 1.5, like the original's thin line icons.
-  - The trigger icon is now `notepad-text`, the If / else icon `git-branch`, and Slack is the line icon `i-lucide-slack` (it was the filled brand logo).
-  - The Run test triangle and the Stop square are now drawn at the original's size and weight.
+  - Step icons are the original's Hugeicons: `note-01` (signup form), `git-branch`, `slack`, `database`, `mail-01`, `clock-01`, `globe-02` (HTTP request). The run button, plus buttons and the passed tick use `play`, `plus-sign` and `tick-02`, no longer inline copies, and the 1.5 stroke override is gone.
+  - Menu icons the original never showed (webhook, schedule, message, user, task, flash) use matching Hugeicons too.
+  - The Stop square is drawn at the original's size.
 - **Skipped path:** ours faded the whole lane to 60%. The original:
   - fades only what sits below the connector, to 50%;
   - keeps the fork's connector at full strength;
@@ -44,5 +44,6 @@ Flow Builder now matches the original frame for frame in dark mode. The light-mo
 - The flash is a lookalike built from blurred gradients, not the original's shape. Mid-flash frames are close but still differ in where the bright and dark patches sit, most visibly around 0.3s in.
 - The original's step note line is 16.3px tall, which puts the meter 0.3px higher. Ours uses 16px. This sub-pixel offset accounts for part of the ~0.3 diff on still frames.
 - The light-mode flash colours are a guess: the light pair only covers the idle and finished states.
-- The trigger, If / else, Slack and mail icons are the nearest Lucide icons, not the original's drawings. The If / else icon has two circles where the original has three.
+- The original shows a delete button on hover and an Undo button after a change (Hugeicons `delete-02`, `undo-02`); ours only removes and undoes from the keyboard.
+- The webhook, schedule, message, user, task and flash icons were not seen on the original.
 - Not checked: the + menu, keyboard reordering, the empty state and its Add a trigger menu, the narrow layout below 480px, or the entrance animation on first load (our recording starts after it).

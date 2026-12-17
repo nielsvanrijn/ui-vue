@@ -312,7 +312,7 @@ const defaultIcon = (item: PermissionPreviewItem) => item.icon ?? 'i-lucide-file
                 </span>
               </span>
               <span v-if="risk !== 'safe'" class="prc-risk">
-                <UIcon :name="risk === 'destructive' ? 'i-lucide-octagon-alert' : 'i-lucide-triangle-alert'" class="size-3" />
+                <UIcon :name="risk === 'destructive' ? 'i-lucide-octagon-alert' : 'i-hugeicons-alert-02'" class="size-3" />
                 {{ risk === 'destructive' ? 'Destructive' : 'Risky' }}
               </span>
             </header>
@@ -381,12 +381,7 @@ const defaultIcon = (item: PermissionPreviewItem) => item.icon ?? 'i-lucide-file
 
         <div v-else ref="row" key="row" class="prc-face prc-row" :data-tone="decided.tone">
           <span class="prc-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <path v-if="decided.tone === 'allowed'" d="M8 12.5l2.5 2.5L16 9" />
-              <path v-else-if="decided.tone === 'denied'" d="M15 15L9 9M9 15l6-6" />
-              <path v-else d="M12 8v4l2.5 2" />
-            </svg>
+            <UIcon :name="decided.tone === 'allowed' ? 'i-hugeicons-checkmark-circle-02' : decided.tone === 'denied' ? 'i-hugeicons-cancel-circle' : 'i-hugeicons-clock-01'" class="size-4" />
           </span>
           <span class="prc-row-text">
             <span class="prc-row-title" :title="`${decided.title} · ${action}`">{{ decided.title }}<span class="prc-row-action"> · {{ action }}</span></span>
@@ -476,7 +471,7 @@ const defaultIcon = (item: PermissionPreviewItem) => item.icon ?? 'i-lucide-file
 .prc button { cursor: pointer; }
 .prc button:focus-visible { outline: 2px solid var(--ui-prc-focus); outline-offset: 1px; }
 /* The old face goes at once; the new one settles in while the height follows */
-.prc-face { animation: prc-face-in 260ms cubic-bezier(0.3, 0.6, 0.3, 1) both; }
+.prc-face { animation: prc-face-in 260ms cubic-bezier(0.3, 0.6, 0.3, 1) backwards; }
 
 .prc-head { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 14px 14px 0 16px; }
 .prc-avatar { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 7px; background: var(--ui-prc-card); box-shadow: var(--ui-prc-shadow); font-size: 11px; font-weight: 500; color: var(--ui-prc-strong); }
@@ -493,7 +488,7 @@ const defaultIcon = (item: PermissionPreviewItem) => item.icon ?? 'i-lucide-file
 .prc-preview-title { display: flex; align-items: center; gap: 6px; margin: 0 6px 4px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ui-prc-muted); }
 .prc-count { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 4px; font-size: 10px; font-weight: 500; color: var(--ui-prc-text); background: var(--ui-prc-card); box-shadow: var(--ui-prc-shadow); font-variant-numeric: tabular-nums; }
 .prc-list { display: grid; margin: 0; padding: 0; list-style: none; }
-.prc-item { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 6px; border-radius: 6px; color: var(--ui-prc-ink); animation: prc-face-in 260ms cubic-bezier(0.3, 0.6, 0.3, 1) calc(min(var(--i), 8) * 40ms) both; }
+.prc-item { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 6px; border-radius: 6px; color: var(--ui-prc-ink); animation: prc-face-in 260ms cubic-bezier(0.3, 0.6, 0.3, 1) calc(min(var(--i), 8) * 40ms) backwards; }
 .prc-item:hover { background: var(--ui-prc-wash); }
 .prc-item-icon { display: grid; place-items: center; flex-shrink: 0; width: 16px; color: var(--ui-prc-icon); }
 .prc-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -517,13 +512,13 @@ const defaultIcon = (item: PermissionPreviewItem) => item.icon ?? 'i-lucide-file
 .prc-allow { color: var(--ui-prc-on-primary); background: var(--ui-prc-primary); }
 .prc-allow:hover { opacity: 0.9; }
 .prc[data-risk='destructive'] .prc-allow { color: #fff; background: var(--ui-prc-destroy); }
-.prc-allow-label { animation: prc-label-in 220ms cubic-bezier(0.3, 0.6, 0.3, 1) both; }
+.prc-allow-label { animation: prc-label-in 220ms cubic-bezier(0.3, 0.6, 0.3, 1) backwards; }
 .prc-kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 4px; font: inherit; font-size: 10px; line-height: 16px; font-weight: 500; color: var(--ui-prc-muted); background: var(--ui-prc-fill); }
 .prc-allow .prc-kbd { color: var(--ui-prc-allow-kbd); background: var(--ui-prc-allow-kbd-bg); }
 .prc[data-risk='destructive'] .prc-allow .prc-kbd { color: var(--ui-prc-destroy-kbd); background: var(--ui-prc-destroy-kbd-bg); }
 
 .prc-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 10px 10px 16px; }
-.prc-mark { display: grid; place-items: center; flex-shrink: 0; width: 16px; color: var(--ui-prc-muted); animation: prc-pop 350ms linear both; }
+.prc-mark { display: grid; place-items: center; flex-shrink: 0; width: 16px; color: var(--ui-prc-muted); animation: prc-pop 350ms linear backwards; }
 .prc-row[data-tone='allowed'] .prc-mark { color: var(--ui-prc-ok-fg); }
 .prc-row[data-tone='denied'] .prc-mark { color: var(--ui-prc-danger-fg); }
 .prc-row-text { display: grid; flex: 1; min-width: 0; }

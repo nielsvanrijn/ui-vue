@@ -425,7 +425,7 @@ function tipOut() {
           @keydown="onMenuBtnKey"
         >
           <span :id="`${uid}-title`" class="truncate" :title="currentBranch">{{ currentBranch }}</span>
-          <UIcon name="i-lucide-chevron-down" class="ui-cmtc-faint size-3 shrink-0 transition-transform" :class="menuOpen && 'rotate-180'" />
+          <UIcon name="i-hugeicons-arrow-down-01" class="ui-cmtc-faint size-3 shrink-0 transition-transform" :class="menuOpen && 'rotate-180'" />
         </button>
         <h3 v-else :id="`${uid}-title`" class="m-0 truncate text-[13px] leading-5 font-medium text-highlighted">{{ currentBranch }}</h3>
 
@@ -449,9 +449,9 @@ function tipOut() {
               @mouseenter="menuActive = k"
               @click="pickBranch(b)"
             >
-              <UIcon name="i-lucide-git-branch" class="size-3.5 shrink-0 text-dimmed" />
+              <UIcon name="i-hugeicons-git-branch" class="size-3.5 shrink-0 text-dimmed" />
               <span class="min-w-0 flex-1 truncate font-mono text-[13px]" :title="b">{{ b }}</span>
-              <UIcon v-if="b === currentBranch" name="i-lucide-check" class="size-3.5 shrink-0 text-(--ui-cmtc-accent)" />
+              <UIcon v-if="b === currentBranch" name="i-hugeicons-tick-02" class="size-3.5 shrink-0 text-(--ui-cmtc-accent)" />
             </li>
           </ul>
         </Transition>
@@ -518,7 +518,7 @@ function tipOut() {
             <span class="ui-cmtc-msg text-highlighted" aria-hidden="true">
               <template v-for="(p, k) in parts(c.message)" :key="k">
                 <span v-if="!p.name" class="shrink-0 whitespace-pre">{{ p.t }}</span>
-                <span v-else class="ui-cmtc-chip"><UIcon :name="p.file ? 'i-lucide-file-text' : 'i-lucide-git-pull-request-arrow'" class="ui-cmtc-chip-icon" /><span class="truncate">{{ p.t }}</span></span>
+                <span v-else class="ui-cmtc-chip"><UIcon :name="p.file ? 'i-hugeicons-file-01' : 'i-hugeicons-git-branch'" class="ui-cmtc-chip-icon" /><span class="truncate">{{ p.t }}</span></span>
               </template>
             </span>
             <span class="ml-auto shrink-0 pl-3 text-[12px] leading-4" aria-hidden="true">
@@ -548,7 +548,7 @@ function tipOut() {
             <span class="ui-cmtc-msg" :class="openId === c.id ? 'text-highlighted' : 'ui-cmtc-ink'">
               <template v-for="(p, k) in parts(c.message)" :key="k">
                 <span v-if="!p.name" class="shrink-0 whitespace-pre">{{ p.t }}</span>
-                <span v-else class="ui-cmtc-chip" @mouseenter="tipIn($event, p.t, p.file)" @mouseleave="tipOut"><UIcon :name="p.file ? 'i-lucide-file-text' : 'i-lucide-git-pull-request-arrow'" class="ui-cmtc-chip-icon" /><span class="truncate">{{ p.t }}</span></span>
+                <span v-else class="ui-cmtc-chip" @mouseenter="tipIn($event, p.t, p.file)" @mouseleave="tipOut"><UIcon :name="p.file ? 'i-hugeicons-file-01' : 'i-hugeicons-git-branch'" class="ui-cmtc-chip-icon" /><span class="truncate">{{ p.t }}</span></span>
               </template>
               <span v-if="c.tag" class="ml-1.5 inline-flex h-5 max-w-24 shrink-0 items-center rounded-md bg-elevated px-1.5 text-[12px] text-muted" :title="c.tag"><span class="truncate">{{ c.tag }}</span></span>
               <UIcon
@@ -603,7 +603,7 @@ function tipOut() {
                     :title="copied === c.id ? L.copied : L.copy"
                     @click="copy(c)"
                   >
-                    <UIcon :name="copied === c.id ? 'i-lucide-check' : 'i-lucide-copy'" class="size-3.5" />
+                    <UIcon :name="copied === c.id ? 'i-hugeicons-tick-02' : 'i-hugeicons-copy-01'" class="size-3.5" />
                   </button>
                   <template v-if="c.files !== undefined">
                     <span class="text-dimmed">·</span>
@@ -642,7 +642,7 @@ function tipOut() {
                     <span class="ui-cmtc-msg" :class="openId === s.id ? 'text-highlighted' : 'ui-cmtc-soft'">
                       <template v-for="(p, k) in parts(s.message)" :key="k">
                         <span v-if="!p.name" class="shrink-0 whitespace-pre">{{ p.t }}</span>
-                        <span v-else class="ui-cmtc-chip" @mouseenter="tipIn($event, p.t, p.file)" @mouseleave="tipOut"><UIcon :name="p.file ? 'i-lucide-file-text' : 'i-lucide-git-pull-request-arrow'" class="ui-cmtc-chip-icon" /><span class="truncate">{{ p.t }}</span></span>
+                        <span v-else class="ui-cmtc-chip" @mouseenter="tipIn($event, p.t, p.file)" @mouseleave="tipOut"><UIcon :name="p.file ? 'i-hugeicons-file-01' : 'i-hugeicons-git-branch'" class="ui-cmtc-chip-icon" /><span class="truncate">{{ p.t }}</span></span>
                       </template>
                     </span>
                     <span class="sr-only"> – {{ who(s) }}<template v-if="fullTime(s)">, {{ fullTime(s) }}</template></span>
@@ -686,7 +686,7 @@ function tipOut() {
                             :aria-label="copied === s.id ? L.copied : L.copy"
                             @click="copy(s)"
                           >
-                            <UIcon :name="copied === s.id ? 'i-lucide-check' : 'i-lucide-copy'" class="size-3.5" />
+                            <UIcon :name="copied === s.id ? 'i-hugeicons-tick-02' : 'i-hugeicons-copy-01'" class="size-3.5" />
                           </button>
                           <template v-if="s.files !== undefined">
                             <span class="text-dimmed">·</span>
@@ -715,7 +715,7 @@ function tipOut() {
         :style="{ left: `${tip.x}px`, top: `${tip.y - 6}px` }"
         role="tooltip"
       >
-        <UIcon :name="tip.file ? 'i-lucide-file-text' : 'i-lucide-git-branch'" class="size-3 shrink-0 text-neutral-400" />
+        <UIcon :name="tip.file ? 'i-hugeicons-file-01' : 'i-hugeicons-git-branch'" class="size-3 shrink-0 text-neutral-400" />
         <span class="shrink-0 font-mono">{{ tip.name }}</span>
         <span class="truncate text-neutral-400">{{ tip.text }}</span>
       </div>
@@ -814,7 +814,7 @@ function tipOut() {
   background: var(--ui-cmtc-chip-bg);
   box-shadow: inset 0 0 0 0.5px var(--ui-cmtc-chip-ring);
 }
-.ui-cmtc-chip-icon { flex-shrink: 0; width: 11px; height: 11px; color: var(--ui-cmtc-faint); transform: scaleY(-1); }
+.ui-cmtc-chip-icon { flex-shrink: 0; width: 11px; height: 11px; color: var(--ui-cmtc-faint); }
 .ui-cmtc-time { display: inline-block; min-width: 40px; text-align: right; font-size: 12px; color: var(--ui-cmtc-faint); font-variant-numeric: tabular-nums; }
 .ui-cmtc-sub .ui-cmtc-time { min-width: 30px; font-size: 11px; }
 .ui-cmtc-sub .ui-cmtc-chip { font-size: 10.5px; }
@@ -848,9 +848,9 @@ function tipOut() {
 .ui-cmtc-more { height: 14px; }
 .ui-cmtc-spin { transform-origin: 9px 9px; animation: ui-cmtc-spin 900ms linear infinite; }
 .ui-cmtc-ringout { transform-origin: 9px 9px; opacity: 0; animation: ui-cmtc-ring var(--ui-cmtc-loop) var(--ui-cmtc-ease) infinite; }
-.ui-cmtc-pop { animation: ui-cmtc-pop 420ms var(--ui-cmtc-ease) both; }
+.ui-cmtc-pop { animation: ui-cmtc-pop 420ms var(--ui-cmtc-ease) backwards; }
 .ui-cmtc-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ui-cmtc-draw 360ms var(--ui-cmtc-ease) 140ms forwards; }
-.ui-cmtc-rise { animation: ui-cmtc-rise 420ms var(--ui-cmtc-ease) both; animation-delay: calc(var(--i) * 45ms); }
+.ui-cmtc-rise { animation: ui-cmtc-rise 420ms var(--ui-cmtc-ease) backwards; animation-delay: calc(var(--i) * 45ms); }
 /* The row opens first, then its content fades in */
 .ui-cmtc-row-enter-active { transition: max-height 300ms var(--ui-cmtc-ease); overflow: hidden; }
 .ui-cmtc-row-enter-active > :not(.ui-cmtc-rail) { transition: opacity 220ms ease 120ms; }

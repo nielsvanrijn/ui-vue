@@ -26,16 +26,16 @@ const BASE: ContextEntry[] = [
 const RUN: ContextEntry[] = [
   { id: 'u1', kind: 'user', label: 'The cart total is off by a cent – can you fix it?', tokens: 400 },
   { id: 'a1', kind: 'assistant', label: 'Looking at how the cart adds up', tokens: 600 },
-  { id: 't1', kind: 'tool', label: 'search_code · cart total', tokens: 6200, icon: 'i-lucide-search' },
+  { id: 't1', kind: 'tool', label: 'search_code · cart total', tokens: 6200, icon: 'i-hugeicons-search-01' },
   { id: 'f1', kind: 'file', label: 'src/cart/cart.ts', tokens: 18400 },
-  { id: 't2', kind: 'tool', label: 'read_file · pricing.ts', tokens: 14100, icon: 'i-lucide-square-terminal' },
+  { id: 't2', kind: 'tool', label: 'read_file · pricing.ts', tokens: 14100, icon: 'i-hugeicons-computer-terminal-01' },
   { id: 'a2', kind: 'assistant', label: 'Rounding happens per line, not on the total', tokens: 1200 },
   { id: 'f2', kind: 'file', label: 'src/cart/cart.test.ts', tokens: 22600 },
-  { id: 't3', kind: 'tool', label: 'run_tests · 48 tests, 2 failed', tokens: 26300, icon: 'i-lucide-flask-conical' },
+  { id: 't3', kind: 'tool', label: 'run_tests · 48 tests, 2 failed', tokens: 26300, icon: 'i-hugeicons-test-tube-01' },
   { id: 'a3', kind: 'assistant', label: 'Both failures are on the discount path', tokens: 900 },
   { id: 'f3', kind: 'file', label: 'src/cart/discounts.ts', tokens: 19800 },
-  { id: 't4', kind: 'tool', label: 'edit_file · cart.ts', tokens: 8700, icon: 'i-lucide-square-pen' },
-  { id: 't5', kind: 'tool', label: 'run_tests · 48 tests passed', tokens: 27400, icon: 'i-lucide-flask-conical' },
+  { id: 't4', kind: 'tool', label: 'edit_file · cart.ts', tokens: 8700, icon: 'i-hugeicons-pencil-edit-02' },
+  { id: 't5', kind: 'tool', label: 'run_tests · 48 tests passed', tokens: 27400, icon: 'i-hugeicons-test-tube-01' },
   { id: 'a4', kind: 'assistant', label: 'All 48 pass – rounding moved to the total', tokens: 1100 },
 ]
 const AFTER: ContextEntry[] = [

@@ -34,7 +34,7 @@ const pixels = Array.from({ length: 9 }, (_, i) => ({ off: i === 1 || i === 7, d
           </template>
           <template #action>
             <button type="button" aria-label="More" class="crdd-more">
-              <UIcon name="i-lucide-ellipsis" class="size-3.5" />
+              <UIcon name="i-hugeicons-more-horizontal" class="size-4" />
             </button>
           </template>
         </CardHeader>

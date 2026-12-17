@@ -353,7 +353,7 @@ function onDraftKey(e: KeyboardEvent) {
         <section v-if="opened" class="tamc-view" :aria-label="`Calls to ${opened.tool.name}`" @keydown="onViewKey">
           <div class="tamc-view-head">
             <button type="button" class="tamc-back" aria-label="Back to the map" @click="closeCalls()">
-              <UIcon name="i-lucide-chevron-left" class="size-3" />
+              <UIcon name="i-hugeicons-arrow-left-01" class="size-3" />
             </button>
             <span class="tamc-tile tamc-tile-16" aria-hidden="true">
               <slot name="tool-icon" :tool="opened.tool"><UIcon v-if="opened.tool.icon" :name="opened.tool.icon" class="size-[10px]" /></slot>
@@ -389,7 +389,7 @@ function onDraftKey(e: KeyboardEvent) {
                   <svg v-if="c.status === 'running'" class="tamc-spin tamc-spin-gray" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="3" stroke-opacity="0.25" /><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
                   <UIcon v-else-if="c.status === 'failed'" name="i-lucide-triangle-alert" class="size-3" />
                   <UIcon v-else-if="c.replay" name="i-lucide-rotate-ccw" class="size-3" />
-                  <UIcon v-else name="i-lucide-check" class="size-3" />
+                  <UIcon v-else name="i-hugeicons-tick-02" class="size-3" />
                 </span>
                 <span class="tamc-call-sum">{{ summarize(c.input) }}</span>
                 <span class="tamc-call-time">{{ c.status === 'running' ? '…' : c.duration != null ? formatDuration(c.duration) : '' }}</span>
@@ -547,14 +547,14 @@ function onDraftKey(e: KeyboardEvent) {
 .tamc-map[data-hidden] { opacity: 0; }
 .tamc-lines { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .tamc-lines path { fill: none; stroke-width: 1.5; }
-.tamc-off { stroke: var(--ui-tamc-off); stroke-dasharray: 0.012 0.024; animation: tamc-fade 300ms ease both; }
-.tamc-on { stroke: var(--ui-tamc-used); stroke-dasharray: 1; stroke-linecap: round; animation: tamc-grow 460ms cubic-bezier(0.32, 0.72, 0.24, 1) both; transition: stroke 200ms; }
+.tamc-off { stroke: var(--ui-tamc-off); stroke-dasharray: 0.012 0.024; animation: tamc-fade 300ms ease backwards; }
+.tamc-on { stroke: var(--ui-tamc-used); stroke-dasharray: 1; stroke-linecap: round; animation: tamc-grow 460ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; transition: stroke 200ms; }
 .tamc-glint path { stroke: var(--ui-tamc-glint); stroke-linecap: round; animation: tamc-glint 1.3s linear 460ms infinite both; }
-.tamc-port { fill: var(--tamc-card); stroke: var(--ui-tamc-off); stroke-width: 1.5; transition: stroke 300ms; animation: tamc-fade 200ms ease both; }
+.tamc-port { fill: var(--tamc-card); stroke: var(--ui-tamc-off); stroke-width: 1.5; transition: stroke 300ms; animation: tamc-fade 200ms ease backwards; }
 .tamc-port[data-on] { stroke: var(--ui-tamc-used); }
 
-.tamc-agent { position: absolute; width: 200px; height: 87px; padding: 10px; border-radius: 10px; background: var(--tamc-card); box-shadow: var(--tamc-raised); overflow: hidden; transform: translateY(-50%); animation: tamc-in 300ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
-.tamc-agent-in { animation: tamc-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.tamc-agent { position: absolute; width: 200px; height: 87px; padding: 10px; border-radius: 10px; background: var(--tamc-card); box-shadow: var(--tamc-raised); overflow: hidden; transform: translateY(-50%); animation: tamc-in 300ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.tamc-agent-in { animation: tamc-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .tamc-agent-head { display: flex; align-items: center; gap: 8px; height: 30px; }
 .tamc-agent-names { display: flex; flex-direction: column; flex: 1; min-width: 0; align-self: flex-start; }
 .tamc-agent-name { font-size: 13px; font-weight: 500; line-height: 16px; color: var(--tamc-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

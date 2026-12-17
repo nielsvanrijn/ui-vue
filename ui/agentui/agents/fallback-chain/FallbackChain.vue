@@ -506,17 +506,17 @@ const responseSub = computed(() => {
 /* The response lights up once its branch has drawn in */
 .fbc-node--to, .fbc-node--to .fbc-node-icon { transition: box-shadow 300ms ease, background 300ms ease, color 300ms ease; }
 .fbc-node--to[data-status='answered'], .fbc-node--to[data-status='answered'] .fbc-node-icon { transition-delay: 500ms; }
-.fbc-swap { animation: fbc-swap 220ms ease-out both; }
+.fbc-swap { animation: fbc-swap 220ms ease-out backwards; }
 .fbc-node--to[data-status='answered'] { box-shadow: 0 0 0 1px var(--fbc-green-line), 0 0 0 4px var(--fbc-green-soft), var(--fbc-ring); }
 
 .fbc-links { flex-shrink: 0; overflow: visible; }
 .fbc-link { fill: none; stroke: var(--fbc-line); stroke-width: 1.25; stroke-dasharray: 0.012 0.03; stroke-linecap: round; transition: opacity 300ms ease; }
 .fbc-link[data-status='skipped'] { opacity: 0.5; }
-.fbc-link[data-status='failed'] { stroke: var(--fbc-red-line); stroke-dasharray: 0.035 0.035; animation: fbc-fade 500ms ease both; }
+.fbc-link[data-status='failed'] { stroke: var(--fbc-red-line); stroke-dasharray: 0.035 0.035; animation: fbc-fade 500ms ease backwards; }
 .fbc-link[data-status='trying'] { stroke: color-mix(in srgb, var(--fbc-blue) 50%, transparent); stroke-dasharray: 1 1; animation: fbc-draw 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .fbc-link[data-status='answered'] { stroke: var(--fbc-green); stroke-width: 1.5; stroke-dasharray: 1 1; animation: fbc-draw 500ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .fbc-link--out[data-status='answered'] { animation-delay: 300ms; }
-.fbc-light { fill: none; stroke-width: 2.5; stroke-linecap: round; animation: fbc-fade 400ms ease 300ms both; }
+.fbc-light { fill: none; stroke-width: 2.5; stroke-linecap: round; animation: fbc-fade 400ms ease 300ms backwards; }
 
 .fbc-models { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0; max-width: 332px; }
 .fbc-model {

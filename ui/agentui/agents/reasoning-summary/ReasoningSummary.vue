@@ -496,7 +496,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .rsm-effort { background: var(--rsm-off); }
 
 .rsm-seg { transition: opacity 200ms ease; }
-.rsm-in { animation: rsm-in 360ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.rsm-in { animation: rsm-in 360ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 /* The step being worked on: a sheen sweeping along it over a slow glow */
 .rsm-seg--live { overflow: hidden; min-width: 4px; }
 .rsm-seg--live::before,

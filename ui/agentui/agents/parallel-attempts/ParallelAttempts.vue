@@ -311,7 +311,7 @@ onMounted(() => {
 .pac-approach { flex: 0 100 auto; display: flex; font-weight: 400; color: var(--ui-pac-muted); }
 .pac-approach::before { content: '·'; flex-shrink: 0; margin: 0 6px; color: var(--ui-pac-faint); }
 .pac-approach > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pac-line { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 18px; color: var(--ui-pac-text); animation: pac-fade 320ms ease both; }
+.pac-line { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 18px; color: var(--ui-pac-text); animation: pac-fade 320ms ease backwards; }
 .pac-line[data-kind='running'] { color: var(--ui-pac-running-ink); animation: none; }
 .pac-line[data-kind='failed'] { color: var(--ui-pac-failed-ink); }
 
@@ -351,10 +351,10 @@ onMounted(() => {
 
 .pac-side { grid-area: side; display: grid; justify-items: end; min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .pac-score { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--ui-pac-ink); white-space: nowrap; }
-.pac-row:not([data-status='running']) .pac-score { animation: pac-fade 320ms ease both; }
+.pac-row:not([data-status='running']) .pac-score { animation: pac-fade 320ms ease backwards; }
 .pac-pct { font-weight: 400; color: var(--ui-pac-muted); }
 .pac-failed { color: var(--ui-pac-failed-ink); }
-.pac-best { height: 18px; padding: 0 6px; border-radius: 4px; font-size: 11px; line-height: 18px; color: var(--ui-pac-done-ink); background: var(--ui-pac-done-bg); animation: pac-pop 420ms var(--ui-pac-ease) both; }
+.pac-best { height: 18px; padding: 0 6px; border-radius: 4px; font-size: 11px; line-height: 18px; color: var(--ui-pac-done-ink); background: var(--ui-pac-done-bg); animation: pac-pop 420ms var(--ui-pac-ease) backwards; }
 .pac-meta { position: relative; display: grid; justify-items: end; min-width: 0; }
 .pac-cost { font-size: 12px; line-height: 18px; color: var(--ui-pac-muted); white-space: nowrap; transition: opacity 160ms ease; }
 .pac-use {

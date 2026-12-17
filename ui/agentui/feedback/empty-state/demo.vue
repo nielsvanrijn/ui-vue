@@ -11,12 +11,12 @@ import EmptyState from './EmptyState.vue'
       </h3>
 
       <EmptyState
-        icon="i-lucide-calendar-days"
+        icon="i-hugeicons-calendar-03"
         title="No schedules yet"
         text="Runs you ask an agent to repeat show up here, with their next time."
       >
         <template #action>
-          <UButton label="New schedule" icon="i-lucide-plus" variant="ghost" class="esd-btn" :ui="{ leadingIcon: 'esd-btn__icon' }" />
+          <UButton label="New schedule" icon="i-hugeicons-plus-sign" variant="ghost" class="esd-btn" :ui="{ leadingIcon: 'esd-btn__icon' }" />
         </template>
       </EmptyState>
     </section>
@@ -29,7 +29,7 @@ import EmptyState from './EmptyState.vue'
         <EmptyState
           bare
           tall
-          icon="i-lucide-square-activity"
+          icon="i-hugeicons-activity-01"
           title="Nothing open"
           text="Pick a run to see its steps, tokens and cost."
         />

@@ -12,12 +12,10 @@ The button itself was already right. Its sizes, radii, colours, shadows, hover a
 - **Card background (dark):** it was `#1b1b1e` and is now `#141416`, the same as the original.
 - **Title row:** "Runs" and the count were inline with a margin. Text whitespace pushed the count 3px too far right. They now sit in a flex row with a 6px gap. The count is now 0.28 white in dark mode.
 - **Stage height:** it was 577px, and the original's stage is 480px. The demo is now 478px tall inside the stage's 1px border, so the card sits at the same height.
-- **Icons:**
-  - The filter button now uses `i-lucide-settings-2`, which has two rows with knobs like the original. `sliders-horizontal` had three rows with ticks.
-  - The pin is tilted 45° with a demo-only class, so it leans over like the original's.
+- **Icons:** the original draws Hugeicons, and the demo now uses the same glyphs: `search-01`, `filter-horizontal`, `pin`, `plus-sign`, `copy-01`, `thumbs-up`, `refresh` and `more-horizontal`. The pin no longer needs a tilt class.
 
 ## Open points
 
-- The original draws Hugeicons with a 1.9 stroke. Lucide is drawn at 2, and its glyphs are close but not the same, most visibly for filter (round knobs instead of rounded squares), pin, copy and refresh.
+- The original draws its Hugeicons with a 1.9 stroke; the Iconify glyphs are 1.5, so ours look visibly lighter.
 - The `active` press scale and the focus ring were not compared frame by frame. They come straight from the source values.
 - The touch-screen hit-area ring (`pointer: coarse`) was not checked.

@@ -329,7 +329,7 @@ button.stp-item:focus-visible { box-shadow: 0 0 0 2px var(--ui-primary); }
 .stp-name { color: var(--stp-dim); transition: color 200ms ease; }
 .stp-item[data-state="current"] .stp-name { color: var(--stp-strong); }
 .stp-item[data-state="done"] .stp-name { color: var(--stp-muted); }
-.stp-check path { stroke-dasharray: 1; animation: stp-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stp-check path { stroke-dasharray: 1; animation: stp-draw 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .stp-compact { display: none; }
 @container (max-width: 419px) {
   .stp-compact { display: block; }
@@ -361,7 +361,7 @@ button.stp-item:focus-visible { box-shadow: 0 0 0 2px var(--ui-primary); }
 .stp-primary.stp-dim { opacity: 0.35; }
 .stp-primary.stp-busy { opacity: 0.7; }
 
-.stp-in { animation: stp-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.stp-in { animation: stp-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes stp-in { from { opacity: 0; transform: translateY(3px); } }
 @keyframes stp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {

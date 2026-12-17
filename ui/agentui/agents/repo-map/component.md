@@ -48,7 +48,7 @@ In dark mode the Repo Map now looks frame-identical to the original. The light-m
 
 ## Open points
 
-- **Branch icon:** the original draws a square-cornered branch glyph. None of the installed `i-lucide-*` icons matches it, so we keep `i-lucide-git-branch`, which shows as a small difference in the header.
+- **Icon stroke:** the folder and branch icons are now the original's Hugeicons (`folder-01`, `git-branch`). The original draws them at 1.8 and its folder is an older version of the glyph, so ours are a little thinner.
 - **Beat changes:** the remaining diff is all in these frames. The exact easing of the label fade and of the marks' glide is inferred from sampled frames, not measured.
 - **Thresholds:** the rule for hiding a label line under a mark (mark top = tile height − 26 px) is inferred from which tiles the original hid. It fits every case in the demo but is unverified for other sizes.
 - **Not checked:** the hover card, keyboard focus, watching one agent (faded tiles) and the narrow container layout were not compared frame by frame.

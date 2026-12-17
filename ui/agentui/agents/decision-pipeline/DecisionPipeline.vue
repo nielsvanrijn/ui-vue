@@ -619,7 +619,7 @@ const fillFrom = (i: number) => (stacked.value || i % 3 === 0 ? 'top' : 'left')
 .dpl-names span { font-size: 12px; color: var(--dpl-mute); }
 .dpl-state { display: grid; flex-shrink: 0; place-items: center; min-width: 12px; height: 12px; margin-left: 8px; }
 .dpl-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dpl-dot); }
-.dpl-ok { color: var(--dpl-ok); animation: dpl-tick 0.26s cubic-bezier(0.33, 1, 0.68, 1) both; }
+.dpl-ok { color: var(--dpl-ok); animation: dpl-tick 0.26s cubic-bezier(0.33, 1, 0.68, 1) backwards; }
 .dpl-spin {
   width: 12px;
   height: 12px;
@@ -765,7 +765,7 @@ const fillFrom = (i: number) => (stacked.value || i % 3 === 0 ? 'top' : 'left')
 .dpl-swap-enter-active { transition: opacity 0.44s cubic-bezier(0.33, 1, 0.68, 1) 0.13s, filter 0.44s cubic-bezier(0.33, 1, 0.68, 1) 0.13s, translate 0.44s cubic-bezier(0.33, 1, 0.68, 1) 0.13s; }
 .dpl-swap-leave-to { opacity: 0; filter: blur(6px); translate: 0 -6px; }
 .dpl-swap-enter-from { opacity: 0; filter: blur(6px); translate: 0 6px; }
-.dpl-in { animation: dpl-in 0.42s cubic-bezier(0.33, 1, 0.68, 1) both; }
+.dpl-in { animation: dpl-in 0.42s cubic-bezier(0.33, 1, 0.68, 1) backwards; }
 
 @keyframes dpl-trail { from { stroke-dashoffset: var(--dpl-from); } to { stroke-dashoffset: var(--dpl-to); } }
 @keyframes dpl-pass-x {

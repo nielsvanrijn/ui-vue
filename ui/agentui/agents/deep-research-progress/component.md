@@ -48,14 +48,12 @@ In dark mode the frames now look identical to the original. The light-mode pair 
   - **Content:** the medium tile is black, and Gemini and YC use simple-icons. The PDF mark has a lighter stroke, and the last summary matches the original.
 - **Bug fix:** the quote highlight in the hover card used the class `drp-mark`, which AgentMark also uses, so the agent mark picked up a blue background. The highlight is now `drp-hl`.
 
+**Icons (Hugeicons pass):** the Sources and Citations footer icons now use the original's Hugeicons (`globe-02`, `quote-up`); the rotated Lucide quote is gone. The source ticks stay Lucide's `check`, which is what the original draws.
+
 ## Open points
 
 - The docs page places the component at a fractional x (about .59px). That softens text and 1px lines and accounts for most of the ~1.1 diff left on still frames.
-- The footer icons are the closest lucide matches:
-  - **Citations:** a rotated `i-lucide-quote`, where the original has a lighter "66" mark.
-  - **Words:** `i-lucide-text` with 3 lines, where the original has 4.
-  - **Globe:** the original's globe has two latitude lines.
-  - **Stroke weight:** the original's icons also use a slightly thinner stroke.
+- Footer and card icons still on Lucide stand-ins: Words (`i-lucide-text`, 3 lines; the original has 4), Report (`file-text`) and Dig deeper (`telescope`); the original's glyphs there have no exact match in the free Hugeicons set.
 - The intercom tile in the original shows a smaller white glyph on a full blue tile. Ours uses the simple-icons glyph across the whole tile.
 - The text shimmer colours, and the timing between our first run and the original's after-reset run (their reset waits about 0.7s before section 1 closes), are close guesses. I didn't measure the light-mode shimmer.
 - Not compared: hover card, keyboard focus states, the stopped state and narrow layouts. None of these show in the original's demo.

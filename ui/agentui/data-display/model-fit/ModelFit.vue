@@ -336,7 +336,7 @@ const machineTitle = computed(() => [props.machine.name, props.machine.detail].f
 }
 .mfit-bar {
   transition: width 0.56s cubic-bezier(0.32, 0.72, 0.24, 1), background-color 0.3s;
-  animation: mfit-grow 0.9s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: mfit-grow 0.9s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .mfit-bar[data-capped] {
   border-start-end-radius: 0;
@@ -344,7 +344,7 @@ const machineTitle = computed(() => [props.machine.name, props.machine.detail].f
   mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
 }
 @keyframes mfit-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.mfit-in { animation: mfit-in 0.48s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.mfit-in { animation: mfit-in 0.48s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 @keyframes mfit-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) {
   .mfit * { transition: none !important; animation: none !important; }

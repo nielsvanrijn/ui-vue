@@ -276,7 +276,7 @@ const tipStyle = computed(() => {
   box-shadow: 0 0 10px -2px color-mix(in srgb, var(--ltrc-now) 60%, transparent);
 }
 .ltrc-chart:not([data-ready]) .ltrc-bar { opacity: 0; }
-.ltrc-chart[data-ready] .ltrc-bar { animation: ltrc-grow 520ms cubic-bezier(0.32, 0.72, 0.24, 1) var(--d) both; }
+.ltrc-chart[data-ready] .ltrc-bar { animation: ltrc-grow 520ms cubic-bezier(0.32, 0.72, 0.24, 1) var(--d) backwards; }
 @keyframes ltrc-grow { from { opacity: 0; transform: scaleY(0.2); } }
 /* A bar past the scale gets a small slanted break near its top */
 .ltrc-bar[data-clip]::after {
@@ -298,7 +298,7 @@ const tipStyle = computed(() => {
 .ltrc-tip {
   background: var(--ltrc-raised);
   box-shadow: 0 0 0 0.5px var(--ltrc-edge), 0 12px 28px -10px rgb(0 0 0 / 0.25);
-  animation: ltrc-tip 160ms cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: ltrc-tip 160ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .dark .ltrc-tip { box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 28px -10px rgb(0 0 0 / 0.6); }
 @keyframes ltrc-tip { from { opacity: 0; } }

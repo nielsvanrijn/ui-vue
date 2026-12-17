@@ -44,7 +44,6 @@ KPI Chart now looks frame-identical to the original in dark mode. The original d
 
 ## Open points
 
-- The leftover hover diff (about 0.4) comes from sub-pixel text and dot anti-aliasing. The original card sits at a half-pixel y on its page.
 - The down-tone colours for the delta badge are guesses: the live demo only shows a positive delta.
 - I didn't compare the empty state (`emptyText`) or keyboard focus with the original, because the live demo doesn't show them.
 - I didn't compare the hover transitions frame by frame: headless Chrome stalls CSS transitions, so the settled states were measured after finishing the animations.

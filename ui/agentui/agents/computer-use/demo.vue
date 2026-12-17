@@ -221,7 +221,7 @@ function handBack() {
               </aside>
               <section class="cud-panel mt-2 min-w-0 flex-1">
                 <div class="cud-rule flex h-12 items-center gap-3 px-4">
-                  <UIcon name="i-lucide-panel-left" class="cud-icon size-3.5" />
+                  <UIcon name="i-hugeicons-sidebar-left" class="cud-icon size-3.5" />
                   <i :key="ready ? 'r' : 'p'" class="cud-bar h-2 rounded-[4px]" :class="ready && 'cud-in'" :style="{ width: ready ? '36.3px' : '88px' }" />
                 </div>
                 <div class="cud-rule flex h-12 items-center gap-2 px-4 py-2.5">
@@ -310,7 +310,7 @@ function handBack() {
                         <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M19 12H5" /></svg>
                       </span>
                       <span class="cud-solid grid size-7 place-items-center rounded-lg transition-opacity" :class="!field && !chips.length && 'opacity-50'">
-                        <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 12H5M13 18s6-4.4 6-6-6-6-6-6" /></svg>
+                        <UIcon name="i-hugeicons-arrow-right-02" class="size-3.5" />
                       </span>
                     </div>
                   </div>
@@ -318,7 +318,7 @@ function handBack() {
                     <li v-for="c in chips" :key="c" class="cud-in cud-field flex items-center rounded-[7px] pr-1 pl-[9px]">
                       <span class="cud-strong text-[13px] leading-5 font-medium">{{ c }}</span>
                       <span class="cud-dim grid size-[18px] place-items-center">
-                        <svg viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M18 18 6 6" /></svg>
+                        <UIcon name="i-lucide-x" class="size-3" />
                       </span>
                     </li>
                   </ul>
@@ -345,7 +345,7 @@ function handBack() {
                   </div>
                   <div class="cud-solid mt-[22px] flex h-9 items-center justify-center gap-1.5 rounded-lg">
                     Continue
-                    <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 12H5M13 18s6-4.4 6-6-6-6-6-6" /></svg>
+                    <UIcon name="i-hugeicons-arrow-right-02" class="size-3.5" />
                   </div>
                 </div>
               </template>
@@ -368,7 +368,7 @@ function handBack() {
                 </dl>
                 <div class="cud-solid mt-[22px] flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-[13px] leading-5 font-medium">
                   Open dashboard
-                  <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 12H5M13 18s6-4.4 6-6-6-6-6-6" /></svg>
+                  <UIcon name="i-hugeicons-arrow-right-02" class="size-3.5" />
                 </div>
               </template>
             </div>
@@ -482,7 +482,7 @@ function handBack() {
 .cud-alias { background: color-mix(in srgb, var(--cud-blue) 10%, transparent); color: var(--cud-blue); }
 .cud-bubble { border-radius: 4px 12px 12px; background: var(--cud-faint); box-shadow: 0 0 0 0.5px var(--cud-line); }
 .cud-grid { background: repeating-linear-gradient(var(--cud-line) 0, var(--cud-line) 1px, transparent 1px, transparent 25%); }
-.cud-in { animation: cud-in 420ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.cud-in { animation: cud-in 420ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 @keyframes cud-in { from { opacity: 0; transform: translateY(4px) scale(0.96); filter: blur(2px); } }
 @keyframes cud-blink { 50% { opacity: 0; } }
 @keyframes cud-pulse { 50% { opacity: 0.35; } }

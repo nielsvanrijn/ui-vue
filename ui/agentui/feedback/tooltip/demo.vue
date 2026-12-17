@@ -30,16 +30,16 @@ onBeforeUnmount(() => clearTimeout(timer))
         </Tooltip>
         <div class="tipd__tools" role="toolbar" aria-label="Run tools">
           <Tooltip v-model:open="searchOpen" content="Search runs" shortcut="⌘K" side="bottom">
-            <IconButton icon="i-lucide-search" label="Search runs" title="" variant="secondary" />
+            <IconButton icon="i-hugeicons-search-01" label="Search runs" title="" variant="secondary" />
           </Tooltip>
           <Tooltip content="Filter" shortcut="F" side="bottom">
-            <IconButton icon="i-lucide-settings-2" label="Filter" title="" variant="secondary" />
+            <IconButton icon="i-hugeicons-filter-horizontal" label="Filter" title="" variant="secondary" />
           </Tooltip>
           <Tooltip content="Pin run" shortcut="P" side="bottom">
-            <IconButton icon="i-lucide-pin" label="Pin run" title="" variant="secondary" :pressed="pinned" @click="pinned = !pinned" />
+            <IconButton icon="i-hugeicons-pin" label="Pin run" title="" variant="secondary" :pressed="pinned" @click="pinned = !pinned" />
           </Tooltip>
           <Tooltip content="Share" shortcut="⇧⌘S" side="bottom">
-            <IconButton icon="i-lucide-share-2" label="Share" title="" variant="secondary" />
+            <IconButton icon="i-hugeicons-share-08" label="Share" title="" variant="secondary" />
           </Tooltip>
         </div>
       </div>
@@ -49,16 +49,16 @@ onBeforeUnmount(() => clearTimeout(timer))
         </p>
         <div class="tipd__actions" role="toolbar" aria-label="Reply actions">
           <Tooltip :content="copied ? 'Copied' : 'Copy'" shortcut="⌘C">
-            <IconButton :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'" :label="copied ? 'Copied' : 'Copy'" title="" size="sm" @click="copy" />
+            <IconButton :icon="copied ? 'i-hugeicons-tick-02' : 'i-hugeicons-copy-01'" :label="copied ? 'Copied' : 'Copy'" title="" size="sm" @click="copy" />
           </Tooltip>
           <Tooltip content="Good answer – the agent keeps this reply as an example for similar tickets">
-            <IconButton icon="i-lucide-thumbs-up" label="Good answer" title="" size="sm" :pressed="liked" @click="liked = !liked" />
+            <IconButton icon="i-hugeicons-thumbs-up" label="Good answer" title="" size="sm" :pressed="liked" @click="liked = !liked" />
           </Tooltip>
           <Tooltip content="Regenerate" shortcut="⌘R">
-            <IconButton icon="i-lucide-rotate-cw" label="Regenerate" title="" size="sm" />
+            <IconButton icon="i-hugeicons-refresh" label="Regenerate" title="" size="sm" />
           </Tooltip>
           <Tooltip content="More">
-            <IconButton icon="i-lucide-ellipsis" label="More" title="" size="sm" />
+            <IconButton icon="i-hugeicons-more-horizontal" label="More" title="" size="sm" />
           </Tooltip>
         </div>
       </div>

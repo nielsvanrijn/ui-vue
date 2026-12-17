@@ -3,7 +3,7 @@ import Breadcrumb, { type BreadcrumbItem } from './Breadcrumb.vue'
 
 const run = 'Run #4821 · Summarise Q3 support tickets and draft a fix plan for the export timeout'
 const trail: BreadcrumbItem[] = [
-  { label: 'Acme', href: '#', icon: 'i-lucide-layout-grid-circles' },
+  { label: 'Acme', href: '#', icon: 'i-hugeicons-dashboard-square-01' },
   { label: 'Agents', href: '#' },
   { label: 'Research bot', href: '#' },
   { label: 'Runs', href: '#' },
@@ -19,7 +19,7 @@ const trail: BreadcrumbItem[] = [
       </header>
       <div class="bcrd-body">
         <div class="bcrd-leaf">
-          <UIcon name="i-lucide-circle-play" mode="svg" class="bcrd-icon" />
+          <UIcon name="i-hugeicons-play-circle" class="bcrd-icon" />
           <span class="bcrd-text">
             <span class="bcrd-name">{{ run }}</span>
             <span class="bcrd-meta">Finished 4 min ago · 23 tool calls</span>
@@ -60,6 +60,4 @@ const trail: BreadcrumbItem[] = [
 .bcrd-icon { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--bcrd-muted); }
 .bcrd-text { display: grid; gap: 2px; min-width: 0; }
 .bcrd-meta { color: var(--bcrd-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
-/* Hugeicons-like stroke weight */
-.bcrd-icon *, .bcrd-bar .bcr-icon svg * { stroke-width: 1.5; }
 </style>

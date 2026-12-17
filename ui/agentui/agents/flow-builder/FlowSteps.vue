@@ -60,7 +60,7 @@ const at = (i: number) => (props.offset ?? 0) + i
           :aria-expanded="flow.menuFor.value === `${pathId}:${i}`"
           @click="flow.openMenu($event.currentTarget as HTMLElement, pathId, i)"
         >
-          <svg viewBox="0 0 24 24" class="size-3" aria-hidden="true"><path d="M12 4v16M20 12H4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+          <UIcon name="i-hugeicons-plus-sign" class="size-3" aria-hidden="true" />
         </button>
       </div>
 
@@ -87,7 +87,7 @@ const at = (i: number) => (props.offset ?? 0) + i
           </span>
           <span :key="statusOf(s)" class="flb-tag" :data-status="statusOf(s)">
             <span v-if="statusOf(s) === 'running'" class="flb-spin" aria-hidden="true" />
-            <svg v-else-if="statusOf(s) === 'done'" viewBox="0 0 24 24" class="size-[11px]" aria-hidden="true"><path d="m5 13.8 3.6 3.6L19 6.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <UIcon v-else-if="statusOf(s) === 'done'" name="i-hugeicons-tick-02" class="size-[11px]" aria-hidden="true" />
             {{ statusOf(s) === 'idle' ? KIND_LABEL[s.kind] : STATUS_LABEL[statusOf(s)] }}
           </span>
         </span>
@@ -137,7 +137,7 @@ const at = (i: number) => (props.offset ?? 0) + i
         :aria-expanded="flow.menuFor.value === `${pathId}:${steps.length}`"
         @click="flow.openMenu($event.currentTarget as HTMLElement, pathId, steps.length)"
       >
-        <svg viewBox="0 0 24 24" class="size-3" aria-hidden="true"><path d="M12 4v16M20 12H4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+        <UIcon name="i-hugeicons-plus-sign" class="size-3" aria-hidden="true" />
       </button>
     </div>
   </div>

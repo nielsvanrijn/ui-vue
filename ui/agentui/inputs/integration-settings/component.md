@@ -78,7 +78,6 @@ Integration Settings now looks frame-identical to the original in dark mode, and
 ## Open points
 
 - **Vertical position:** the original's stage centres the card vertically in a fixed-height box. When the card grows or shrinks (new key, switch off), it moves up or down, and the picker is clipped by the stage edge. Ours stays top-aligned and the picker overflows freely. Both are docs-page behaviour outside this folder.
-- **Sub-pixel offset:** the docs page snaps our card to whole pixels, while the original sits at ≈ .58 px. That offset is most of the remaining static diff.
 - **Eye-off icon:** Lucide's eye-off has more detail than the original's plain ellipse with a slash. The copy icon is close but not exact.
 - **Not checked frame by frame:**
   - hover states of the buttons, Generate and icon buttons (the hover colours are guesses)

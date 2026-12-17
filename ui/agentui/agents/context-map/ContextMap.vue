@@ -175,7 +175,9 @@ const freeCount = new Count(0)
 const frame = shallowRef(0)
 let raf = 0
 let last = 0
-const now = () => (typeof performance === 'undefined' ? 0 : performance.now())
+// The clock stands at 0 until mount, so server and client render the same first frame
+let live = false
+const now = () => (live ? performance.now() : 0)
 
 function sync() {
   const t = now()
@@ -245,15 +247,22 @@ function tick(t: number) {
   if (busy) kick()
 }
 function kick() {
-  if (raf || typeof requestAnimationFrame === 'undefined') {
-    if (typeof requestAnimationFrame === 'undefined') frame.value++
-    return
-  }
+  if (raf || !live) return
   last = now()
   raf = requestAnimationFrame(tick)
 }
 watch([shown, limit], sync, { deep: true, immediate: true })
-onBeforeUnmount(() => raf && cancelAnimationFrame(raf))
+onMounted(() => {
+  live = true
+  const t = now()
+  for (const c of [usedCount, freeCount, ...counts.values()]) c.t0 = t
+  kick()
+})
+onBeforeUnmount(() => {
+  live = false
+  if (raf) cancelAnimationFrame(raf)
+  raf = 0
+})
 
 // Layout – measured so the cuts follow the area's shape
 const area = ref<HTMLElement>()
@@ -825,7 +834,7 @@ const afterTotal = computed(() => props.blocks.reduce((n, b) => n + b.tokens, 0)
 .cmpc-line-enter-active, .cmpc-line-leave-active { transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms; }
 .cmpc-line-enter-from { transform: translateY(100%); opacity: 0; }
 .cmpc-line-leave-to { transform: translateY(-100%); opacity: 0; }
-.cmpc-fade-enter-active { animation: cmpc-fade 280ms ease both; }
+.cmpc-fade-enter-active { animation: cmpc-fade 280ms ease backwards; }
 .cmpc-fade-leave-active { transition: opacity 160ms; }
 .cmpc-fade-leave-to { opacity: 0; }
 .cmpc-pop-enter-active { transition: opacity 140ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }

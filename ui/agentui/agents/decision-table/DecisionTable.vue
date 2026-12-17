@@ -588,7 +588,7 @@ const outcome = computed(() => matched.value[0])
 .dmn-row[data-state='matched']::before { background: var(--dmn-ok); }
 .dmn-row[data-state='matched'] > .dmn-num { color: var(--dmn-ok); font-weight: 600; }
 .dmn-row[data-state='matched']::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgb(95 200 138 / 0.3) 50%, transparent 70%) no-repeat; background-size: 200% 100%; background-position: -100% 0; animation: dmn-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
-.dmn-row[data-state='matched'] .dmn-out { animation: dmn-pop-late 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dmn-row[data-state='matched'] .dmn-out { animation: dmn-pop-late 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .dmn-row[data-state='failed'] > .dmn-td { opacity: 0.55; }
 .dmn-row[data-faded] { opacity: 0.4; }
 .dmn-td { position: relative; display: flex; min-width: 0; align-items: center; gap: 8px; padding: 6px 10px; }
@@ -597,7 +597,7 @@ const outcome = computed(() => matched.value[0])
 .dmn-cond { display: flex; min-width: 0; align-items: center; gap: 3px; overflow: hidden; }
 .dmn-cond[data-fail] { opacity: 0.5; }
 .dmn-pill { flex-shrink: 0; padding: 0 5px; border-radius: 5px; background: var(--dmn-soft); color: var(--dmn-strong); font-size: 11.5px; line-height: 20px; }
-.dmn-res { display: grid; width: 16px; height: 16px; flex-shrink: 0; place-items: center; border-radius: 50%; font-size: 10px; animation: dmn-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dmn-res { display: grid; width: 16px; height: 16px; flex-shrink: 0; place-items: center; border-radius: 50%; font-size: 10px; animation: dmn-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .dmn-res > * { width: 10px; height: 10px; }
 .dmn-res[data-r='true'] { background: var(--dmn-ok-bg); color: var(--dmn-ok); }
 .dmn-res[data-r='false'] { background: var(--dmn-bad-bg); color: var(--dmn-bad); }
@@ -629,7 +629,7 @@ button.dmn-face { cursor: pointer; }
 button.dmn-face:hover { opacity: 1; transform: translateY(-1px); }
 .dmn-face:focus-visible { outline: 2px solid var(--dmn-blue); outline-offset: 3px; }
 
-.dmn-in { animation: dmn-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dmn-in { animation: dmn-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .dmn-card-enter-active,
 .dmn-card-leave-active { transition: opacity 160ms, transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 .dmn-card-enter-from,

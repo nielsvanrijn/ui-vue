@@ -827,7 +827,7 @@ const hint = (past: boolean) => (past ? `${uid}-help-past` : `${uid}-help`)
 .srn-now { position: absolute; left: 0; right: 0; top: -2.75px; height: 1.5px; background: var(--srn-now); z-index: 2; }
 .srn-now::before { content: ''; position: absolute; left: -4px; top: -3.25px; width: 8px; height: 8px; border-radius: 50%; background: var(--srn-now); }
 
-.srn-details { background: var(--srn-bg); box-shadow: var(--srn-pop); animation: srn-pop 0.2s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.srn-details { background: var(--srn-bg); box-shadow: var(--srn-pop); animation: srn-pop 0.2s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .srn-dl { border-top: 1px solid var(--srn-gray); }
 @keyframes srn-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 

@@ -2,7 +2,7 @@
 export interface ToggleGroupItem {
   value: string
   label?: string
-  /** Iconify name, e.g. i-lucide-bold */
+  /** Iconify name, e.g. i-hugeicons-text-bold */
   icon?: string
   /** Accessible name and tooltip – needed when the item only shows an icon */
   ariaLabel?: string

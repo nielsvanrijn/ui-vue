@@ -278,7 +278,7 @@ const fieldHint = computed(() => (running.value
           <template v-for="p in pieces" :key="p.key">
             <span v-if="p.kind === 'text'">{{ p.text }}</span>
             <span v-else class="rcl-steer mx-1 inline-flex max-w-full items-center gap-1 rounded-full ps-[5px] pe-[7px] align-[1px] text-[12px] leading-5 whitespace-normal" :title="`You steered: ${p.text}`">
-              <svg class="size-3.5 shrink-0 rtl:-scale-x-100" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 1.75V4a6.5 6.5 0 0 0 6.5 6.5h2.2" /><path d="M9.9 8.75c.4.35 1.75 1.25 1.75 1.75s-1.35 1.4-1.75 1.75" /></svg>
+              <UIcon name="i-hugeicons-arrow-move-down-right" class="size-3.5 shrink-0 rtl:-scale-x-100" />
               <span class="sr-only">You steered: </span><span>{{ p.text }}</span>
             </span>
           </template><span v-if="running && !answer" class="rcl-dots inline-flex gap-1 pt-1.5" aria-hidden="true"><i /><i /><i /></span><span v-else-if="running" class="rcl-caret ms-0.5 inline-block h-3.5 w-[7px] rounded-[2px] align-[-2px]" aria-hidden="true" /><span v-else-if="halted" class="rcl-cut ms-1 inline-block h-3.5 w-[1.5px] rounded-full align-[-2px]" aria-hidden="true" />
@@ -292,16 +292,16 @@ const fieldHint = computed(() => (running.value
               <svg class="size-3.5 rtl:-scale-x-100" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4.25 3.1v7.8a.6.6 0 0 0 .9.5l6-3.9a.6.6 0 0 0 0-1L5.15 2.6a.6.6 0 0 0-.9.5z" /></svg>Resume
             </button>
             <button type="button" class="rcl-ghost rcl-act inline-flex h-7 shrink-0 items-center gap-[5px] rounded-[7px] ps-[7px] pe-[9px] text-[12.5px] leading-5 font-medium" @click="emit('retry')">
-              <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-2.6-6.7V2" /></svg>Retry
+              <UIcon name="i-hugeicons-refresh" class="size-3.5" />Retry
             </button>
             <button type="button" class="rcl-ghost rcl-act inline-flex h-7 shrink-0 items-center gap-[5px] rounded-[7px] ps-[7px] pe-[9px] text-[12.5px] leading-5 font-medium" @click="emit('dismiss')">
-              <UIcon name="i-lucide-x" class="size-3.5" />Dismiss
+              <UIcon name="i-hugeicons-multiplication-sign" class="size-3.5" />Dismiss
             </button>
           </template>
           <template v-else-if="status === 'done'">
             <span class="rcl-dim min-w-0 flex-1 truncate tabular-nums">{{ took !== undefined ? `Done in ${clock(took)}` : 'Done' }}</span>
             <button type="button" class="rcl-ghost rcl-act inline-flex h-7 shrink-0 items-center gap-[5px] rounded-[7px] ps-[7px] pe-[9px] text-[12.5px] leading-5 font-medium" @click="emit('retry')">
-              <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-2.6-6.7V2" /></svg>Retry
+              <UIcon name="i-hugeicons-refresh" class="size-3.5" />Retry
             </button>
           </template>
         </div>
@@ -311,11 +311,11 @@ const fieldHint = computed(() => (running.value
     <div class="rcl-tray rounded-[10px] p-1">
       <TransitionGroup v-if="queue.length" tag="ul" name="rcl-rise" class="rcl-queue m-0 list-none overflow-y-auto px-1 pt-0.5 pb-1" aria-label="Queued messages">
         <li v-for="(q, i) in queue" :key="q.id" class="rcl-dim flex h-[30px] items-center gap-2 ps-2 pe-0.5 text-[12.5px] leading-5">
-          <svg class="size-3.5 shrink-0" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 3.5h9M2.5 5.8h9" /><rect x="2.5" y="8.2" width="9" height="2.3" rx="1.15" /></svg>
+          <UIcon name="i-hugeicons-queue-02" class="size-3.5 shrink-0" />
           <span class="rcl-strong min-w-0 flex-1 truncate" dir="auto" :title="q.text">{{ q.text }}</span>
           <span v-if="i === 0" class="rcl-faint shrink-0 text-[11.5px] tabular-nums">Next</span>
           <button type="button" class="rcl-x grid size-6 shrink-0 place-items-center rounded-md" :aria-label="`Remove “${q.text}” from the queue`" @click="emit('unqueue', q.id)">
-            <svg class="size-3.5" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3.75 3.75l6.5 6.5M10.25 3.75l-6.5 6.5" /></svg>
+            <UIcon name="i-hugeicons-multiplication-sign" class="size-3.5" />
           </button>
         </li>
       </TransitionGroup>
@@ -366,7 +366,7 @@ const fieldHint = computed(() => (running.value
               >
                 <UIcon :name="permInfo.icon" class="size-4 shrink-0" />
                 <span class="rcl-perm-label truncate">{{ permInfo.label }}</span>
-                <svg class="size-3 shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5c.9 1.2 2.3 3 3 3s2.1-1.8 3-3" /></svg>
+                <UIcon name="i-hugeicons-arrow-down-01" class="size-3 shrink-0" />
               </button>
               <div
                 v-if="menuOpen"
@@ -394,7 +394,7 @@ const fieldHint = computed(() => (running.value
                     <span class="rcl-strong text-[13px] leading-5">{{ p.label }}</span>
                     <span class="rcl-dim text-[12px] leading-4">{{ p.hint }}</span>
                   </span>
-                  <UIcon v-if="perm === p.id" name="i-lucide-check" class="rcl-strong size-3.5 shrink-0" />
+                  <UIcon v-if="perm === p.id" name="i-hugeicons-tick-02" class="rcl-strong size-3.5 shrink-0" />
                 </button>
               </div>
             </div>
@@ -430,7 +430,7 @@ const fieldHint = computed(() => (running.value
             >
               <svg v-if="running && hasText" class="size-4 rtl:-scale-x-100" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v4a3 3 0 0 0 3 3h5" /><path d="M9.5 7.5 12 10l-2.5 2.5" /></svg>
               <svg v-else-if="running" class="size-4" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="2" fill="currentColor" /></svg>
-              <svg v-else class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" /></svg>
+              <UIcon v-else name="i-hugeicons-arrow-up-02" class="size-4" />
             </button>
           </div>
         </div>
@@ -490,7 +490,7 @@ const fieldHint = computed(() => (running.value
 
 .rcl-run:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
 .rcl-run[data-scrolled] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px); mask-image: linear-gradient(to bottom, transparent, #000 28px); }
-.rcl-turn { animation: rcl-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rcl-turn { animation: rcl-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .rcl-bubble {
   background: var(--ui-rcl-soft);
   box-shadow: inset 0 0 0 0.5px var(--ui-rcl-track);
@@ -501,7 +501,7 @@ const fieldHint = computed(() => (running.value
 .rcl-steer {
   color: var(--ui-rcl-blue);
   background: color-mix(in oklab, #0190fe 10%, transparent);
-  animation: rcl-drop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rcl-drop 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .dark .rcl-steer { background: color-mix(in oklab, #3b9eff 16%, transparent); }
 .rcl-caret { background: var(--ui-rcl-fg); animation: rcl-caret 1s ease-in-out infinite; }
@@ -512,7 +512,7 @@ const fieldHint = computed(() => (running.value
 .rcl-dots i:nth-child(3) { animation-delay: 300ms; }
 
 .rcl-act { cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
-.rcl-after .rcl-act { animation: rcl-fade 240ms ease-out both; }
+.rcl-after .rcl-act { animation: rcl-fade 240ms ease-out backwards; }
 .rcl-act:focus-visible, .rcl-round:focus-visible, .rcl-x:focus-visible, .rcl-mode:focus-visible, .rcl-perm:focus-visible, .rcl-item:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
 .rcl-primary { color: var(--ui-rcl-card); background: var(--ui-rcl-fg); }
 .dark .rcl-primary { color: #161618; }
@@ -535,7 +535,7 @@ const fieldHint = computed(() => (running.value
 .rcl-perm { color: var(--ui-rcl-dim); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
 .rcl-perm:hover, .rcl-perm[aria-expanded="true"] { background: var(--ui-rcl-hover); color: var(--ui-rcl-fg); }
 .rcl-perm[data-tone="alert"] { color: var(--ui-rcl-red); }
-.rcl-menu { background: var(--ui-rcl-card); box-shadow: var(--ui-rcl-menu); animation: rcl-pop 160ms cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: bottom left; }
+.rcl-menu { background: var(--ui-rcl-card); box-shadow: var(--ui-rcl-menu); animation: rcl-pop 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards; transform-origin: bottom left; }
 .rcl-item, .rcl-menu { cursor: pointer; outline: none; }
 .rcl-item:hover, .rcl-item:focus-visible { background: var(--ui-rcl-hover); }
 .rcl-item-icon { color: var(--ui-rcl-dim); }
@@ -544,7 +544,7 @@ const fieldHint = computed(() => (running.value
 .rcl-ctx[data-high] { color: var(--ui-rcl-orange); }
 .rcl-ctx-arc { transition: stroke-dasharray 400ms ease; }
 
-.rcl-rise-enter-active { animation: rcl-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rcl-rise-enter-active { animation: rcl-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 @keyframes rcl-fade { from { opacity: 0; } }
 @keyframes rcl-rise { from { opacity: 0; transform: translateY(6px); } }

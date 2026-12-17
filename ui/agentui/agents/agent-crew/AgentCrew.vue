@@ -395,7 +395,7 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
         <button type="button" class="acr-proj -ml-2 inline-flex h-7 min-w-0 max-w-[60%] items-center gap-1.5 rounded-md pr-1.5 pl-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <UIcon name="i-lucide-folder" class="acr-dim size-3.5 shrink-0" />
           <span class="truncate">{{ current?.name ?? title }}</span>
-          <UIcon name="i-lucide-chevron-down" class="acr-dim size-3 shrink-0" />
+          <UIcon name="i-hugeicons-arrow-down-01" class="acr-dim size-3 shrink-0" />
         </button>
         <template #item-trailing="{ item }">
           <span class="flex items-center gap-2 text-xs">
@@ -517,10 +517,10 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
                   <circle cx="12" cy="12" r="8.5" stroke-opacity="0.25" />
                   <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke-linecap="round" />
                 </svg>
-                <UIcon v-else-if="n.agent.status === 'done'" name="i-lucide-check" class="size-3" />
+                <UIcon v-else-if="n.agent.status === 'done'" name="i-hugeicons-tick-02" class="size-3" />
                 <UIcon v-else-if="n.agent.status === 'failed'" name="i-lucide-x" class="size-3" />
                 <UIcon v-else-if="n.agent.status === 'paused'" name="i-lucide-pause" class="size-3" />
-                <UIcon v-else-if="n.agent.status === 'waiting'" name="i-lucide-clock" class="size-3" />
+                <UIcon v-else-if="n.agent.status === 'waiting'" name="i-hugeicons-clock-01" class="size-3" />
                 <svg v-else class="size-3" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor" /></svg>
                 <span v-if="n.depth <= 1">{{ STATUS[n.agent.status].label }}</span>
               </span>

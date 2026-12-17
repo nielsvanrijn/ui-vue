@@ -317,7 +317,7 @@ defineExpose({
   overflow: visible;
   -webkit-font-smoothing: antialiased;
   transform-origin: top left;
-  animation: ctxc-in 220ms var(--ctxc-ease) both;
+  animation: ctxc-in 220ms var(--ctxc-ease) backwards;
 }
 .ctxc__panel::backdrop { display: none; }
 .ctxc__panel[data-align="end"] { transform-origin: top right; }
@@ -398,8 +398,8 @@ defineExpose({
 .ctxc__more, .ctxc__check { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
 .ctxc__more { color: var(--ctxc-faint); }
 .ctxc__check { color: var(--ctxc-ink); }
-.ctxc__more > svg, .ctxc__check > svg { display: block; width: 14px; height: 14px; }
-.ctxc__tick { stroke-dasharray: 1; animation: ctxc-draw 280ms 40ms var(--ctxc-ease) both; }
+.ctxc__more > .iconify, .ctxc__check > svg { display: block; width: 14px; height: 14px; }
+.ctxc__tick { stroke-dasharray: 1; animation: ctxc-draw 280ms 40ms var(--ctxc-ease) backwards; }
 
 .ctxc__sep { display: block; height: 1px; margin: 4px 6px; background: var(--ctxc-line); }
 

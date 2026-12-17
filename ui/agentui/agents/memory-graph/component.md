@@ -61,4 +61,3 @@ In dark mode, Memory Graph now matches the original frame by frame. The final av
 - The glow is a blurred linear band. The original's has a lumpier, organic shape, which shows in the highest-diff frames when a memory appears.
 - What happens to memories removed at the end of the loop (fade or not) was not measured. Ours drops them at once.
 - Hover and focus styling of cards, the details popover, the Add panel, the "+N more" spots and the stacked layout below 640 px were not compared.
-- I matched the dark-mode lines on the docs page. In the screencast, their 1.5 px lines straddle two pixels evenly while ours lean half a pixel. The light-mode stills match, so this is probably sub-pixel placement on their stage.

@@ -57,7 +57,7 @@ export interface ReasonAgent {
 }
 
 export const DEFAULT_KINDS: Record<string, ReasonKind> = {
-  search: { label: 'Search', color: '#f04438', icon: 'i-lucide-search' },
+  search: { label: 'Search', color: '#f04438', icon: 'i-hugeicons-search-01' },
   analyze: { label: 'Analyze', color: '#e8b000', icon: 'i-lucide-chart-column' },
   code: { label: 'Code', color: '#5fc88a', icon: 'i-lucide-code-xml' },
   test: { label: 'Test', color: '#0190fe', icon: 'i-lucide-flask-conical' },

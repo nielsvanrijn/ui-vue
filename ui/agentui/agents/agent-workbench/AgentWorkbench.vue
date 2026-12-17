@@ -491,7 +491,7 @@ const toolsUsed = computed(() => props.tools.filter(t => props.steps.some(s => s
 .awb-file[data-reading] { background: var(--awb-brand-bg); }
 .awb-ring { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--awb-track); border-top-color: var(--awb-mark); animation: awb-spin 800ms linear infinite; }
 .awb-spin { animation: awb-spin 900ms linear infinite; }
-.awb-step-enter-active { animation: awb-in 320ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.awb-step-enter-active { animation: awb-in 320ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .awb-step-leave-active { display: none; }
 .awb-shine {
   color: var(--awb-text);
@@ -500,7 +500,7 @@ const toolsUsed = computed(() => props.tools.filter(t => props.steps.some(s => s
   -webkit-text-fill-color: transparent;
   animation: awb-sweep 2s linear infinite;
 }
-.awb-info { animation: awb-info 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.awb-info { animation: awb-info 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes awb-run {
   from { stroke-dashoffset: calc(var(--len) * var(--k) / 8 * 1px); }
   to { stroke-dashoffset: calc((var(--len) * var(--k) / 8 - var(--L) - var(--len)) * 1px); }

@@ -53,17 +53,12 @@ onBeforeUnmount(stopDemo)
           size="sm"
           variant="tray"
           :items="[
-            { value: 'bold', icon: 'i-lucide-bold', ariaLabel: 'Bold' },
-            { value: 'italic', icon: 'i-lucide-italic', ariaLabel: 'Italic' },
-            { value: 'code', icon: 'i-lucide-code', ariaLabel: 'Code' },
-            { value: 'list', icon: 'i-lucide-list', ariaLabel: 'List' },
+            { value: 'bold', icon: 'i-hugeicons-text-bold', ariaLabel: 'Bold' },
+            { value: 'italic', icon: 'i-hugeicons-text-italic', ariaLabel: 'Italic' },
+            { value: 'code', icon: 'i-hugeicons-code', ariaLabel: 'Code' },
+            { value: 'list', icon: 'i-hugeicons-left-to-right-list-bullet', ariaLabel: 'List' },
           ]"
-        >
-          <!-- Inline SVG so the strokes can be a touch thinner, as in the original demo -->
-          <template #item="{ item }">
-            <span class="tglc__icon" aria-hidden="true"><UIcon :name="item.icon!" mode="svg" class="tgld__icon" /></span>
-          </template>
-        </ToggleGroup>
+        />
       </div>
       <div class="tgld__row">
         <span :id="`${id}-group`" class="tgld__label">Group by · press again for none</span>
@@ -102,7 +97,6 @@ onBeforeUnmount(stopDemo)
 .tgld__row { display: grid; justify-items: start; gap: 8px; padding: 16px 0; }
 .tgld__row + .tgld__row { border-top: 0.5px solid rgba(0, 0, 0, 0.06); }
 .dark .tgld__row + .tgld__row { border-top-color: rgba(255, 255, 255, 0.08); }
-.tgld__icon, .tgld__icon * { stroke-width: 1.8px; }
 .tgld__label { font-size: 12px; font-weight: 500; line-height: 16px; color: rgba(0, 0, 0, 0.45); }
 .dark .tgld__label { color: rgba(255, 255, 255, 0.46); }
 </style>

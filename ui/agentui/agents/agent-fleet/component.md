@@ -41,7 +41,9 @@ The agent-fleet demo now matches the original frame for frame in dark mode, and 
 
 **Files:**
 
+**Icons (Hugeicons):** the done, needs-you and failed badge icons are `i-hugeicons-tick-02`, `i-hugeicons-clock-01` and `i-hugeicons-alert-02` (they used to be inline SVG copies).
+
 ## Open points
 
 - The average was 2.43 before correcting for the page background (1.10 after); re-check now that the page background matches the original.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original draws these Hugeicons glyphs with a heavier stroke (2–2.4); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.

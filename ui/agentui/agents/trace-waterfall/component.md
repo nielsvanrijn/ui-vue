@@ -38,7 +38,10 @@ Trace Waterfall now looks frame-identical to the original in dark mode, and the 
   - Those rows close bottom-first, 20 ms apart, and the top ones close together at 240 ms. This matches the original's row heights frame by frame.
 - **Details:** chevron stroke, spinner size, line height of the detail text and the card's text colour.
 
+- **Chevron:** the row chevron is `i-hugeicons-arrow-down-01`, as in the original.
+
 ## Open points
 
+- **Chevron stroke:** the original draws it at 1.8; the Iconify glyph is 1.5, so ours is a little thinner.
 - The worst frames are the moments a lane folds and the moment the loop restarts. Both look the same as the original, but our recording catches them a few frames off.
 - The duration-chip digits and the shimmer phase of running bars differ slightly on otherwise identical frames, because the two demos run on their own clocks.

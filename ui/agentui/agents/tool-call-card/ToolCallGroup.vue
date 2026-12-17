@@ -120,7 +120,7 @@ const icons = computed(() => calls.value.slice(-3).map((c, i) => ({ key: calls.v
   border-radius: 6px;
   background: var(--tcc-card);
   box-shadow: var(--tcc-shadow);
-  animation: tcc-pop 420ms var(--tcc-ease) both;
+  animation: tcc-pop 420ms var(--tcc-ease) backwards;
 }
 .tcc-group__stack .tcc__icon + .tcc__icon { margin-left: -4px; }
 .tcc-group__stack .tcc__icon > svg { width: 12px; height: 12px; stroke-width: 1.5; }

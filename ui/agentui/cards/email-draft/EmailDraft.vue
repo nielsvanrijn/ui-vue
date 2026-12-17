@@ -412,7 +412,7 @@ defineExpose({ send, discard, undo })
 .edc__outer[data-menu] { overflow: visible; z-index: 2; }
 .edc__outer[data-smooth] { transition: height 360ms var(--edc-ease); }
 
-.edc__draft { animation: edc-in 320ms var(--edc-ease) both; transition: opacity 220ms ease; }
+.edc__draft { animation: edc-in 320ms var(--edc-ease) backwards; transition: opacity 220ms ease; }
 .edc__draft[data-sending] { opacity: 0.6; pointer-events: none; }
 
 .edc__meta {
@@ -468,7 +468,7 @@ defineExpose({ send, discard, undo })
   border-radius: 10px;
   background: var(--edc-card);
   box-shadow: var(--edc-shadow-pop);
-  animation: edc-menu 200ms var(--edc-ease) both;
+  animation: edc-menu 200ms var(--edc-ease) backwards;
   transform-origin: top left;
 }
 .edc__menu button {
@@ -530,7 +530,7 @@ defineExpose({ send, discard, undo })
   white-space: nowrap;
   color: var(--edc-text);
   transition: background-color 160ms ease, color 160ms ease;
-  animation: edc-fade 220ms ease both;
+  animation: edc-fade 220ms ease backwards;
 }
 .edc__attach .iconify { color: var(--edc-icon); }
 .edc__attach:hover { background: var(--edc-wash); color: var(--edc-ink); }
@@ -548,7 +548,7 @@ defineExpose({ send, discard, undo })
   overflow-wrap: anywhere;
   cursor: text;
   transition: background-color 160ms ease;
-  animation: edc-fade 280ms ease both;
+  animation: edc-fade 280ms ease backwards;
 }
 .edc__text:hover { background: var(--edc-wash); }
 .edc__text a {
@@ -607,7 +607,7 @@ defineExpose({ send, discard, undo })
 .edc__hint { flex: none; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--edc-faint); }
 
 /* ---------- Receipt after send / discard ---------- */
-.edc__receipt { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; font-size: 13px; color: var(--edc-text); animation: edc-in 320ms var(--edc-ease) both; }
+.edc__receipt { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px; font-size: 13px; color: var(--edc-text); animation: edc-in 320ms var(--edc-ease) backwards; }
 .edc__receipt b { font-weight: 500; color: var(--edc-strong); }
 .edc__receipt-icon { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 6px; background: var(--edc-fill); color: var(--edc-icon); }
 .edc__receipt-icon[data-tone="ok"] { background: var(--edc-ok-bg); color: var(--edc-ok); }
@@ -620,7 +620,7 @@ defineExpose({ send, discard, undo })
 /* Discard and Send drop to their own row when the row runs out of room */
 .edc__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 48px; padding: 10px 10px 10px 16px; border-top: 0.5px solid var(--edc-line); }
 .edc__agent { min-width: 0; overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; color: var(--edc-ink); }
-.edc__badge { flex: none; padding: 2px 6px; border-radius: 5px; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; animation: edc-fade 260ms ease both; }
+.edc__badge { flex: none; padding: 2px 6px; border-radius: 5px; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; animation: edc-fade 260ms ease backwards; }
 .edc__badge[data-tone="ok"] { background: var(--edc-ok-bg); color: var(--edc-ok); }
 .edc__badge[data-tone="muted"] { background: var(--edc-fill); color: var(--edc-text); }
 .edc__buttons { display: flex; flex: none; gap: 8px; margin-left: auto; }

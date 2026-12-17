@@ -22,7 +22,9 @@ Agent Tree now looks frame-identical to the original in dark mode. Final average
 - **Timing:** what's left of the diff is mostly timing. The original's cards glide and fade at a slightly different pace, so frames taken mid-animation don't line up exactly.
 - **Loop restart:** when the run starts over, ours cuts straight back to the root card, as the original's text log suggests it does. I couldn't confirm this on video: the original's recording blacked out at that moment.
 
+**Icons (Hugeicons):** the needs-you/failed header chevrons and the fold chevron are `i-hugeicons-arrow-down-01` (they were inline copies), and the done, failed and needs-you status icons are `i-hugeicons-tick-02`, `i-hugeicons-alert-02` and `i-hugeicons-clock-01`, as in the original.
+
 ## Open points
 
 - When the run restarts, ours cuts straight back to the root card; the original's recording blacked out at that moment, so this is unconfirmed.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original draws these Hugeicons glyphs with a heavier stroke (1.8–2.4); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.

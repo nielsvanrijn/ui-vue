@@ -456,9 +456,9 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 .pvac-cols { display: flex; align-items: center; height: 30px; padding-left: 16px; border-bottom: 1px solid var(--ui-pvac-line); font-size: 10px; line-height: 16px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; color: var(--ui-pvac-muted); }
 .pvac-chart, .pvac-overlay { position: absolute; top: 0; bottom: 0; left: calc(var(--pvac-name-w) + 30px); right: 16px; pointer-events: none; }
 .pvac-overlay { z-index: 1; }
-.pvac-tick { position: absolute; top: 0; bottom: 40px; width: 0.5px; background: var(--ui-pvac-grid); animation: pvac-fade 420ms ease both; }
+.pvac-tick { position: absolute; top: 0; bottom: 40px; width: 0.5px; background: var(--ui-pvac-grid); animation: pvac-fade 420ms ease backwards; }
 .pvac-tick > span { position: absolute; top: 7px; left: 6px; font-size: 12px; line-height: 16px; color: var(--ui-pvac-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pvac-gap { position: absolute; top: 30px; bottom: 39px; background: var(--ui-pvac-ok-band); animation: pvac-fade 300ms ease both; }
+.pvac-gap { position: absolute; top: 30px; bottom: 39px; background: var(--ui-pvac-ok-band); animation: pvac-fade 300ms ease backwards; }
 .pvac-gap[data-tone='over'] { background: var(--ui-pvac-over-band); }
 .pvac-line { position: absolute; top: 30px; bottom: 34px; width: 1px; }
 .pvac-plan-line { border-left: 1px dashed var(--ui-pvac-ghost-edge); }
@@ -480,7 +480,7 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 .pvac-row:focus-visible { box-shadow: inset 2px 0 0 var(--ui-pvac-focus); }
 .pvac-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pvac-state { display: grid; place-items: center; width: 16px; height: 14px; flex-shrink: 0; color: var(--ui-pvac-muted); transition: color 240ms; }
-.pvac-state svg { animation: pvac-pop 240ms var(--ui-pvac-ease) both; }
+.pvac-state svg { animation: pvac-pop 240ms var(--ui-pvac-ease) backwards; }
 .pvac-row[data-state='running'] .pvac-state { color: var(--ui-pvac-mark); }
 .pvac-row[data-state='waiting'] .pvac-state { color: var(--ui-pvac-faint); }
 .pvac-state .pvac-spin { animation: pvac-spin 0.9s linear infinite; }
@@ -490,17 +490,17 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 .pvac-track { position: relative; }
 .pvac-bar { position: absolute; top: 9px; height: 14px; border-radius: 4px; }
 .pvac-ghost { border: 1px dashed var(--ui-pvac-ghost-edge); }
-.pvac-expected { background: var(--ui-pvac-expected-bg); box-shadow: inset 0 0 0 0.5px var(--ui-pvac-expected-edge); animation: pvac-fade 320ms ease both; }
+.pvac-expected { background: var(--ui-pvac-expected-bg); box-shadow: inset 0 0 0 0.5px var(--ui-pvac-expected-edge); animation: pvac-fade 320ms ease backwards; }
 .pvac-expected[data-rest] { border-radius: 0 4px 4px 0; animation: none; }
 .pvac-actual { overflow: hidden; background: var(--ui-pvac-actual-bg); box-shadow: inset 0 0 0 0.5px var(--ui-pvac-actual-edge); }
-.pvac-over { --ui-pvac-actual-edge: var(--ui-pvac-over-edge); overflow: hidden; border-radius: 0 4px 4px 0; background: linear-gradient(var(--ui-pvac-over-bg), var(--ui-pvac-over-bg)), var(--ui-pvac-card); box-shadow: inset 0 0 0 0.5px var(--ui-pvac-over-edge); animation: pvac-fade 200ms ease both; }
+.pvac-over { --ui-pvac-actual-edge: var(--ui-pvac-over-edge); overflow: hidden; border-radius: 0 4px 4px 0; background: linear-gradient(var(--ui-pvac-over-bg), var(--ui-pvac-over-bg)), var(--ui-pvac-card); box-shadow: inset 0 0 0 0.5px var(--ui-pvac-over-edge); animation: pvac-fade 200ms ease backwards; }
 /* A running bar: a dark sweep along it and a pulsing glow at its leading edge */
 .pvac-bar[data-live]::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--ui-pvac-card), transparent) no-repeat; background-size: 60px 100%; opacity: 0.7; animation: pvac-sweep 1.5s linear infinite; }
 .pvac-bar[data-live]::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 28px; max-width: 100%; background: linear-gradient(90deg, transparent, var(--ui-pvac-actual-edge)); animation: pvac-glow 1.1s ease-in-out infinite alternate; }
 .pvac-label { position: absolute; top: 7px; display: flex; align-items: center; gap: 5px; height: 18px; padding: 0 4px; border-radius: 4px; font-size: 12px; line-height: 16px; color: var(--ui-pvac-text); background: var(--ui-pvac-card); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pvac-label > span:first-child { color: var(--ui-pvac-ink); }
 .pvac-row[data-state='waiting'] .pvac-label > span:first-child { color: var(--ui-pvac-faint); }
-.pvac-delta { padding: 0 4px; border-radius: 4px; font-weight: 500; animation: pvac-pop 220ms var(--ui-pvac-ease) both; }
+.pvac-delta { padding: 0 4px; border-radius: 4px; font-weight: 500; animation: pvac-pop 220ms var(--ui-pvac-ease) backwards; }
 .pvac-delta[data-tone='ok'] { color: var(--ui-pvac-ok-ink); background: var(--ui-pvac-ok-bg); }
 .pvac-delta[data-tone='over'] { color: var(--ui-pvac-over-ink); background: var(--ui-pvac-over-bg); }
 

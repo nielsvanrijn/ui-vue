@@ -334,11 +334,11 @@ const initial = computed(() => props.personName.trim().charAt(0).toUpperCase() |
       </span>
       <span v-if="status !== 'ended'" class="flex items-center gap-1.5">
         <button type="button" class="vsn-btn vsn-btn-quiet" :aria-pressed="isPaused" @click="togglePause">
-          <UIcon :name="isPaused ? 'i-lucide-play' : 'i-lucide-pause'" class="size-4 text-(--vsn-icon)" />
+          <UIcon :name="isPaused ? 'i-hugeicons-play' : 'i-lucide-pause'" class="size-4 text-(--vsn-icon)" />
           {{ isPaused ? 'Resume' : 'Pause' }}
         </button>
         <button v-if="onBargeIn" type="button" class="vsn-btn vsn-btn-solid" @click="onBargeIn">
-          <UIcon name="i-lucide-mic" class="size-4 opacity-80" />
+          <UIcon name="i-hugeicons-mic-01" class="size-4 opacity-80" />
           Barge in
         </button>
       </span>

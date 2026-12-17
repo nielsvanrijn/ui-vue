@@ -302,7 +302,7 @@ const panelStyle = computed(() => [
   margin: 0;
   border: 0;
   transform-origin: top left;
-  animation: popc-in 220ms var(--popc-ease) both;
+  animation: popc-in 220ms var(--popc-ease) backwards;
   max-width: calc(100vw - 16px);
 }
 .dark .popc {

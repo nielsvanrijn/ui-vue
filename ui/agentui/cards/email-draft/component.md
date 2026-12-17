@@ -23,6 +23,5 @@ Email Draft is frame-identical to the original in dark mode. The original's prev
 ## Open points
 
 - **Icon shapes:** the pencil's outline differs (lucide has a rounded tail and the original a flat cut). Scaled-down lucide strokes are also a little thinner than the original's, most visibly the check in the sent receipt.
-- **Page position:** the original stage centres the card at a fractional y (about .3px), while our docs stage snaps it to a whole pixel. Side by side on the real pages, text rows therefore anti-alias differently, with a mean diff of about 1.8. At the same position, the diff is 0.05.
 - **Capture artefact:** on our docs page, a full-page screenshot (Chrome's capture beyond the viewport) briefly makes the card grow by its last row while the height transition replays. The original doesn't do this. Normal viewport resizes don't trigger it, so it looks like a docs-page relayout during capture rather than a component bug. I haven't investigated further.
 - **Not checked:** hover states, the edit textarea and the narrow-container breakpoints were not compared.

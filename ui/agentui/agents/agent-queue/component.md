@@ -35,11 +35,12 @@ agent-queue now matches the original's layout, colours and motion in dark mode. 
 - **API addition:** `QueueJob` gets an optional `iconClass`, for brand colours.
 
 **Known small gaps:**
-- Their header icon (two lines over a rounded bar) has no lucide equivalent, so I used `i-lucide-text-align-justify`.
-- Their sparkle glyph is a two-star shape; ours is `i-lucide-sparkles`.
+
+**Icons (Hugeicons):** the header icon is `i-hugeicons-queue-02`; Pause/Play, minus/plus, the done/failed chips, the priority arrow and the LLM and agent job icons are Hugeicons (`pause`, `play`, `minus-sign`, `add-01`, `tick-02`, `multiplication-sign`, `arrow-up-02`, `sparkles`, `bot`), as in the original. The database, search and globe tool icons stay Lucide; the original draws its own.
 
 ## Open points
 
 - Not frame-identical by design: the original plays a fixed script that our demo only imitates (avg 3.76). Rebuilding the demo as the same fixed script would bring it down.
 - The depth-chart line and which job names are on screen differ at a given moment.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original draws these Hugeicons glyphs with a heavier stroke (1.8–2.8); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.
+- The original's retry badge is a Hugeicons refresh icon with the attempt number; ours shows "retry N" as text.

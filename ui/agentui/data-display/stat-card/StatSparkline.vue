@@ -132,8 +132,8 @@ const tipY = computed(() => (props.type === 'bars' ? 100 - barH(props.values[las
 }
 .sps-tip-flip { transform: translate(calc(-100% - 8px), -10px); }
 .dark .sps-tip, [data-theme="dark"] .sps-tip { background: rgba(255, 255, 255, 0.92); color: #111; }
-.sps-draw { animation: sps-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.sps-bar { transform-origin: bottom; animation: sps-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sps-draw { animation: sps-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.sps-bar { transform-origin: bottom; animation: sps-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes sps-draw { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px -4px -4px -4px); } }
 @keyframes sps-grow { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) {

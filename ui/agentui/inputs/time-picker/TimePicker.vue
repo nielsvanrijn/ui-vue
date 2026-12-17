@@ -304,10 +304,7 @@ function hover(i: number) {
     </div>
     <div ref="box" class="tpkc__box" @click="focusField">
       <span class="tpkc__icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 8V12L14 14" />
-        </svg>
+        <UIcon name="i-hugeicons-clock-01" class="size-4" />
       </span>
       <input
         :id="inputId"
@@ -344,9 +341,7 @@ function hover(i: number) {
         @pointerdown.prevent
         @click.stop="toggle"
       >
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 9C18 9 13.58 15 12 15C10.42 15 6 9 6 9" />
-        </svg>
+        <UIcon name="i-hugeicons-arrow-down-01" class="tpkc__chevron size-3.5" />
       </button>
     </div>
     <input v-if="name" type="hidden" :name="name" :value="value != null ? toValue(value) : ''">
@@ -484,7 +479,7 @@ function hover(i: number) {
 .tpkc[data-disabled] .tpkc__box { background: var(--tpkc-readonly); box-shadow: 0 0 0 0.5px var(--tpkc-plain-edge); cursor: not-allowed; }
 .tpkc[data-disabled] { opacity: 0.55; }
 .tpkc__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--tpkc-icon); }
-.tpkc__icon svg { display: block; }
+.tpkc__icon .iconify { display: block; }
 .tpkc__input {
   flex: 1;
   width: 100%;
@@ -519,11 +514,11 @@ function hover(i: number) {
   -webkit-tap-highlight-color: transparent;
   transition: background-color 120ms ease, color 120ms ease;
 }
-.tpkc__toggle svg { display: block; transition: transform 240ms var(--tpkc-ease); }
+.tpkc__chevron { display: block; transition: transform 240ms var(--tpkc-ease); }
 .tpkc__toggle:hover:not(:disabled) { background: var(--tpkc-glow); color: var(--tpkc-ink); }
 .tpkc__toggle:focus-visible { outline: 2px solid var(--tpkc-focus); outline-offset: -2px; }
 .tpkc__toggle:disabled { cursor: not-allowed; }
-.tpkc[data-open] .tpkc__toggle svg { transform: rotate(180deg); }
+.tpkc[data-open] .tpkc__chevron { transform: rotate(180deg); }
 
 /* The list: a white card in the top layer, at the field's edge */
 .tpkc__list {
@@ -542,7 +537,7 @@ function hover(i: number) {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   transform-origin: top center;
-  animation: tpkc-in 200ms var(--tpkc-ease) both;
+  animation: tpkc-in 200ms var(--tpkc-ease) backwards;
 }
 .tpkc__list[data-up] { transform-origin: bottom center; animation-name: tpkc-in-up; }
 .tpkc__list::backdrop { display: none; }
@@ -577,7 +572,7 @@ function hover(i: number) {
 .tpkc__option[aria-selected="true"] .tpkc__time { font-weight: 500; }
 .tpkc__check { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--tpkc-ink); }
 .tpkc__check svg { display: block; }
-.tpkc__tick { stroke-dasharray: 1; animation: tpkc-draw 280ms 40ms var(--tpkc-ease) both; }
+.tpkc__tick { stroke-dasharray: 1; animation: tpkc-draw 280ms 40ms var(--tpkc-ease) backwards; }
 @media (pointer: coarse) {
   .tpkc__option { height: 40px; font-size: 15px; }
   .tpkc__toggle { width: 32px; height: 32px; }

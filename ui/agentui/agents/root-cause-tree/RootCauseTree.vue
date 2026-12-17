@@ -370,7 +370,7 @@ watch(() => byId.value, (map) => {
           </template>
 
           <template v-if="!n.depth">
-            <span class="h-4 w-2.5 shrink-0 text-(--rct-red)"><UIcon name="i-lucide-triangle-alert" class="mt-0.5 block size-3" /></span>
+            <span class="h-4 w-2.5 shrink-0 text-(--rct-red)"><UIcon name="i-hugeicons-alert-02" class="mt-0.5 block size-3" /></span>
             <span class="rct-pill rct-red-pill">Failed</span>
             <span class="min-w-0 flex-1 truncate text-[11px]/4 text-(--rct-muted)">{{ failure.detail }}</span>
             <span v-if="found" class="rct-pill rct-blue rct-in rct-late">Cause found</span>
@@ -583,7 +583,7 @@ watch(() => byId.value, (map) => {
 
 .rct-ev { background: var(--rct-card); box-shadow: var(--rct-shadow); }
 .rct-ev-anim { transition: height .22s ease; }
-.rct-in { animation: rct-in .2s ease both; }
+.rct-in { animation: rct-in .2s ease backwards; }
 /* The badge waits for the lit path to reach the top. */
 .rct-late { animation-delay: .7s; }
 .rct-pre {

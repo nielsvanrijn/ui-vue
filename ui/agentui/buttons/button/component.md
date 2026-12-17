@@ -7,7 +7,7 @@ Method: the original's demo is static, so instead of a 15 s recording both versi
 
 In dark mode, Button now matches the original in every state that was checked, and in light mode too. Layout matches to 0.05 px: every button, icon and label box was measured against the original.
 
-The raw average diff at rest is **2.35** in dark mode and **2.74** in light mode. All of that comes from a 0.45 px vertical sub-pixel offset: the original centres its demo at a fractional y, while our docs stage snaps it to a whole pixel. With that offset compensated, the diff is **0.20** at rest, 0.17 for Copied, 0.16 for the icon copy, 0.20–0.39 for the hover states, and 0.20 in light mode. `pnpm typecheck` passes with 0 errors.
+The raw average diff at rest is **2.35** in dark mode and **2.74** in light mode. All of that came from a 0.45 px vertical sub-pixel offset of the demo on the page. With that offset compensated, the diff is **0.20** at rest, 0.17 for Copied, 0.16 for the icon copy, 0.20–0.39 for the hover states, and 0.20 in light mode. `pnpm typecheck` passes with 0 errors.
 
 **What differed and what I changed:**
 
@@ -23,18 +23,13 @@ The raw average diff at rest is **2.35** in dark mode and **2.74** in light mode
 - **Ellipsis button:**
   - It is now md size (28 px). Before, it was sm.
   - Its aria-label is now "More options".
-  - Its dots are smaller and closer together, as in the original. The demo's CSS adjusts the radius and position of the Lucide circles.
+  - Its dots are the original's own three-dot glyph (2.5 stroke), passed through the `icon` slot.
 - **Icon copy button:** its aria-label now switches between "Copy" and "Copied".
-- **Icons:**
-  - `Button.vue` now renders the Iconify icon as inline SVG (`mode="svg"`), so CSS can set its stroke width.
-  - The demo sets the stroke to 1.6, like the original's icons. Lucide's default is 2.
+- **Icons:** the original draws Hugeicons, so the demo uses the same glyphs: `copy-01`, `tick-02`, `upload-01`, `delete-02`, `plus-sign` and `arrow-right-02`. `Button.vue` renders icons the normal way again (no inline-SVG stroke override).
 
 ## Open points
 
-- **Sub-pixel offset:** the 0.45 px vertical offset comes from where the docs page places the demo, outside this folder. It accounts for nearly all of the remaining diff. The original also shifts by a fraction of a pixel when the status text appears.
-- **Icons:**
-  - The original uses its own icons for copy, check, upload, trash, plus and arrow. Ours are the closest Lucide icons (`copy`, `check`, `upload`, `trash-2`, `plus`, `arrow-right`).
-  - Copy has slightly squarer corners. Check and trash differ slightly in shape.
+- **Icon stroke:** the original draws its Hugeicons at 1.6, the Iconify glyphs are 1.5. Side by side this is barely visible.
 - **Not checked pixel by pixel:**
   - The shimmer and spinner phase while loading. Their timing differs between captures, but their look matches.
   - The press scale and the focus ring.

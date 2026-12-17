@@ -626,7 +626,7 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
           aria-label="Send"
           @click="send"
         >
-          <UIcon name="i-lucide-arrow-up" class="size-4" />
+          <UIcon name="i-hugeicons-arrow-up-02" class="size-4" />
         </button>
       </div>
       <span class="sr-only" aria-live="polite">{{ announce }}</span>

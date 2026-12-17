@@ -319,7 +319,7 @@ defineExpose({ decide })
             @click="toggleRow(g.id)"
           >
             <span class="grid size-3.5 shrink-0 place-items-center rounded-full" :class="g.status === 'rejected' ? 'gate-red' : 'bg-(--g-chip) text-(--g-dim)'" aria-hidden="true">
-              <UIcon :name="g.status === 'rejected' ? 'i-lucide-x' : 'i-lucide-check'" class="size-2.5" />
+              <UIcon :name="g.status === 'rejected' ? 'i-lucide-x' : 'i-hugeicons-tick-01'" class="size-2.5" />
             </span>
             <span class="min-w-0 flex-1 truncate text-[12px] leading-5 font-medium text-(--g-text)">{{ g.action }}</span>
             <span class="shrink-0 text-[11.5px] leading-5 text-(--g-dim) max-sm:hidden">{{ g.agent }}</span>
@@ -327,7 +327,7 @@ defineExpose({ decide })
               <span v-if="g.status === 'rejected'" class="gate-red inline-flex h-[18px] items-center rounded-[5px] px-1.5 text-[11px] font-medium">{{ DECISION_LABEL.rejected }}</span>
               <template v-else>{{ DECISION_LABEL[g.status as GateDecision] }}</template><span v-if="g.at" class="text-(--g-faint)">&nbsp;· {{ g.at }}</span>
             </span>
-            <UIcon name="i-lucide-chevron-down" class="size-3 shrink-0 text-(--g-faint) transition-transform duration-200" :class="expandedRows.has(g.id) && 'rotate-180'" />
+            <UIcon name="i-hugeicons-arrow-down-01" class="size-3 shrink-0 text-(--g-faint) transition-transform duration-200" :class="expandedRows.has(g.id) && 'rotate-180'" />
           </button>
           <div v-if="expandedRows.has(g.id)" class="grid gap-1.5 pr-2.5 pb-2.5 pl-[31px]">
             <p class="m-0 text-[12px] leading-[18px] text-(--g-muted)">

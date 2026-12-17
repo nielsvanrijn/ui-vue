@@ -30,8 +30,11 @@ Review Center now looks frame-identical to the original in dark mode, and the li
   - **Gemini mark:** the simple-icons four-point star, painted with the original's blue-to-violet gradient through the `icon` slot. It replaces the multicolour logo.
   - **GitHub and Notion sources:** shown in the strongest text colour (white in dark, black in light), as in the original.
 
+- **Icons:** the original's Hugeicons glyphs (`i-hugeicons-*`): checkmark badge, tick, cross, pencil, arrow, alert, undo and link. Bot is still the Lucide fallback.
+
 ## Open points
 
+- **Icon stroke:** the original draws its Hugeicons at a 1.6–1.8 stroke; the Iconify set is 1.5, so ours are a little thinner.
 - **Leave animation:** the queue row leaving after a decision (dim, check badge, collapse) runs slightly faster in ours. The worst frames are mid-collapse. I didn't tune the exact curve.
 - **Demo timing:** the original's typing in the editor goes "12 → 2 → 24", ours goes "12 → 1 → 2 → 24". That only shows up in single frames.
 - **Focus ring:** we can't see the original's focused-textarea style, because its demo never focuses the editor. Ours keeps the blue focus ring for real use.

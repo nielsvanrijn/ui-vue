@@ -10,7 +10,7 @@ withDefaults(defineProps<{
   bare?: boolean
   /** Fills its parent's height and centres itself in it – for a list or table area that keeps its size */
   tall?: boolean
-}>(), { icon: 'i-lucide-file-text' })
+}>(), { icon: 'i-hugeicons-file-02' })
 defineSlots<{
   title?: () => unknown
   text?: () => unknown

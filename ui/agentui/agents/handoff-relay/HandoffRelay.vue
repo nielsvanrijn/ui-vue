@@ -372,9 +372,9 @@ watch(() => props.events, () => {
           class="hr-btn flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-1.5 font-medium text-highlighted"
           @click="finished ? restart() : playing ? pause() : play()"
         >
-          <!-- Solid bars: lucide's pause is an outline -->
+          <!-- Solid bars: the original fills its pause glyph -->
           <span v-if="playing && !finished" class="hr-dim hr-pause size-4" aria-hidden="true" />
-          <UIcon v-else :name="finished ? 'i-lucide-rotate-ccw' : 'i-lucide-play'" class="hr-dim size-4" />
+          <UIcon v-else :name="finished ? 'i-lucide-rotate-ccw' : 'i-hugeicons-play'" class="hr-dim size-4" />
           {{ finished ? 'Replay' : playing ? 'Pause' : 'Resume' }}
         </button>
       </span>
@@ -500,7 +500,7 @@ watch(() => props.events, () => {
 
 .hr-log { scrollbar-width: none; }
 .hr-log:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
-.hr-entry, .hr-rise { animation: hr-rise 220ms linear both; }
+.hr-entry, .hr-rise { animation: hr-rise 220ms linear backwards; }
 .hr-logo { background: var(--ui-bg); box-shadow: var(--hr-ring); color: var(--hr-faint); }
 .hr-end {
   display: inline-block;
@@ -509,7 +509,7 @@ watch(() => props.events, () => {
   font-size: 11px;
   line-height: 18px;
   font-weight: 500;
-  animation: hr-pop 260ms linear both;
+  animation: hr-pop 260ms linear backwards;
 }
 .hr-end[data-end="approved"] { background: var(--hr-ok-bg); color: var(--ui-hr-ok); }
 .hr-end[data-end="failed"] { background: color-mix(in srgb, #f04438 14%, transparent); color: var(--ui-hr-fail); }

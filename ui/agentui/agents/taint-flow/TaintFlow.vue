@@ -508,12 +508,12 @@ watch(msgs, () => {
 .tnf-guard { color: var(--tnf-red-text); background: color-mix(in srgb, var(--tnf-red) 7%, transparent); }
 
 .tnf-fade { animation: tnf-fade 0.3s ease; }
-.tnf-fade-late { animation: tnf-fade 0.3s ease 0.12s both; }
+.tnf-fade-late { animation: tnf-fade 0.3s ease 0.12s backwards; }
 .tnf-down { transform-origin: top; animation: tnf-down 0.5s cubic-bezier(0.32, 0.72, 0.24, 1); }
 .tnf-down-slow { transform-origin: top; animation: tnf-down 0.6s cubic-bezier(0.32, 0.72, 0.24, 1); }
-.tnf-grow { transform-origin: top; animation: tnf-down 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) 0.44s both; }
-.tnf-draw-r { animation: tnf-draw-r 0.52s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
-.tnf-draw-l { animation: tnf-draw-l 0.52s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.tnf-grow { transform-origin: top; animation: tnf-down 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) 0.44s backwards; }
+.tnf-draw-r { animation: tnf-draw-r 0.52s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.tnf-draw-l { animation: tnf-draw-l 0.52s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .tnf-tip {
   left: var(--x2);
   opacity: 0;
@@ -523,7 +523,7 @@ watch(msgs, () => {
 }
 .tnf-tip-l { background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--c) 85%, transparent)); }
 .tnf-ripple { opacity: 0; background: color-mix(in srgb, var(--c) 45%, transparent); animation: tnf-ripple 0.62s cubic-bezier(0.2, 0.7, 0.3, 1) 0.4s backwards; }
-.tnf-bump { animation: tnf-bump 0.52s cubic-bezier(0.32, 0.72, 0.24, 1) 0.44s both; }
+.tnf-bump { animation: tnf-bump 0.52s cubic-bezier(0.32, 0.72, 0.24, 1) 0.44s backwards; }
 
 @keyframes tnf-pulse { 50% { opacity: 0.4; } }
 @keyframes tnf-fade { from { opacity: 0; } }

@@ -20,7 +20,7 @@ I've rewritten Context Relay to match the original's measured layout, colours an
 - **Demo sequence:** I removed our extra 78k opening step and changed the step times to the original's (1.3s steps, 1.5s handing off, 1.4s retire, 4.2s "All done"; 14.9s per loop). The handoff note now has the full text. The Reviews and For Mia tag colours are corrected, and the Notion icon is now white.
 - **Footer text:** while handing off, the footer now shows the last finished task until the note exists, then "Passing 2 tasks on".
 
-**Approximations still to check:** the queue icon is `i-lucide-menu`, which may be 1–2px off. The Idle badge uses `i-lucide-loader`. The 80% tick colour and the light-mode orange shimmer colour are estimates.
+**Approximations still to check:** the Idle badge uses `i-lucide-loader`. The 80% tick colour and the light-mode orange shimmer colour are estimates.
 
 ## Follow-up run
 
@@ -31,8 +31,10 @@ context-relay now matches the original frame for frame: the average diff dropped
 - **Recording ours:** `#preview > div.stage > div` doesn't exist on our page, which is why the first attempt timed out. I recorded `.crl` instead, cropped at x−42 to the same 804×575 box.
 - **Light mode:** the card content matches the original. In the original's screenshot the component sits about 130px lower because the page header is in the crop, so judge it by eye, not by pixel diff.
 
+**Icons (Hugeicons pass):** the queue icon, the Done ticks and the reviews star now use the original's Hugeicons (`left-to-right-list-bullet`, `tick-02`, `star`). The handing-off arrow stays Lucide's `arrow-right`, which the original draws. The original's spinners, table, note and token glyphs are its own drawings, so those keep their Lucide stand-ins.
+
 ## Open points
 
-- The queue icon (`i-lucide-menu`) and the Idle badge icon may be 1–2 px off.
+- The Idle badge icon may be 1–2 px off; the original draws its own dashed ring there.
 - The 80% tick colour and the light-mode orange shimmer colour are estimates.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The Done tick is drawn at stroke 2.4 in the original; the Iconify glyph is 1.5, so it looks thinner at 11 px.

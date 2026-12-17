@@ -165,7 +165,7 @@ const dim = (id: string) => !!props.pointed && props.pointed !== id
   width: 72px; height: 20px; padding: 0 6px 0 4px; border-radius: 5px;
   font-size: 11px; line-height: 20px; color: var(--erv-t3);
   box-shadow: var(--erv-pill-ring);
-  animation: erv-from 280ms 140ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  animation: erv-from 280ms 140ms cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
 }
 .erv-from--lookup { color: var(--erv-t2); box-shadow: none; outline: 1px dashed var(--erv-dash); outline-offset: -1px; }
 .erv-from--flag { color: var(--erv-red); background: var(--erv-red-bg); box-shadow: none; }

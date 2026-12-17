@@ -25,7 +25,7 @@ In dark mode, Run Controls now looks frame-identical to the original. Before thi
   - The steer chip has a 7px end padding.
   - The Esc key has 4px padding plus a space before "to stop".
 - **After-run buttons (Retry, Resume, Dismiss):** 7px/9px padding, 7px corners, 5px gap, weight 500. They fade in over 240ms when a run ends.
-- **Icons:** the retry glyph is now an open circle with a straight tick, and the steer arrow is a longer curve with a small head. Both are hand-drawn. The queue row icon is two lines over a pill. The permission chevron is softer, and the Stop square has 2px corners.
+- **Icons:** retry, the steer arrow, the queue row icon, the remove and Dismiss crosses, the permission chevron, the send arrow and the permission menu icons (shield, pencil, flash, tick) are the original's Hugeicons. The Stop square has 2px corners.
 - **Motion:**
   - A new turn comes in over 420ms with a 6px rise and a 2px blur.
   - Stop, Send and Steer are now one button, so its fill fades over 180ms between states, while the icon changes at once. Before, a separate button scaled in.
@@ -37,7 +37,7 @@ In dark mode, Run Controls now looks frame-identical to the original. Before thi
 
 ## Open points
 
-- The shield icon is lucide's and is slightly squarer at the top than the original's. The send arrow uses straight lines where the original's arrowhead is curved. Both differences are under a pixel at this size.
+- The Resume play icon, the Queue button icon and the steer icon in the send button were not seen on the original; they keep their earlier glyphs.
 - Stopped and error states, Resume and Dismiss, the steer/queue buttons and the permission menu don't appear in the demo loop, so I only matched them through the shared button styles. I didn't measure them against the original.
 - I checked light mode on the final Done state only.
 - How fast the text streams in the original varies from frame to frame. Ours streams at a steady rate, so mid-stream frames match the original's text length only on average.

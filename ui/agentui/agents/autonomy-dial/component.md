@@ -22,10 +22,10 @@ The remaining worst frames (up to 2.31) are all mid-transition, where the two re
   - The lock keeps the same closed icon while it fades out.
   - The timings were measured on the live page.
 
-One small difference I left on purpose: the Lucide lock and warning icons have slightly thicker lines than the original's. Our icons can't have their line width changed, and the brief limits risk and lock glyphs to Lucide.
+- **Hugeicons:** the risk tags and the pin now use the original's Hugeicons glyphs: `alert-02` (risky), `alert-diamond` (destructive) and `square-lock-02` (pin).
 
 ## Open points
 
-- The Lucide lock and warning icons have slightly thicker lines than the original's.
+- On hover the original shows an open lock (`square-unlock-02`) on rows that are not pinned; ours always shows the closed lock.
 - The empty "Asks you first" text ("Every action runs on its own") is our own; the original never shows that state.
 - The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

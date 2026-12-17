@@ -557,7 +557,7 @@ const hint = computed(() => (phase.value === 'then' ? 'then' : phase.value === '
                         </span>
                       </button>
                       <div v-if="awake(i) && chosenThen === j && outcome" ref="outEl" class="dct-outcome">
-                        <UIcon name="i-lucide-check" class="dct-ok size-[15px]" />
+                        <UIcon name="i-hugeicons-tick-02" class="dct-ok size-[15px]" />
                         <span class="dct-t1 font-medium">{{ outcome.text }}</span>
                         <span v-if="outcome.note" class="dct-t3">· {{ outcome.note }}</span>
                       </div>
@@ -574,7 +574,7 @@ const hint = computed(() => (phase.value === 'then' ? 'then' : phase.value === '
                     <span v-for="(a, k) in o.apps" :key="k" class="dct-tile dct-app"><UIcon :name="a.icon" class="size-3" :style="logoStyle(a)" /></span>
                   </span>
                   <div v-if="chosen === i && outcome" ref="outEl" class="dct-outcome">
-                    <UIcon name="i-lucide-check" class="dct-ok size-[15px]" />
+                    <UIcon name="i-hugeicons-tick-02" class="dct-ok size-[15px]" />
                     <span class="dct-t1 font-medium">{{ outcome.text }}</span>
                     <span v-if="outcome.note" class="dct-t3">· {{ outcome.note }}</span>
                   </div>
@@ -625,7 +625,7 @@ const hint = computed(() => (phase.value === 'then' ? 'then' : phase.value === '
               <div class="dct-rcell self-stretch">
                 <div v-if="chosen === optionCount && outcome" :ref="el => setLeaf(el, optionCount)" class="dct-answer">
                   <span class="flex items-center gap-1.5">
-                    <UIcon name="i-lucide-check" class="dct-ok size-[15px] shrink-0" />
+                    <UIcon name="i-hugeicons-tick-02" class="dct-ok size-[15px] shrink-0" />
                     <span class="dct-t1 font-medium">Sent to the {{ current.agent.charAt(0).toLowerCase() + current.agent.slice(1) }}</span>
                   </span>
                   <span class="dct-t2 mt-1.5 block text-[12.5px] leading-[18px]">{{ outcome.text }}</span>

@@ -371,7 +371,7 @@ function onKey(mode: Mode, ev: KeyboardEvent) {
   background: linear-gradient(90deg, transparent, var(--ui-rwn-band) 8%, var(--ui-rwn-band) 92%, transparent);
 }
 .rwn-tick { background: var(--ui-rwn-tick); }
-.rwn-status { animation: rwn-in 220ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.rwn-status { animation: rwn-in 220ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .rwn-status:not(.rwn-muted) { color: var(--ui-rwn-pink); }
 @keyframes rwn-in { from { opacity: 0; transform: translateY(2px); } }
 

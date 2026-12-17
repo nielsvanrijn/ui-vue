@@ -207,7 +207,7 @@ function take(tip: Tip, key: string) {
   padding: 12px;
   border-radius: 8px;
   box-shadow: inset 0 0 0 0.5px var(--tpc-line);
-  animation: tpc-in 480ms var(--tpc-ease) both;
+  animation: tpc-in 480ms var(--tpc-ease) backwards;
   transition: background-color 260ms ease;
 }
 .tpc__tip[data-done] { background: var(--tpc-wash); }

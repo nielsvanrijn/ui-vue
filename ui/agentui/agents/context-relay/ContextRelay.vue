@@ -6,7 +6,7 @@ const STATUS: Record<RelayStatus, { label: string, icon: string, tone: string }>
   'handing-off': { label: 'Handing off', icon: 'i-lucide-arrow-right', tone: 'warn' },
   'retired': { label: 'Retired', icon: 'i-lucide-check', tone: 'gray' },
   'idle': { label: 'Idle', icon: 'i-lucide-loader', tone: 'gray' },
-  'done': { label: 'Done', icon: 'i-lucide-check', tone: 'green' },
+  'done': { label: 'Done', icon: 'i-hugeicons-tick-02', tone: 'green' },
 }
 </script>
 
@@ -239,7 +239,7 @@ onBeforeUnmount(() => ghosts.forEach(g => g.remove()))
           <!-- Task queue -->
           <div class="crl-queue flex h-[450px] flex-col rounded-[14px] bg-(--crl-tray) p-1 @max-[520px]:h-auto @max-[520px]:max-h-[320px]">
             <div class="grid h-7 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[5px] pl-[9px] text-[11.5px]/5 font-medium text-(--crl-t46)">
-              <UIcon name="i-lucide-menu" class="size-3" />
+              <UIcon name="i-hugeicons-left-to-right-list-bullet" class="size-3" />
               <span>Task queue</span>
               <span class="grid h-[18px] min-w-[18px] place-items-center justify-self-end rounded-md bg-(--crl-t7) px-[5px] text-[11px]/[11px] font-medium text-(--crl-t62) tabular-nums">{{ inst ? openCount(inst.id) : 0 }}</span>
             </div>
@@ -279,7 +279,7 @@ onBeforeUnmount(() => ghosts.forEach(g => g.remove()))
                 </span>
                 <span class="mt-[3px] flex h-[18px] items-center gap-1">
                   <span v-if="t.status === 'done'" class="crl-badge inline-flex h-[18px] items-center gap-1 rounded-md pr-1.5 pl-1 text-[10.5px]/[18px] font-medium" data-tone="green">
-                    <UIcon name="i-lucide-check" class="size-[11px]" />Done
+                    <UIcon name="i-hugeicons-tick-02" class="size-[11px]" />Done
                   </span>
                   <span v-else-if="t.status === 'working'" class="crl-badge inline-flex h-[18px] items-center gap-1 rounded-md pr-1.5 pl-1 text-[10.5px]/[18px] font-medium" data-tone="blue">
                     <UIcon name="i-lucide-loader-circle" class="crl-spin size-[11px]" />Working
@@ -436,7 +436,7 @@ section > .crl-card[data-retired] { opacity: 0.62; }
 }
 .crl-note {
   background: var(--crl-note-bg); box-shadow: var(--crl-note-sh);
-  animation: crl-drop 460ms cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: crl-drop 460ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 @keyframes crl-drop { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
 

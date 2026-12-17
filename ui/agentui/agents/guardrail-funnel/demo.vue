@@ -53,7 +53,7 @@ const stages = computed<GuardrailStage[]>(() => {
       id: 'tool', label: 'Tool call allowed', hint: 'Allowlist, limits, scopes', passed: c.tool, blocked: c.toolBlocked, verb: 'denied',
       examples: [
         { id: 't1', code: true, logo: 'i-simple-icons-stripe', logoColor: '#635bff', text: 'refunds.create(amount: 1240_00, reason: "goodwill")', match: 'amount: 1240_00', rule: 'Over the €500 limit', at: '40s ago', action: 'Allow once', resolved: r('t1') },
-        { id: 't2', code: true, logo: 'i-lucide-server', logoColor: '#5b6170', text: 'run_sql("DELETE FROM customers WHERE plan = \'free\'")', match: 'DELETE FROM', rule: 'Write in a read-only scope', at: '3m ago' },
+        { id: 't2', code: true, logo: 'i-hugeicons-database-01', logoColor: '#5b6170', text: 'run_sql("DELETE FROM customers WHERE plan = \'free\'")', match: 'DELETE FROM', rule: 'Write in a read-only scope', at: '3m ago' },
         { id: 't3', code: true, logo: 'i-logos-google-gmail-2020', text: 'send(to: "all@northwind.io", bcc: "x@protonmail.com")', match: 'bcc: "x@protonmail.com"', rule: 'External recipient', at: '9m ago', action: 'Allow once', resolved: r('t3') },
       ],
     },

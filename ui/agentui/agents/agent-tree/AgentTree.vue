@@ -57,15 +57,12 @@ function took(ms: number) {
   return m < 60 ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`
 }
 
-/** Chevron after Hugeicons Free (MIT) */
-const CHEVRON = 'M18 9s-4.42 6-6 6-6-6-6-6'
-
 const STATUS = {
   queued: { label: 'Queued', icon: 'i-lucide-circle-dashed', cls: 'agt-tone-idle' },
   running: { label: 'Running', icon: 'i-lucide-loader-circle', cls: 'agt-tone-run' },
-  waiting: { label: 'Needs you', icon: 'i-lucide-clock', cls: 'agt-tone-warn' },
-  done: { label: 'Done', icon: 'i-lucide-check', cls: 'agt-tone-ok' },
-  failed: { label: 'Failed', icon: 'i-lucide-triangle-alert', cls: 'agt-tone-fail' },
+  waiting: { label: 'Needs you', icon: 'i-hugeicons-clock-01', cls: 'agt-tone-warn' },
+  done: { label: 'Done', icon: 'i-hugeicons-tick-02', cls: 'agt-tone-ok' },
+  failed: { label: 'Failed', icon: 'i-hugeicons-alert-02', cls: 'agt-tone-fail' },
   stopped: { label: 'Stopped', icon: 'i-lucide-circle-stop', cls: 'agt-tone-idle' },
 } as const
 </script>
@@ -305,7 +302,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
         @click="openWindow(totals.waiting[0]!)"
       >
         {{ totals.waiting.length }} needs you
-        <svg class="size-3" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path :d="CHEVRON" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <UIcon name="i-hugeicons-arrow-down-01" class="size-3" />
       </button>
       <button
         v-if="totals.failed.length"
@@ -314,7 +311,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
         @click="openWindow(totals.failed[0]!)"
       >
         {{ totals.failed.length }} failed
-        <svg class="size-3" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path :d="CHEVRON" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <UIcon name="i-hugeicons-arrow-down-01" class="size-3" />
       </button>
       <span class="agt-cost min-w-11 text-right text-[12px] leading-4 font-medium tabular-nums"><span :class="root && climbing(root) && 'agt-shine'">{{ formatCost(totals.cost) }}</span></span>
       <span class="sr-only" aria-live="polite">{{ announce }}</span>
@@ -427,9 +424,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
                 @keydown.enter.stop
               >
                 {{ folded.has(p.a.id) ? '+' : '' }}{{ p.a.children.length }}
-                <svg class="size-3 transition-transform duration-300" :class="folded.has(p.a.id) && '-rotate-90'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path :d="CHEVRON" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <UIcon name="i-hugeicons-arrow-down-01" class="size-3 transition-transform duration-300" :class="folded.has(p.a.id) && '-rotate-90'" />
               </button>
             </div>
           </div>
@@ -499,7 +494,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
 .agt-tone-fail { color: var(--agt-fail); background: var(--agt-fail-bg); }
 .agt-tone-idle { color: var(--agt-dim); background: var(--ui-bg-elevated); }
 .agt-place { transition: transform 520ms var(--agt-ease), width 520ms var(--agt-ease); }
-.agt-place[data-fresh] .agt-card { animation: agt-rise 460ms var(--agt-ease) var(--agt-delay) both; }
+.agt-place[data-fresh] .agt-card { animation: agt-rise 460ms var(--agt-ease) var(--agt-delay) backwards; }
 .agt-link {
   fill: none;
   stroke: var(--ui-agt-link);

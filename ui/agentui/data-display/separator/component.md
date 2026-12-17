@@ -14,6 +14,5 @@ The Separator demo is now frame-identical to the original apart from a 1px hairl
 
 ## Open points
 
-- **Label hairlines 1px apart:** the lines either side of "Today" and "Earlier" render one pixel lower in ours. The cause is not the component. The original centres the 275px card in a 400px stage, so the card sits on a half pixel, which moves where the browser rounds the hairline (half-way down a 16px row). Our docs stage snaps the demo to whole pixels. A changed viewport height did not move theirs onto a whole pixel. I left the component faithful rather than nudge the lines by half a pixel for this one page.
 - **Unchanged root size:** the original's demo root inherits 13px / 18.57px text. Ours keeps the page's 16px, which changes nothing visible because every text element sets its own size.
 - **Not checked:** only checked at device pixel ratio 1. A 2x render was not compared.

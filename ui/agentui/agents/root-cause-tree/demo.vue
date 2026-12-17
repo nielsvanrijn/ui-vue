@@ -80,7 +80,7 @@ const failure = computed<Failure>(() => ({
     {
       id: 'stale',
       title: 'Stale fixtures',
-      icon: 'i-lucide-database',
+      icon: 'i-hugeicons-database-02',
       files: ['fixtures/prices.json'],
       verdict: 'The fixtures match the live price list.',
       evidence: { kind: 'Tool call', source: 'diff fixtures/prices.json live', content: '0 differences in 48 prices' },
@@ -128,7 +128,7 @@ onBeforeUnmount(stop)
         <span v-if="cause.icon === 'stripe'" class="grid size-[11px] place-items-center rounded-[2.5px] bg-[#635bff]">
           <UIcon name="i-simple-icons-stripe" class="size-[7px] text-white" />
         </span>
-        <UIcon v-else-if="cause.icon" :name="cause.icon" class="size-[11px]" :class="cause.icon === 'i-lucide-database' && 'text-[#13b3a0]'" />
+        <UIcon v-else-if="cause.icon" :name="cause.icon" class="size-[11px]" :class="cause.icon === 'i-hugeicons-database-02' && 'text-[#13b3a0]'" />
       </template>
     </RootCauseTree>
   </div>

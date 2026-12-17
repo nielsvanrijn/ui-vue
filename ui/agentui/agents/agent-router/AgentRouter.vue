@@ -771,8 +771,8 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
 }
 .rtr-flash { background: var(--rtr-light); opacity: 0; animation: rtr-flash 900ms ease-out; }
 .rtr-spin { animation: rtr-spin 900ms linear infinite; }
-.rtr-rise { animation: rtr-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.rtr-enter { animation: rtr-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.rtr-rise { animation: rtr-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.rtr-enter { animation: rtr-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .rtr-pop { animation: rtr-fade 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 .rtr-shimmer {
   background: linear-gradient(90deg, var(--rtr-tx) 35%, var(--ui-text-highlighted) 50%, var(--rtr-tx) 65%) 0 0 / 250% 100%;

@@ -454,7 +454,7 @@ defineExpose({ trigger })
   overscroll-behavior: contain;
   scrollbar-width: thin;
   transform-origin: top center;
-  animation: selc-in 200ms var(--selc-ease) both;
+  animation: selc-in 200ms var(--selc-ease) backwards;
 }
 .selc-list[data-up] { transform-origin: bottom center; animation-name: selc-in-up; }
 .selc-list::backdrop { display: none; }
@@ -491,7 +491,7 @@ defineExpose({ trigger })
 .selc-option[aria-selected="true"] .selc-option-label { font-weight: 500; }
 .selc-option-hint { overflow: hidden; font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; color: var(--selc-subtle); }
 .selc-check { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--selc-ink); }
-.selc-tick { stroke-dasharray: 1; animation: selc-draw 280ms 40ms var(--selc-ease) both; }
+.selc-tick { stroke-dasharray: 1; animation: selc-draw 280ms 40ms var(--selc-ease) backwards; }
 @media (pointer: coarse) {
   .selc-option { min-height: 40px; font-size: 15px; }
 }

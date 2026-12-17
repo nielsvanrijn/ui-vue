@@ -354,9 +354,7 @@ function onKeydown(e: KeyboardEvent) {
           @contextmenu.prevent
           @click="onStepClick($event, dir)"
         >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-            <path :d="dir > 0 ? 'M12 4v16M20 12H4' : 'M20 12H4'" />
-          </svg>
+          <UIcon :name="dir > 0 ? 'i-hugeicons-plus-sign' : 'i-hugeicons-minus-sign'" class="nmic__glyph size-4" />
         </button>
       </span>
     </div>
@@ -532,8 +530,8 @@ function onKeydown(e: KeyboardEvent) {
 .nmic__step:active:not([aria-disabled]):not(:disabled) { background: var(--nmic-press); }
 .nmic__step:focus-visible { outline: 2px solid var(--nmic-focus); outline-offset: -2px; }
 .nmic__step[aria-disabled], .nmic__step:disabled { opacity: 0.35; cursor: default; }
-.nmic__step svg { display: block; transition: transform 120ms var(--nmic-ease); }
-.nmic__step:active:not([aria-disabled]):not(:disabled) svg { transform: scale(0.86); }
+.nmic__glyph { display: block; transition: transform 120ms var(--nmic-ease); }
+.nmic__step:active:not([aria-disabled]):not(:disabled) .nmic__glyph { transform: scale(0.86); }
 .nmic[data-readonly] .nmic__steps { display: none; }
 @media (pointer: coarse) {
   .nmic__step { width: 32px; height: 32px; max-width: none; max-height: none; }

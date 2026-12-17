@@ -59,6 +59,6 @@ The lanes diff comes from bars that never sit at the same x in two recordings. T
 - **Icons:**
   - The original's settings, turns and gauge glyphs come from a different icon set. The closest Lucide icons are used, and the knobs and arcs still differ slightly.
   - The original's speaker and chip icons are a bit smaller than Lucide's.
+  - Barge in and Resume use the original's Hugeicons (`mic-01`, `play`); the original draws them at 1.6, ours at 1.5.
 - **Avatar:** the original's portrait is its own asset, so we use a similar local portrait from `ui/agentui/portraits/`.
-- **Half-pixel position:** the original card sits at a .5 px offset in its stage. Its 1 px lines and boxes render soft, while ours are crisp, apart from the footer, which was moved to match. This accounts for most of the diff outside the lanes.
 - **Not checked:** the settings menu, the pause-label tooltip and the hover dimming of the legend.

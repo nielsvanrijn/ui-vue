@@ -264,7 +264,7 @@ const roleOf = (item: ContextMenuItem) => {
         </span>
         <kbd v-if="item.shortcut" class="ctxc__kbd">{{ item.shortcut }}</kbd>
         <span v-if="item.submenu" class="ctxc__more" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6s6 4.42 6 6-6 6-6 6" /></svg>
+          <UIcon name="i-hugeicons-arrow-right-01" />
         </span>
         <span v-if="roleOf(item) !== 'menuitem'" class="ctxc__check" aria-hidden="true">
           <svg v-if="item.checked" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ctxc__tick" d="M5 14 8.5 17.5 19 6.5" pathLength="1" /></svg>

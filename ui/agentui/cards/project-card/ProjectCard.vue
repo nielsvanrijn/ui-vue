@@ -477,7 +477,7 @@ function toggleStatus() {
 .pjc-ring [data-faded] { opacity: 0.3; }
 .pjc-num {
   position: relative; font-size: 12px; line-height: 12px; font-weight: 500; color: var(--pjc-strong);
-  font-variant-numeric: tabular-nums; animation: pjc-num 0.32s var(--pjc-ease) both;
+  font-variant-numeric: tabular-nums; animation: pjc-num 0.32s var(--pjc-ease) backwards;
 }
 
 /* People */
@@ -545,7 +545,7 @@ function toggleStatus() {
 .pjc-tray { border-top: 1px solid var(--pjc-line); }
 .pjc-hint { font-size: 12px; line-height: 16px; color: var(--pjc-muted); font-variant-numeric: tabular-nums; }
 .pjc-hint b { font-weight: 400; color: var(--pjc-strong); }
-.pjc-hint-line { display: inline-block; max-width: 100%; vertical-align: top; animation: pjc-in 0.28s var(--pjc-ease) both; }
+.pjc-hint-line { display: inline-block; max-width: 100%; vertical-align: top; animation: pjc-in 0.28s var(--pjc-ease) backwards; }
 .pjc-action {
   display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 7px 0 10px; border-radius: 6px; flex-shrink: 0;
   font-weight: 500; color: var(--pjc-btn-text); background: var(--pjc-btn); transition: opacity 0.16s; outline: none; cursor: pointer;

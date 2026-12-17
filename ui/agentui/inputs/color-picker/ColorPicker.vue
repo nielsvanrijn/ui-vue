@@ -242,7 +242,7 @@ function onClick(e: MouseEvent) {
   overflow: auto;
   overscroll-behavior: contain;
   transform-origin: top left;
-  animation: clpc-in 220ms var(--clpc-ease) both;
+  animation: clpc-in 220ms var(--clpc-ease) backwards;
 }
 .clpc__pop::backdrop { display: none; }
 .clpc__pop[data-align="end"] { transform-origin: top right; }

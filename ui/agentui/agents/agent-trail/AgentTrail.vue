@@ -554,7 +554,7 @@ function rail(i: number) {
 }
 .atr-spin { transform-origin: 8px 8px; animation: atr-spin 900ms linear infinite; }
 .atr-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: atr-draw 360ms var(--atr-ease) forwards; }
-.atr-answer { animation: atr-in 220ms var(--atr-ease) both; }
+.atr-answer { animation: atr-in 220ms var(--atr-ease) backwards; }
 .atr-shine {
   color: transparent;
   background: linear-gradient(90deg, var(--atr-accent) 0, var(--atr-accent) 40%, color-mix(in srgb, var(--atr-accent) 35%, var(--atr-card)) 50%, var(--atr-accent) 60%, var(--atr-accent) 100%) 100% 0 / 250% 100%;

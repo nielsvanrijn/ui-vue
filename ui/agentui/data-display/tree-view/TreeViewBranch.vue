@@ -50,12 +50,10 @@ function onChev(e: Entry) {
       @click="onRow(e)"
     >
       <span class="tvc__chev" aria-hidden="true" @click="e.kids && ($event.stopPropagation(), onChev(e))">
-        <svg v-if="e.kids" width="12" height="12" viewBox="0 0 24 24" fill="none">
-          <path d="M9 6c0 0 6 4.42 6 6s-6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <UIcon v-if="e.kids" name="i-hugeicons-arrow-right-01" class="size-3" />
       </span>
       <span v-if="e.node.icon" class="tvc__icon" aria-hidden="true">
-        <UIcon :name="(isOpen(e) && e.node.openIcon) || e.node.icon" mode="svg" />
+        <UIcon :name="(isOpen(e) && e.node.openIcon) || e.node.icon" />
       </span>
       <span :id="`${ctx.uid}-l${e.n}`" class="tvc__label" dir="auto" :title="e.node.label">{{ e.node.label }}</span>
       <span v-if="e.node.meta != null" :id="`${ctx.uid}-m${e.n}`" class="tvc__meta" dir="auto">{{ e.node.meta }}</span>

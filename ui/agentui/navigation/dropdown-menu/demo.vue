@@ -7,19 +7,19 @@ interface Run { id: string, name: string, when: string, mins: number, secs: numb
 type Sort = 'newest' | 'longest' | 'cost' | 'name'
 
 const SORTS: { id: Sort, label: string, icon: string }[] = [
-  { id: 'newest', label: 'Newest', icon: 'i-lucide-clock' },
-  { id: 'longest', label: 'Longest', icon: 'i-lucide-timer' },
-  { id: 'cost', label: 'Most expensive', icon: 'i-lucide-coins' },
-  { id: 'name', label: 'Name', icon: 'i-lucide-arrow-down-a-z' },
+  { id: 'newest', label: 'Newest', icon: 'i-hugeicons-clock-01' },
+  { id: 'longest', label: 'Longest', icon: 'i-hugeicons-timer-02' },
+  { id: 'cost', label: 'Most expensive', icon: 'i-hugeicons-coins-01' },
+  { id: 'name', label: 'Name', icon: 'i-hugeicons-sorting-a-z-01' },
 ]
 const FOLDERS = [
-  { label: 'Evals', icon: 'i-lucide-goal' },
-  { label: 'Agents', icon: 'i-lucide-folder' },
-  { label: 'Experiments', icon: 'i-lucide-flask-conical' },
-  { label: 'Archive', icon: 'i-lucide-archive' },
+  { label: 'Evals', icon: 'i-hugeicons-target-02' },
+  { label: 'Agents', icon: 'i-hugeicons-folder-01' },
+  { label: 'Experiments', icon: 'i-hugeicons-test-tube-01' },
+  { label: 'Archive', icon: 'i-hugeicons-archive-04' },
 ]
 
-const folderIcon = (r: Run) => FOLDERS.find(f => f.label === r.folder)?.icon ?? 'i-lucide-folder'
+const folderIcon = (r: Run) => FOLDERS.find(f => f.label === r.folder)?.icon ?? 'i-hugeicons-folder-01'
 
 let n = 0
 const runs = ref<Run[]>([
@@ -43,22 +43,22 @@ const sortItems = computed<DropdownMenuItem[]>(() =>
 
 function runItems(r: Run): DropdownMenuItem[] {
   return [
-    { label: 'Rerun', icon: 'i-lucide-repeat', shortcut: '⌘R', onSelect: () => Object.assign(r, { when: 'Just now', order: 10 + ++n }) },
+    { label: 'Rerun', icon: 'i-hugeicons-repeat', shortcut: '⌘R', onSelect: () => Object.assign(r, { when: 'Just now', order: 10 + ++n }) },
     {
       label: 'Duplicate',
-      icon: 'i-lucide-copy',
+      icon: 'i-hugeicons-copy-01',
       shortcut: '⌘D',
       onSelect: () => runs.value.splice(runs.value.indexOf(r) + 1, 0, { ...r, id: `${r.id}-${++n}`, name: `${r.name} copy`, order: r.order - 0.5 }),
     },
-    { label: 'Copy link', icon: 'i-lucide-link-interlocked', shortcut: '⌘L', onSelect: () => navigator.clipboard?.writeText(`${location.origin}/runs/${r.id}`).catch(() => {}) },
+    { label: 'Copy link', icon: 'i-hugeicons-link-01', shortcut: '⌘L', onSelect: () => navigator.clipboard?.writeText(`${location.origin}/runs/${r.id}`).catch(() => {}) },
     {
       label: 'Move to',
-      icon: 'i-lucide-folder',
+      icon: 'i-hugeicons-folder-01',
       divider: true,
       submenu: FOLDERS.map(f => ({ label: f.label, icon: f.icon, checked: r.folder === f.label, onSelect: () => (r.folder = f.label) })),
     },
-    { label: 'Notify when done', icon: 'i-lucide-bell', type: 'checkbox', checked: r.notify, onSelect: () => (r.notify = !r.notify) },
-    { label: 'Delete run', icon: 'i-lucide-trash-2', danger: true, divider: true, onSelect: () => (runs.value = runs.value.filter(x => x !== r)) },
+    { label: 'Notify when done', icon: 'i-hugeicons-notification-03', type: 'checkbox', checked: r.notify, onSelect: () => (r.notify = !r.notify) },
+    { label: 'Delete run', icon: 'i-hugeicons-delete-02', danger: true, divider: true, onSelect: () => (runs.value = runs.value.filter(x => x !== r)) },
   ]
 }
 
@@ -81,7 +81,7 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
               :data-open="open || undefined"
             >
               <span class="dmd-muted font-normal">Sort:</span> {{ sortLabel }}
-              <UIcon name="i-lucide-chevron-down" mode="svg" class="dmd-muted dmd-chev size-[13px]" />
+              <UIcon name="i-hugeicons-arrow-down-01" class="dmd-muted size-[13px]" />
             </button>
           </template>
         </DropdownMenu>
@@ -90,7 +90,7 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
       <ul class="m-0 list-none p-0" aria-label="Runs">
         <li v-for="(r, i) in shown" :key="r.id" class="dmd-line flex h-14 items-center gap-3 pr-2 pl-4">
           <span class="dmd-tile grid size-7 shrink-0 place-items-center rounded-[7px]" aria-hidden="true">
-            <UIcon :name="folderIcon(r)" mode="svg" class="dmd-glyph size-[15px]" />
+            <UIcon :name="folderIcon(r)" class="size-[15px]" />
           </span>
           <span class="grid min-w-0 flex-1">
             <span class="dmd-name truncate text-[13px]/5 font-medium">{{ r.name }}</span>
@@ -105,7 +105,7 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
                 class="dmd-btn dmd-muted grid size-7 place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 :data-open="open || undefined"
               >
-                <UIcon name="i-lucide-ellipsis" class="size-4" />
+                <UIcon name="i-hugeicons-more-horizontal" class="size-4" />
               </button>
             </template>
           </DropdownMenu>
@@ -151,8 +151,6 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
 .dmd-muted { color: var(--dmd-muted); }
 .dmd-name { color: var(--dmd-name); }
 .dmd-tile { background: var(--dmd-tile); color: var(--dmd-tile-ink); }
-.dmd-glyph :is(path, circle, rect) { stroke-width: 1.5; }
-.dmd-chev path { stroke-width: 1.8; }
 .dmd-line { box-shadow: inset 0 0.5px 0 var(--dmd-line); }
 .dmd-btn:hover, .dmd-btn[data-open] { background: var(--dmd-hover); color: var(--dmd-ink); }
 </style>

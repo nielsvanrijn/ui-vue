@@ -318,7 +318,7 @@ const isCommand = (t: string) => /^\/edit\b/i.test(t.trim())
 /* Each message builds up piece by piece – the assistant's first reply a beat later */
 .ctc__msg { --ctc-d: 0ms; min-width: 0; }
 .ctc__msg[data-delayed] { --ctc-d: 700ms; }
-.ctc__msg > * { animation: ctc-in 420ms var(--ctc-ease) both; animation-delay: var(--ctc-d); }
+.ctc__msg > * { animation: ctc-in 420ms var(--ctc-ease) backwards; animation-delay: var(--ctc-d); }
 .ctc__msg > :nth-child(2) { animation-delay: calc(var(--ctc-d) + 80ms); }
 .ctc__msg > :nth-child(3) { animation-delay: calc(var(--ctc-d) + 160ms); }
 .ctc__meta { display: flex; align-items: center; gap: 8px; min-width: 0; }

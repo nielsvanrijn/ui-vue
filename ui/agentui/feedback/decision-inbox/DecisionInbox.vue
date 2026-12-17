@@ -193,9 +193,9 @@ function decide(d: Decision, answer: DecisionAnswer) {
   font-weight: 500;
   color: var(--dci-ink);
 }
-.dci-head .dci-glyph { color: var(--dci-alert); animation: dci-pop 360ms var(--dci-ease) both; }
+.dci-head .dci-glyph { color: var(--dci-alert); animation: dci-pop 360ms var(--dci-ease) backwards; }
 .dci[data-clear] .dci-head .dci-glyph { color: var(--dci-ok); }
-.dci-head span { animation: dci-in 320ms var(--dci-ease) both; }
+.dci-head span { animation: dci-in 320ms var(--dci-ease) backwards; }
 
 /* Rows fold away with a height transition once answered */
 .dci-row { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 460ms var(--dci-ease), opacity 300ms ease; }
@@ -273,7 +273,7 @@ function decide(d: Decision, answer: DecisionAnswer) {
 .dci-done > span { min-width: 0; }
 
 .dci-empty { display: none; margin: 0; padding: 14px 16px; color: var(--dci-muted); }
-.dci[data-clear] .dci-empty { display: block; animation: dci-in 420ms var(--dci-ease) 300ms both; }
+.dci[data-clear] .dci-empty { display: block; animation: dci-in 420ms var(--dci-ease) 300ms backwards; }
 
 @keyframes dci-in { from { opacity: 0; transform: translateY(3px); } }
 @keyframes dci-pop { from { opacity: 0; transform: scale(0.6); } }

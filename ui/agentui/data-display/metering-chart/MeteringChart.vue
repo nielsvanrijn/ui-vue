@@ -400,7 +400,7 @@ const tagLeft = computed(() => {
 /* Pastel tops deepen on a dark card */
 .dark :is(.mtr-bar, .mtr-share > span):not([data-live]), [data-theme='dark'] :is(.mtr-bar, .mtr-share > span):not([data-live]) { filter: saturate(2.6) brightness(0.82); }
 .mtr-plot:not([data-entered]) .mtr-bar { transform: scaleY(0); }
-.mtr-plot[data-entered] .mtr-bar { animation: mtr-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.mtr-plot[data-entered] .mtr-bar { animation: mtr-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes mtr-rise { from { transform: scaleY(0); } }
 .mtr-bar[data-live] { background: linear-gradient(var(--mtr-accent), color-mix(in srgb, var(--mtr-accent) 58%, transparent)); }
 .mtr-bar[data-live]::after {

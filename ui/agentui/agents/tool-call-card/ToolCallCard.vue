@@ -318,7 +318,7 @@ const announce = computed(() => {
 .tcc__spinner path { stroke: var(--tcc-accent); stroke-width: 1.6; }
 .tcc__spinner { animation: tcc-spin 800ms linear infinite; }
 /* Done: a solid blue dot whose white check draws itself */
-.tcc__ok { animation: tcc-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.tcc__ok { animation: tcc-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
 .tcc__ok circle { fill: var(--tcc-accent); }
 .tcc__ok path { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: tcc-draw 360ms var(--tcc-ease) 160ms forwards; }
 .tcc__err circle { fill: var(--tcc-red); }

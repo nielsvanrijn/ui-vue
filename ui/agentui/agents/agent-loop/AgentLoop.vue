@@ -817,7 +817,7 @@ function stepAria(s: LoopStep, i: number) {
 .alp-taken { stroke: var(--alp-edge); stroke-dasharray: 1; }
 .alp-never-fill { fill: var(--alp-never); }
 .alp-edge-fill { fill: var(--alp-edge); }
-.alp-fade { animation: alp-fade 0.24s ease both; }
+.alp-fade { animation: alp-fade 0.24s ease backwards; }
 .alp[data-seen] .alp-taken { animation: alp-draw 0.56s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
 .alp-chip {
   background: var(--alp-box);
@@ -865,7 +865,7 @@ function stepAria(s: LoopStep, i: number) {
   animation: alp-roll 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .alp-card {
-  animation: alp-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: alp-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes alp-in {

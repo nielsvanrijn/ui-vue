@@ -18,6 +18,7 @@ Date Picker is pixel-identical to the original in dark mode. The final average d
 
 ## Open points
 
+- **Icons:** the calendar, month arrows and field chevron are now `i-hugeicons-calendar-03`, `arrow-left-01`, `arrow-right-01` and `arrow-down-01`, the glyphs the original draws inline. Its chevron has a heavier stroke (1.8 against 1.5), so ours looks slightly lighter.
 - The original demo is static: it never opens the calendar by itself, so the 15 s recording only covers the closed state. I checked the open states as stills with reduced motion, so the stills show the end of each transition.
 - I didn't compare the opening, month-slide and pick animations frame by frame. Headless captures froze mid-animation in both versions. Those frames also matched (about 0.01–0.4, with differences only from animation progress). The keyframes and timings come straight from the source.
 - Not checked: keyboard focus rings, the error state, disabled and sm/lg sizes, and the touch-screen (coarse pointer) sizes. The demo doesn't show these.

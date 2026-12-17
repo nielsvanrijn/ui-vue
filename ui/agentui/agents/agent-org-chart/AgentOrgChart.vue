@@ -815,7 +815,7 @@ const detailStyle = computed(() => {
   --aoc-c5: #7dcf9f;
 }
 .aoc-card {
-  animation: aoc-in 420ms cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: aoc-in 420ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
   transition: opacity 260ms ease;
 }
 .aoc-inner { background: var(--aoc-card); box-shadow: var(--aoc-card-shadow); }
@@ -854,11 +854,11 @@ const detailStyle = computed(() => {
   background-clip: text;
   animation: aoc-sheen 2.4s ease infinite;
 }
-.aoc-tip, .aoc-port { animation: aoc-fade 240ms ease both; }
-.aoc-fade { animation: aoc-fade 360ms ease both; }
-.aoc-pop { animation: aoc-pop 320ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
-.aoc-roll { animation: aoc-roll 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.aoc-detail { animation: aoc-drop 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.aoc-tip, .aoc-port { animation: aoc-fade 240ms ease backwards; }
+.aoc-fade { animation: aoc-fade 360ms ease backwards; }
+.aoc-pop { animation: aoc-pop 320ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.aoc-roll { animation: aoc-roll 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.aoc-detail { animation: aoc-drop 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes aoc-in {
   from { opacity: 0; transform: translateY(4px) scale(0.97); }
 }

@@ -285,7 +285,7 @@ const tipStyle = computed(() => {
   background: linear-gradient(to top, color-mix(in srgb, var(--c) 70%, transparent) var(--under), var(--ui-tbgc-pink) var(--under));
   transform-origin: bottom;
   transition: left 620ms var(--ui-tbgc-ease), height 620ms var(--ui-tbgc-ease), opacity 200ms ease;
-  animation: tbgc-grow 520ms var(--ui-tbgc-ease) both;
+  animation: tbgc-grow 520ms var(--ui-tbgc-ease) backwards;
 }
 /* A wider hit area */
 .tbgc-bar::before { content: ''; position: absolute; inset: -6px -4px 0; }
@@ -305,7 +305,7 @@ const tipStyle = computed(() => {
 .tbgc-tip {
   background: var(--ui-tbgc-surface);
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 12px 28px -10px rgb(0 0 0 / 0.18);
-  animation: tbgc-tip 160ms var(--ui-tbgc-ease) both;
+  animation: tbgc-tip 160ms var(--ui-tbgc-ease) backwards;
 }
 .dark .tbgc-tip { box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 28px -10px rgb(0 0 0 / 0.6); }
 @keyframes tbgc-tip { from { opacity: 0; } }

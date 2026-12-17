@@ -18,7 +18,6 @@ Agent Plan now matches the original frame for frame in dark mode, and light mode
   - "Stopped · step 4 failed" is red.
   - "Done in 10s" now uses fixed-width digits like the original.
 - **Motion timings** now follow the original: rows slide into a new order (420ms), the "Add step" row folds away, footers and step times fade in, and the rails fade in with a short delay.
-- **Icons:** I used `i-lucide-*` sized to match the original's stroke weight. The status marks and the play arrow are small inline SVGs, as before.
 - **Demo:** I removed the "Start over" button the original doesn't have. The demo now runs the original's loop: memo moves up at 1.2s, run starts at 2.7s, steps take 1.3 / 1.1 / 1.3s, the slides step fails after 1.4s and is retried 1.6s later, then it shows "Done in 10s" and starts over after 3.7s. Clicking Run or Retry yourself stops the automatic loop.
 
 **What's left**
@@ -28,7 +27,8 @@ Agent Plan now matches the original frame for frame in dark mode, and light mode
 
 The files I changed are `/Users/nielsvanrijn/Documents/personal/ui-vue/ui/agentui/agents/agent-plan/AgentPlan.vue` and `/Users/nielsvanrijn/Documents/personal/ui-vue/ui/agentui/agents/agent-plan/demo.vue`. Backups of the previous versions are in the `cmp-agent-plan` folder as `AgentPlan.orig.vue` and `demo.orig.vue`.
 
+**Icons (Hugeicons):** the drag handle is `i-hugeicons-drag-drop-vertical`, as in the original. The other header and row icons stay Lucide; the original draws its own glyphs there.
+
 ## Open points
 
 - The Start over button was removed to match the original; check whether anyone relied on it.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

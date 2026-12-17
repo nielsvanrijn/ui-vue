@@ -204,7 +204,7 @@ onBeforeUnmount(() => running.forEach(a => a.cancel()))
                   class="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] pr-1.5 pl-1 text-[11px] leading-4 font-medium"
                   :class="a.risk === 'risky' ? 'ad-risky' : 'ad-destructive'"
                 >
-                  <UIcon :name="a.risk === 'risky' ? 'i-lucide-triangle-alert' : 'i-lucide-octagon-alert'" class="size-3" />
+                  <UIcon :name="a.risk === 'risky' ? 'i-hugeicons-alert-02' : 'i-hugeicons-alert-diamond'" class="size-3" />
                   {{ a.risk === 'risky' ? 'Risky' : 'Destructive' }}
                 </span>
               </span>
@@ -219,7 +219,7 @@ onBeforeUnmount(() => running.forEach(a => a.cancel()))
               :title="pins.includes(a.id) ? 'Always asks – click to unlock' : 'Always ask first'"
               @click="togglePin(a.id)"
             >
-              <UIcon name="i-lucide-lock-keyhole" class="size-4" />
+              <UIcon name="i-hugeicons-square-lock-02" class="size-4" />
             </button>
           </li>
         </ul>

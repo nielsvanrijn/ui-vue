@@ -13,7 +13,7 @@ Feedback Memory now looks frame-identical to the original in dark mode. The ligh
 - **Agent mark:** the original's pattern for Writer is two squares on top and three on the bottom. The demo now uses an agent id that hashes to that pattern. The mark colour in dark mode is 0.85 alpha.
 - **Source logos:** the logos are now pure white in dark mode and black in light mode. They used to share the text colour.
 - **"Used" row:**
-  - The icon is now a two-arrow loop like the original's, not a speech bubble.
+  - The icon is the original's Hugeicons loop, `i-hugeicons-repeat` (it was an inline SVG drawn to look like it).
   - A kept rule with no `used` count shows "Not used yet".
 - **Rule card spacing:**
   - The meta row is 18 px tall for kept rules and 22 px only when the Keep and Forget buttons are shown. Before, it was always 22 px, which put the title of kept rules 2 px too high.
@@ -30,9 +30,12 @@ Feedback Memory now looks frame-identical to the original in dark mode. The ligh
   - Every 16.5 s the board blurs out and a fresh one mounts, like the original's loop. It used to reset the data in place.
   - The first correction now lands at 1.1 s.
 
+**Icons (Hugeicons pass):** the "Used" loop is now `i-hugeicons-repeat` instead of an inline imitation with a 1.2 stroke override.
+
 ## Open points
 
 - The 300 ms entry of a new correction is the only place frames differ noticeably. The original's blur and opacity curve is estimated from 10 fps frames.
 - The light-mode colours were only checked on a static pair, not on a recording.
 - The "Writer is learning" shimmer's phase and the twinkle of the agent mark were not matched frame by frame.
 - The narrow (stacked) layout was not compared.
+- The original's loop is close to `repeat` but not identical; it may be a newer Hugeicons version.

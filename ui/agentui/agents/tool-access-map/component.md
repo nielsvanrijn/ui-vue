@@ -43,7 +43,7 @@ In dark mode the frames now look the same as the original's. The average diff ov
 
 ## Open points
 
-- Small glyph differences remain in the tool icons. The original's terminal (a wider box with a heavier stroke), Stripe, Database and Search icons are drawn slightly differently from the lucide and selfhst ones. Each differs by about one pixel at 16px.
+- Database, Search, the back chevron and the done tick are now the original's Hugeicons, but the original draws them at a 2–2.4 stroke, so ours are thinner. The terminal (the original's own wider box) and Stripe still differ by about a pixel. The failed and replay icons in the calls list were not seen on the original and stay Lucide.
 - The OpenAI and Claude marks differ by a few anti-aliased pixels.
 - The spinner and glint phases differ between the two recordings, because timing isn't synced.
 - In the original, I didn't check the entry animation when switching agents (`scale(0.97)` + fade is a guess) or the calls view. Neither shows in the demo.

@@ -28,12 +28,12 @@ Away Summary now looks the same as the original's frame by frame, in dark and li
   - I added the purple 3×3 avatar, theirs' message bubble colours and the reply bar with its faded send button.
 
 **Remaining differences:**
-- Our page centres the stage on a fractional x position, so text antialiasing differs very slightly. Fixing it would mean changing the docs page, which is outside my folder.
 - The fold and unfold frames come out about 1–3 in diff, because 10 fps sampling lands at a different point in each 320 ms transition. Side by side, those frames look the same.
 - The divider text measures 197 px in ours against 200 px in theirs.
+
+**Icons (Hugeicons pass):** the chevrons and the "Got it" tick now use the original's Hugeicons glyphs (`arrow-down-01`, `tick-02`). The demo's send arrow stays Lucide's `arrow-up`, which is what the original draws.
 
 ## Open points
 
 - The divider text measures 197 px against the original's 200 px.
 - This report measured the original's stage as #1d1d1d, while the theme uses #1f1f21; re-measure.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

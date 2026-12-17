@@ -251,7 +251,7 @@ function onFoldEnd(e: TransitionEvent) {
           >
             <span v-if="dividerKind" class="size-1.5 shrink-0 rounded-full" :class="`aw-dot-${dividerKind}`" aria-hidden="true" />
             <span class="truncate">{{ L.divider(ago, items.length) }}</span>
-            <UIcon name="i-lucide-chevron-down" class="aw-fg-28 size-3 shrink-0" />
+            <UIcon name="i-hugeicons-arrow-down-01" class="aw-fg-28 size-3 shrink-0" />
           </button>
           <span class="aw-rule h-px flex-1" />
         </div>
@@ -333,7 +333,7 @@ function onFoldEnd(e: TransitionEvent) {
               @click="toggleMore"
             >
               {{ expanded ? L.showLess : L.showMore(hiddenCount) }}
-              <UIcon name="i-lucide-chevron-down" class="aw-fg-28 size-3 transition-transform duration-300" :class="expanded && 'rotate-180'" />
+              <UIcon name="i-hugeicons-arrow-down-01" class="aw-fg-28 size-3 transition-transform duration-300" :class="expanded && 'rotate-180'" />
             </button>
             <button
               type="button"
@@ -342,7 +342,7 @@ function onFoldEnd(e: TransitionEvent) {
               :aria-controls="`${id}-card`"
               @click="gotIt"
             >
-              <UIcon name="i-lucide-check" class="aw-fg-45 size-3.5" />
+              <UIcon name="i-hugeicons-tick-02" class="aw-fg-45 size-3.5" />
               {{ L.gotIt }}
             </button>
           </footer>
@@ -380,7 +380,7 @@ function onFoldEnd(e: TransitionEvent) {
 .aw-dot-failed { background: var(--aw-failed); }
 .aw-dot-done { background: var(--aw-done); }
 .aw-fold { transition: grid-template-rows 320ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 220ms ease; }
-.aw-mark { animation: aw-pop 360ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.aw-mark { animation: aw-pop 360ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .aw-halo {
   transform-box: view-box;
   transform-origin: 7px 7px;
@@ -390,8 +390,8 @@ function onFoldEnd(e: TransitionEvent) {
   stroke-dasharray: 1;
   animation: aw-draw 360ms ease-out 120ms both;
 }
-.aw-tick { animation: aw-tick 320ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
-.aw-fade { animation: aw-fade 320ms ease both; }
+.aw-tick { animation: aw-tick 320ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.aw-fade { animation: aw-fade 320ms ease backwards; }
 @keyframes aw-pop {
   0% { opacity: 0; transform: scale(0.4); }
   60% { transform: scale(1.12); }

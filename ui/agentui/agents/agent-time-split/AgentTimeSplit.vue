@@ -132,7 +132,7 @@ const focus = ref<number | null>(null)
           @click="onAction()"
         >
           {{ actionLabel }}
-          <svg class="ats-mute size-3.5" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.35 7h9.3M8.75 4.1 11.65 7 8.75 9.9" /></svg>
+          <UIcon name="i-hugeicons-arrow-right-02" class="ats-mute size-3.5" />
         </button>
       </header>
 
@@ -232,7 +232,7 @@ const focus = ref<number | null>(null)
 }
 .ats-fade, .ats-tick { transition: opacity 200ms ease; }
 .ats-fade[data-dim], .ats-tick[data-dim] { opacity: .25; }
-.ats-tick { transform-origin: 50% 100%; animation: ats-grow 420ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.ats-tick { transform-origin: 50% 100%; animation: ats-grow 420ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .ats-tick.ats-live { position: relative; overflow: hidden; }
 .ats-live::after {
   content: "";

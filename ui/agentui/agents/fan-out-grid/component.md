@@ -37,7 +37,7 @@ Fan-out Grid now looks frame-identical to the original in dark mode, and the lig
 - **Footer:**
   - **"Retry failed":** fades and rises 2px in over 260 ms when it appears, and has a 160 ms background transition.
   - **Legend keys:** transition background, colour and opacity.
-  - **Retry icon:** now `i-lucide-rotate-cw`.
+  - **Retry icon:** now the original's Hugeicons glyph, `i-hugeicons-refresh`.
 - **Light colours:** queued cells are at 0.035, and the failed text is at 0.855 alpha.
 
 Layout, sizes, fonts and the dark-mode colours were already identical: every measured box and computed colour matches.
@@ -45,7 +45,6 @@ Layout, sizes, fonts and the dark-mode colours were already identical: every mea
 ## Open points
 
 - **Docs stage blur:** the stage snaps the demo with `translate: -0.1875px`. Chrome pixel-snaps the cells first and then shifts them, so every cell edge, the panel edge and the text render a fraction of a pixel soft. That is about two thirds of the remaining diff. The fix is a layout-based snap, such as a negative margin, instead of `translate`, in the docs page (`app/`), which is outside this folder. With it, still frames are near pixel-identical.
-- **Retry icon:** the original's icon is its own glyph: a 10-unit circle with only a short vertical tick as the arrow. `i-lucide-rotate-cw` has a fuller arrowhead, so a few pixels differ at 13px.
 - **Spend per task:** the original's cost per task isn't observable on the page. Only the total is. The demo shares the measured total over tasks by work done, so tooltip costs per task are plausible but not the original's.
 - **Not checked:**
   - tooltip (hover and keyboard)

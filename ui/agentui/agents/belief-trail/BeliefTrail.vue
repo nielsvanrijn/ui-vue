@@ -476,16 +476,16 @@ a.btr-chip:hover { background: color-mix(in srgb, var(--btr-ink) 11%, transparen
 
 /* Entrances – only for what is new */
 .btr-row[data-anim],
-.btr-badge[data-anim] { animation: btr-in 240ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.btr-badge[data-anim] { animation: btr-in 240ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .btr-badge[data-anim] { animation-duration: 220ms; }
-.btr-reading[data-anim] { animation: btr-in 240ms cubic-bezier(0.32, 0.72, 0.24, 1) both, btr-sweep 0.7s cubic-bezier(0.4, 0, 0.6, 1) 40ms infinite; }
-.btr-rung[data-anim] { animation: btr-rung 300ms cubic-bezier(0.32, 0.72, 0.24, 1) 220ms both; }
+.btr-reading[data-anim] { animation: btr-in 240ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards, btr-sweep 0.7s cubic-bezier(0.4, 0, 0.6, 1) 40ms infinite; }
+.btr-rung[data-anim] { animation: btr-rung 300ms cubic-bezier(0.32, 0.72, 0.24, 1) 220ms backwards; }
 .btr-seg[data-anim] .btr-line { stroke-dasharray: 1 2; animation: btr-draw 420ms cubic-bezier(0.45, 0, 0.25, 1) both; }
-.btr-seg[data-anim] .btr-pt { animation: btr-pop 140ms cubic-bezier(0.32, 0.72, 0.24, 1) 336ms both; }
+.btr-seg[data-anim] .btr-pt { animation: btr-pop 140ms cubic-bezier(0.32, 0.72, 0.24, 1) 336ms backwards; }
 .btr-final[data-anim] .btr-line { animation: btr-draw 260ms ease-out both; }
 .btr-final[data-anim] .btr-pt { animation-delay: 220ms; }
-.btr-lead[data-anim] .btr-pt { animation: btr-pop 140ms cubic-bezier(0.32, 0.72, 0.24, 1) 220ms both; }
-.btr-reveal[data-anim] { animation: btr-reveal 280ms cubic-bezier(0.45, 0, 0.25, 1) both; }
+.btr-lead[data-anim] .btr-pt { animation: btr-pop 140ms cubic-bezier(0.32, 0.72, 0.24, 1) 220ms backwards; }
+.btr-reveal[data-anim] { animation: btr-reveal 280ms cubic-bezier(0.45, 0, 0.25, 1) backwards; }
 
 @keyframes btr-in { from { opacity: 0; filter: blur(4px); transform: translateY(4px); } }
 @keyframes btr-rung { from { opacity: 0; transform: scaleX(0); } }

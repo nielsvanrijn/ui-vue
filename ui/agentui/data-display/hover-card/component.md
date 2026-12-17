@@ -10,12 +10,12 @@ Hover Card is frame-identical to the original in dark mode. Final average diff o
 **What differed and what I changed** (all in `ui/agentui/data-display/hover-card/`):
 
 - **Demo box:** the demo added the original's stage padding (64/24/40 px) and a 500px min-height on top of our own padded docs stage, so the card sat 64px lower than in the original. The root now has no padding and is 396px tall, like the original's demo root: the activity card sits at the top with room below for the open preview.
-- **File icons:** our lucide icons used a 2px stroke; the original draws them at 1.5px. The file tiles now render the icon as an SVG with a 1.5px stroke. The code file icon is now `i-lucide-file-code-corner` (brackets cut into the outline, like the original) instead of `file-code-2`.
+- **Icons:** the original draws Hugeicons. The file tiles use `i-hugeicons-file-script` and `i-hugeicons-csv-01`, and Open agent uses `i-hugeicons-arrow-up-right-01`.
 - Everything else already matched: card sizes, colours, shadows, type, the pixel marks and their animation, the preview cards' layout, positioning and opening motion.
 
 ## Open points
 
-- The file glyphs are not the same drawings: the original's code icon has its brackets at the bottom right and its CSV icon shows the letters "CSV". Lucide has neither, so we use `file-code-corner` (brackets bottom left) and `file-spreadsheet`. This shows only in the file preview cards.
+- Open agent's arrow is drawn at 1.8px in the original and 1.5px by Iconify, so it is slightly thinner.
 - Outside this folder: our docs stage is wider (882 vs 846 px content) and has 40px padding instead of the original's 64px top padding, so the card sits higher in the stage. Inside the cropped box the frames are identical.
 - The hover cards' close behaviour (closing delay, the grace corridor) and keyboard focus were not compared frame by frame. They come straight from the MIT source.
 - Scout's card is open by default and covers Ledger's link. Hovering there keeps Scout's card open in both versions, so Ledger's own preview was not compared.

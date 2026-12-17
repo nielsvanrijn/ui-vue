@@ -561,8 +561,8 @@ function pace(r: Row) {
 .rmp-name, .rmp-mark { opacity: 0; }
 .rmp-link { stroke-dasharray: 1; stroke-dashoffset: 1; }
 .rmp-in .rmp-bar { animation: rmp-grow 800ms cubic-bezier(0.32, 0.72, 0.24, 1) both; clip-path: inset(0); }
-.rmp-in .rmp-name { animation: rmp-fade 500ms cubic-bezier(0.32, 0.72, 0.24, 1) both; opacity: 1; }
-.rmp-in .rmp-mark { animation: rmp-show 400ms ease both; opacity: 1; }
+.rmp-in .rmp-name { animation: rmp-fade 500ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; opacity: 1; }
+.rmp-in .rmp-mark { animation: rmp-show 400ms ease backwards; opacity: 1; }
 .rmp-in .rmp-link { animation: rmp-draw 700ms cubic-bezier(0.32, 0.72, 0.24, 1) 700ms both; stroke-dashoffset: 0; }
 .rmp-card { animation: rmp-fade 220ms cubic-bezier(0.32, 0.72, 0.24, 1); }
 .rmp-shimmer {

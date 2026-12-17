@@ -141,11 +141,11 @@ function hideBroken(event: Event) {
         <circle cx="12" cy="12" r="8.5" opacity="0.2" />
         <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" />
       </svg>
-      <slot v-else name="icon"><UIcon :name="icon!" mode="svg" /></slot>
+      <slot v-else name="icon"><UIcon :name="icon!" /></slot>
     </span>
     <span v-if="parts().hasLabel" :key="`label-${parts().labelKey}`" class="abtn-label" :data-text="parts().text" dir="auto"><slot /></span>
     <span v-if="hasIconRight" :key="`icon-right-${parts().iconRightKey}`" class="abtn-icon" aria-hidden="true" @error.capture="hideBroken">
-      <slot name="icon-right"><UIcon :name="iconRight!" mode="svg" /></slot>
+      <slot name="icon-right"><UIcon :name="iconRight!" /></slot>
     </span>
   </button>
 </template>
@@ -318,8 +318,8 @@ function hideBroken(event: Event) {
 .abtn-icon > img { object-fit: contain; }
 
 /* Morph: the button clips while its width glides; changed parts blur in */
-.abtn[data-ready] .abtn-label { animation: abtn-label-in 480ms cubic-bezier(0.25, 1, 0.5, 1) both; }
-.abtn[data-ready] .abtn-icon { animation: abtn-icon-in 520ms cubic-bezier(0.25, 1, 0.5, 1) both; }
+.abtn[data-ready] .abtn-label { animation: abtn-label-in 480ms cubic-bezier(0.25, 1, 0.5, 1) backwards; }
+.abtn[data-ready] .abtn-icon { animation: abtn-icon-in 520ms cubic-bezier(0.25, 1, 0.5, 1) backwards; }
 
 /* A label too long for its parent ends in "…" */
 .abtn-label {

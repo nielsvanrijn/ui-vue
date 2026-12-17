@@ -28,7 +28,9 @@ Agent Ledger now looks frame-identical to the original in dark mode, and the lig
 - AgentLedger.vue
 - demo.vue
 
+**Icons (Hugeicons):** the "Can't undo" lock is `i-hugeicons-square-lock-01`. The original draws the same Hugeicons lock without the keyhole stroke, which Iconify does not have.
+
 ## Open points
 
 - The Replay button was removed to match the original; check whether anyone relied on it.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original draws these Hugeicons glyphs with a heavier stroke (1.8); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.

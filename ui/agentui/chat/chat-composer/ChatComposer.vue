@@ -14,7 +14,7 @@ export interface ChatModel {
 export interface ChatApp { id: string, name: string, logo: string | Component, color?: string }
 
 export const defaultModels: ChatModel[] = [
-  { id: 'auto', name: 'Auto', logo: 'i-lucide-sparkles' },
+  { id: 'auto', name: 'Auto', logo: 'i-hugeicons-sparkles' },
   { id: 'claude-fable-5-1', name: 'Claude Fable 5.1', logo: 'i-logos-claude-icon' },
   { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', logo: 'i-logos-claude-icon' },
   { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', logo: 'i-logos-claude-icon' },
@@ -455,11 +455,11 @@ const origin = computed(() => {
             >
               <span class="truncate">{{ currentModel?.name }}</span>
               <span class="chc-icon grid size-4 place-items-center">
-                <svg viewBox="0 0 24 24" class="size-3.5" :class="menu === 'model' && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                <UIcon name="i-hugeicons-arrow-down-01" class="size-3.5" :class="menu === 'model' && 'rotate-180'" />
               </span>
             </button>
             <button type="button" class="chc-btn size-7 justify-center" aria-label="Dictate" @click="record">
-              <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.5" y="2" width="9" height="14" rx="4.5" /><path d="M4.5 13.1a7.5 7.5 0 0 0 15 0M12 20.6v1.5" /></svg>
+              <UIcon name="i-hugeicons-mic-01" class="size-4" />
             </button>
             <button
               type="button"
@@ -469,7 +469,7 @@ const origin = computed(() => {
               :aria-disabled="!canSend || undefined"
               @click="send"
             >
-              <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 11 6-6 6 6M12 5.5V19" /></svg>
+              <UIcon name="i-hugeicons-arrow-up-02" class="size-4" />
             </button>
           </template>
           <template v-else>
@@ -477,10 +477,10 @@ const origin = computed(() => {
               <span v-for="(b, i) in bars" :key="i" class="w-[2px] rounded-[1px]" :style="{ height: `${Math.max(2, b * 18)}px` }" />
             </span>
             <button type="button" class="chc-stop size-7" aria-label="Discard recording" aria-keyshortcuts="Escape" @click="stopRecording(false)">
-              <UIcon name="i-lucide-x" class="size-4" />
+              <UIcon name="i-hugeicons-multiplication-sign" class="size-4" />
             </button>
             <button type="button" class="chc-send chc-ready ml-1.5" aria-label="Use transcript" @click="stopRecording(true)">
-              <UIcon name="i-lucide-check" class="size-4" />
+              <UIcon name="i-hugeicons-tick-02" class="size-4" />
             </button>
           </template>
         </div>
@@ -581,7 +581,7 @@ const origin = computed(() => {
                 </span>
                 <span v-if="r.desc" class="chc-dim block text-xs">{{ r.desc }}</span>
               </span>
-              <UIcon v-if="r.checked" name="i-lucide-check" class="chc-strong size-4 shrink-0" :class="r.desc && 'mt-0.5'" />
+              <UIcon v-if="r.checked" name="i-hugeicons-tick-02" class="chc-strong size-4 shrink-0" :class="r.desc && 'mt-0.5'" />
             </div>
           </template>
         </div>

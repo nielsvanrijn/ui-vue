@@ -419,7 +419,7 @@ function setChip(id: string, el: unknown) {
     <!-- Header -->
     <header class="agq-rule flex flex-wrap items-center gap-2 py-3 pr-3 pl-4">
       <div class="flex min-w-0 flex-1 items-center gap-2">
-        <UIcon name="i-lucide-text-align-justify" class="size-4 shrink-0 text-(--agq-accent-icon)" />
+        <UIcon name="i-hugeicons-queue-02" class="size-4 shrink-0 text-(--agq-accent-icon)" />
         <h3 :id="`${uid}-title`" class="m-0 truncate text-[13px] font-medium text-highlighted">
           {{ title }}
         </h3>
@@ -445,7 +445,7 @@ function setChip(id: string, el: unknown) {
           :aria-pressed="paused"
           @click="emit('update:paused', !paused)"
         >
-          <UIcon :name="paused ? 'i-lucide-play' : 'i-lucide-pause'" class="size-4 text-(--agq-icon)" />
+          <UIcon :name="paused ? 'i-hugeicons-play' : 'i-hugeicons-pause'" class="size-4 text-(--agq-icon)" />
           {{ paused ? 'Resume' : 'Pause' }}
         </button>
         <div v-if="onConcurrencyChange" class="agq-raised flex h-7 items-center rounded-md pr-0.5 pl-2.5">
@@ -456,7 +456,7 @@ function setChip(id: string, el: unknown) {
             :disabled="concurrency <= minConcurrency"
             @click="step(-1)"
           >
-            <UIcon name="i-lucide-minus" class="size-3.5" />
+            <UIcon name="i-hugeicons-minus-sign" class="size-3.5" />
           </button>
           <output class="w-[18px] text-center font-medium text-highlighted tabular-nums" aria-live="polite" :aria-label="`${concurrency} workers`">{{ concurrency }}</output>
           <button
@@ -466,7 +466,7 @@ function setChip(id: string, el: unknown) {
             :disabled="concurrency >= maxConcurrency"
             @click="step(1)"
           >
-            <UIcon name="i-lucide-plus" class="size-3.5" />
+            <UIcon name="i-hugeicons-add-01" class="size-3.5" />
           </button>
         </div>
       </div>
@@ -524,7 +524,7 @@ function setChip(id: string, el: unknown) {
               </span>
               <span class="min-w-0 flex-1 truncate text-xs leading-4 text-(--agq-fg)" dir="auto">{{ job.name }}</span>
               <span v-if="(job.attempt ?? 1) > 1" class="shrink-0 rounded bg-(--agq-amber-bg) px-1 text-[10px] leading-4 font-medium text-(--agq-amber)">retry {{ job.attempt }}</span>
-              <span v-else-if="job.priority === 'high'" class="agq-prio" aria-hidden="true"><UIcon name="i-lucide-arrow-up" class="size-2.5" /></span>
+              <span v-else-if="job.priority === 'high'" class="agq-prio" aria-hidden="true"><UIcon name="i-hugeicons-arrow-up-02" class="size-2.5" /></span>
               <span class="shrink-0 text-xs leading-4 text-(--agq-muted) tabular-nums">{{ formatDuration(clock - job.enqueuedAt) }}</span>
             </button>
           </li>
@@ -588,7 +588,7 @@ function setChip(id: string, el: unknown) {
                     <UIcon :name="job.icon ?? KIND_ICON[job.kind]" class="size-[11px]" :class="job.icon ? job.iconClass : 'text-(--agq-k-fg)'" />
                   </span>
                   <span class="relative min-w-0 flex-1 truncate text-xs leading-4 text-(--agq-fg)" dir="auto">{{ job.name }}</span>
-                  <span v-if="job.priority === 'high'" class="agq-prio relative" aria-hidden="true"><UIcon name="i-lucide-arrow-up" class="size-2.5" /></span>
+                  <span v-if="job.priority === 'high'" class="agq-prio relative" aria-hidden="true"><UIcon name="i-hugeicons-arrow-up-02" class="size-2.5" /></span>
                   <span class="relative shrink-0 text-xs leading-4 tabular-nums" :class="halted ? 'text-(--agq-muted)' : 'text-(--agq-k-fg)'">
                     {{ halted ? 'Paused' : job.startedAt != null ? formatDuration(clock - job.startedAt) : `${Math.round(progressOf(job) * 100)}%` }}
                   </span>
@@ -604,7 +604,7 @@ function setChip(id: string, el: unknown) {
         <div class="agq-well flex flex-col gap-[15px] rounded-lg p-3">
           <p class="agq-label m-0! gap-2!">
             <span ref="doneIcon" class="relative grid size-5 place-items-center rounded-[5px] bg-(--agq-ok-bg) text-(--agq-ok)">
-              <UIcon name="i-lucide-check" class="size-3" />
+              <UIcon name="i-hugeicons-tick-02" class="size-3" />
               <span v-if="doneBump" :key="doneBump" class="agq-ring" />
             </span>
             Done
@@ -616,7 +616,7 @@ function setChip(id: string, el: unknown) {
         <div class="agq-well flex flex-col gap-[15px] rounded-lg p-3">
           <p class="agq-label m-0! gap-2!">
             <span ref="failedIcon" class="relative grid size-5 place-items-center rounded-[5px] bg-(--agq-err-bg) text-(--agq-err)">
-              <UIcon name="i-lucide-x" class="size-3" />
+              <UIcon name="i-hugeicons-multiplication-sign" class="size-3" />
               <span v-if="failedBump" :key="failedBump" class="agq-ring" />
             </span>
             Failed
@@ -688,7 +688,7 @@ function setChip(id: string, el: unknown) {
           <UIcon :name="f.job.icon ?? KIND_ICON[f.job.kind]" class="size-[11px]" :class="f.job.icon ? f.job.iconClass : 'text-(--agq-k-fg)'" />
         </span>
         <span class="min-w-0 flex-1 truncate text-(--agq-fg)">{{ f.job.name }}</span>
-        <span v-if="f.job.priority === 'high'" class="agq-prio" aria-hidden="true"><UIcon name="i-lucide-arrow-up" class="size-2.5" /></span>
+        <span v-if="f.job.priority === 'high'" class="agq-prio" aria-hidden="true"><UIcon name="i-hugeicons-arrow-up-02" class="size-2.5" /></span>
         <span class="shrink-0 text-(--agq-muted)">{{ f.ok ? 'Done' : 'Failed' }}</span>
       </span>
     </div>

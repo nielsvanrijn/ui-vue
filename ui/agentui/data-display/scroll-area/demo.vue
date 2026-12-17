@@ -17,13 +17,12 @@ const sources = [
   { name: 'Overage fees and how users feel about them', meta: 'nngroup.com', time: '5 min' },
   { name: 'Annual plan discounts that work', meta: 'priceintelligently.com', time: '4 min' },
 ]
-// A file icon with a type label, or a plain glyph
 const files = [
-  { name: 'billing-q3.csv', label: 'CSV' },
-  { name: 'pricing-draft.pdf', label: 'PDF' },
-  { name: 'interviews.txt', label: 'TXT' },
-  { name: 'plans-table.png', icon: 'i-lucide-image' },
-  { name: 'usage_model.py', icon: 'i-lucide-code' },
+  { name: 'billing-q3.csv', icon: 'i-hugeicons-csv-01' },
+  { name: 'pricing-draft.pdf', icon: 'i-hugeicons-pdf-01' },
+  { name: 'interviews.txt', icon: 'i-hugeicons-txt-01' },
+  { name: 'plans-table.png', icon: 'i-hugeicons-image-01' },
+  { name: 'usage_model.py', icon: 'i-hugeicons-code' },
 ]
 </script>
 
@@ -36,7 +35,7 @@ const files = [
     <ScrollArea class="h-60" fade aria-label="Sources">
       <ol class="py-1">
         <li v-for="s in sources" :key="s.name" class="flex h-13 items-center gap-2.5 px-4">
-          <UIcon name="i-lucide-globe" mode="svg" class="sad-icon size-4 shrink-0" />
+          <UIcon name="i-hugeicons-globe-02" class="sad-icon size-4 shrink-0" />
           <span class="grid min-w-0 flex-1">
             <span class="sad-name truncate" :title="s.name">{{ s.name }}</span>
             <span class="sad-muted truncate">{{ s.meta }}</span>
@@ -48,11 +47,7 @@ const files = [
     <ScrollArea class="sad-files" orientation="horizontal" fade aria-label="Attached files">
       <ul class="flex w-max gap-1.5 px-4 pt-3 pb-3.5">
         <li v-for="f in files" :key="f.name" class="sad-chip">
-          <span v-if="f.label" class="sad-type" aria-hidden="true">
-            <UIcon name="i-lucide-file" mode="svg" class="sad-icon size-3.5" />
-            <span>{{ f.label }}</span>
-          </span>
-          <UIcon v-else :name="f.icon" mode="svg" class="sad-icon size-3.5 shrink-0" />
+          <UIcon :name="f.icon" class="sad-icon size-3.5 shrink-0" />
           {{ f.name }}
         </li>
       </ul>
@@ -97,11 +92,6 @@ const files = [
 .sad-muted { font-size: 12px; line-height: 16px; color: var(--sad-muted); }
 .sad-name { font-size: 13px; line-height: 20px; }
 .sad-icon { color: var(--sad-muted); }
-.sad-icon :is(path, circle, rect) { stroke-width: 1.5; }
-/* Only the file's top shows, its type sits under it */
-.sad-type { position: relative; flex: none; width: 14px; height: 14px; color: var(--sad-muted); }
-.sad-type > svg { position: absolute; inset: 0; clip-path: inset(0 0 calc(100% - 8.3px) 0); }
-.sad-type > span { position: absolute; left: 0; right: 0; top: 8.7px; font-size: 5.1px; font-weight: 650; line-height: 5px; letter-spacing: 0.35px; text-align: center; }
 .sad-files { box-shadow: inset 0 0.5px 0 var(--sad-rule); }
 .sad-chip {
   display: flex;

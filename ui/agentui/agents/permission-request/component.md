@@ -44,7 +44,7 @@ Permission Request now looks frame-identical to the original in dark mode, and t
 
 ## Open points
 
-- **Preview icons:** the row and risk icons are Lucide (2px stroke, rendered as CSS masks). The original's are 1.5px Hugeicons-style shapes, so file, rocket, user and triangle glyphs look slightly heavier. This is the last visible static difference.
+- **Preview icons:** the risk triangle, the user icon and the allowed/denied marks are now the original's Hugeicons. The file and rocket glyphs are the original's own 1.5px drawings, which no Hugeicons glyph matches, so they stay Lucide (2px) and look slightly heavier. The destructive-risk icon was not seen on the original and stays Lucide.
 - **Gemini sparkle:** the original's has a blue-to-violet gradient. Ours is a flat blue.
 - **"until" time:** it shows the viewer's clock, so recordings made at different minutes differ there.
 - **Not checked:** the expired state's short transition (around 8.9s) and hover/press states were not compared frame by frame. The "N more" expand behaviour is our own guess, because the demo never clicks it.

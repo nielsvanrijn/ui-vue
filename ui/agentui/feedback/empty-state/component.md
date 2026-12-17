@@ -13,15 +13,10 @@ Empty State is now frame-identical to the original in dark mode. The average dif
 - **"Schedules" header:** it is now an `h3`. The gap to the count went from 8px to 6px and the space below from 12px to 10px. The text is white at 62% and the count at 28% (black at 61% and 27% in light). Before, they used the zinc `text-muted` and `text-dimmed` colours.
 - **"New schedule" button:** it is 24px tall instead of 28px, with padding 0 8px 0 6px and a 4px gap. The icon is 14px at 50% opacity. In dark mode the background is `#1c1c1e` with a 0.5px white/10% ring and a `0 1px 2px` shadow. In light mode it is white with the original's three-layer shadow. The text is 90% white.
 - **"Run details" panel:** it is now an `aside` with 10px corners instead of 12px. The background is `#141416` in dark (white in light) and the panel has the same 0.5px ring and shadow as the button. The header is 40px tall with 14px side padding and a 0.5px inset bottom line. The body is 132px tall with 16px side padding, and the bare Empty State inside uses `tall` to centre itself, as in the original.
-- **Panel icon:** `chart-spline` became `square-activity`, the closest Lucide icon to the original's chart-in-a-square.
+- **Icons:** the original draws Hugeicons; the component's default is now `i-hugeicons-file-02` and the demo uses `calendar-03`, `plus-sign` and `activity-01`, the same glyphs.
 
 ## Open points
 
-- The tile glyphs are Hugeicons in the original and Lucide here:
-  - The calendar has 6 dots instead of 5.
-  - The panel icon has a pulse line instead of a zigzag.
-  - The strokes are 2 instead of 1.9.
-  - These are the only visible differences left.
-- The plus icon in the button is also Lucide, and its arms are slightly thicker.
+- The original draws its Hugeicons with a 1.9 stroke; the Iconify glyphs are 1.5, so ours look slightly lighter.
 - Hover and pressed states of the demo button are guesses, since the original's were not measured.
 - The small-screen padding (under 560px) was not compared.

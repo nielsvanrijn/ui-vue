@@ -206,7 +206,7 @@ defineExpose({
         <div class="ldg-slot relative flex h-6 w-[108px] shrink-0 items-center justify-end">
           <span v-if="flag(e) === 'also'" class="ldg-flag ldg-flag-also">Also undone</span>
           <span v-else-if="flag(e) === 'kept'" class="ldg-flag ldg-flag-kept">
-            <UIcon name="i-lucide-lock" class="size-3" />Can't undo
+            <UIcon name="i-hugeicons-square-lock-01" class="size-3" />Can't undo
           </span>
           <template v-else>
             <span v-if="undoneSet.has(e.id)" class="ldg-time ldg-faint whitespace-nowrap text-xs leading-4">Undone</span>
@@ -395,7 +395,7 @@ defineExpose({
   animation: ldg-open 450ms cubic-bezier(0.32, 0.6, 0.3, 1) both;
 }
 .ldg-enter-active > * {
-  animation: ldg-in 420ms cubic-bezier(0.32, 0.72, 0.24, 1) 140ms both;
+  animation: ldg-in 420ms cubic-bezier(0.32, 0.72, 0.24, 1) 140ms backwards;
 }
 
 @container (max-width: 480px) {

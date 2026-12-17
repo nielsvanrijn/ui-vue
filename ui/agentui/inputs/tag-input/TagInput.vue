@@ -389,7 +389,7 @@ const initial = (t: string) => (Array.from(t)[0] ?? '').toUpperCase()
   font-size: 12.5px;
   color: var(--tagc-ink);
   outline: none;
-  animation: tagc-in 220ms var(--tagc-ease) both;
+  animation: tagc-in 220ms var(--tagc-ease) backwards;
   transition: background-color 140ms ease;
 }
 .tagc-chip:has(.tagc-avatar) { padding-left: 3px; }

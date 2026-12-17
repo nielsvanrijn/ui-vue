@@ -5,17 +5,17 @@ import type { Glyph } from './TokenFlowGlyph.vue'
 export type { OutcomeTone, SourceKind, TokenApp, TokenLink, TokenModel, TokenOutcome, TokenSource, TokenUnit } from './model'
 
 const KIND_ICON: Record<SourceKind, string> = {
-  system: 'i-lucide-settings',
-  user: 'i-lucide-user',
+  system: 'i-hugeicons-settings-02',
+  user: 'i-hugeicons-user',
   agent: '',
-  tool: 'i-lucide-wrench',
-  file: 'i-lucide-file',
-  memory: 'i-lucide-brain',
+  tool: 'i-hugeicons-wrench-01',
+  file: 'i-hugeicons-file-01',
+  memory: 'i-hugeicons-brain',
 }
 const TONE_ICON: Record<OutcomeTone, string> = {
-  delivered: 'i-lucide-circle-check',
-  retried: 'i-lucide-repeat',
-  wasted: 'i-lucide-circle-x',
+  delivered: 'i-hugeicons-checkmark-circle-02',
+  retried: 'i-hugeicons-repeat',
+  wasted: 'i-hugeicons-cancel-circle',
 }
 const SRC_W = 164
 const SRC_H = 64
@@ -733,7 +733,6 @@ onBeforeUnmount(() => {
 .tfl-mark[data-twinkle] i[data-on="6"] { animation-delay: -150ms; }
 .tfl-mark[data-twinkle] i[data-on="8"] { animation-delay: -1130ms; }
 @keyframes tflc-twinkle { 50% { opacity: 0.2; } }
-.tfl-icon, .tfl-icon * { stroke-width: 1.5; }
 .tfl-avatar { box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12); }
 .tfl-logo { border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 1px 1px rgb(0 0 0 / 0.04); }
 .tfl-file path { fill: var(--tflc-doc); stroke: var(--tflc-doc-line); stroke-width: 0.75; stroke-linejoin: round; }
@@ -758,14 +757,14 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: var(--tflc-surface);
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 8px 24px -8px rgb(0 0 0 / 0.18);
-  animation: tflc-pop 150ms ease both;
+  animation: tflc-pop 150ms ease backwards;
 }
 .tflc-dialog {
   translate: 0 -50%;
   border-radius: 12px;
   background: var(--tflc-surface);
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 18px 40px -12px rgb(0 0 0 / 0.22), 0 4px 10px -4px rgb(0 0 0 / 0.08);
-  animation: tflc-lift 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tflc-lift 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .dark .tflc-tip, .dark .tflc-dialog { background: rgb(44 44 46); box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 18px 40px -12px rgb(0 0 0 / 0.6); }
 @keyframes tflc-pop { from { opacity: 0; } }

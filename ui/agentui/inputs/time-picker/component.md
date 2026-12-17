@@ -18,6 +18,7 @@ Time Picker now looks frame-identical to the original. Over the 18 states, the a
 
 ## Open points
 
+- **Icons:** the clock and chevron are now `i-hugeicons-clock-01` and `arrow-down-01`. The original's chevron has a heavier stroke (1.8 against 1.5). The option tick stays an inline Tick 02 path, because it draws itself in.
 - The motion was compared at sampled moments only: 60 ms into opening, during the highlight glide, and after settling. No continuous frame-by-frame recording was made, because the screencast gives no frames on a static stage.
 - Not checked: the error state, the disabled state, the sm and lg sizes, the list opening upwards, and touch (`pointer: coarse`) sizes. They use the source's values, but neither demo shows them.
 - What the original's second field does with a value below a new `min` (when "Run at" is moved later than "Don't start after") was not tested. Ours keeps the value.

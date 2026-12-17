@@ -399,7 +399,7 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
                       :aria-label="collapsed.has(r.step.id) ? `Open ${r.step.name}` : `Fold ${r.step.name}`"
                       @click.stop="fold(r.step.id, !collapsed.has(r.step.id))"
                     >
-                      <UIcon name="i-lucide-chevron-down" class="size-3 transition-transform duration-200" :class="collapsed.has(r.step.id) && '-rotate-90'" />
+                      <UIcon name="i-hugeicons-arrow-down-01" class="size-3 transition-transform duration-200" :class="collapsed.has(r.step.id) && '-rotate-90'" />
                     </button>
                   </span>
                   <span class="ml-1 grid size-5 shrink-0 place-items-center rounded-[5px] bg-(--cwf-card) shadow-(--cwf-shadow)">
@@ -414,7 +414,7 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
                   <span v-if="r.step.status === 'running' && !r.step.children?.length" class="ml-1 grid h-3 w-4 shrink-0 place-items-center">
                     <span class="cwf-spin size-3 rounded-full" />
                   </span>
-                  <UIcon v-else-if="r.step.status === 'failed'" name="i-lucide-triangle-alert" class="mr-0.5 ml-1 size-3 shrink-0 text-(--cwf-red)" />
+                  <UIcon v-else-if="r.step.status === 'failed'" name="i-hugeicons-alert-02" class="mr-0.5 ml-1 size-3 shrink-0 text-(--cwf-red)" />
                 </div>
 
                 <!-- Waterfall -->
@@ -567,7 +567,7 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
   box-shadow: inset 0 0 0 0.5px rgb(var(--c) / var(--ring));
   overflow: hidden;
   transform-origin: left;
-  animation: cwf-grow 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cwf-grow 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .cwf-bar[data-kind='tool'] { --c: var(--cwf-tool); --bg: 0.085; --ring: 0.28; --out: 0.17; }
 .cwf-bar[data-kind='agent'] { --c: var(--cwf-agent); --bg: 0.043; --ring: 0.1; --out: 0.06; border-radius: 3px; }

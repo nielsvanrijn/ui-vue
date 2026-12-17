@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
   white-space: normal;
   overflow: visible;
   -webkit-font-smoothing: antialiased;
-  animation: tipc-in 140ms var(--tipc-ease) both;
+  animation: tipc-in 140ms var(--tipc-ease) backwards;
 }
 /* Dark mode: a light label */
 .dark .tipc {

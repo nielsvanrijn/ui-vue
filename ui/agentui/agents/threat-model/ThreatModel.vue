@@ -690,7 +690,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
   color: #fff;
   background: rgb(24 24 27 / 0.94);
   pointer-events: none;
-  animation: tmc-pop 150ms ease both;
+  animation: tmc-pop 150ms ease backwards;
 }
 .dark .tmc-tip { color: rgb(24 24 27); background: rgb(250 250 250 / 0.96); }
 .tmc-dialog {
@@ -698,7 +698,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
   border-radius: 14px;
   background: var(--tmc-surface);
   box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 2px 6px -1px rgb(0 0 0 / 0.06), 0 14px 32px -8px rgb(0 0 0 / 0.18);
-  animation: tmc-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tmc-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .dark .tmc-dialog { background: rgb(36 36 38); box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 14px 32px -8px rgb(0 0 0 / 0.6); }
 @keyframes tmc-pop { from { opacity: 0; transform: translateY(4px); } }

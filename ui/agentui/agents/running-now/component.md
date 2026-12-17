@@ -14,9 +14,8 @@ In dark mode Running Now now looks frame-identical to the original. Average diff
 - **Trigger pill:** it was 4px wider than the original.
   - The gap between each count and its word is now 4px. The dot boxes keep 6px before the number.
   - The chevron sits 2px closer.
-  - The chevron is a 24-unit icon with a 1.5 stroke, so the line is thinner.
   - The separator and the header count use 30% white.
-- **Row icons:** pause, play, the footer clipboard and the footer chevron are drawn on a 24-unit grid with a 1.5 stroke, as hairline-thin as the original's. Their colour is the dim text colour, rather than a 50% mix of the foreground.
+- **Icons:** the trigger chevron, pause, play, the check, the footer task icon and the footer chevron are the original's Hugeicons (`i-hugeicons-*`). Their colour is the dim text colour, rather than a 50% mix of the foreground.
 - **Open button:** side padding went from 10 to 8px. Its column fits the button plus 6px instead of being a fixed 53px.
 - **Needs-you badge:** the background is now an exact 16% amber in dark mode and 14% in light mode. The badge and the Open button fade in over 220ms instead of popping in.
 - **Header label:** letter spacing went from 0.6 to 0.5px.
@@ -31,5 +30,4 @@ In dark mode Running Now now looks frame-identical to the original. Average diff
 
 - Mid-transition frames still differ by timing phase. The demo script's times are close to the original's but not measured to the frame, and the moment the loop starts depends on page load.
 - I did not check the hover and focus states, the keyboard flow, the closed state of the popover or its open animation against the original. The demo keeps the popover open the whole time.
-- The icon shapes are our own drawings in the same style, not the original's icon set. Small differences in corner shape are visible at 4× zoom.
 - The coarse-pointer sizes (36px targets) and the narrow-width rules that hide the trigger words were not compared.

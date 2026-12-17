@@ -17,6 +17,6 @@ Badge now looks frame-identical to the original in both modes. Final average dif
 
 ## Open points
 
-- The Paused icon is `i-lucide-pause`. The original's two bars sit further apart, which shows as a ~3px difference at 12px. The Scheduled clock hand also differs by a pixel. Lucide has no closer match.
+- The Scheduled and Paused icons are now the original's Hugeicons glyphs (`i-hugeicons-clock-01`, `i-hugeicons-pause`). The original draws them with a 2px stroke, Iconify's with 1.5px, so ours look slightly thinner.
 - The demo card colours are hard-coded in a scoped `<style>` block because the original's greys don't follow the zinc tokens.
 - Only the docs demo was compared. Other combinations (md size with a dot or icon, counts above 999, custom `max`) were not checked against the original.

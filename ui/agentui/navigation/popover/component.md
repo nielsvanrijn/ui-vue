@@ -6,7 +6,7 @@ This is a comparison with the original, which is an MIT port of `popover-clean.t
 
 ## Comparison report
 
-The two versions are now frame-identical in dark mode apart from the icon shapes. The final average diff over 30 matched frames is **0.03** (max 0.03). The light pair is 0.06, and the info tip pairs are 0.01 in dark and 0.02 in light. The Popover component itself already matched: the card, the position, the shadow, the motion and the head type all measured the same. Every change was in the demo.
+The two versions are now frame-identical in dark mode; the icon shapes, the last difference, now use the original's Hugeicons. The final average diff over 30 matched frames is **0.03** (max 0.03). The light pair is 0.06, and the info tip pairs are 0.01 in dark and 0.02 in light. The Popover component itself already matched: the card, the position, the shadow, the motion and the head type all measured the same. Every change was in the demo.
 
 **What differed and what I changed** (in `demo.vue`):
 
@@ -18,15 +18,12 @@ The two versions are now frame-identical in dark mode apart from the icon shapes
 - **Open trigger:** the original keeps the light-mode ring (black at 14%, with a faint lift) on the open trigger, in dark mode too. Ours now does the same.
 - **Button padding:** the row trigger's 8px left padding was also reaching Cancel and Save, because the popover sits inside that row in the DOM. They were 2px narrower as a result. The rule now targets only the trigger.
 - **Icons:**
-  - The original uses its own 1.5-stroke icons. Ours are now drawn as SVG with the stroke changed to 1.5 (1.6 for the info icon).
-  - Trigger: `calendar-days`.
-  - Options: `sun-dim`, `briefcase-business` and `calendar-1`.
+  - The original draws Hugeicons; ours are the same glyphs, rendered normally: trigger `calendar-days`, options `sun-01`, `briefcase-01` and `calendar-01` (with the "17"), info `information-circle`.
   - Icon colour is 46% white in dark mode.
 - **Selected option and info icon:** the selected option's wash is 7% white in dark mode, and the info icon is 46% white.
 - **Info tip:** padding is now 10px 12px and line height 17px, which was 11/12/12px and 16px. In dark mode the info icon stays muted while its tip is open, as on the original (in light mode it darkens).
 
 ## Open points
 
-- **Icon shapes:** the original's icons come from another icon set, with a "17" on the calendar, a rounder sun and a briefcase with a clasp. The nearest Lucide icons are close but not identical, and this accounts for all of the remaining diff.
 - **Hover and opening:** I did not compare hover states, or the open and close animation frame by frame. The keyframes and timing were ported 1:1 from the MIT source.
 - **Dark-mode hover on the info icon:** the dark rule also stops the hover colour change. On the original I only measured the open state, so this part is a guess.

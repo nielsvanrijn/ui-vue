@@ -397,7 +397,7 @@ function run() {
           @pointerup="onGripUp"
           @pointercancel="onGripUp"
         >
-          <UIcon name="i-lucide-grip-vertical" class="size-4" />
+          <UIcon name="i-hugeicons-drag-drop-vertical" class="size-4" />
         </span>
 
         <!-- Rail to the next step -->
@@ -680,16 +680,16 @@ function run() {
   opacity: 0.18;
   animation: apl-ray 800ms linear infinite;
 }
-.apl-pop { animation: apl-pop 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.apl-pop { animation: apl-pop 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .apl-check path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: apl-draw 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
 }
-.apl-time { animation: apl-fade 300ms ease both; }
-.apl-fade-err { animation: apl-fade 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.apl-swap { animation: apl-fade 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.apl-in { animation: apl-fade 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.apl-time { animation: apl-fade 300ms ease backwards; }
+.apl-fade-err { animation: apl-fade 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.apl-swap { animation: apl-fade 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.apl-in { animation: apl-fade 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 .apl-add { transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms; }
 

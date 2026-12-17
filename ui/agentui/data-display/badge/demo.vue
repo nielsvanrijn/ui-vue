@@ -43,10 +43,10 @@ const runs = [
           <Badge v-else-if="run.status === 'failed'" tone="danger">
             Failed
           </Badge>
-          <Badge v-else-if="run.status === 'scheduled'" icon="i-lucide-clock">
+          <Badge v-else-if="run.status === 'scheduled'" icon="i-hugeicons-clock-01">
             Scheduled
           </Badge>
-          <Badge v-else icon="i-lucide-pause">
+          <Badge v-else icon="i-hugeicons-pause">
             Paused
           </Badge>
         </li>

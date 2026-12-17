@@ -383,7 +383,7 @@ const cardStyle = computed(() => [
   overscroll-behavior: contain;
   -webkit-font-smoothing: antialiased;
   transform-origin: top left;
-  animation: hvcc-in 200ms var(--hvcc-ease) both;
+  animation: hvcc-in 200ms var(--hvcc-ease) backwards;
 }
 .dark .hvcc {
   --hvcc-surface: #1b1b1e;

@@ -3,19 +3,19 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ContextMenu from './ContextMenu.vue'
 import type { ContextMenuItem } from './menu'
 
-interface FileRow { id: string, name: string, folder: string, size: string, when: string, icon: string, tint: string, tag?: string, pinned?: boolean }
+interface FileRow { id: string, name: string, folder: string, size: string, when: string, icon: string, tint: string, pinned?: boolean }
 
 const FOLDERS = [
-  { label: 'Evals', icon: 'i-lucide-goal' },
-  { label: 'Agents', icon: 'i-lucide-folder' },
-  { label: 'Experiments', icon: 'i-lucide-flask-conical' },
-  { label: 'Archive', icon: 'i-lucide-inbox' },
+  { label: 'Evals', icon: 'i-hugeicons-target-02' },
+  { label: 'Agents', icon: 'i-hugeicons-folder-01' },
+  { label: 'Experiments', icon: 'i-hugeicons-test-tube-01' },
+  { label: 'Archive', icon: 'i-hugeicons-archive-04' },
 ]
 const files = ref<FileRow[]>([
-  { id: 'f1', name: 'Support tickets – weekly summary.pdf', folder: 'Agents', size: '412 KB', when: '1h ago', icon: 'i-lucide-file', tint: 'text-[#f28a2e]', tag: 'PDF', pinned: true },
-  { id: 'f2', name: 'export.ts', folder: 'Agents', size: '3 KB', when: '2m ago', icon: 'i-lucide-file-code-corner', tint: 'text-[#0190fe]' },
-  { id: 'f3', name: 'cost-report-w45.csv', folder: 'Evals', size: '48 KB', when: '14m ago', icon: 'i-lucide-file', tint: 'text-[#5fc88a]', tag: 'CSV' },
-  { id: 'f4', name: 'latency-by-model.png', folder: 'Experiments', size: '96 KB', when: 'Yesterday', icon: 'i-lucide-image', tint: 'text-[#a651f0]' },
+  { id: 'f1', name: 'Support tickets – weekly summary.pdf', folder: 'Agents', size: '412 KB', when: '1h ago', icon: 'i-hugeicons-pdf-01', tint: 'text-[#f28a2e]', pinned: true },
+  { id: 'f2', name: 'export.ts', folder: 'Agents', size: '3 KB', when: '2m ago', icon: 'i-hugeicons-file-script', tint: 'text-[#0190fe]' },
+  { id: 'f3', name: 'cost-report-w45.csv', folder: 'Evals', size: '48 KB', when: '14m ago', icon: 'i-hugeicons-csv-01', tint: 'text-[#5fc88a]' },
+  { id: 'f4', name: 'latency-by-model.png', folder: 'Experiments', size: '96 KB', when: 'Yesterday', icon: 'i-hugeicons-image-01', tint: 'text-[#a651f0]' },
 ])
 const marked = ref<string | null>(null)
 const sort = ref<'name' | 'date' | 'size'>('date')
@@ -30,12 +30,12 @@ const shown = computed(() => {
 
 function fileItems(f: FileRow): ContextMenuItem[] {
   return [
-    { label: 'Open', icon: 'i-lucide-eye', shortcut: '⌘O' },
-    { label: 'Download', icon: 'i-lucide-arrow-down-to-line' },
-    { label: 'Copy link', icon: 'i-lucide-link', shortcut: '⌘L' },
+    { label: 'Open', icon: 'i-hugeicons-view', shortcut: '⌘O' },
+    { label: 'Download', icon: 'i-hugeicons-download-04' },
+    { label: 'Copy link', icon: 'i-hugeicons-link-01', shortcut: '⌘L' },
     {
       label: 'Duplicate',
-      icon: 'i-lucide-copy',
+      icon: 'i-hugeicons-copy-01',
       shortcut: '⌘D',
       onSelect: () => {
         const i = files.value.indexOf(f)
@@ -46,12 +46,12 @@ function fileItems(f: FileRow): ContextMenuItem[] {
     },
     {
       label: 'Move to',
-      icon: 'i-lucide-folder',
+      icon: 'i-hugeicons-folder-01',
       divider: true,
       submenu: FOLDERS.map(d => ({ label: d.label, icon: d.icon, checked: f.folder === d.label, onSelect: () => (f.folder = d.label) })),
     },
-    { label: 'Pin to top', icon: 'i-lucide-pin', type: 'checkbox', checked: !!f.pinned, onSelect: () => togglePin(f) },
-    { label: 'Delete file', icon: 'i-lucide-trash-2', danger: true, divider: true, onSelect: () => (files.value = files.value.filter(x => x !== f)) },
+    { label: 'Pin to top', icon: 'i-hugeicons-pin', type: 'checkbox', checked: !!f.pinned, onSelect: () => togglePin(f) },
+    { label: 'Delete file', icon: 'i-hugeicons-delete-02', danger: true, divider: true, onSelect: () => (files.value = files.value.filter(x => x !== f)) },
   ]
 }
 
@@ -60,16 +60,16 @@ function togglePin(f: FileRow) {
 }
 
 const spaceItems = (): ContextMenuItem[] => [
-  { label: 'New file', icon: 'i-lucide-file-plus', shortcut: '⌘N' },
-  { label: 'Upload…', icon: 'i-lucide-upload' },
+  { label: 'New file', icon: 'i-hugeicons-file-add', shortcut: '⌘N' },
+  { label: 'Upload…', icon: 'i-hugeicons-upload-04' },
   {
     label: 'Sort by',
-    icon: 'i-lucide-clock',
+    icon: 'i-hugeicons-clock-01',
     divider: true,
     submenu: [
-      { label: 'Newest', icon: 'i-lucide-clock', checked: sort.value === 'date', onSelect: () => (sort.value = 'date') },
-      { label: 'Name', icon: 'i-lucide-arrow-down-a-z', checked: sort.value === 'name', onSelect: () => (sort.value = 'name') },
-      { label: 'Size', icon: 'i-lucide-hard-drive', checked: sort.value === 'size', onSelect: () => (sort.value = 'size') },
+      { label: 'Newest', icon: 'i-hugeicons-clock-01', checked: sort.value === 'date', onSelect: () => (sort.value = 'date') },
+      { label: 'Name', icon: 'i-hugeicons-sorting-a-z-01', checked: sort.value === 'name', onSelect: () => (sort.value = 'name') },
+      { label: 'Size', icon: 'i-hugeicons-database-01', checked: sort.value === 'size', onSelect: () => (sort.value = 'size') },
     ],
   },
 ]
@@ -112,7 +112,6 @@ onBeforeUnmount(() => clearTimeout(timer))
       <ContextMenu
         ref="menu"
         :items="items"
-        menu-class="cmd-menu"
         class="min-h-[264px] px-2 outline-none"
         @open-change="onOpenChange"
       >
@@ -126,13 +125,12 @@ onBeforeUnmount(() => clearTimeout(timer))
             :class="marked === f.id && 'bg-(--cmd-hover)'"
           >
             <span class="relative grid size-8 shrink-0 place-items-center rounded-lg bg-(--cmd-tile)" :class="f.tint" aria-hidden="true">
-              <span class="grid" :class="f.tag && 'cmd-cut'"><UIcon :name="f.icon" class="size-4" /></span>
-              <span v-if="f.tag" class="cmd-tag">{{ f.tag }}</span>
+              <UIcon :name="f.icon" class="size-4" />
             </span>
             <span class="grid min-w-0 flex-1">
               <span class="flex min-w-0 items-center gap-1.5">
                 <span class="truncate text-[13px]/5 font-medium text-highlighted">{{ f.name }}</span>
-                <UIcon v-if="f.pinned" name="i-lucide-pin" class="size-3 shrink-0 rotate-45 text-(--cmd-dim)" aria-label="Pinned" />
+                <UIcon v-if="f.pinned" name="i-hugeicons-pin" class="size-3 shrink-0 text-(--cmd-dim)" aria-label="Pinned" />
               </span>
               <span class="truncate text-xs text-(--cmd-dim) tabular-nums">{{ f.folder }} · {{ f.size }} · {{ f.when }}</span>
             </span>
@@ -166,8 +164,4 @@ onBeforeUnmount(() => clearTimeout(timer))
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 .cmd-foot { box-shadow: inset 0 0.5px var(--cmd-line); }
-/* File glyphs with a type label: the top of a file outline over the letters */
-.cmd-cut { mask-image: linear-gradient(#000 54%, transparent 54%); }
-.cmd-tag { position: absolute; left: 0; right: 0; top: 17.5px; font-size: 6.5px; line-height: 6.5px; font-weight: 700; letter-spacing: 0.01em; text-align: center; }
-.cmd-menu .iconify.i-lucide\:pin { rotate: 45deg; }
 </style>

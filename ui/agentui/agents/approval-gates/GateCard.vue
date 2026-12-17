@@ -97,7 +97,7 @@ defineExpose({ focusApprove: () => approveBtn.value?.focus({ preventScroll: true
           @click="contextOpen = !contextOpen"
         >
           Full context
-          <UIcon name="i-lucide-chevron-down" class="size-3 text-(--g-faint) transition-transform duration-200" :class="contextOpen && 'rotate-180'" />
+          <UIcon name="i-hugeicons-arrow-down-01" class="size-3 text-(--g-faint) transition-transform duration-200" :class="contextOpen && 'rotate-180'" />
         </button>
         <div v-if="contextOpen" class="grid w-full gap-2.5 pt-2.5">
           <div v-if="gate.context?.length">

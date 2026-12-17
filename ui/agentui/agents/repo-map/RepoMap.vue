@@ -261,10 +261,10 @@ onBeforeUnmount(() => ro?.disconnect())
   <section class="rpm @container min-w-0 text-[13px] leading-5 text-(--rpm-muted)" :aria-label="title ? `${title} – repo map` : 'Repo map'">
     <header class="mb-3.5">
       <div class="flex min-w-0 items-center gap-2">
-        <UIcon name="i-lucide-folder" class="mx-[0.5px] size-[15px] shrink-0 text-(--rpm-folder)" />
+        <UIcon name="i-hugeicons-folder-01" class="mx-[0.5px] size-[15px] shrink-0 text-(--rpm-folder)" />
         <span v-if="title" class="min-w-0 truncate font-medium text-(--rpm-strong)" :title="title">{{ title }}</span>
         <span v-if="branch" class="flex h-5 min-w-0 items-center gap-1 rounded-md bg-(--rpm-chip) pr-[7px] pl-[5px]" :title="branch">
-          <UIcon name="i-lucide-git-branch" class="size-3 shrink-0 text-(--rpm-dimmed)" />
+          <UIcon name="i-hugeicons-git-branch" class="size-3 shrink-0 text-(--rpm-dimmed)" />
           <span class="truncate text-[11.5px] font-medium text-(--rpm-muted)">{{ branch }}</span>
         </span>
         <span class="flex-1" />
@@ -483,7 +483,7 @@ onBeforeUnmount(() => ro?.disconnect())
 
 .rpm-fill {
   background: color-mix(in srgb, var(--rpm-tone) var(--rpm-tint), transparent);
-  animation: rpm-grow 0.9s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: rpm-grow 0.9s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .rpm-tile[data-state="editing"] .rpm-fill { background: color-mix(in srgb, var(--rpm-tone) var(--rpm-tint-on), transparent); }
 .rpm-fill.rpm-conflict { background: color-mix(in srgb, var(--rpm-warn) 12%, transparent); }
@@ -510,7 +510,7 @@ onBeforeUnmount(() => ro?.disconnect())
 }
 .rpm-pin[data-faded] { opacity: 0.3; }
 
-.rpm-card { background: var(--rpm-card); box-shadow: var(--rpm-card-shadow); animation: rpm-pop 140ms ease-out both; }
+.rpm-card { background: var(--rpm-card); box-shadow: var(--rpm-card-shadow); animation: rpm-pop 140ms ease-out backwards; }
 
 @keyframes rpm-label-in { from { opacity: 0; } }
 @keyframes rpm-grow { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }

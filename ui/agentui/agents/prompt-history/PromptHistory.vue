@@ -381,18 +381,18 @@ onMounted(() => requestAnimationFrame(() => (mounted.value = true)))
 
 .prh-link { fill: none; stroke: var(--prh-line); stroke-width: 1.5px; transition: stroke 0.24s; }
 .prh-link[data-on] { stroke: var(--prh-link); }
-.prh-link[data-anim] { stroke-dasharray: 1; animation: prh-draw 0.26s var(--prh-ease) both; }
+.prh-link[data-anim] { stroke-dasharray: 1; animation: prh-draw 0.26s var(--prh-ease) backwards; }
 .prh-link[data-anim][data-branch] { animation-duration: 0.46s; }
 .prh-dot {
   fill: var(--prh-bg); stroke: var(--prh-line); stroke-width: 1.5px;
   transform-box: fill-box; transform-origin: center;
   transition: fill 0.24s, stroke 0.24s, r 0.24s var(--prh-ease);
-  animation: prh-pop 0.2s var(--prh-ease) both;
+  animation: prh-pop 0.2s var(--prh-ease) backwards;
 }
 .prh-dot[data-on] { fill: var(--prh-link); stroke: var(--prh-bg); }
 .prh-dot[data-head] { fill: var(--prh-head); }
 
-.prh-row { color: var(--prh-text); transition: padding-left 0.26s var(--prh-ease); animation: prh-rise 0.22s var(--prh-ease) both; }
+.prh-row { color: var(--prh-text); transition: padding-left 0.26s var(--prh-ease); animation: prh-rise 0.22s var(--prh-ease) backwards; }
 .prh-fade { transition: opacity 0.24s; }
 .prh-row[data-left] .prh-fade { opacity: var(--prh-dim); }
 
@@ -414,13 +414,13 @@ onMounted(() => requestAnimationFrame(() => (mounted.value = true)))
 .prh-chip {
   font-size: 11px; line-height: 18px; font-weight: 500; padding: 0 6px; margin-right: -4px; border-radius: 5px;
   color: var(--prh-soft); background: var(--prh-chip-bg); font-variant-numeric: tabular-nums;
-  animation: prh-blur-in 0.32s var(--prh-ease) 0.16s both;
+  animation: prh-blur-in 0.32s var(--prh-ease) 0.16s backwards;
 }
 .prh-chip[data-tone='failed'] { color: var(--prh-red); background: color-mix(in srgb, var(--prh-red) 10%, transparent); }
 .prh-tag {
   position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 5px; height: 22px; min-width: 0; padding: 0 7px 0 3px;
   border-radius: 6px; font-weight: 500; color: var(--prh-soft); background: var(--prh-tag-bg);
-  animation: prh-blur-in 0.32s var(--prh-ease) both;
+  animation: prh-blur-in 0.32s var(--prh-ease) backwards;
 }
 .prh-tag[data-writing]::after {
   content: ''; position: absolute; inset: 0;
@@ -436,7 +436,7 @@ onMounted(() => requestAnimationFrame(() => (mounted.value = true)))
 .prh-edit {
   border-radius: 7px; background: var(--prh-fill);
   box-shadow: inset 0 0 0 0.5px transparent; transition: box-shadow 0.15s, background-color 0.15s;
-  animation: prh-blur-in 0.2s var(--prh-ease) both;
+  animation: prh-blur-in 0.2s var(--prh-ease) backwards;
 }
 .prh-edit:focus-within { box-shadow: inset 0 0 0 0.5px var(--prh-line); }
 .prh-input { font-weight: 500; color: var(--prh-text); }

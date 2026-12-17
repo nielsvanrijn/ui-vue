@@ -503,8 +503,8 @@ function waitLabel(b: Bar, agent: string) {
   box-shadow: 0 0 8px 1px color-mix(in srgb, var(--bly-wait) 55%, transparent);
   animation: bly-breathe 1.1s ease-in-out infinite alternate;
 }
-.bly-bar[data-grow] { animation: bly-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.bly-wait[data-open][data-grow] { animation: bly-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) both, bly-march 0.9s linear infinite; }
+.bly-bar[data-grow] { animation: bly-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.bly-wait[data-open][data-grow] { animation: bly-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, bly-march 0.9s linear infinite; }
 
 .bly-card { box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.16), 0 0 0 1px var(--ui-border); }
 .dark .bly-card { background: var(--ui-bg-muted); }

@@ -58,7 +58,6 @@ Static pairs:
 
 ## Open points
 
-- **Whole-pixel position:** the original stage centres the card at a .5px vertical offset, and our docs stage snaps to whole pixels. Text and 1px lines therefore render about 1px apart, and that is most of the diff left on still frames.
 - **Motion timing:** the durations and easing of the number roll, the bar resize and the card slide are measured approximations. Mid-transition frames match in shape but not exactly in time.
 - **Delta pill:** during a switch the pill's colour changes at once, while its number is still rolling. The original does the same, so it was kept.
 - **Not checked:**

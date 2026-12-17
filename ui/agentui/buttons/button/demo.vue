@@ -60,7 +60,7 @@ function upload() {
           </Button>
         </span>
         <span class="btnd-slot">
-          <Button variant="destructive" icon="i-lucide-trash-2">
+          <Button variant="destructive" icon="i-hugeicons-delete-02">
             Delete
           </Button>
         </span>
@@ -73,17 +73,22 @@ function upload() {
       </h4>
       <div class="flex flex-wrap items-center justify-center gap-2.5">
         <span class="btnd-slot">
-          <Button variant="secondary" size="sm" icon="i-lucide-plus">
+          <Button variant="secondary" size="sm" icon="i-hugeicons-plus-sign">
             Add item
           </Button>
         </span>
         <span class="btnd-slot">
-          <Button icon-right="i-lucide-arrow-right">
+          <Button icon-right="i-hugeicons-arrow-right-02">
             Continue
           </Button>
         </span>
         <span class="btnd-slot">
-          <Button class="btnd-dots" variant="ghost" icon="i-lucide-ellipsis" aria-label="More options" />
+          <Button variant="ghost" aria-label="More options">
+            <template #icon>
+              <!-- The original draws its own three dots here -->
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 12h.01M12 12h.01M18 12h.01" /></svg>
+            </template>
+          </Button>
         </span>
         <span class="btnd-slot">
           <Button variant="secondary" size="lg">
@@ -99,20 +104,20 @@ function upload() {
       </h4>
       <div class="flex flex-wrap items-center justify-center gap-2.5">
         <span class="btnd-slot">
-          <Button variant="secondary" :icon="state.copied ? 'i-lucide-check' : 'i-lucide-copy'" @click="flash('copied')">
+          <Button variant="secondary" :icon="state.copied ? 'i-hugeicons-tick-02' : 'i-hugeicons-copy-01'" @click="flash('copied')">
             {{ state.copied ? 'Copied' : 'Copy link' }}
           </Button>
         </span>
         <span class="btnd-slot">
           <Button
             variant="secondary"
-            :icon="state.copiedIcon ? 'i-lucide-check' : 'i-lucide-copy'"
+            :icon="state.copiedIcon ? 'i-hugeicons-tick-02' : 'i-hugeicons-copy-01'"
             :aria-label="state.copiedIcon ? 'Copied' : 'Copy'"
             @click="flash('copiedIcon')"
           />
         </span>
         <span class="btnd-slot">
-          <Button variant="secondary" :icon="state.uploaded ? 'i-lucide-check' : 'i-lucide-upload'" :loading="state.uploading" @click="upload">
+          <Button variant="secondary" :icon="state.uploaded ? 'i-hugeicons-tick-02' : 'i-hugeicons-upload-01'" :loading="state.uploading" @click="upload">
             Upload file
           </Button>
         </span>
@@ -135,12 +140,6 @@ function upload() {
   display: flex;
   justify-content: center;
 }
-.btnd .abtn-icon svg { stroke-width: 1.6; }
-.btnd .btnd-dots .abtn-icon svg { stroke-width: 2.2; }
-/* Smaller, closer dots than Lucide's ellipsis */
-.btnd .btnd-dots circle { r: 0.15px; }
-.btnd .btnd-dots circle[cx="5"] { cx: 6px; }
-.btnd .btnd-dots circle[cx="19"] { cx: 18px; }
 .btnd-title {
   margin: 0;
   font-size: 13px;

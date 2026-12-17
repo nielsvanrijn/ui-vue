@@ -66,7 +66,9 @@ Context Compaction is close to frame-identical in dark mode now. The final avera
 
 Things I checked that already match: the bar growth curve, the percentage and token numbers changing, the blue shimmer during compaction, the app tiles, and the bar colours in dark mode.
 
+**Icons (Hugeicons pass):** the row icons now use the original's Hugeicons: `settings-02` (system), `wrench-01` (tools), `computer-terminal-01` (tool, and read_file in the demo), `layers-01` (summary), and in the demo `search-01`, `test-tube-01` and `pencil-edit-02`. The app chips in the tools popover are unchanged.
+
 ## Open points
 
 - Ours runs about 0.4 s ahead of the original, so a few frames catch the list mid-scroll.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original's wrench is close to `wrench-01` but not identical; it may be a newer Hugeicons version.

@@ -44,9 +44,9 @@ export interface QueueRateLimit {
 }
 
 export const KIND_ICON: Record<QueueJobKind, string> = {
-  llm: 'i-lucide-sparkles',
+  llm: 'i-hugeicons-sparkles',
   tool: 'i-lucide-wrench',
-  agent: 'i-lucide-bot',
+  agent: 'i-hugeicons-bot',
   human: 'i-lucide-user-round',
 }
 

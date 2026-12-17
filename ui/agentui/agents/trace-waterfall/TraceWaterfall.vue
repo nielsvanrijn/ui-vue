@@ -376,7 +376,7 @@ onBeforeUnmount(() => {
           <div class="trwc-name flex h-[30px] min-w-0 items-center">
             <span v-if="r.level > 1" class="trwc-guides h-full shrink-0" :style="{ width: `${(r.level - 1) * 14}px` }" aria-hidden="true" />
             <span class="trwc-chev" :data-folded="collapsedIds.has(r.span.id) || undefined" aria-hidden="true" @click.stop="r.hasChildren && setCollapsed(r.span.id, !collapsedIds.has(r.span.id))">
-              <svg v-if="r.hasChildren" viewBox="0 0 12 12" class="size-3"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <UIcon v-if="r.hasChildren" name="i-hugeicons-arrow-down-01" class="block size-3" />
             </span>
             <span class="trwc-icon" aria-hidden="true">
               <slot name="icon" :span="r.span" :size="12">
@@ -648,7 +648,7 @@ onBeforeUnmount(() => {
 .trwc-row-leave-active { transition: height 300ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 200ms; }
 /* Rows of a finished run close under the new one, unfolded */
 .trwc-row[data-stale] { order: 1; }
-.trwc-row[data-stale] .trwc-chev svg { transform: none; transition: none; }
+.trwc-row[data-stale] .trwc-chev > span { transform: none; transition: none; }
 .trwc-row[data-stale] .trwc-count { display: none; }
 .trwc-row[data-stale] .trwc-bar { opacity: 1; }
 .trwc-row[data-stale] .trwc-mark, .trwc-row[data-stale] .trwc-slowest { display: none; }
@@ -666,10 +666,10 @@ onBeforeUnmount(() => {
   color: var(--trwc-muted);
   transition: background-color 140ms, color 140ms;
 }
-.trwc-chev:has(svg) { cursor: pointer; }
-.trwc-chev:has(svg):hover { background: var(--trwc-hover); color: var(--trwc-text); }
-.trwc-chev svg { transition: transform 240ms cubic-bezier(0.32, 0.72, 0.24, 1); }
-.trwc-chev[data-folded] svg { transform: rotate(-90deg); }
+.trwc-chev:has(span) { cursor: pointer; }
+.trwc-chev:has(span):hover { background: var(--trwc-hover); color: var(--trwc-text); }
+.trwc-chev span { transition: transform 240ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+.trwc-chev[data-folded] span { transform: rotate(-90deg); }
 .trwc-icon {
   display: grid;
   place-items: center;

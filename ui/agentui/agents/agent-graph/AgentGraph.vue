@@ -469,7 +469,7 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
               <svg class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 7v6M12 17.5v.1" /></svg>
             </span>
             <span v-else-if="n.status === 'done' && n.kind === 'agent'" class="agg-badge absolute grid place-items-center rounded-full bg-(--agg-done-bg) text-(--agg-answer)" aria-hidden="true">
-              <svg class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14l3.5 3.5L19 6.5" /></svg>
+              <UIcon name="i-hugeicons-tick-02" class="size-2.5" />
             </span>
             <span v-if="placed.get(n.id)!.ring !== 'outer'" class="agg-caption agg-label absolute grid justify-items-center whitespace-nowrap">
               <span class="text-xs leading-4 font-medium text-(--agg-fg)">{{ label(n) }}</span>
@@ -698,8 +698,8 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
 .ui-agg [data-tone="error"] { --agg-c: var(--agg-error); }
 .ui-agg .agg-stop { stop-color: var(--agg-c); }
 .ui-agg .agg-ripple { stroke: var(--agg-c); }
-.ui-agg .agg-pop { animation: agg-card 220ms var(--agg-ease) both; }
-.ui-agg .agg-chip { animation: agg-card 260ms var(--agg-ease) both; }
+.ui-agg .agg-pop { animation: agg-card 220ms var(--agg-ease) backwards; }
+.ui-agg .agg-chip { animation: agg-card 260ms var(--agg-ease) backwards; }
 
 @property --agg-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes agg-pop { from { opacity: 0; scale: 0.6; } }

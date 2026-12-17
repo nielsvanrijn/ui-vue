@@ -103,13 +103,13 @@ function takeOver() {
         <span class="flex-1" />
         <button type="button" class="dcd-btn h-7 gap-1 pr-1.5 pl-2">
           <span class="dcd-strong">Auto</span>
-          <UIcon name="i-lucide-chevron-down" class="mx-px size-3.5" />
+          <UIcon name="i-hugeicons-arrow-down-01" class="mx-px size-3.5" />
         </button>
         <button type="button" class="dcd-btn ml-1 size-7" aria-label="Dictate">
-          <UIcon name="i-lucide-mic" class="size-4" />
+          <UIcon name="i-hugeicons-mic-01" class="size-4" />
         </button>
         <button type="button" class="dcd-btn dcd-send ml-1.5 size-7" disabled aria-label="Send">
-          <UIcon name="i-lucide-arrow-up" class="size-4" />
+          <UIcon name="i-hugeicons-arrow-up-02" class="size-4" />
         </button>
       </div>
     </div>

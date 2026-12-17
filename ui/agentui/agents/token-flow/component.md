@@ -25,7 +25,7 @@ Token Flow now matches the original frame for frame in dark mode. The final aver
   - The selected switch has a stronger background.
   - The separator is 12 px tall and sits a little lower.
 - **Cards:**
-  - Source and outcome icons use a 1.5 stroke (via `mode="svg"`).
+  - Source and outcome icons are the original's Hugeicons (settings, wrench, brain, check circle, repeat, cancel circle).
   - The PDF page is filled, with a tinted fold and red "PDF" text.
   - App tiles have a darker ring, and the "+N" sits closer to them.
   - Linear uses its brand colour, and Gemini is a one-colour blue mark (new `logoColor` on models).
@@ -41,6 +41,5 @@ Token Flow now matches the original frame for frame in dark mode. The final aver
 
 - **The original's diagram swell.** Between about 8 and 22 s the original's diagram grows by up to 29 px, while no column needs that room. Its bands also run up to about 1.4× thicker around 9–10 s, then settle. I could not derive a rule from the rendered page alone, so the demo replays the measured height curve through the `height` prop. The bands do not overshoot, so the Claude card stays 72 px tall around 9.5 s, where the original's grows to 75 px. Those frames have the highest diff (about 2.6).
 - **Page-load bump.** On page load the original's diagram is 13 px taller for its first second. I did not copy this.
-- **Icons.** The original draws its own icon set. Ours are the closest Lucide icons at a 1.5 stroke. Memory (a side-view brain there, `brain` here) and Retried (`repeat`) look the most different.
 - **Avatar.** The original uses its own photo. Ours is a local portrait in similar tones, from `ui/agentui/portraits/`.
 - **Not checked:** the hover tooltip, the details dialog, cost mode and the compact layout under 600 px were not compared frame by frame.

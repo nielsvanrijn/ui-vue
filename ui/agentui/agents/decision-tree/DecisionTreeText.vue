@@ -25,7 +25,7 @@ const shown = ref<number | null>(null)
         @blur="shown = null"
         @keydown.esc.stop="shown = null"
       >{{ p.text }}<span v-if="shown === i" :id="`${id}-${i}`" role="tooltip" class="dct-note">
-        <span class="dct-note-head"><UIcon name="i-lucide-triangle-alert" class="size-3" />Agent's note</span>
+        <span class="dct-note-head"><UIcon name="i-hugeicons-alert-02" class="size-3" />Agent's note</span>
         <span class="dct-note-text">{{ p.note }}</span>
         <span v-if="p.source" class="dct-note-src">{{ p.source }}</span>
       </span><span v-else :id="`${id}-${i}`" class="sr-only">{{ p.note }}</span></mark>

@@ -114,10 +114,10 @@ const liveNow = computed(() => (touched.value ? undefined : now.value))
           reason="Follow-ups for everyone who started a trial last week and hasn't logged in since."
           preview-title="Recipients"
           :preview="[
-            { id: '1', label: 'anna.berg@northwind.com', meta: 'Trial ends Fri', icon: 'i-lucide-user' },
-            { id: '2', label: 'j.chen@lumen.io', meta: 'Trial ends Sat', icon: 'i-lucide-user' },
-            { id: '3', label: 'maria@acme-retail.co', meta: 'Trial ends Sat', icon: 'i-lucide-user' },
-            ...Array.from({ length: 37 }, (_, i) => ({ id: `r${i}`, label: `recipient-${i}@example.com`, icon: 'i-lucide-user' })),
+            { id: '1', label: 'anna.berg@northwind.com', meta: 'Trial ends Fri', icon: 'i-hugeicons-user-round' },
+            { id: '2', label: 'j.chen@lumen.io', meta: 'Trial ends Sat', icon: 'i-hugeicons-user-round' },
+            { id: '3', label: 'maria@acme-retail.co', meta: 'Trial ends Sat', icon: 'i-hugeicons-user-round' },
+            ...Array.from({ length: 37 }, (_, i) => ({ id: `r${i}`, label: `recipient-${i}@example.com`, icon: 'i-hugeicons-user-round' })),
           ]"
         />
       </div>
@@ -152,7 +152,7 @@ const liveNow = computed(() => (touched.value ? undefined : now.value))
 .prc-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #f9f9f9; }
 .dark .prc-stage { background: #1f1f21; }
 /* A card that joins rises in; one that leaves goes at once */
-.prc-zoom { zoom: 1.08; min-width: 0; animation: prc-card-in 400ms cubic-bezier(0.3, 0.9, 0.2, 1) both; }
+.prc-zoom { zoom: 1.08; min-width: 0; animation: prc-card-in 400ms cubic-bezier(0.3, 0.9, 0.2, 1) backwards; }
 @keyframes prc-card-in { from { opacity: 0; transform: translateY(5.56px); } }
 @media (prefers-reduced-motion: reduce) {
   .prc-zoom { animation: none; }

@@ -551,7 +551,7 @@ const eventLabel = (ev: ForecastEvent) => `${ev.label}, ${props.points[ev.at]?.l
 [data-tone='forecast'] > .tkf-cursor-dot { stroke: var(--tkf-fc); }
 
 /* Events */
-.tkf-event { position: absolute; top: 6px; width: 24px; height: 22px; z-index: 2; animation: tkf-drop 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.tkf-event { position: absolute; top: 6px; width: 24px; height: 22px; z-index: 2; animation: tkf-drop 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .tkf-tile {
   display: grid; place-items: center; width: 24px; height: 22px; border-radius: 6px;
   background: var(--tkf-tile); box-shadow: var(--tkf-tile-shadow); color: var(--tkf-strong); cursor: default;
@@ -591,12 +591,12 @@ const eventLabel = (ev: ForecastEvent) => `${ev.label}, ${props.points[ev.at]?.l
 .tkf-badge { align-self: center; margin-left: 2px; padding: 0 6px; border-radius: 5px; background: var(--tkf-orange-bg); color: var(--tkf-orange); font-size: 12px; font-style: normal; font-weight: 500; line-height: 20px; }
 
 /* Motion */
-.tkf-draw { stroke-dasharray: 1; animation: tkf-draw 1.1s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.tkf-draw { stroke-dasharray: 1; animation: tkf-draw 1.1s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
 .tkf-draw-since { animation-duration: 0.5s; animation-delay: 1.1s; animation-timing-function: linear; }
-.tkf-pop { transform-box: fill-box; transform-origin: center; animation: tkf-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.tkf-pop { transform-box: fill-box; transform-origin: center; animation: tkf-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
 .tkf-sweep { animation: tkf-sweep 1.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .tkf-sweep-fan { animation-duration: 1s; animation-delay: 1.6s; }
-.tkf-fade { animation: tkf-fade 500ms ease 0.5s both; }
+.tkf-fade { animation: tkf-fade 500ms ease 0.5s backwards; }
 @keyframes tkf-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes tkf-pop { from { transform: scale(0); } to { transform: scale(1); } }
 @keyframes tkf-sweep { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px -20px -20px 0); } }

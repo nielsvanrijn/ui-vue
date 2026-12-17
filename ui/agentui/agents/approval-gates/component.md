@@ -17,13 +17,13 @@ The component now matches the original frame for frame in dark mode. Over the 15
   - The badge dot pulses on a 1.44 s cycle.
 - **Sizes and spacing:** every element now sits at the original's position. The summary row's columns needed fixed minimum widths, and the diff box is capped at 128 px. Card padding, button sizes, badges, the decided rows and corner radii also changed.
 - **Colours:** the component now has its own light and dark values (`--g-*`) for text, the 0.5 px edge shadows, wells, amber/red/green badges and diff lines. The decided labels now read "Approved with changes" and "Stopped the run".
-- **Icons:** Coder uses `i-logos-claude-icon` and Researcher uses `i-logos-google-gemini-icon`. Growth agent keeps its initials. The original draws its own icons; ours use `i-lucide-*` equivalents. The header's stacked-cards icon is my own inline SVG drawn to look like it.
+- **Icons:** Coder uses `i-logos-claude-icon` and Researcher uses `i-logos-google-gemini-icon`. Growth agent keeps its initials. The chevrons and the approved tick use the original's Hugeicons glyphs (`arrow-down-01`, `tick-01`); the cross is Lucide's `x`, as in the original. The lock and the pencil are not in the free Hugeicons set, so they stay Lucide. The header's stacked-cards icon is an inline SVG, as in the original.
 - **New files:** `GateMark.vue` (the agent avatar) and `GateInput.vue` (the diff or arguments block, used on the card and in an expanded decided row). `gates.ts` gained an `icon` field and the badge labels. `GateCard.vue` and `ApprovalGates.vue` were rewritten.
 
 The decided list keeps its expandable rows, now in the original's layout (reason, a "Changed to: …" or red "Rejected – …" note, then the input). The card still has its Edit / Ask for changes textarea flow.
 
 ## Open points
 
-- The header's stacked-cards icon is our own inline SVG.
-- The agent icons are Lucide equivalents; the original draws its own.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The lock (body and shackle, no keyhole) and the pencil are close Lucide stand-ins; the free Hugeicons set has no exact match.
+- The approved tick is drawn at stroke 3 in the original; the Iconify glyph is 1.5, so it looks thinner at 10 px.
+- Not checked against the original: the pager chevrons and the empty-state tick (the original never showed them in the probe).

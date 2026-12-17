@@ -614,7 +614,7 @@ function labelFor(l: Label) {
 .abr-node {
   background: var(--abr-card);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent);
-  animation: abr-pop 0.26s cubic-bezier(0.32, 0.72, 0.24, 1) both;
+  animation: abr-pop 0.26s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .abr-badge {
   color: var(--abr-muted);

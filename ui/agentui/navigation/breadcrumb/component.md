@@ -17,18 +17,11 @@ Breadcrumb now looks frame-identical to the original. The original's demo is sta
 - **Grid overflow:** the card grid now uses `minmax(0, 1fr)`. Without it, the header grew to the breadcrumb's full width, so the current crumb never shortened.
 - **Trail:** the second crumb is "Research bot", as in the original's … menu, instead of "Support triage".
 - **Meta line:** "Finished 4 min ago · 23 tool calls" now uses tabular digits, as the original does.
-- **Icons:**
-  - The workspace crumb uses `i-lucide-layout-grid-circles`, which has four circles like the original. It replaces `layout-grid`, which has squares.
-  - The run icon is `i-lucide-circle-play`.
-  - Both icons now render in svg mode with stroke width 1.5, matching the original's thinner Hugeicons line. The component's crumb and menu icons render in svg mode too, so this stroke override works there as well.
+- **Icons:** the original draws Hugeicons throughout. The demo uses `dashboard-square-01` for the workspace and `play-circle` for the run. The component's own chevron separator, … button and menu nest arrow are `arrow-right-01`, `more-horizontal` and `corner-down-right` through UIcon, instead of inline SVG copies. All icons render the normal way again (no svg mode or stroke override).
 
-The Breadcrumb component's own styles, sizes and colours already matched the clean source. Only the icon render mode changed.
+The Breadcrumb component's own styles, sizes and colours already matched the clean source.
 
 ## Open points
 
-- **Icon shapes:** the Lucide icons differ slightly from the original's Hugeicons.
-  - The four circles sit a little further apart and are slightly smaller.
-  - The play triangle is a different, larger rounded shape.
-  - These differences account for most of the leftover diff.
 - **Animation:** the menu's open animation and the current crumb's slide-in were only checked as end states, not frame by frame.
 - **Not compared:** hover and focus states, and the menu opening upwards near the bottom of the window.

@@ -18,7 +18,7 @@ export interface ContextEntry {
   kind: ContextKind
   label: string
   tokens: number
-  /** Iconify name that replaces the kind's icon, e.g. i-lucide-search for a search tool */
+  /** Iconify name that replaces the kind's icon, e.g. i-hugeicons-search-01 for a search tool */
   icon?: string
   /** Summary only: ids of the entries it folded */
   replaces?: string[]
@@ -41,10 +41,10 @@ export const KIND_LABEL: Record<ContextKind, string> = {
   summary: 'Summary',
 }
 const KIND_ICON: Partial<Record<ContextKind, string>> = {
-  system: 'i-lucide-settings',
-  tools: 'i-lucide-wrench',
-  tool: 'i-lucide-square-terminal',
-  summary: 'i-lucide-layers',
+  system: 'i-hugeicons-settings-02',
+  tools: 'i-hugeicons-wrench-01',
+  tool: 'i-hugeicons-computer-terminal-01',
+  summary: 'i-hugeicons-layers-01',
 }
 const LEGEND: { kind: ContextKind, label: string }[] = [
   { kind: 'user', label: 'You' },

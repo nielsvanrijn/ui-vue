@@ -9,14 +9,11 @@ Scroll Area is near-identical to the original. The final average diff over the 1
 
 The component (`ScrollArea.vue`) already matched the original's layout and behaviour: bar sizes, thumb length and position, the fades and the show/hide timing. All changes are in the demo:
 
-- **File chips:** the original shows a file icon with a small type label (CSV, PDF, TXT) for the first three chips, an image icon for the .png and a `<>` code icon for the .py. Ours used spreadsheet, text and code-file icons. The first three now show the top of `i-lucide-file`, clipped, with a 5px bold label under it. The .py chip now uses `i-lucide-code`.
-- **Icon stroke:** the original draws its icons at stroke width 1.5. The demo's icons now render as inline SVG with a 1.5 stroke.
+- **Icons:** the original draws Hugeicons. The rows use `i-hugeicons-globe-02`, the chips `csv-01`, `pdf-01`, `txt-01`, `image-01` and `code`, the same glyphs at the same 1.5 stroke.
 - **Numbers:** "12 read" and the read times use tabular figures, like the original.
 - **Muted colour:** muted text in dark mode went from 45% to 46% white.
 
 ## Open points
 
-- The original's globe has two latitude lines. Lucide's `globe` has one line through the middle, so the row icons still differ slightly. No installed icon set has the two-line version.
-- The file icon's folded corner is rounder in the original than in `i-lucide-file`. The type label is HTML text, while the original draws it as a stroked shape, so the letters differ at sub-pixel level.
 - Thumb dragging and paging by pressing the track were not compared frame by frame. Their code is the MIT logic ported one-to-one.
 - Hover in the headless browser did not bring up the bar on either side. The hover fade-in was only checked through the scroll-triggered states.

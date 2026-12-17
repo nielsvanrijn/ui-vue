@@ -30,4 +30,4 @@ The waiting pair was made before the last pill tweak; the pill now measures iden
 ## Open points
 
 - The collapse moments score highest (up to 4.2) because our capture ran at about 8 fps against their 19; worth re-recording at a higher frame rate.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original shows a small Hugeicons chevron (`arrow-down-01`) after the title of an expandable step; ours has none yet.

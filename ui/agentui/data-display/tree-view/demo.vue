@@ -3,32 +3,32 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import TreeView from './TreeView.vue'
 import type { TreeNode } from './TreeView.vue'
 
-const F = { icon: 'i-lucide-folder', openIcon: 'i-lucide-folder-open' }
+const F = { icon: 'i-hugeicons-folder-01', openIcon: 'i-hugeicons-folder-open' }
 const items: TreeNode[] = [
   { id: 'prompts', label: 'prompts', meta: '3', ...F, children: [
-    { id: 'prompts/system', label: 'system.md', icon: 'i-lucide-file-text', meta: '2 KB' },
-    { id: 'prompts/planner', label: 'planner.md', icon: 'i-lucide-file-text', meta: '1 KB' },
-    { id: 'prompts/critic', label: 'critic.md', icon: 'i-lucide-file-text', meta: '1 KB' },
+    { id: 'prompts/system', label: 'system.md', icon: 'i-hugeicons-file-01', meta: '2 KB' },
+    { id: 'prompts/planner', label: 'planner.md', icon: 'i-hugeicons-file-01', meta: '1 KB' },
+    { id: 'prompts/critic', label: 'critic.md', icon: 'i-hugeicons-file-01', meta: '1 KB' },
   ] },
   { id: 'runs', label: 'runs', ...F, children: [
     { id: 'run-418', label: 'run-418', meta: 'Today', ...F, children: [
-      { id: 'run-418/report', label: 'report.md', icon: 'i-lucide-file-text', meta: '12 KB' },
-      { id: 'run-418/sources', label: 'sources.csv', icon: 'i-lucide-file-spreadsheet', meta: '48 rows' },
+      { id: 'run-418/report', label: 'report.md', icon: 'i-hugeicons-file-01', meta: '12 KB' },
+      { id: 'run-418/sources', label: 'sources.csv', icon: 'i-hugeicons-csv-01', meta: '48 rows' },
       { id: 'run-418/charts', label: 'charts', ...F, children: [
-        { id: 'run-418/charts/latency', label: 'latency.png', icon: 'i-lucide-file-image', meta: '84 KB' },
+        { id: 'run-418/charts/latency', label: 'latency.png', icon: 'i-hugeicons-png-01', meta: '84 KB' },
       ] },
     ] },
     { id: 'run-417', label: 'run-417', meta: 'Yesterday', ...F, children: [
-      { id: 'run-417/report', label: 'report.md', icon: 'i-lucide-file-text', meta: '9 KB' },
+      { id: 'run-417/report', label: 'report.md', icon: 'i-hugeicons-file-01', meta: '9 KB' },
     ] },
     { id: 'run-409', label: 'run-409 · archived', ...F, disabled: true, children: [] },
   ] },
   { id: 'memory', label: 'memory', ...F, children: [] },
   { id: 'knowledge', label: 'knowledge', ...F, children: [
-    { id: 'knowledge/pricing', label: 'pricing-2026-competitor-analysis-final-v3-reviewed.pdf', icon: 'i-lucide-file', meta: '2.4 MB' },
+    { id: 'knowledge/pricing', label: 'pricing-2026-competitor-analysis-final-v3-reviewed.pdf', icon: 'i-hugeicons-pdf-01', meta: '2.4 MB' },
   ] },
-  { id: 'agent', label: 'agent.yaml', icon: 'i-lucide-file-code' },
-  { id: 'readme', label: 'README.md', icon: 'i-lucide-file-text' },
+  { id: 'agent', label: 'agent.yaml', icon: 'i-hugeicons-file-code' },
+  { id: 'readme', label: 'README.md', icon: 'i-hugeicons-file-01' },
 ]
 
 const expanded = ref<string[]>([])
@@ -112,7 +112,5 @@ onBeforeUnmount(handsOff)
   text-overflow: ellipsis;
   color: rgba(0, 0, 0, 0.45);
 }
-/* The original's glyphs are drawn with a 1.6px line */
-.tvcd .tvc__icon svg [stroke-width] { stroke-width: 1.6; }
 .dark .tvcd__foot { border-top-color: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.46); }
 </style>

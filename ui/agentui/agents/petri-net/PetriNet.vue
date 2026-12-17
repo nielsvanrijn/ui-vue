@@ -510,9 +510,9 @@ const initials = (name: string) => name.split(/\s+/).map(w => w.charAt(0)).join(
 .pnc-circle[data-kind='end'] { position: relative; }
 /* An empty end place shows a ring inside */
 .pnc-circle[data-kind='end']:not([data-end])::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; box-shadow: inset 0 0 0 0.5px var(--ui-pnc-faint); }
-.pnc-check { display: grid; animation: pnc-pop 360ms var(--ui-pnc-ease) both; }
+.pnc-check { display: grid; animation: pnc-pop 360ms var(--ui-pnc-ease) backwards; }
 .pnc-tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5px; max-width: 13px; }
-.pnc-tokens i { width: 5px; height: 5px; border-radius: 1.25px; background: var(--ui-pnc-token); animation: pnc-pop 320ms var(--ui-pnc-ease) both; }
+.pnc-tokens i { width: 5px; height: 5px; border-radius: 1.25px; background: var(--ui-pnc-token); animation: pnc-pop 320ms var(--ui-pnc-ease) backwards; }
 .pnc-place-label { position: absolute; top: 35px; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 16px; color: var(--ui-pnc-text); white-space: nowrap; }
 
 .pnc-card {

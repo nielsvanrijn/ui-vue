@@ -17,5 +17,4 @@ Everything else already matched: layout, sizes, fonts, colours, shadows, ring, c
 ## Open points
 
 - Timing was not tuned. The demo's delays were already close, and frames match one to one.
-- The 1px vertical offset seen in a first recording came from the original card sitting at a half pixel on the original. It was a crop artefact, not a difference in the component.
 - Keyboard input, paste, the resend button after the countdown ends, and narrow (container below 340px) layouts were not compared with the original. Only the autoplaying demo was.

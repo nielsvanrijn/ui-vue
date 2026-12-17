@@ -628,7 +628,7 @@ defineExpose({ point, openMenu, closeMenu, pick: (id: string) => pick(props.mode
 .mpk-row[data-lit] .mpk-bar i[data-on] {
   background: var(--mpk-on);
   transition: background-color 180ms var(--d);
-  animation: mpk-pulse 410ms var(--d) both;
+  animation: mpk-pulse 410ms var(--d) backwards;
 }
 @keyframes mpk-pulse {
   0% { transform: scaleY(1); animation-timing-function: var(--mpk-ease); }

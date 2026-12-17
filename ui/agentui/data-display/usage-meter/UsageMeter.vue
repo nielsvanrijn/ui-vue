@@ -597,7 +597,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--um-amber);
-  animation: um-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: um-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
 }
 .um-tag[data-state='limit'] .um-dot, .um-dot[data-state='limit'] { background: var(--um-red); }
 .um-tag[data-state='warn'] .um-dot, .um-dot[data-state='warn'] { background: var(--um-amber); }
@@ -629,7 +629,7 @@ onBeforeUnmount(() => {
 .um-row {
   display: grid;
   grid-template-rows: 1fr;
-  animation: um-grow 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: um-grow 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .um-row-in {
   display: flex;
@@ -647,7 +647,7 @@ onBeforeUnmount(() => {
 .um-day {
   border-radius: 2px;
   transform-origin: bottom;
-  animation: um-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: um-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   background: var(--um-day);
   transition: height 420ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms, opacity 160ms;
 }
@@ -684,7 +684,7 @@ onBeforeUnmount(() => {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
   animation: um-nudge 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.um-in { animation: um-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.um-in { animation: um-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .um-in-fast { animation-duration: 220ms; }
 
 @keyframes um-pop { from { transform: scale(0.3); } 60% { transform: scale(1.25); } }

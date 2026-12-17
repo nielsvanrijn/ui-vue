@@ -362,18 +362,11 @@ defineExpose({ focus: () => trigger.value?.focus(), trigger })
       @click="open ? hide() : show()"
       @keydown="onTriggerKey"
     >
-      <svg class="dpk-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M16 2V6M8 2V6" />
-        <path d="M13 4H11C7.23 4 5.34 4 4.17 5.17C3 6.34 3 8.23 3 12V14C3 17.77 3 19.66 4.17 20.83C5.34 22 7.23 22 11 22H13C16.77 22 18.66 22 19.83 20.83C21 19.66 21 17.77 21 14V12C21 8.23 21 6.34 19.83 5.17C18.66 4 16.77 4 13 4Z" />
-        <path d="M3 10H21" />
-        <path d="M12 14H12.01M12 18H12.01M7.5 14H7.51M7.5 18H7.51M16.5 14H16.51" stroke-width="2" />
-      </svg>
+      <UIcon name="i-hugeicons-calendar-03" class="dpk-icon size-4" />
       <span :key="value ? value.getTime() : 'empty'" class="dpk-value" :data-empty="value ? undefined : ''">
         {{ value ? fmt.value.format(value) : placeholder }}
       </span>
-      <svg class="dpk-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M18 9C18 9 13.58 15 12 15C10.42 15 6 9 6 9" />
-      </svg>
+      <UIcon name="i-hugeicons-arrow-down-01" class="dpk-chevron size-3.5" />
     </button>
     <input v-if="name" type="hidden" :name="name" :value="value ? iso(value) : ''">
 
@@ -391,13 +384,13 @@ defineExpose({ focus: () => trigger.value?.focus(), trigger })
     >
       <div class="dpk-nav">
         <button type="button" class="dpk-arrow" aria-label="Previous month" :disabled="!canPrev" @click="shift(-1)">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6C15 6 9 10.42 9 12C9 13.58 15 18 15 18" /></svg>
+          <UIcon name="i-hugeicons-arrow-left-01" class="dpk-glyph size-4" />
         </button>
         <div :id="titleId" class="dpk-title" aria-live="polite">
           <span :key="month.getTime()" :data-dir="dir">{{ fmt.month.format(month) }}</span>
         </div>
         <button type="button" class="dpk-arrow" aria-label="Next month" :disabled="!canNext" @click="shift(1)">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6C9 6 15 10.42 15 12C15 13.58 9 18 9 18" /></svg>
+          <UIcon name="i-hugeicons-arrow-right-01" class="dpk-glyph size-4" />
         </button>
       </div>
 
@@ -513,7 +506,7 @@ defineExpose({ focus: () => trigger.value?.focus(), trigger })
 }
 .dpk *, .dpk *::before, .dpk *::after { box-sizing: border-box; }
 :where(.dpk) button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-:where(.dpk) svg { display: block; flex: none; }
+:where(.dpk) .iconify { display: block; flex: none; }
 .dpk button:focus-visible { outline: 2px solid var(--dpk-focus); outline-offset: 2px; }
 
 .dpk-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
@@ -542,9 +535,9 @@ defineExpose({ focus: () => trigger.value?.focus(), trigger })
 .dpk-trigger:disabled { background: var(--dpk-readonly); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06); cursor: not-allowed; }
 .dpk[data-disabled] { opacity: 0.55; }
 .dpk-icon, .dpk-chevron { color: var(--dpk-icon); }
-.dpk-chevron { width: 16px; padding: 0 1px; transition: transform 240ms var(--dpk-ease); }
+.dpk-chevron { margin: 0 1px; transition: transform 240ms var(--dpk-ease); }
 .dpk[data-open] .dpk-chevron { transform: rotate(180deg); }
-.dpk-value { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; animation: dpk-value 240ms var(--dpk-ease) both; }
+.dpk-value { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; animation: dpk-value 240ms var(--dpk-ease) backwards; }
 .dpk-value[data-empty] { color: var(--dpk-faint); animation: none; }
 
 /* The card: in the top layer, a 0.5px edge and a soft drop */
@@ -565,7 +558,7 @@ defineExpose({ focus: () => trigger.value?.focus(), trigger })
   font-size: 13px;
   overflow: hidden;
   transform-origin: top left;
-  animation: dpk-open 200ms var(--dpk-ease) both;
+  animation: dpk-open 200ms var(--dpk-ease) backwards;
 }
 .dpk-panel:dir(rtl) { transform-origin: top right; }
 .dpk-panel[data-up] { transform-origin: bottom left; animation-name: dpk-open-up; }
@@ -573,17 +566,17 @@ defineExpose({ focus: () => trigger.value?.focus(), trigger })
 
 .dpk-nav { display: flex; align-items: center; gap: 4px; height: 28px; margin-bottom: 4px; }
 .dpk-title { flex: 1; min-width: 0; overflow: hidden; text-align: center; font-weight: 500; white-space: nowrap; color: var(--dpk-strong); }
-.dpk-title > span { display: block; overflow: hidden; text-overflow: ellipsis; animation: dpk-fade 220ms var(--dpk-ease) both; }
+.dpk-title > span { display: block; overflow: hidden; text-overflow: ellipsis; animation: dpk-fade 220ms var(--dpk-ease) backwards; }
 .dpk-arrow { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--dpk-icon); transition: background-color 120ms ease, color 120ms ease; }
 .dpk-arrow:hover:not(:disabled) { background: var(--dpk-wash); color: var(--dpk-ink); }
 .dpk-arrow:disabled { opacity: 0.35; cursor: default; }
-.dpk-arrow:dir(rtl) svg { transform: scaleX(-1); }
+.dpk-arrow:dir(rtl) .dpk-glyph { transform: scaleX(-1); }
 
 .dpk-grid { display: grid; }
 .dpk-weekdays, .dpk-week { display: grid; grid-template-columns: repeat(7, minmax(0, var(--dpk-cell))); justify-content: center; }
 .dpk-weekday { height: 24px; overflow: hidden; font-size: 10px; font-weight: 500; line-height: 24px; letter-spacing: 0.5px; text-transform: uppercase; text-align: center; white-space: nowrap; color: var(--dpk-subtle); }
 .dpk-weekday abbr { text-decoration: none; cursor: default; }
-.dpk-weeks { animation: dpk-slide 260ms var(--dpk-ease) both; }
+.dpk-weeks { animation: dpk-slide 260ms var(--dpk-ease) backwards; }
 .dpk-weeks[data-dir="-1"] { animation-name: dpk-slide-back; }
 .dpk-cell { display: grid; height: var(--dpk-cell); }
 .dpk-day {
