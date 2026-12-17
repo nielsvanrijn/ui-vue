@@ -11,6 +11,7 @@ pnpm typecheck
 ## Layout
 
 ```
+ui/<collection>/collection.ts   # name, description, source, licence and credit shown on the site
 ui/<collection>/<category>/<slug>/
   Component.vue   # one or more components, plus helpers (.ts)
   demo.vue        # the live demo on the docs site
@@ -31,7 +32,17 @@ Add the folder to Tailwind's sources (`@source "../path/to/ui";`) so its classes
 
 | Collection | Contents |
 | --- | --- |
-| [`agentui`](./ui/agentui) | Components for agent and AI interfaces, plus general inputs, cards and navigation |
+| [`agentui`](./ui/agentui) | Components for agent and AI interfaces, plus general inputs, cards and navigation. An unofficial remake of [affectUI](https://www.affectui.com) by Florian Höller, see the notice below |
+
+The home page lists the collections; `/<collection>` shows one collection's categories and items, and `/<collection>/<slug>` one item.
+
+## Notice
+
+`agentui` is an unofficial, AI-made remake ("AI slop remake") of components from [affectUI](https://www.affectui.com) by Florian Höller, rebuilt for Vue and Nuxt UI. It is not affiliated with or endorsed by affectUI. The free components are ported under affectUI's MIT license (© 2026 Florian Höller). If you like these designs, please support the official affectUI.
+
+## License
+
+My own code is MIT, see [`LICENSE`](./LICENSE). `ui/agentui/` also contains ports of MIT-licensed code by Florian Höller; that code stays under its own MIT license, see [`ui/agentui/LICENSE`](./ui/agentui/LICENSE).
 
 ## Demo site
 

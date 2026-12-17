@@ -1,14 +1,7 @@
 <script setup lang="ts">
-import type { NavigationMenuItem } from '@nuxt/ui'
-
-const nav = computed<NavigationMenuItem[]>(() =>
-  categoriesOf().flatMap(group => [
-    { label: group.category, type: 'label' as const },
-    ...group.entries.map(e => ({ label: e.name, to: `/${e.collection}/${e.slug}` })),
-  ]),
-)
-
 useHead({ titleTemplate: t => (t ? `${t} · ui-vue` : 'ui-vue') })
+
+const credited = collections.filter(c => c.notice)
 </script>
 
 <template>
@@ -20,14 +13,14 @@ useHead({ titleTemplate: t => (t ? `${t} · ui-vue` : 'ui-vue') })
           icon="i-lucide-github"
           color="neutral"
           variant="ghost"
-          to="https://github.com/nielsvanrijn/ui-vue"
+          :to="REPO_URL"
           target="_blank"
           aria-label="GitHub"
         />
       </template>
 
       <template #body>
-        <UNavigationMenu :items="nav" orientation="vertical" class="-mx-2.5" />
+        <SiteTree class="-mx-2.5" />
       </template>
     </UHeader>
 
@@ -36,7 +29,7 @@ useHead({ titleTemplate: t => (t ? `${t} · ui-vue` : 'ui-vue') })
         <UPage>
           <template #left>
             <UPageAside>
-              <UNavigationMenu :items="nav" orientation="vertical" class="-mx-2.5" />
+              <SiteTree class="-mx-2.5" />
             </UPageAside>
           </template>
 
@@ -44,5 +37,17 @@ useHead({ titleTemplate: t => (t ? `${t} · ui-vue` : 'ui-vue') })
         </UPage>
       </UContainer>
     </UMain>
+
+    <USeparator />
+    <UFooter :ui="{ root: 'py-6 lg:py-8', container: 'lg:items-start', left: 'lg:max-w-3xl' }">
+      <template #left>
+        <div class="space-y-3 text-start">
+          <CollectionNotice v-for="c in credited" :key="c.id" :collection="c" compact />
+          <p class="text-xs text-dimmed">
+            Site and own code © 2026 Niels, MIT.
+          </p>
+        </div>
+      </template>
+    </UFooter>
   </UApp>
 </template>

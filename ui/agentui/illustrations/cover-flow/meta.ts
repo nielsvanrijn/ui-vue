@@ -1,0 +1,9 @@
+import type { ComponentMeta } from '../../../types'
+
+export default {
+  name: 'Cover Flow',
+  description: 'Browse covers in 3D: the front cover faces you, the rest turn away on both sides above a soft reflection. Drag, flick, scrub or use the arrow keys.',
+  category: 'Illustrations',
+  group: 'Card illustrations',
+  tier: 'free',
+} satisfies ComponentMeta

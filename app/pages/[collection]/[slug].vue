@@ -32,7 +32,10 @@ useHead({ title: () => entry.value?.name })
 
     <UTabs :items="[{ label: 'Preview', slot: 'preview' as const }, { label: 'Code', slot: 'code' as const }]" variant="link" class="mt-6">
       <template #preview>
-        <DemoStage>
+        <ScreenStage v-if="entry.category === 'Screens'">
+          <component :is="demo" v-if="demo" />
+        </ScreenStage>
+        <DemoStage v-else>
           <component :is="demo" v-if="demo" />
         </DemoStage>
       </template>

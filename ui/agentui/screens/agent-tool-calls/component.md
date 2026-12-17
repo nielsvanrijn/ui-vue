@@ -1,0 +1,38 @@
+# Agent / Tool Calls
+
+One agent and the tools it can call, inside the App Shell. The agent sits on top with its tools in two rows below it, joined by elbow lines like an org chart. Under the chart is a resizable table of every call (Tool calls / Failed tabs, a summary of calls, success rate, average time and tokens). Opening the agent, a tool or a call shows a panel on the right. It can approve or reject a waiting call, switch a tool between Allowed / Ask first / Paused, disconnect a tool, retry a failed call and show the input and output. Connect tool opens a picker with the connected and available tools. Built from the public docs and the rendered live page.
+
+## Files
+
+- `AgentToolCallsScreen.vue`: the screen (shell, path bar with agent and range menus, chart, table section, panel, picker, sample clock).
+- `ToolChart.vue`: the org chart (cards, SVG connector lines with the moving light, arrow-key navigation, loading and empty states).
+- `CallsTable.vue`: the call table (one Tab stop, ↑/↓/Home/End, Enter opens; new rows rise in; run and tokens columns drop on narrow widths).
+- `DetailPanel.vue`: the agent, tool and call panels.
+- `ConnectPicker.vue`: the Connect tool picker (inline dialog, combobox + listbox, ↑/↓ and Enter).
+- `PathMenu.vue`: the inline crumb menus (agent and time range). They are inline, so they scale with the docs stage.
+- `StatusChip.vue`, `ToolLogo.vue`: small shared pieces.
+- `tool-calls.ts`: types, formatting helpers, the Folder and Stripe logos and the sample (agent, tools, calls, available tools, live steps).
+- Reuses `agents/agent-org-chart/PixelMark.vue` for the agent's pixel mark, plus `feedback/empty-state`, `feedback/skeleton`, `feedback/spinner`, `buttons/button` and `navigation/segmented-control`.
+
+## Props
+
+`workspace`, `agent` (`{ id, name, task, model, maker? }`), `tools` (`{ id, name, fn, logo?, color?, icon?, source, description, mode?, params? }[]`), `calls` (`{ id, tool, at, ms?, status, input, output?, error?, tokens?, run? }[]`; left out, the sample is used and keeps coming), `available` (tools for the picker), `otherAgents` (agent menu), `now`, `live` (default `true`), `defaultRange` (`'today' | '7d' | '30d'`), `loading`, `empty`, `active` (sidebar item, default `Agents`).
+
+## Emits
+
+`navigate(label)`, `select(selection | null)`, `resolve(call, 'approve' | 'reject')`, `modeChange(tool, mode)`, `disconnect(tool)`, `addTool(tool?)` (without a tool when the picker opens), `pause(paused)`, `retry(call)`, `switchAgent(id)`.
+
+With your own `calls`, the screen only emits for approve, reject and retry, and the parent updates the calls. Access modes, disconnects and connected tools are kept locally as well as emitted.
+
+## Checked
+
+Compared at 1440×900 with the original's full-screen page in dark and light. Checked states: the default view, the Slack, Gmail and Web tool panels, a waiting call, a finished call, a failed call, the agent panel, the Connect tool picker, the range menu, the Failed tab, Loading and Empty. Layout, card sizes, line routing and colours, chips, table columns and the panel sections match closely. The live sample runs the same way (a running Web call finishes, then new Web / Files / Notion / Stripe calls come in).
+
+## Open points
+
+- `layout="compact"` and `layout="canvas"` (pan and zoom) are not built. Only the org layout is.
+- Sample texts that the live page doesn't show (outputs, errors, the other agents, the three available tools) are our own.
+- The failed-call panel has a Retry call button. The docs don't describe one.
+- The picker's ⌘/ shortcut is shown but not bound. Connecting a tool adds it in Ask first mode.
+- On a phone the panel stays a side panel, not a bottom sheet.
+- The logo is "Acme" (shell default), not the original's own mark.

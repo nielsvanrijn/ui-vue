@@ -1,0 +1,41 @@
+# Mission Control
+
+All agents at a glance: what happened since you looked on top (a curve), who runs under whom in the middle (a compact fleet) and what needs you on the side (an inbox), with one filter for all three. A pro item, built from the original's public docs and its live demo.
+
+## API
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `agents` | `MissionAgent[]` | | `{ id, name, model?, avatar?, status, task, ask?, error?, cost?, started?, ended?, tools?, children? }` |
+| `events` | `MissionEvent[]` | | `{ id, agent, at, kind: 'done' \| 'needs' \| 'failed', title, detail?, logo?, count? }` |
+| `since` | `number` | | When you last looked (epoch ms); the curve starts here |
+| `now` | `number` | | Clock for running times and the curve's end; ticks every second without it |
+| `filter` / `defaultFilter` | `'all' \| 'running' \| 'waiting' \| 'failed'` | `'all'` | `v-model:filter` |
+| `onApprove` / `onReject` | `(agent) => void` | | Answer to a waiting agent, from the inbox or the fleet |
+| `onRetry` | `(agent) => void` | | Retry for a failed agent |
+| `onDismiss` | `(agent) => void` | | Dismiss for a failed agent, from the fleet; it then counts as done |
+| `title` | `string` | `'Mission control'` | |
+
+Slot `avatar` (`{ agent }`) replaces the logo in each agent tile.
+
+Behaviour:
+- The filter is a radio group labelled "Show agents" (arrow keys, Home, End). "Needs you" counts waiting and failed agents. Leads stay when they or a sub-agent match; sub-agents are pruned to matches. The curve shows only the matching agents' events, the inbox only theirs. The row below keeps the height it had, so nothing jumps.
+- An answer changes the agent everywhere at once (fleet, inbox, filter counts; its ask or failure reads as done on the curve) and holds until the agent's status changes in your data.
+- Pointing at a dot on the curve opens that agent's lead and fades every other card in the fleet and the inbox.
+- Inbox cards are buttons with `aria-expanded`; open, they show "Asked by …" with Reject / Approve or "Stopped in …" with Retry.
+- From 860px of container width the inbox (323px) sits beside the fleet; below it goes under. The fleet shows sub-agents beside the open lead while there is room and under it when there isn't.
+
+Files: `MissionSummary.vue` (curve, ported from Agent Recap's chart), `MissionFleet.vue` + `MissionSubCard.vue` + `MissionBadge.vue` (compact fleet using Agent Fleet's helpers from `fleet.ts`), `MissionInbox.vue` (styled like Agent Inbox's Needs you column), `mission.ts` (types, filter and pruning).
+
+## Checked against the original
+
+Screenshots of the live page and ours in dark and light at 1400px, ours at 700px, and these interactions on both: Failed and Running filters, hovering the Ops and Support lead dots, opening an inbox card, Answer in the fleet, Approve from the inbox. Data, counts (All 7, Running 3, Needs you 3, Failed 1), event times and the curve's shape match.
+
+Differences:
+- The fleet is a compact rebuild, not Agent Fleet itself: Agent Fleet's 96px cards and 584px wide layout don't fit beside the inbox, and it has no way to point at one agent. Cards are 74px as in the original; sub-agent cards widen to 240px when there is room.
+- The original also has an Agents / Inbox switch on narrow widths (hidden in its desktop demo); ours stacks the inbox under the fleet instead.
+- Long inbox details can truncate a few pixels earlier than the original's.
+
+## Open points
+
+- The fleet's Answer window can reach past the bottom of the stage, as in the original.

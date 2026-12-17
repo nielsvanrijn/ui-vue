@@ -1,0 +1,25 @@
+# AI Chat / Fix Connection
+
+The assistant repairs a broken API connection. On the left is the assistant pane. On the right is the connection with a health chip (Not tested, Testing…, Couldn't connect, Works – not saved, Connected), three fields (API key, Organization, Base URL) and five checks that run one after another. The opening message runs the test. Three checks fail, and the assistant explains why and offers a fix (**Apply and test** / Not now). The fixed field shows the old value struck through next to the new one, glows once, and the checks run again. When all five pass, the assistant offers **Save connection** / Not yet. Test connection runs the checks by hand at any time. Our own build from the public docs and the rendered live page. It reuses `AssistantPane`, `ChatSplit` and `PixelMark` from `../ai-chat-agents/`.
+
+## Props / events
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `prompt` | `string` | the 401 question | The message the screen opens with |
+| `chats` | `ShellChat[]` | sample chats | Sidebar chats |
+| `loading` | `boolean` | `false` | Gray lines in the chat and the connection |
+| `empty` | `boolean` | `false` | Nothing asked yet; the assistant offers to test |
+| `workspace` | `string` | `'Acme'` | |
+| `user` | `ScreenUser` | `{ name: 'Alex Morgan' }` | |
+
+Events: `prompt(text)`, `test()`, `apply(field, value)` (a fix was taken but not yet saved), `save()`, `navigate(label)`.
+
+## Checked against the original
+
+Full-screen page at 1440 × 900 in dark at 8 s (nearly identical), light, the whole flow (apply, retest, all pass, save, Connected), Loading and Empty. The field rows, the struck-through fix, the check badges and the shimmer, the chip states and the chat cards all match. The only difference is the stage height: ours is 900, the original's is 848.
+
+## Open points
+
+- The chat column is resizable here; I could not tell from the docs whether the original's is.
+- Same shell note as AI Chat / Agent Run: there is no sidebar-header slot.

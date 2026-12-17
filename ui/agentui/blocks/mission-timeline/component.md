@@ -1,0 +1,23 @@
+# Mission Timeline
+
+A one-screen view of an agent team: a "Since you looked" curve of what happened while you were away, a status filter, swim lanes per agent (with sub-agents), and a "Needs you" tray with the asks and failures that wait on you. Our own build from the original's public docs and its rendered preview (`tier: 'pro'`).
+
+## API
+
+- **Props:** `agents` (`MissionAgent[]` – `id`, `name`, `model`, `avatar`, `color`, `status` running / waiting / failed / done / idle, `task`, `ask`, `error`, `cost`, `started`, `ended`, `tools`, `tasks`, `children`), `events` (`MissionEvent[]` – the recap events with an `agent` id and `at` in epoch ms), `since`, `now?` (a clock you control), `span` (how far back the lanes reach, default 30 min), `filter` / `defaultFilter` (`v-model:filter`: all / running / needs / failed / done), `title`.
+- **Emits:** `update:filter`, `approve(agent)`, `reject(agent)`, `retry(agent)`. An answer shows at once and holds until that agent's status changes in your data.
+- Reuses `AgentLanes` for the lanes and the recap event types; the curve and the tray are built in the block.
+
+## Keyboard and accessibility
+
+The filter is a radio group with one tab stop (arrows, Home, End). Curve points and lane dots are focusable and show their tooltip on focus; hovering or focusing a dot fades the other lanes and inbox cards. Tray cards are disclosure buttons; their Approve / Reject / Retry buttons are plain buttons.
+
+## Checked against the original
+
+Screenshots of the original's 1100px canvas (scaled to fit, as our demo does) compared in dark and light. Hover fade, opening an inbox card, approving (counts and lanes update) and the Failed filter (the row keeps its height) were run in a headless browser and behave like the original.
+
+## Differences and open points
+
+- `AgentLanes` truncates a name next to its "Needs you" tag, writes "2 needs you" (the original: "2 need you"), hides "0 running" and draws its own lane separators.
+- The curve's shape is an approximation (a smooth max of per-event peaks).
+- Below 860px the curve and tray stack in one column; the original's narrow layout was not checked.

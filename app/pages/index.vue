@@ -1,31 +1,24 @@
-<script setup lang="ts">
-const groups = categoriesOf()
-</script>
-
 <template>
   <UPageBody>
     <UPageHeader
       title="ui-vue"
-      description="A collection of Vue components I come across, rebuilt on Nuxt UI. Every component works in Nuxt and in plain Vue with @nuxt/ui/vite."
+      description="Vue components I come across, rebuilt on Nuxt UI. Every component works in Nuxt and in plain Vue with @nuxt/ui/vite. Pick a collection to browse it."
     />
 
-    <section v-for="group in groups" :key="group.key" class="mt-10">
-      <h2 class="mb-4 text-sm font-semibold text-muted">
-        {{ group.category }}
-      </h2>
-      <UPageGrid>
-        <UPageCard
-          v-for="entry in group.entries"
-          :key="entry.slug"
-          :title="entry.name"
-          :description="entry.description"
-          :to="`/${entry.collection}/${entry.slug}`"
-        >
-          <template v-if="entry.tier === 'pro'" #leading>
-            <UBadge label="Own build" color="neutral" variant="subtle" size="sm" />
-          </template>
-        </UPageCard>
-      </UPageGrid>
-    </section>
+    <div class="mt-8 grid items-start gap-5 md:grid-cols-2">
+      <CollectionCard v-for="c in collections" :key="c.id" :collection="c" />
+
+      <div class="grid min-h-48 place-items-center self-stretch rounded-[10px] border border-dashed border-default p-6 text-center">
+        <div>
+          <UIcon name="i-lucide-folder-plus" class="size-6 text-dimmed" />
+          <p class="mt-2 text-sm font-medium text-highlighted">
+            More collections later
+          </p>
+          <p class="mt-1 text-sm text-muted">
+            Each source gets its own folder under ui/.
+          </p>
+        </div>
+      </div>
+    </div>
   </UPageBody>
 </template>

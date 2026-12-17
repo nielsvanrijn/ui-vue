@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import ThinkingState from '../../chat/thinking-state/ThinkingState.vue'
+import { visibleBlocks, type ChatBlock, type ChatMessage } from './chat'
+
+// The conversation of the AI Chat screens: your messages as bubbles on the right, answers as plain
+// text that thinks first and then types in. Named blocks ({ slot: 'agents' }) render the `block-<name>` slot.
+defineProps<{
+  messages: ChatMessage[]
+}>()
+
+const emit = defineEmits<{
+  /** An answer finished thinking and starts to type */
+  thought: [id: string]
+}>()
+
+defineSlots<{
+  /** Above an answer, e.g. who is speaking */
+  'assistant-head'?: (p: { message: ChatMessage }) => unknown
+  [name: `block-${string}`]: (p: { message: ChatMessage }) => unknown
+}>()
+
+function part(text: string, shown?: number) {
+  if (shown === undefined) return { done: text, fresh: [] as string[] }
+  const w = text.split(/\s+/).filter(Boolean)
+  const head = Math.max(0, shown - 3)
+  return { done: w.slice(0, head).join(' '), fresh: w.slice(head, shown) }
+}
+function listPart(items: string[], shown?: number) {
+  if (shown === undefined) return items
+  const out: string[] = []
+  let left = shown
+  for (const li of items) {
+    if (left <= 0) break
+    const w = li.split(/\s+/).filter(Boolean)
+    out.push(w.slice(0, left).join(' '))
+    left -= w.length
+  }
+  return out
+}
+const text = (b: ChatBlock) => ('p' in b ? b.p : 'h' in b ? b.h : '')
+</script>
+
+<template>
+  <div class="asct flex flex-col gap-[22px]">
+    <template v-for="m in messages" :key="m.id">
+      <p v-if="m.role === 'user'" class="asct-user m-0 max-w-[85%] self-end" dir="auto">
+        <span class="sr-only">You said: </span>{{ m.text }}
+      </p>
+      <div v-else class="asct-answer flex min-w-0 flex-col items-start gap-3.5">
+        <slot name="assistant-head" :message="m" />
+        <div v-if="m.thinking?.length" class="-my-1 -ml-2 self-stretch">
+          <ThinkingState :steps="m.thinking" done-label="Ready" :step-ms="650" collapse-on-done @done="emit('thought', m.id)" />
+        </div>
+        <span v-else-if="m.worked" class="asct-worked -my-1 flex items-center gap-2.5">
+          <span class="asct-mark" aria-hidden="true"><i v-for="i in 9" :key="i" /></span>
+          {{ m.worked }}
+        </span>
+        <template v-for="({ block: b, shown }, i) in visibleBlocks(m)" :key="i">
+          <p v-if="'p' in b || 'h' in b" class="m-0" :class="'h' in b && 'font-semibold'" dir="auto">
+            <template v-if="shown === undefined">{{ text(b) }}</template>
+            <template v-else>
+              {{ part(text(b), shown).done }}
+              <span v-for="(w, j) in part(text(b), shown).fresh" :key="`${shown}-${j}`" class="asct-fresh">{{ `${w} ` }}</span>
+            </template>
+          </p>
+          <ul v-else-if="'ul' in b" class="asct-list m-0 -mt-1.5 flex list-disc flex-col gap-0.5 pl-5">
+            <li v-for="(li, j) in listPart(b.ul, shown)" :key="j">
+              {{ li }}
+            </li>
+          </ul>
+          <slot v-else-if="'slot' in b" :name="`block-${b.slot}`" :message="m" />
+        </template>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style>
+.asct {
+  color: var(--as-ink);
+  font-size: 14px;
+  line-height: 22.4px;
+}
+.asct-user {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--as-chip);
+  color: var(--as-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.asct-worked {
+  color: var(--as-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 19.2px;
+  padding: 7px 0;
+}
+.asct-mark {
+  display: grid;
+  grid-template-columns: repeat(3, 3px);
+  gap: 1.5px;
+  width: 15px;
+  justify-content: center;
+}
+.asct-mark i {
+  width: 3px;
+  height: 3px;
+  border-radius: 0.75px;
+  background: rgba(0, 96, 226, 0.765);
+}
+.asct .ths-chev {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.asct .ths-head:hover .ths-chev,
+.asct .ths-head:focus-visible .ths-chev {
+  opacity: 1;
+}
+.asct-fresh {
+  animation: asct-in 420ms ease-out backwards;
+}
+@keyframes asct-in {
+  from {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asct-fresh {
+    animation: none;
+  }
+}
+</style>

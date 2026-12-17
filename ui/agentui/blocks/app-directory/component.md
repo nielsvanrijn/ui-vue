@@ -1,0 +1,28 @@
+# App Directory
+
+Browse, search and connect integrations: a category sidebar, a filter menu and app cards with a connect flow. A pro item, built from the original's public docs and its live demo.
+
+## API
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `apps` | `DirectoryApp[]` | `id, name, vendor, description, categories, logo, tile, ink, essential, connected, verified` |
+| `categories` | `AppCategory[]` | `id, label, icon`; Essentials and All apps are built in |
+| `title` | `string` | "Integrations" |
+| `subtitle` | `string` | Line under the heading |
+| `href` | `string` | Target of the Learn more link; empty hides it |
+
+Emits `toggle(app, connected)` after an app was connected or disconnected. The search has a label and searches across all apps. The filter is a menu of radio items with icons (arrows, Home, End, Escape closes and refocuses the button). The current category is marked with `aria-current`. Connect buttons name their app, glide to their new width and show a spinner; Connected is a green badge that reads Disconnect on hover. The result heading is a polite live region. Container queries: categories become chips and the grid two columns below 820px, one column below 560px.
+
+## Checked against the original
+
+Screenshots of the live page and ours in dark and light; connect, hover-to-disconnect, filter menu and search tried. Apps, categories, counts and the Discover more card follow the live page; the demo lays it out at 1040px and zooms it to the preview.
+
+Differences:
+- Logos come from the Iconify logo sets, so a few differ slightly (Zapier draws its wordmark).
+- Category and menu icons are picked from Hugeicons by meaning.
+- The button width glide uses `interpolate-size`, so it snaps in browsers without it.
+
+## Open points
+
+- None known.

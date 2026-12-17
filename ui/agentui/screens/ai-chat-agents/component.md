@@ -1,0 +1,44 @@
+# AI Chat / Agent Run
+
+A chat that steers a team of agents. On the left is the assistant pane. On the right is a canvas with an orchestrator and four agents (Research, Analyst, Writer, Publisher), joined by elbow lines that carry a moving light while an agent works. The opening prompt plays a script:
+- Research gets stuck on a missing HubSpot connection.
+- The Analyst hits a rate limit and fails.
+- The Publisher waits for approval to send.
+
+Each block shows twice: as a card in the chat and as a dashed amber or red callout under the agent on the canvas. Answering either one resolves both, and the chat card turns into a "✓ action" row. The header shows the run title, "n/4 done" and a Needs you / Failed / Done pill. Our own build from the public docs and the rendered live page.
+
+## Props / events
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `prompt` | `string` | Q4 board report | The prompt the screen opens with |
+| `chats` | `ShellChat[]` | sample chats | Sidebar chats; the open one is added after the pinned one |
+| `loading` | `boolean` | `false` | Gray lines in the chat, gray cards on the canvas |
+| `empty` | `boolean` | `false` | The team waits; the assistant offers first prompts |
+| `workspace` | `string` | `'Acme'` | |
+| `user` | `ScreenUser` | `{ name: 'Alex Morgan' }` | |
+
+Events: `prompt(text)`, `resolve(agent, block, action)`, `navigate(label)`.
+
+## Canvas
+
+Fit, zoom in and out, and drag to pan. The dot grid scales with the zoom. Arrow keys move between cards (roving tabindex), Enter opens the details panel and Esc closes it. Run again restarts the script.
+
+## Shared files (also used by AI Chat / Fix Connection)
+
+- `pane.ts`: `PaneMessage` (text with `**bold**` and `` `code` ``, plus an optional block), `usePaneThread()` (`say` streams three words per tick; `ask`, `reset`, `streaming`; timers stop on unmount), and `paneChats()`.
+- `AssistantPane.vue`: header with the mark, History and New chat, then the thread (a live region) and the Chat Composer. Props: `messages`, `placeholder`, `busy`, `loading`, `mark`. Events: `send`, `history`, `newChat`. Slots: `block` (`{ message }`) and `after`.
+- `ChatSplit.vue`: chat column (380px, or 330 under a 1100px container) next to the work pane. It can be resizable, with a separator that works by pointer and by keyboard (arrows, Shift, Home/End; double-click resets). Under a 640px container it becomes a Chat / `label` switch with an amber `dot`. Slots: `chat`, `work`.
+- `PixelMark.vue`: the 3 × 3 dot mark (`dots`, `color`, `busy` twinkle, `size`).
+- `crew.ts` and `CrewCanvas.vue`: the team, the blocks and the canvas (exposes `open(agentId)`).
+
+## Checked against the original
+
+Full-screen page at 1440 × 900 in dark and light at 6.5 s, the whole flow (Connect, Retry, Send to the board, Done, details panel), Loading, Empty, and the narrow switch at 430px. The cards, lines, callouts, chat cards and pills match. Differences:
+- In light, the header pills use the main background.
+- The canvas fits slightly lower because our stage is taller (900 vs 848).
+
+## Open points
+
+- The canvas does not glide to a card that is off screen when its block appears. Fit shows all of them.
+- The shell has no slot for a header inside the sidebar, so the screen uses the collapsed `ChatSidebar` rail.

@@ -14,7 +14,7 @@ A collection of Vue components on Nuxt UI v4, with a Nuxt docs site in `app/`. S
 
 ## Porting
 
-- Where the originals come from (source repo, docs per item, the reference site): see `CLAUDE.local.md`.
+- The `ui/agentui/` collection is an unofficial remake of affectUI (https://www.affectui.com) by Florian Höller; free items are MIT ports, pro items are rebuilt from the public docs and rendered pages. Naming and linking affectUI for credit is fine; never imply it is official or endorsed, never use its logo. Source details: `CLAUDE.local.md`.
 - Use the **clean** style everywhere: port from the clean variant of each item and compare with the original's default (Clean) preview.
 - Keep the behaviour, props, keyboard and accessibility of the original; translate React patterns (`onX` props → emits, or an `onX` prop when its presence changes the UI; `children` → slots).
 - The app font is Inter (as on the original site); use the original's font sizes as they are.

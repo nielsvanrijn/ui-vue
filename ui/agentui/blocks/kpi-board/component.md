@@ -1,0 +1,28 @@
+# KPI Board
+
+The top of a dashboard: three trend cards, an overview that compares this period with the last, and a focus card. Every number rolls when the range changes. A pro item, built from the original's public docs and its live demo.
+
+## API
+
+| Prop | Type | Notes |
+| --- | --- | --- |
+| `data` | `Record<range, KpiBoardData>` | Labels, three stats, overview series per segment, focus card per range |
+| `ranges` | `{ value, label }[]` | Range picker options (7d / 30d / 90d by default) |
+| `defaultRange` / `v-model:range` | `string` | Uncontrolled start or controlled range |
+| `segments` / `defaultSegment` / `v-model:segment` | | Overview segment picker (All / Pro / Team) |
+| `compareLabel`, `currentLabel`, `previousLabel` | `string` | Badge and legend texts |
+| `formatMoney` | `(n) => string` | Defaults to `formatKpiMoney` ($1,234.00, whole dollars from $10k) |
+| `icon`, `title`, `setup`, `action` | | Focus card icon, heading and its two buttons |
+
+Reuses `StatCard` and `TrendChart` from `data-display/`. The pickers are a combobox button with a listbox (Enter/Space/arrows open, arrows/Home/End move, Enter picks, Escape and Tab close). The focus figure has a hidden status line that announces the new value. Layout: container queries at 820px and 600px.
+
+## Checked against the original
+
+Screenshots of the live page and ours in dark and light; overview hover tooltip and the open segment menu compared. The demo lays the block out at 960px and zooms it to the preview, cycling 30d → 90d → 7d every 3.5s until touched, like the original.
+
+Differences:
+- Sparklines fill a little more height: `TrendChart` pads its domain differently.
+
+## Open points
+
+- The overview's three gridlines are drawn by the block, as `TrendChart` has no gridlines with `axis="x"`.

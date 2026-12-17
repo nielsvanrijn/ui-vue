@@ -1,0 +1,227 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import Spinner from '../../feedback/spinner/Spinner.vue'
+import { secs, type ThreadLabels, type ThreadTool } from './thread'
+
+const props = defineProps<{
+  tools: ThreadTool[]
+  labels: ThreadLabels
+}>()
+
+const id = useId()
+const running = computed(() => props.tools.some(t => t.status === 'running'))
+const failed = computed(() => props.tools.filter(t => t.status === 'failed').length)
+const stopped = computed(() => !running.value && props.tools.some(t => t.status === 'stopped'))
+const state = computed(() => (running.value ? 'running' : failed.value ? 'failed' : stopped.value ? 'stopped' : 'done'))
+
+// A running group stays open; a beat after the last tool finishes it folds, unless one failed
+const open = ref(running.value || failed.value > 0)
+let touched = false
+let foldTimer: ReturnType<typeof setTimeout> | undefined
+watch(state, (s, before) => {
+  if (touched) return
+  if (s === 'running') open.value = true
+  else if (s === 'failed') open.value = true
+  else if (before === 'running') foldTimer = setTimeout(() => (open.value = false), 700)
+})
+function toggle() {
+  touched = true
+  clearTimeout(foldTimer)
+  open.value = !open.value
+}
+
+// Running tools count up
+const now = ref(0)
+let tick: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  now.value = Date.now()
+  tick = setInterval(() => {
+    if (running.value) now.value = Date.now()
+  }, 100)
+})
+onBeforeUnmount(() => {
+  clearInterval(tick)
+  clearTimeout(foldTimer)
+})
+
+function took(t: ThreadTool) {
+  if (t.status === 'running') return t.startedAt && now.value ? secs(Math.max(0, now.value - t.startedAt)) : '0.0s'
+  return t.ms !== undefined ? secs(t.ms) : ''
+}
+const total = computed(() => secs(Math.max(0, ...props.tools.map(t => t.ms ?? 0))))
+const title = computed(() => {
+  const n = props.tools.length
+  if (state.value === 'running') return props.labels.runningTools(n)
+  if (state.value === 'failed') return props.labels.failedTools(n, failed.value)
+  if (state.value === 'stopped') return props.labels.stoppedTools(n)
+  return props.labels.ranTools(n, total.value)
+})
+const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.status === 'failed' ? ', failed' : t.status === 'stopped' ? ', stopped' : ', done')
+</script>
+
+<template>
+  <div class="ath-tools" :data-open="open || undefined" :data-state="state">
+    <button type="button" class="ath-tools-head" :aria-expanded="open" :aria-controls="id" @click="toggle">
+      <span class="ath-tools-glyph" aria-hidden="true">
+        <Spinner v-if="state === 'running'" :size="14" />
+        <UIcon v-else-if="state === 'failed'" name="i-hugeicons-alert-02" class="size-3.5" />
+        <UIcon v-else-if="state === 'stopped'" name="i-hugeicons-stop" class="size-3.5" />
+        <UIcon v-else name="i-hugeicons-tick-02" class="size-3.5" />
+      </span>
+      <span :key="title" class="ath-tools-title" :data-sheen="state === 'running' || undefined" :data-text="title">{{ title }}</span>
+      <UIcon name="i-hugeicons-arrow-down-01" class="ath-tools-chev size-3" aria-hidden="true" />
+    </button>
+    <div :id="id" class="ath-tools-wrap" :inert="!open || undefined">
+      <ul class="ath-tools-list">
+        <li v-for="t in tools" :key="t.id" class="ath-tool" :data-status="t.status">
+          <span class="ath-tool-mark" aria-hidden="true">
+            <Spinner v-if="t.status === 'running'" :size="12" />
+            <UIcon v-else-if="t.status === 'failed'" name="i-hugeicons-alert-02" class="size-3" />
+            <UIcon v-else-if="t.status === 'stopped'" name="i-hugeicons-stop" class="size-3" />
+            <UIcon v-else name="i-hugeicons-tick-02" class="size-3" />
+          </span>
+          <UIcon :name="t.icon ?? 'i-hugeicons-wrench-01'" class="ath-tool-icon size-[13px] shrink-0" aria-hidden="true" />
+          <span class="ath-tool-label" dir="auto" :title="t.label">{{ t.label }}<span v-if="t.error" class="ath-tool-err"> · {{ t.error }}</span></span>
+          <span class="ath-tool-time ath-num">{{ took(t) }}</span>
+          <span class="sr-only">{{ statusWord(t) }}</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</template>
+
+<style>
+.ath-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ath-tools-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--as-muted);
+  font-size: 13px;
+  line-height: 20.8px;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+.ath-tools-head:hover {
+  background: var(--as-hover);
+  color: var(--as-text);
+}
+.ath-tools-glyph {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: var(--as-muted);
+}
+.ath-tools[data-state="done"] .ath-tools-glyph { color: var(--as-file-sheet); }
+.ath-tools[data-state="failed"] .ath-tools-glyph { color: var(--ath-red); }
+.ath-tools-title {
+  position: relative;
+  white-space: nowrap;
+  animation: ath-fade 240ms ease-out backwards;
+}
+.ath-tools-title[data-sheen]::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: var(--as-ink);
+  -webkit-mask: linear-gradient(90deg, transparent 30%, #000 50%, transparent 70%) 150% 0 / 250% 100% no-repeat;
+  mask: linear-gradient(90deg, transparent 30%, #000 50%, transparent 70%) 150% 0 / 250% 100% no-repeat;
+  animation: ath-sheen 2.2s linear infinite;
+}
+.ath-tools-chev {
+  color: var(--as-faint);
+  opacity: 0;
+  transition: opacity 150ms, transform 200ms;
+}
+.ath-tools-head:hover .ath-tools-chev,
+.ath-tools-head:focus-visible .ath-tools-chev {
+  opacity: 1;
+}
+.ath-tools[data-open] .ath-tools-chev {
+  transform: rotate(180deg);
+}
+.ath-tools-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 0;
+  transition: grid-template-rows 320ms var(--as-ease), opacity 240ms;
+}
+.ath-tools[data-open] .ath-tools-wrap {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.ath-tools-list {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0 0 0 7px;
+  padding: 0 0 0 12px;
+  list-style: none;
+  box-shadow: inset 1px 0 0 var(--as-line);
+}
+.ath-tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  color: var(--as-text);
+  font-size: 13px;
+  line-height: 20.8px;
+  transform: translateY(-4px);
+  transition: transform 320ms var(--as-ease);
+}
+.ath-tools[data-open] .ath-tool {
+  transform: none;
+}
+.ath-tool-mark {
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--as-muted);
+}
+.ath-tool[data-status="done"] .ath-tool-mark {
+  color: var(--as-file-sheet);
+  animation: ath-pop 320ms var(--as-ease) backwards;
+}
+.ath-tool[data-status="failed"] .ath-tool-mark { color: var(--ath-red); }
+.ath-tool-icon { color: var(--as-faint); }
+.ath-tool-label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ath-tool-err { color: var(--as-muted); }
+.ath-tool-time {
+  flex: none;
+  color: var(--as-faint);
+  font-size: 12px;
+  line-height: 19.2px;
+}
+@keyframes ath-pop {
+  from { transform: scale(0.4); opacity: 0; }
+}
+@keyframes ath-fade {
+  from { opacity: 0; }
+}
+@keyframes ath-sheen {
+  from { -webkit-mask-position: 150% 0; mask-position: 150% 0; }
+  to { -webkit-mask-position: -50% 0; mask-position: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ath-tools-wrap, .ath-tool { transition: none; }
+  .ath-tool-mark, .ath-tools-title, .ath-tools-title::after { animation: none !important; }
+}
+</style>

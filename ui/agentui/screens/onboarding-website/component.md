@@ -1,0 +1,40 @@
+# Onboarding / Website
+
+First step of an assistant setup flow: the company's website, docs and help center as chips. Beside the step a decorative dashboard glides to its Knowledge table, where each domain lands as a row (Queued while typed, Learning once added). Our own build from the public docs and the rendered live page.
+
+This folder also holds the pieces the other onboarding steps import (`../onboarding-website/…`):
+
+- `OnboardingFrame.vue`: the full-page frame (logo, Back, account and Log out on top; step dashes, title, subtitle and a slot in the left half; the dashboard on the right; footer). It defines the `--ob-*` colours for light and dark.
+- `OnboardingDashboard.vue`: the decorative app picture (`aria-hidden`). Takes a `DashboardState`: `focus` (`top`, `agent`, `table`, `chat`), `brand`, `name`, `greeting`, `aliases`, `sources`, `reply`, `handoverTo`, `live`; anything left out stays a skeleton.
+- `ChipField.vue`: the glowing field with chips, used by Website and Brand.
+- `AgentMark.vue`: the 3 × 3 dot mark.
+- `onboarding.ts`: types, domain clean-up and validation, brand from domain, greetings and the test chat's replies per tone and length.
+
+## Props
+
+| Prop | Default | |
+| --- | --- | --- |
+| `defaultDomains` | `[]` | Domains already known; cleaned (no `https://`, `www.`, paths) |
+| `email` | `'alex@northwind.com'` | Signed-in account, top right |
+| `product` | `'Lumen'` | Logo label (its first letter is the tile; slot `logo` replaces it) and footer |
+| `layout` | | `'inset'` or `'flat'` dashboard body |
+| `autoFocus` | `false` | Focus the field on open |
+| `step` / `steps` | `1` / `4` | Dashes under the top |
+| `autoType` | | Types this once on load, then adds it; stops when someone types |
+| `onBack` | | Shows Back in the top bar |
+
+Emits `continue(domains)` and `logout`.
+
+## Keyboard and accessibility
+
+One form. Enter, comma or space adds the text as a chip; Enter on the empty field continues (with no chip it explains why). Backspace in the empty field takes the last chip back into the field. Invalid or duplicate domains set `aria-invalid` and are explained in a polite live hint. Each chip has a remove button. The dashboard is `aria-hidden`; motion stops with `prefers-reduced-motion`.
+
+## Comparison with the original
+
+Checked at 1440 × 900 in dark and light against the original's full-screen page after its auto-type demo: mean grey difference 0.76 (dark) and 0.71 (light) on 0–255. The window lands at the same offset (−692px), with the same mask, card sizes, table, chat and glow. Interactions checked: typing shows a Queued row, Enter/comma add, invalid input and Backspace behave as in the original.
+
+## Open points
+
+- The logo is a letter tile; the original shows its own mark.
+- Entrance keyframes (blur and offset of text that fills in), the sheen and the glow's drift are approximations of the measured names and durations; the light glow strength is a guess.
+- The original's flat layout and the narrow (< 900px) layout were not compared; ours makes the step full width and fades the dashboard behind it.

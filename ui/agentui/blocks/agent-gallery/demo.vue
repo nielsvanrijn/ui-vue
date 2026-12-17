@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import AgentGallery from './AgentGallery.vue'
+
+// Laid out at 1200px and zoomed to the preview, bleeding into the stage padding; narrow previews use the stacked layout
+const WIDTH = 1200
+const frame = ref<HTMLElement>()
+const zoom = ref(1)
+const fixed = ref(true)
+let ro: ResizeObserver | undefined
+onMounted(() => {
+  ro = new ResizeObserver(() => {
+    const w = frame.value?.clientWidth ?? WIDTH
+    fixed.value = w >= 640
+    zoom.value = fixed.value ? Math.min(1, w / WIDTH) : 1
+  })
+  if (frame.value) ro.observe(frame.value)
+})
+onBeforeUnmount(() => ro?.disconnect())
+</script>
+
+<template>
+  <div ref="frame" class="-mx-6 w-[calc(100%+3rem)] sm:-mx-10 sm:w-[calc(100%+5rem)]">
+    <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
+      <AgentGallery />
+    </div>
+  </div>
+</template>
