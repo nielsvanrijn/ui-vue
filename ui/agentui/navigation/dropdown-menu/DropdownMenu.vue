@@ -141,7 +141,8 @@ const mounted = ref(false)
 // Nuxt UI's portal target (e.g. a scaled stage): the panel teleports there and scales with it, else the top layer
 const portal = inject(portalTargetInjectionKey, undefined)
 const frame = computed<HTMLElement | null>(() => {
-  const to = mounted.value ? portal?.value : undefined
+  if (!mounted.value) return null
+  const to = portal?.value
   if (to instanceof HTMLElement) return to
   return typeof to === 'string' && to !== 'body' ? document.querySelector<HTMLElement>(to) : null
 })
