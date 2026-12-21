@@ -22,8 +22,3 @@ What your agent did, inside the App Shell. Every step is a sentence with its app
 ## Checked
 
 Compared at 1440×900 with the original in dark and light, including undo (strike-through, then Undone) and the detail panel.
-
-## Open points
-
-- The original's single work-area tab has a close ×. The shell hides × when `newTab: false` and there is one tab (shell change).
-- The panel width can come out a little narrower (about 360 px against 388 px) after the shell restores a saved width.

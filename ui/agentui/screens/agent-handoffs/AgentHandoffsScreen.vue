@@ -237,7 +237,7 @@ watch(() => props.steps, () => {
     @navigate="emit('navigate', $event)"
   >
     <div ref="panel" class="arh flex h-full min-h-0 flex-col gap-2 px-7 pt-5">
-      <header class="mb-1 flex h-7 shrink-0 items-center gap-2.5">
+      <header class="mb-2.5 flex h-7 shrink-0 items-center gap-2.5">
         <template v-if="loading">
           <Skeleton :width="160" :height="12" />
           <span class="flex-1" />
@@ -272,8 +272,9 @@ watch(() => props.steps, () => {
       </div>
 
       <div v-else class="flex min-h-0 flex-1 flex-col">
-        <div ref="diagram" class="arh-diagram -mx-3.5 shrink-0 overflow-y-auto" :style="{ height: diagramH }">
+        <div ref="diagram" class="shrink-0 overflow-y-auto pr-[11px] [--hs-surface:var(--as-main)]" :style="{ height: diagramH }">
           <HandoffSwimlanes
+            bare
             :title="title"
             :lanes="lanes"
             :tasks="tasks"
@@ -283,7 +284,7 @@ watch(() => props.steps, () => {
           />
         </div>
 
-        <div class="relative min-h-0 flex-1">
+        <div class="relative mt-1 min-h-0 flex-1">
           <div
             class="arh-grip absolute inset-x-[-28px] -top-1 z-[2] h-[9px] cursor-row-resize"
             role="separator"
@@ -372,10 +373,6 @@ watch(() => props.steps, () => {
 </template>
 
 <style>
-/* The diagram sits on the page: no card, no heading of its own */
-.arh-diagram .hs.hs { --ui-bg: var(--as-main); background: transparent; box-shadow: none; padding: 6px 12px 4px; }
-.arh-diagram .hs > div:first-child { display: none; }
-.arh-diagram .hs .hs-scroll { margin-top: 0; }
 .arh-cols { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.45fr) 128px 72px; }
 .arh-row:hover { background: var(--as-hover); }
 .arh-row:focus { outline: none; }

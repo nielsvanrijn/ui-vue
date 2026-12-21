@@ -269,7 +269,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
 </script>
 
 <template>
-  <SettingsLayout class="smb-root" active="Members" title="Members & teams" :user="user" @navigate="emit('navigate', $event)">
+  <SettingsLayout class="smb-root" active="Members" title="Members & teams" :width="880" :user="user" @navigate="emit('navigate', $event)">
     <template #description>
       Invite people, set what they can do and group them into teams. <a href="#learn-more" class="sl-link" @click.prevent="announce('Help opens in a new tab', 'default')">Learn more</a>
     </template>
@@ -501,9 +501,6 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
 </template>
 
 <style>
-.smb-root .as-page {
-  max-width: 880px;
-}
 .smb-root .as-root {
   --smb-accent: var(--as-accent);
   --smb-accent-soft: var(--as-accent-soft);

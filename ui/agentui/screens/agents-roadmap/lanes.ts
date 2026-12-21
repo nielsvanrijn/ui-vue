@@ -17,6 +17,9 @@ const SHEETS = 'i-selfhst-google-sheets'
 const STRIPE = 'i-selfhst-stripe'
 const SLACK = 'i-logos-slack-icon'
 const GITHUB = 'i-simple-icons-github'
+// One-colour brand logos keep their colour
+const INK = 'var(--as-strong)'
+const HUBSPOT = '#ff7a59'
 
 export const SAMPLE_LANES: RoadmapLane[] = [
   { id: 'sheets', name: 'Clean up 38 sales sheets', icon: SHEETS, agent: analyst, start: '2026-05-25', target: '2026-05-27', progress: 1 },
@@ -27,7 +30,7 @@ export const SAMPLE_LANES: RoadmapLane[] = [
   {
     id: 'node22',
     name: 'Migrate 1,284 repos to Node 22',
-    icon: GITHUB,
+    icon: GITHUB, iconColor: INK,
     agent: migrator,
     start: '2026-06-01',
     target: '2026-06-10',
@@ -52,13 +55,13 @@ export const SAMPLE_LANES: RoadmapLane[] = [
     working: true,
     milestones: [{ date: '2026-06-06', label: 'Spanish live', done: true }, { date: '2026-06-12', label: 'German and French live' }],
   },
-  { id: 'security', name: 'Security review of 340 pull requests', icon: GITHUB, agent: reviewer, start: '2026-06-05', target: '2026-06-11', progress: 0.55, progressLabel: '187 of 340 pull requests', needs: 'Approve 3 pull requests that touch payments' },
-  { id: 'hubspot', name: 'Clean up 4,200 HubSpot contacts', icon: 'i-simple-icons-hubspot', agent: curator, start: '2026-06-08', target: '2026-06-12', progress: 0.3, progressLabel: '1,260 of 4,200 contacts', working: true },
+  { id: 'security', name: 'Security review of 340 pull requests', icon: GITHUB, iconColor: INK, agent: reviewer, start: '2026-06-05', target: '2026-06-11', progress: 0.55, progressLabel: '187 of 340 pull requests', needs: 'Approve 3 pull requests that touch payments' },
+  { id: 'hubspot', name: 'Clean up 4,200 HubSpot contacts', icon: 'i-simple-icons-hubspot', iconColor: HUBSPOT, agent: curator, start: '2026-06-08', target: '2026-06-12', progress: 0.3, progressLabel: '1,260 of 4,200 contacts', working: true },
   { id: 'help', name: 'Answer questions in #help', icon: SLACK, agent: support, start: '2026-05-25', target: '2026-07-03', progress: 0.4, status: '14 questions today', working: true },
   { id: 'kpi', name: 'Daily KPI report for the leadership team', icon: SHEETS, agent: analyst, start: '2026-05-25', target: '2026-07-03', progress: 0.4, status: 'Next report at 8:00', working: true },
   { id: 'keys', name: 'Rotate API keys for 48 services', icon: 'i-hugeicons-key-01', agent: guard, start: '2026-06-12', target: '2026-06-15', progress: 0, after: 'security' },
   { id: 'release', name: 'Write the v4 release notes', icon: 'i-hugeicons-note-01', agent: writer, start: '2026-06-16', target: '2026-06-18', progress: 0, after: 'translate' },
-  { id: 'branches', name: 'Archive 2,600 stale GitHub branches', icon: GITHUB, agent: migrator, start: '2026-06-17', target: '2026-06-19', progress: 0, after: 'node22' },
+  { id: 'branches', name: 'Archive 2,600 stale GitHub branches', icon: GITHUB, iconColor: INK, agent: migrator, start: '2026-06-17', target: '2026-06-19', progress: 0, after: 'node22' },
   { id: 'figma', name: 'Rename 860 Figma components', icon: 'i-logos-figma', agent: librarian, start: '2026-06-16', target: '2026-06-19', progress: 0 },
   { id: 'docs', name: 'Move the docs to the new site', icon: 'i-hugeicons-globe-02', agent: writer, start: '2026-06-22', target: '2026-06-30', progress: 0, after: 'translate' },
   { id: 'soc2', name: 'Collect SOC 2 evidence', icon: 'i-hugeicons-shield-01', agent: guard, start: '2026-06-22', target: '2026-07-01', progress: 0, after: 'keys' },

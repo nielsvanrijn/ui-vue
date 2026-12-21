@@ -8,7 +8,7 @@ The start page of an AI assistant inside the App Shell: a greeting by time of da
 | --- | --- | --- | --- |
 | `workspace` | `string` | `'Acme'` | Name in the sidebar |
 | `user` | `{ name, avatar?, email? }` | `{ name: 'Alex Morgan' }` | Account at the bottom |
-| `loading` | `boolean` | `false` | Quick prompts as Skeleton pills; a message sent meanwhile waits and goes out when it turns off |
+| `loading` | `boolean` | `false` | Quick prompts as Skeleton pills and the tray's apps as gray circles (Chat Composer's `appsLoading`); a message sent meanwhile waits and goes out when it turns off |
 
 Event `navigate(label)`: a sidebar item, project or chat.
 
@@ -26,6 +26,6 @@ Full-screen page at 1440 × 900, dark and light, start state and the chat after 
 ## Open points
 
 - The shell lists Projects before Pinned, shows chat counts on folders and has no folders open at the start, so the screens render the sidebar through `ChatSidebar` in the `sidebar` slot (the shell's own lists still feed ⌘K search). See the shell requests in the report.
-- Loading: the original also greys out the connected apps in the composer's tray; Chat Composer has no loading state, so only the quick prompts show placeholders.
 - Quick prompt icons are the closest Hugeicons (`database-01`, `sticky-note-02`, `presentation-bar-chart-02`, `table-01`, `image-01`, `telescope-01`, `chart-column`); not compared glyph by glyph.
-- The answer is a fixed sample; there is no Stop while it types.
+- The answer is a fixed sample. While it thinks or types, the composer shows Stop (Chat Composer's `busy`; Esc in the field too): stopped while thinking it reads "Stopped", while typing the text ends where it was. The original's Stop was not compared.
+- Loading shows the quick prompts as plain pills; the original draws an icon square and a line per prompt.

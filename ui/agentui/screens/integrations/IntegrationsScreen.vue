@@ -312,10 +312,6 @@ onBeforeUnmount(() => {
 .int-request__field {
   margin: 6px 0 4px;
 }
-/* The text field draws its own focus ring */
-.int-page .tfc input:focus-visible {
-  outline: none;
-}
 .int-pop-enter-active,
 .int-pop-leave-active {
   transition: opacity 0.16s ease, transform 0.2s var(--as-ease);

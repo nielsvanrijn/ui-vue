@@ -316,7 +316,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
         <span class="grid gap-2.5"><Skeleton :width="40" :height="8" /><Skeleton width="100%" :height="72" :radius="10" /></span>
         <span class="grid gap-2.5"><Skeleton :width="48" :height="8" /><Skeleton width="100%" :height="96" :radius="10" /></span>
       </div>
-      <div v-else-if="!current" class="grid min-h-[calc(100vh-180px)] place-items-center pb-10">
+      <div v-else-if="!current" class="grid flex-1 place-items-center pb-10">
         <EmptyState bare title="Nothing open" text="Pick a step to see what went in, what came out and what it cost." class="max-w-[240px]" />
       </div>
       <div v-else :key="current.id" class="ard flex flex-col gap-7 px-2 pt-2 pb-7" :aria-label="current.label">

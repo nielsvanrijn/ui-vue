@@ -125,8 +125,9 @@ const visible = computed(() => models.value.filter(m => isShown(m.id)))
 const chartSeries = computed(() => visible.value.map(m => ({
   label: m.name,
   values: m.daily,
-  color: hover.value && hover.value !== m.id && isShown(hover.value) ? `color-mix(in srgb, ${m.color} 22%, transparent)` : m.color,
+  color: m.color,
 })))
+const highlight = computed(() => (hover.value && isShown(hover.value) ? models.value.find(m => m.id === hover.value)?.name ?? null : null))
 const chartTotal = computed(() => ({
   tokens: visible.value.reduce((s, m) => s + m.tokens, 0),
   change: visible.value.reduce((s, m) => s + m.change.tokens, 0),
@@ -378,6 +379,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
               :format="compact"
               :height="280"
               :fill="{ opacity: 0.12, fade: 0.55 }"
+              :steps="[1, 2.5, 5, 10]"
+              :highlight="highlight"
               axis
               empty-text="No model shown"
             />
@@ -743,9 +746,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 .aan-chart {
   padding: 8px 16px 4px 8px;
 }
-.aan-chart .trc-svg path {
-  transition: stroke 0.2s ease;
-}
 .aan-table {
   padding: 8px 12px 10px;
   font-variant-numeric: tabular-nums;
@@ -842,8 +842,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aan-meter i,
-  .aan-chart .trc-svg path {
+  .aan-meter i {
     transition: none;
   }
 }

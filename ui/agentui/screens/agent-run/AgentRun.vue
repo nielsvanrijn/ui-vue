@@ -451,11 +451,16 @@ function go(label: string) {
               :icon="waitingStep.approval!.icon"
               :details="waitingStep.approval!.details"
               :label="`Step ${steps.indexOf(waitingStep) + 1} · ${waitingStep.tool}`"
-              actions="card"
+              compact
               :allow-always="false"
               :on-approve="approve"
               @deny="deny"
-            />
+            >
+              <template #label>
+                Step {{ steps.indexOf(waitingStep) + 1 }}
+                <code class="arn-tool">{{ waitingStep.tool }}</code>
+              </template>
+            </ApprovalCard>
           </div>
           <div v-else-if="decided" class="arn-card flex items-center gap-2.5 px-3.5 py-3 text-[13px] text-(--as-ink)" role="status">
             <span class="arn-num" :data-state="decided.approved ? 'done' : 'failed'" aria-hidden="true">
@@ -691,6 +696,17 @@ function go(label: string) {
     transform: translateY(4px);
   }
 }
+.arn-tool {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 0.05);
+  color: rgb(0 0 0 / 0.6);
+  font: 11px var(--font-mono, ui-monospace, monospace);
+}
+.dark .arn-tool { background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.62); }
 .arn-label {
   padding-bottom: 10px;
   color: var(--as-muted);

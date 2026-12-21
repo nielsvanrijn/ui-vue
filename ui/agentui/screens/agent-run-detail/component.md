@@ -38,5 +38,4 @@ Compared at 1440×900 with the original's full-screen page in dark and light: li
 - Postgres shows the Simple Icons elephant tinted in the tool colour; the original draws its own square "P" tile.
 - The "Thinking" glyph is `circle-dot-dashed`, the nearest Hugeicons match to the original's dotted ring.
 - Token and cost numbers per step are our own sample values (they add up to the original's totals).
-- The original's single work-area tab has a close ×; the shell hides it with `newTab: false` (known shell gap).
 - The layouts below 640px (two-by-two numbers, slimmer names) and 480px (name over its bar) follow the docs; not compared against the original at those sizes.

@@ -1,3 +1,4 @@
+import type { UsageFormat } from '../../data-display/model-usage/ModelUsage.vue'
 import type { AnalystAnswer, AnalystChartData, AnalystTurn, ChartFocus, SplitBars, TrendLine } from '../ai-chat-revenue/analyst'
 
 export interface PlanLever {
@@ -50,8 +51,15 @@ export function planTotals(plan: PlanChart, values: Record<string, number>) {
 
 const WEEKS = Array.from({ length: 13 }, (_, i) => `W${36 + i}`)
 
+// "$48,200" in the header and card, "$37k" on the bars
+const SPLIT_FORMAT: UsageFormat = {
+  exact: n => `$${Math.round(n).toLocaleString('en-US')}`,
+  short: n => (n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${Math.round(n)}`),
+}
+
 export const sampleSplit: SplitBars = {
   kind: 'split',
+  format: SPLIT_FORMAT,
   title: 'November',
   previous: 39_500,
   since: 'October',
@@ -72,6 +80,7 @@ const sampleTrend: TrendLine = {
 
 const teamSplit: SplitBars = {
   kind: 'split',
+  format: SPLIT_FORMAT,
   title: 'November',
   previous: 39_500,
   since: 'October',

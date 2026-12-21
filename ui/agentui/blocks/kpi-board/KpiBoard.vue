@@ -257,18 +257,16 @@ onBeforeUnmount(() => {
             <KpiBoardPick v-model="segmentId" label="Segment" :options="segments" icon="i-lucide-list-filter" />
           </template>
           <template #chart>
-            <div class="relative">
-              <span v-for="y in [0, 50, 100]" :key="y" class="kb-gridline" :style="{ top: `calc(${y / 100} * 190px)` }" aria-hidden="true" />
-              <TrendChart
-                variant="area"
-                axis="x"
-                :height="190"
-                :labels="labels"
-                :series="overview.series"
-                :format="overview.format"
-                :label="`${overview.label}, ${currentLabel} against ${previousLabel}`"
-              />
-            </div>
+            <TrendChart
+              variant="area"
+              axis="x"
+              gridlines
+              :height="190"
+              :labels="labels"
+              :series="overview.series"
+              :format="overview.format"
+              :label="`${overview.label}, ${currentLabel} against ${previousLabel}`"
+            />
           </template>
         </StatCard>
       </div>
@@ -399,7 +397,6 @@ onBeforeUnmount(() => {
 .kb-change[data-tone="good"] { color: var(--kb-good); background: var(--kb-good-bg); }
 .kb-change[data-tone="bad"] { color: var(--kb-bad); background: var(--kb-bad-bg); }
 .kb-change[data-tone="flat"] { color: var(--kb-soft-text); background: var(--kb-flat-bg); }
-.kb-gridline { position: absolute; inset-inline: 0; border-top: 1px solid var(--kb-line); }
 .kb-focus .trc-plot { border-radius: 0; }
 
 .kb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

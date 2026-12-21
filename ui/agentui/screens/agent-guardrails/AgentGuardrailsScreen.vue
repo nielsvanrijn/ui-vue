@@ -655,7 +655,6 @@ function tryExample() {
 .agd-wait-name { color: var(--agd-amber-ink); }
 .agd-match { background: color-mix(in srgb, var(--agd-amber) 24%, transparent); color: inherit; }
 .agd-field { background: var(--as-main); box-shadow: inset 0 0 0 1px var(--as-line-strong); transition: box-shadow 0.15s; }
-.agd-field:focus-visible { outline: none; }
 .agd-field:focus { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--as-strong) 30%, transparent); }
 .agd-outcome { color: var(--as-muted); }
 .agd-outcome[data-outcome="approved"] { color: var(--agd-green); }

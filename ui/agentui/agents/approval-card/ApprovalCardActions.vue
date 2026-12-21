@@ -15,6 +15,8 @@ defineProps<{
   urgent: boolean
   /** Sits on the gray tray instead of inside the white card */
   tray?: boolean
+  /** Small buttons, an outlined Deny and a tick on Approve, no hints */
+  compact?: boolean
 }>()
 const always = defineModel<boolean>('always', { required: true })
 const emit = defineEmits<{ approve: [], deny: [], edit: [] }>()
@@ -24,7 +26,7 @@ onMounted(() => (isMac.value = /Mac|iPhone|iPad/.test(navigator.platform || navi
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 @max-[400px]:[&>.apc-btns]:w-full">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5" :class="!compact && '@max-[400px]:[&>.apc-btns]:w-full'">
     <label v-if="allowAlways" class="mr-auto inline-flex min-w-0 cursor-pointer items-center gap-2 transition-opacity duration-200 select-none" :class="busy && 'apc-faded cursor-default'">
       <input v-model="always" type="checkbox" class="peer sr-only" :disabled="busy">
       <span class="grid size-4 shrink-0 place-items-center rounded-[5px] inset-ring inset-ring-(--apc-check) transition-colors peer-checked:bg-inverted peer-checked:ring-inverted peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary" aria-hidden="true">
@@ -34,20 +36,21 @@ onMounted(() => (isMac.value = /Mac|iPhone|iPad/.test(navigator.platform || navi
     </label>
     <span v-else class="mr-auto" />
     <span v-if="countdown" class="text-xs tabular-nums" :class="urgent ? 'text-warning' : 'text-(--apc-dim)'" aria-hidden="true">Expires in {{ countdown }}</span>
-    <div class="apc-btns flex items-center gap-1">
+    <div class="apc-btns flex items-center" :class="compact ? 'apc-compact gap-[5px]' : 'gap-1'">
       <button v-if="edit" type="button" class="apc-quiet" :aria-disabled="busy || undefined" @click="!busy && emit('edit')">
         {{ editLabel }}
       </button>
-      <button type="button" class="apc-quiet @max-[400px]:flex-1 @max-[400px]:justify-center" :class="busy && 'apc-faded'" aria-keyshortcuts="Escape" :aria-disabled="busy || undefined" @click="emit('deny')">
+      <button type="button" class="apc-quiet" :class="[busy && 'apc-faded', !compact && '@max-[400px]:flex-1 @max-[400px]:justify-center']" aria-keyshortcuts="Escape" :aria-disabled="busy || undefined" @click="emit('deny')">
         {{ denyLabel }}
-        <kbd v-if="shortcuts" class="apc-kbd text-(--apc-dim) @max-[400px]:hidden" :class="tray ? 'bg-accented/70' : 'bg-(--apc-kbd)'" aria-hidden="true">Esc</kbd>
+        <kbd v-if="shortcuts && !compact" class="apc-kbd text-(--apc-dim) @max-[400px]:hidden" :class="tray ? 'bg-accented/70' : 'bg-(--apc-kbd)'" aria-hidden="true">Esc</kbd>
       </button>
-      <button type="button" class="apc-primary @max-[400px]:flex-1" aria-keyshortcuts="Meta+Enter Control+Enter" :aria-disabled="busy || undefined" @click="emit('approve')">
+      <button type="button" class="apc-primary" :class="!compact && '@max-[400px]:flex-1'" aria-keyshortcuts="Meta+Enter Control+Enter" :aria-disabled="busy || undefined" @click="emit('approve')">
+        <UIcon v-if="compact" :name="busy ? 'i-lucide-loader-circle' : 'i-lucide-check'" class="size-3.5" :class="busy && 'apc-spin'" />
         {{ approveLabel }}
-        <span v-if="busy" class="grid size-5 place-items-center" aria-hidden="true">
+        <span v-if="busy && !compact" class="grid size-5 place-items-center" aria-hidden="true">
           <UIcon name="i-lucide-loader-circle" class="apc-spin size-3.5" />
         </span>
-        <kbd v-else-if="shortcuts" class="apc-kbd apc-kbd-inv @max-[400px]:hidden" aria-hidden="true">{{ isMac ? '⌘' : 'Ctrl' }}↵</kbd>
+        <kbd v-else-if="shortcuts && !compact" class="apc-kbd apc-kbd-inv @max-[400px]:hidden" aria-hidden="true">{{ isMac ? '⌘' : 'Ctrl' }}↵</kbd>
       </button>
     </div>
   </div>
@@ -82,6 +85,11 @@ onMounted(() => (isMac.value = /Mac|iPhone|iPad/.test(navigator.platform || navi
 .dark .apc-primary[aria-disabled='true'] { background: #ededed; }
 .apc-kbd-inv { color: rgb(255 255 255 / 0.72); background: rgb(255 255 255 / 0.14); }
 .dark .apc-kbd-inv { color: rgb(25 25 27 / 0.6); background: rgb(0 0 0 / 0.08); }
+.apc-compact > .apc-quiet,
+.apc-compact > .apc-primary { gap: 0.375rem; height: 1.75rem; padding: 0 0.75rem; border-radius: 0.5rem; font-size: 12.5px; }
+.apc-compact > .apc-primary { padding-left: 0.625rem; box-shadow: none; }
+.apc-compact > .apc-quiet { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+.dark .apc-compact > .apc-quiet { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
 .apc-faded { opacity: 0.5; }
 .apc-primary:hover { opacity: 0.9; }
 .apc-quiet:active,

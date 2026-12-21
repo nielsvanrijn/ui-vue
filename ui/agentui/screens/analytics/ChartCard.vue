@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
-import TrendChart, { type TrendSeries } from '../../data-display/trend-chart/TrendChart.vue'
+import TrendChart, { TREND_STEPS_FINE, type TrendSeries } from '../../data-display/trend-chart/TrendChart.vue'
 
 defineProps<{
   label: string
@@ -52,6 +52,7 @@ defineProps<{
           :series="series"
           :format="format"
           :height="height"
+          :steps="TREND_STEPS_FINE"
           axis
         />
       </template>

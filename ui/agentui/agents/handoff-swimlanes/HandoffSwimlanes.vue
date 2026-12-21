@@ -43,6 +43,8 @@ const props = withDefaults(defineProps<{
   /** Shows Approve and Reject in the card of a waiting gate */
   onApprove?: (task: SwimTask) => void
   onReject?: (task: SwimTask) => void
+  /** Just the lanes: no heading row, card or padding, on the colour of `--hs-surface` */
+  bare?: boolean
 }>(), { title: 'Handoffs', laneHeight: 60 })
 
 const emit = defineEmits<{
@@ -80,7 +82,7 @@ function nodeW(p: Placed) {
 const half = (v: number) => Math.ceil(v * 2) / 2
 
 const layout = computed(() => {
-  const inner = width.value - 36
+  const inner = width.value - (props.bare ? 0 : 36)
   const C = cols.value
   const inCol = (c: number) => placed.value.filter(p => p.col === c)
   const ws = Array.from({ length: C }, (_, c) => Math.max(EVENT, ...inCol(c).map(nodeW)))
@@ -327,10 +329,12 @@ watch(() => props.tasks, () => {
 <template>
   <section
     ref="root"
-    class="hs @container relative min-w-0 rounded-[14px] px-[18px] pt-4 pb-3.5 text-[13px] leading-5 tracking-[-0.15px] text-muted"
+    class="hs @container relative min-w-0 text-[13px] leading-5 tracking-[-0.15px] text-muted"
+    :class="!bare && 'rounded-[14px] px-[18px] pt-4 pb-3.5'"
     :aria-label="title"
+    :data-bare="bare || undefined"
   >
-    <div class="flex h-5 items-center gap-3">
+    <div v-if="!bare" class="flex h-5 items-center gap-3">
       <b class="min-w-0 flex-1 truncate font-medium text-highlighted">{{ title }}</b>
       <span class="flex shrink-0 items-center gap-2.5">
         <span v-if="counted.length" class="text-xs leading-4 text-dimmed tabular-nums">{{ doneCount }} of {{ counted.length }}</span>
@@ -342,8 +346,8 @@ watch(() => props.tasks, () => {
     </div>
 
     <div
-      class="hs-scroll relative mt-3 -mx-[18px] px-[18px]"
-      :class="layout.scroll ? 'overflow-x-auto' : 'overflow-hidden'"
+      class="hs-scroll relative"
+      :class="[!bare && 'mt-3 -mx-[18px] px-[18px]', layout.scroll ? 'overflow-x-auto' : 'overflow-hidden']"
       :style="{ height: `${layout.height * layout.zoom}px` }"
     >
       <div
@@ -572,6 +576,9 @@ watch(() => props.tasks, () => {
 .hs-scroll { scrollbar-width: thin; }
 /* A whole pixel on screen, whatever the zoom */
 .hs-lane { border-top: calc(1px / var(--hs-z, 1)) solid var(--hs-line); }
+.hs[data-bare] { --ui-bg: var(--hs-surface, #fff); background: transparent; box-shadow: none; }
+.dark .hs[data-bare] { --ui-bg: var(--hs-surface, #1c1c1e); }
+.hs[data-bare] .hs-lane:first-child { border-top-color: transparent; }
 .hs-name { background: linear-gradient(to right, var(--ui-bg) 88%, transparent); }
 
 .hs-run { background: rgb(0 0 0 / 0.04); color: var(--ui-text-muted); }

@@ -32,6 +32,5 @@ Compared at 1440×900 with the original in dark and light, including the loading
 ## Open points
 
 - The sample's catches are invented; counts and lane positions come close to the original's but are not the same.
-- The work-area tab has no close ×: the shell has no single-tab close when `newTab` is false.
 - No rule editor: New rule only emits.
 - The phone layout (lane under the rule name) is reduced to dropping the agents column below 760px of page width.

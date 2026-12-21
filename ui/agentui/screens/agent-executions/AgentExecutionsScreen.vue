@@ -412,7 +412,7 @@ function runNow() {
         <span class="grid grid-cols-[76px_1fr] gap-x-0 gap-y-2"><template v-for="i in 4" :key="i"><Skeleton :width="44" :height="7" /><Skeleton :width="[56, 64, 72, 80][i - 1]" :height="7" /></template></span>
         <span class="grid gap-3"><Skeleton :width="40" :height="7" /><Skeleton width="80%" :height="7" /><Skeleton width="60%" :height="7" /></span>
       </div>
-      <div v-else-if="!current" class="grid min-h-[calc(100vh-180px)] place-items-center pb-10">
+      <div v-else-if="!current" class="grid flex-1 place-items-center pb-10">
         <EmptyState bare title="Nothing open" text="Pick a run to see its steps, handoffs and what it cost." class="max-w-[240px]" />
       </div>
       <div v-else :key="current.id" class="aex flex flex-col gap-6 px-2 pt-2 pb-7" :aria-label="current.title">

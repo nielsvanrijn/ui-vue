@@ -24,9 +24,9 @@ Keyboard: sliders step 5% with ← / →, the batch switch is a `role="switch"` 
 
 Full-screen page at 1440 × 900 in dark and light: the first answer, the plan after the automatic follow-up, Loading and Empty. KPI cards, the provider chart, levers (94px rows, 13.5/12.5 text, 3px track, white thumb, 30 × 18 switch), the forecast figure, the foot line and the dark "Turn into rules" button match. Sample numbers give the original's totals ($48.2K, $35.1K, $13.1K, −27%, $260K instead of $357K); moving levers and Turn into rules tested.
 
+The split header total reads "$48,200" and the bars "$37k" like the original (the split's `format`), and the forecast's axis $0 / $40K / $80K (`TREND_STEPS_FINE`).
+
 Differences:
-- The split header total reads "$48200.00" and the Anthropic bar "$37.3k" where the original shows "$48,200" and "$37k": `ModelUsage`'s number formats (shared component).
-- The forecast's value axis is $0 / $50K / $100K where the original has $0 / $40K / $80K: `TrendChart` has no 4 in its nice steps (shared component).
 - "With the plan" for December is $37.2K, the original $37.3K (rounding of the sample).
 - Trend, team and rules answers are our own content; the original's were not visible in the docs or the default preview.
 

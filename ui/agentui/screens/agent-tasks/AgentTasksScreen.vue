@@ -477,7 +477,7 @@ onBeforeUnmount(() => {
             <Skeleton :width="48" :height="8" /><Skeleton :width="56 + (i * 19) % 44" :height="8" />
           </div>
         </div>
-        <EmptyState v-else-if="!current" bare class="mt-[clamp(24px,34vh,320px)]" title="No task open" text="Open a task to see where it is." />
+        <EmptyState v-else-if="!current" bare tall class="flex-1" title="No task open" text="Open a task to see where it is." />
         <div v-else class="flex flex-col gap-5 px-1 pt-0.5 pb-4 text-[13px]" :aria-label="`Task: ${current.title}`">
           <p v-if="current.goal" class="m-0 text-[13px]/5 text-(--as-text)" dir="auto">
             {{ current.goal }}

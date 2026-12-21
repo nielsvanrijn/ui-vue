@@ -258,6 +258,7 @@ onBeforeUnmount(() => {
                   :tooltip-labels="TOOLTIP_LABELS"
                   :series="[{ label: s.label, values: s.bars, color: 'var(--as-faint)' }]"
                   :height="22"
+                  :bar-width="5.5"
                   :axis="false"
                 />
               </template>

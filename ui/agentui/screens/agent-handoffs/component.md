@@ -38,11 +38,10 @@ How the rows are built: a row is one edge into a task that has started. Its stat
 
 ## Comparison with the original
 
-Checked against the original's full-screen page in dark and light, at the same step (Trace and Draft running). The title row, Stop run and ⋯, the 7 lanes at 48px, the boxes, gate and end circle, and the table's columns, badges and times match closely.
+Checked against the original's full-screen page in dark and light, at the same step (Trace and Draft running). The diagram is Handoff Swimlanes with `bare` on `--hs-surface: var(--as-main)`. It has no CSS that reaches into its markup and is inset 11px on the right as in the original. The title row, Stop run and ⋯, the 7 lanes at 48px, the boxes, gate and end circle, and the table's columns, badges and times match closely.
 
 ## Open points
 
-- Handoff Swimlanes has no option to drop its own heading row and card. This folder hides them with CSS that reaches into its markup; a `bare` prop would be cleaner.
 - Between steps the table rows grow in through a TransitionGroup. An opened row folds out with a grid-rows transition.
 - With reduced motion the sample doesn't play; it holds at its first approval.
 - ⋯ → Copy link has no handler; wire it in the host.

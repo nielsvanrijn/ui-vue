@@ -6,7 +6,7 @@ A one-screen view of an agent team: a "Since you looked" curve of what happened 
 
 - **Props:** `agents` (`MissionAgent[]` – `id`, `name`, `model`, `avatar`, `color`, `status` running / waiting / failed / done / idle, `task`, `ask`, `error`, `cost`, `started`, `ended`, `tools`, `tasks`, `children`), `events` (`MissionEvent[]` – the recap events with an `agent` id and `at` in epoch ms), `since`, `now?` (a clock you control), `span` (how far back the lanes reach, default 30 min), `filter` / `defaultFilter` (`v-model:filter`: all / running / needs / failed / done), `title`.
 - **Emits:** `update:filter`, `approve(agent)`, `reject(agent)`, `retry(agent)`. An answer shows at once and holds until that agent's status changes in your data.
-- Reuses `AgentLanes` for the lanes and the recap event types; the curve and the tray are built in the block.
+- Reuses `AgentLanes` for the lanes and the recap event types; the curve and the tray are built in the block. The lanes get `highlight` (the agent of the pointed dot, so the other lanes fade) and `showZeroRunning`. The block no longer reaches into AgentLanes' markup.
 
 ## Keyboard and accessibility
 
@@ -18,6 +18,6 @@ Screenshots of the original's 1100px canvas (scaled to fit, as our demo does) co
 
 ## Differences and open points
 
-- `AgentLanes` truncates a name next to its "Needs you" tag, writes "2 needs you" (the original: "2 need you"), hides "0 running" and draws its own lane separators.
+- `AgentLanes` truncates a name next to its "Needs you" tag ("Rele…") and draws its own lane separators.
 - The curve's shape is an approximation (a smooth max of per-event peaks).
 - Below 860px the curve and tray stack in one column; the original's narrow layout was not checked.

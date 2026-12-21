@@ -337,6 +337,7 @@ const longDate = (k: string) => {
               :today="nowStamp"
               :bar="false"
               :height="640"
+              detailed
               :on-event-click="onCalendarClick"
             />
           </section>

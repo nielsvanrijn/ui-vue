@@ -63,12 +63,18 @@ export interface AgentLanesProps {
   /** Shows an Open link in the tooltip of a block that doesn't wait */
   onOpen?: (task: LaneTask) => void
   title?: string
+  /** An agent's id: its lane stays, the others fade back */
+  highlight?: string | null
+  /** Keeps "0 running" in the header instead of hiding it */
+  showZeroRunning?: boolean
 }
 
 const props = withDefaults(defineProps<AgentLanesProps>(), {
   span: 30 * MIN,
   title: 'Agents',
+  highlight: null,
 })
+const faded = (id: string) => (props.highlight != null && props.highlight !== id) || undefined
 
 const clock = ref(props.now ?? Date.now())
 const nowMs = computed(() => props.now ?? clock.value)
@@ -195,8 +201,8 @@ function label(a: LaneAgent, t: LaneTask) {
         {{ title }}
       </h3>
       <span class="flex min-w-0 flex-1 gap-3 overflow-hidden text-xs leading-4">
-        <span v-if="running" class="aln-dim aln-dot inline-flex items-center gap-1.5 whitespace-nowrap">{{ running }} running</span>
-        <span v-if="needs" class="aln-warn aln-dot aln-dot-pulse inline-flex items-center gap-1.5 whitespace-nowrap">{{ needs }} needs you</span>
+        <span v-if="running || showZeroRunning" class="aln-dim aln-dot inline-flex items-center gap-1.5 whitespace-nowrap">{{ running }} running</span>
+        <span v-if="needs" class="aln-warn aln-dot aln-dot-pulse inline-flex items-center gap-1.5 whitespace-nowrap">{{ needs }} {{ needs === 1 ? 'needs' : 'need' }} you</span>
       </span>
       <span class="aln-pill shrink-0 rounded-md px-2 py-0.5 text-xs leading-4 font-medium">Last {{ Math.round(span / MIN) }}m</span>
     </header>
@@ -204,7 +210,7 @@ function label(a: LaneAgent, t: LaneTask) {
     <div class="grid grid-cols-[168px_1fr] pt-[26px] pr-4 pb-3 @max-[520px]:grid-cols-[56px_1fr]">
       <!-- Names -->
       <ul class="m-0 list-none p-0">
-        <li v-for="lane in lanes" :key="lane.agent.id" class="flex items-center gap-2.5 ps-4" :style="{ height: `${LANE_H}px` }">
+        <li v-for="lane in lanes" :key="lane.agent.id" class="aln-fade flex items-center gap-2.5 ps-4" :data-faded="faded(lane.agent.id)" :style="{ height: `${LANE_H}px` }">
           <span class="aln-avatar grid size-6 shrink-0 place-items-center rounded-md text-[10px] font-semibold">
             <slot name="avatar" :agent="lane.agent">
               <UIcon v-if="lane.agent.avatar" :name="lane.agent.avatar" class="size-3.5" :style="lane.agent.color ? { color: lane.agent.color } : undefined" />
@@ -243,8 +249,9 @@ function label(a: LaneAgent, t: LaneTask) {
           <ul
             v-for="(lane, li) in lanes"
             :key="lane.agent.id"
-            class="absolute inset-x-0 m-0 list-none p-0"
+            class="aln-fade absolute inset-x-0 m-0 list-none p-0"
             :class="openTask?.agentId === lane.agent.id && 'z-10'"
+            :data-faded="faded(lane.agent.id)"
             :style="{ top: `${li * LANE_H}px`, height: `${LANE_H}px` }"
             :aria-label="lane.agent.name"
           >
@@ -435,6 +442,8 @@ function label(a: LaneAgent, t: LaneTask) {
   pointer-events: none;
 }
 
+.aln-fade { transition: opacity 0.25s ease; }
+.aln-fade[data-faded] { opacity: 0.3; }
 .aln-pop { animation: aln-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes aln-shimmer {
   from { background-position: -100% 0; }

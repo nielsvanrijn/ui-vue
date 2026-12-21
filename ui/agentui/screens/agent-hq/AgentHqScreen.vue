@@ -291,14 +291,15 @@ function decide(p: HqProject, approved: boolean) {
             </div>
 
             <div class="ahq-board relative overflow-hidden rounded-[14px] px-6 py-7">
-              <div v-if="loading" class="grid gap-[72px]" aria-busy="true">
-                <div v-for="r in [6, 5, 5]" :key="r" class="grid gap-2.5" :style="{ gridTemplateColumns: `repeat(${r}, 1fr)` }">
-                  <Skeleton v-for="i in r" :key="i" :height="r === 6 ? 48 : 120" :radius="10" />
+              <div v-if="loading" class="grid gap-[84px]" aria-busy="true">
+                <div v-for="r in [6, 5, 5]" :key="r" class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${r}, 1fr)` }">
+                  <Skeleton v-for="i in r" :key="i" :height="r === 6 ? 36 : 147" :radius="10" />
                 </div>
               </div>
               <AgentBoard
                 v-else
                 v-model:highlight="highlight"
+                size="compact"
                 title="Leads, agents, projects, outputs and where they go"
                 :agents="boardAgents"
                 :projects="projectList"

@@ -57,15 +57,15 @@ const COLUMNS: Record<CrmView, DataColumn[]> = {
     { key: 'category', label: 'Category', icon: 'i-hugeicons-sale-tag-02', type: 'tag', width: '14%' },
     { key: 'domain', label: 'Domain', icon: 'i-hugeicons-link-01', type: 'link', width: '14%' },
     { key: 'owner', label: 'Owner', icon: 'i-hugeicons-user', width: '12%' },
-    { key: 'value', label: 'Value', icon: 'i-hugeicons-dollar-02', type: 'number', width: '12%' },
+    { key: 'value', label: 'Value', icon: 'i-hugeicons-dollar-02', type: 'number', align: 'start', width: '12%' },
     { key: 'stage', label: 'Stage', icon: 'i-hugeicons-kanban', type: 'tag', width: '12%' },
     { key: 'contact', label: 'Last contact', icon: 'i-hugeicons-calendar-03' },
   ],
   'Deals': [
     { key: 'deal', label: 'Deal', icon: 'i-hugeicons-text-align-left', type: 'title', width: '22%' },
     { key: 'stage', label: 'Stage', icon: 'i-hugeicons-kanban', type: 'tag', width: '13%' },
-    { key: 'amount', label: 'Amount', icon: 'i-hugeicons-dollar-02', type: 'number', width: '13%', format: USD },
-    { key: 'probability', label: 'Probability', icon: 'i-hugeicons-target-02', type: 'number', width: '12%', format: v => `${v}%` },
+    { key: 'amount', label: 'Amount', icon: 'i-hugeicons-dollar-02', type: 'number', align: 'start', width: '13%', format: USD },
+    { key: 'probability', label: 'Probability', icon: 'i-hugeicons-target-02', type: 'number', align: 'start', width: '12%', format: v => `${v}%` },
     { key: 'close', label: 'Close date', icon: 'i-hugeicons-calendar-03', width: '13%' },
     { key: 'owner', label: 'Owner', icon: 'i-hugeicons-user' },
   ],
@@ -80,8 +80,8 @@ const COLUMNS: Record<CrmView, DataColumn[]> = {
   'Renewals': [
     { key: 'name', label: 'Account', icon: 'i-hugeicons-text-align-left', type: 'title', width: '18%' },
     { key: 'plan', label: 'Plan', icon: 'i-hugeicons-sale-tag-02', type: 'tag', width: '13%' },
-    { key: 'seats', label: 'Seats', icon: 'i-hugeicons-user-multiple', type: 'number', width: '10%' },
-    { key: 'arr', label: 'ARR', icon: 'i-hugeicons-dollar-02', type: 'number', width: '14%', format: USD },
+    { key: 'seats', label: 'Seats', icon: 'i-hugeicons-user-multiple', type: 'number', align: 'start', width: '10%' },
+    { key: 'arr', label: 'ARR', icon: 'i-hugeicons-dollar-02', type: 'number', align: 'start', width: '14%', format: USD },
     { key: 'renews', label: 'Renews', icon: 'i-hugeicons-calendar-03', width: '14%' },
     { key: 'health', label: 'Health', icon: 'i-hugeicons-analytics-01', type: 'tag', width: '13%' },
     { key: 'owner', label: 'Owner', icon: 'i-hugeicons-user' },
@@ -321,6 +321,8 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
             :columns="COLUMNS[tab]"
             :rows="rows"
             :tag-tones="TONES"
+            :header="false"
+            :column-icon-size="15"
           >
             <template #logo="{ row }">
               <span v-if="tab === 'Contacts'" class="crm-avatar">{{ row.initials }}</span>
@@ -457,13 +459,6 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-}
-.crm-panel .crm-table > div:first-child {
-  display: none;
-}
-/* Figures sit at the start of their cell here, like the original screen */
-.crm-panel .crm-table td .justify-end {
-  justify-content: flex-start;
 }
 .crm-logo,
 .crm-avatar {

@@ -1,8 +1,9 @@
 <script lang="ts">
-const SMALL_H = 48
-const PROJECT_H = 194
-const ROW_GAP = 72
-const COL_GAP = 10
+// Row heights, gaps and the fixed lead/destination width per size
+const SIZES = {
+  default: { small: 48, project: 194, rowGap: 72, colGap: 10, fixed: 0 },
+  compact: { small: 36, project: 147, rowGap: 84, colGap: 8, fixed: 232 },
+}
 const SLOTS = 14
 const HOP = 1000
 // Stacked dashes sharing one head: dense at the head, thin at the end of the tail
@@ -28,6 +29,8 @@ export interface AgentBoardProps {
   highlight?: string | null
   /** A name for screen readers */
   title?: string
+  /** `compact`: 36px rows, 147px project cards, counts beside the names and leads with their totals */
+  size?: 'default' | 'compact'
 }
 
 const props = withDefaults(defineProps<AgentBoardProps>(), {
@@ -36,6 +39,7 @@ const props = withDefaults(defineProps<AgentBoardProps>(), {
   destinations: () => [],
   highlight: undefined,
   title: 'Agent board',
+  size: 'default',
 })
 defineSlots<{
   /** An agent's logo – in its card at 20px and on project cards at 14px */
@@ -80,24 +84,31 @@ const perAgent = computed(() => {
 
 /* ---------- Geometry ---------- */
 
+const compact = computed(() => props.size === 'compact')
+const S = computed(() => SIZES[props.size])
 const host = ref<HTMLElement>()
 const width = ref(772)
 let ro: ResizeObserver | undefined
 
 const rows = computed(() => {
   const list: { kind: 'lead' | 'agent' | 'project' | 'output' | 'destination', ids: string[], h: number }[] = []
-  if (props.leads.length) list.push({ kind: 'lead', ids: props.leads.map(l => l.id), h: SMALL_H })
-  list.push({ kind: 'agent', ids: props.agents.map(a => a.id), h: SMALL_H })
-  list.push({ kind: 'project', ids: props.projects.map(p => p.id), h: PROJECT_H })
-  if (props.outputs.length) list.push({ kind: 'output', ids: props.outputs.map(o => o.id), h: SMALL_H })
-  if (props.destinations.length) list.push({ kind: 'destination', ids: props.destinations.map(d => d.id), h: SMALL_H })
+  const { small, project, rowGap, colGap, fixed } = S.value
+  if (props.leads.length) list.push({ kind: 'lead', ids: props.leads.map(l => l.id), h: small })
+  list.push({ kind: 'agent', ids: props.agents.map(a => a.id), h: small })
+  list.push({ kind: 'project', ids: props.projects.map(p => p.id), h: project })
+  if (props.outputs.length) list.push({ kind: 'output', ids: props.outputs.map(o => o.id), h: small })
+  if (props.destinations.length) list.push({ kind: 'destination', ids: props.destinations.map(d => d.id), h: small })
   let y = 0
   return list.map((r) => {
     const top = y
-    y += r.h + ROW_GAP
+    y += r.h + rowGap
     const n = Math.max(r.ids.length, 1)
-    const colW = (width.value - (n - 1) * COL_GAP) / n
-    const x = new Map(r.ids.map((id, i) => [id, i * (colW + COL_GAP) + colW / 2]))
+    let colW = (width.value - (n - 1) * colGap) / n
+    // Compact leads and destinations keep their width, centred
+    const narrow = fixed && (r.kind === 'lead' || r.kind === 'destination') ? Math.min(fixed, colW) : 0
+    if (narrow) colW = narrow
+    const offset = narrow ? (width.value - n * colW - (n - 1) * colGap) / 2 : 0
+    const x = new Map(r.ids.map((id, i) => [id, offset + i * (colW + colGap) + colW / 2]))
     return { ...r, top, x }
   })
 })
@@ -290,6 +301,10 @@ onBeforeUnmount(() => {
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? '' : 's'}`
 }
+const perLead = (l: BoardLead) => l.agents.reduce((n, id) => n + (perAgent.value.get(id) ?? 0), 0)
+function leadCount(l: BoardLead) {
+  return `${plural(l.agents.length, 'agent')} · ${plural(perLead(l), 'update')}`
+}
 function agentLabel(a: BoardAgent) {
   return `${a.name}: ${a.status === 'working' ? 'working' : 'idle'}, ${plural(perAgent.value.get(a.id) ?? 0, 'update')}`
 }
@@ -317,10 +332,20 @@ function open(kind: BoardCardKind, id: string) {
   props.onOpen?.({ kind, id })
 }
 const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
+// Class sets per size; `default` holds the original measurements
+const K = computed(() => compact.value
+  ? {
+      rows: 'gap-[84px]', row: 'gap-2', small: 'h-9 gap-2 pr-[9px] pl-2.5', icon: 'size-4', who: 'flex min-w-0 flex-1 items-baseline gap-1.5', name: 'max-w-full shrink-0 truncate leading-[15px] text-xs font-medium text-highlighted', count: 'abd-dim relative block h-[15px] min-w-0 overflow-hidden text-[11px] leading-[15px]',
+      project: 'h-[147px] gap-[7px] p-[5px] text-xs', head: 'h-[34px] gap-[7px] px-[5px] pt-1', pname: 'truncate leading-[15px] font-medium text-highlighted', psub: 'abd-dim truncate text-[11px] leading-[15px]', note: 'h-[52px] rounded-md', noteIn: 'px-2 pt-[5px]', noteWho: 'leading-[15px]', bars: 'h-2.5 gap-0.5 px-[5px]', foot: 'h-5 pr-px pl-[5px]', face: 'size-[18px]', faceIcon: 'size-3', faceMark: 9, pcount: 'h-[18px] text-[11px] leading-[18px]', dot: 'size-[5px]',
+    }
+  : {
+      rows: 'gap-[72px]', row: 'gap-2.5', small: 'h-12 gap-[9px] pr-2.5 pl-3', icon: 'size-5', who: 'flex min-w-0 flex-1 flex-col', name: 'truncate leading-4 font-medium text-highlighted', count: 'abd-dim relative block h-4 overflow-hidden text-xs leading-4',
+      project: 'h-[194px] gap-2.5 p-1.5', head: 'h-[38px] gap-2 px-1.5 pt-1.5', pname: 'truncate leading-4 font-medium text-highlighted', psub: 'abd-dim truncate text-xs leading-4', note: 'h-[74px] rounded-lg', noteIn: 'px-2.5 pt-[9px]', noteWho: 'leading-4', bars: 'h-4 gap-[3px] px-1.5', foot: 'h-6 pr-0.5 pl-1.5', face: 'size-[22px]', faceIcon: 'size-3.5', faceMark: 10, pcount: 'h-5 text-xs leading-5', dot: 'size-1.5',
+    })
 </script>
 
 <template>
-  <section class="abd @container min-w-0 text-[13px] tabular-nums" :aria-label="title" :data-lit="lit || undefined">
+  <section class="abd @container min-w-0 text-[13px] tabular-nums" :aria-label="title" :data-lit="lit || undefined" :data-size="compact ? 'compact' : undefined">
     <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
 
     <div ref="host" class="relative">
@@ -359,24 +384,28 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
         </g>
       </svg>
 
-      <div class="relative grid gap-[72px] @max-[639px]:gap-6">
+      <div class="relative grid @max-[639px]:gap-6" :class="K.rows">
         <!-- Leads -->
-        <ul v-if="leads.length" class="abd-row m-0 grid list-none gap-2.5 p-0" :style="{ '--n': leads.length }" aria-label="Leads">
-          <li v-for="l in leads" :key="l.id" class="abd-card flex h-12 min-w-0 items-center gap-[9px] pr-2.5 pl-3 transition-opacity duration-200" :class="dim(l.id) && 'opacity-35'">
-            <UIcon v-if="l.logo" :name="l.logo" class="size-5 shrink-0 text-highlighted" />
+        <ul v-if="leads.length" class="abd-row abd-fixed m-0 grid list-none p-0" :class="K.row" :style="{ '--n': leads.length }" aria-label="Leads">
+          <li v-for="l in leads" :key="l.id" class="abd-card flex min-w-0 items-center transition-opacity duration-200" :class="[K.small, dim(l.id) && 'opacity-35']">
+            <UIcon v-if="l.logo" :name="l.logo" class="shrink-0 text-highlighted" :class="K.icon" />
             <AgentMark v-else :id="l.id" :size="14" :color="toneOf.get(l.id)" />
-            <span class="truncate font-medium text-highlighted" :title="l.name">{{ l.name }}</span>
+            <span v-if="compact" :class="K.who">
+              <span :class="K.name" :title="l.name">{{ l.name }}</span>
+              <span :class="K.count"><span :key="perLead(l)" class="abd-tick block truncate">{{ leadCount(l) }}</span></span>
+            </span>
+            <span v-else class="truncate font-medium text-highlighted" :title="l.name">{{ l.name }}</span>
           </li>
         </ul>
 
         <!-- Agents -->
-        <ul class="abd-row abd-wrap m-0 grid list-none gap-2.5 p-0" :style="{ '--n': agents.length }" aria-label="Agents">
+        <ul class="abd-row abd-wrap m-0 grid list-none p-0" :class="K.row" :style="{ '--n': agents.length }" aria-label="Agents">
           <li v-for="a in agents" :key="a.id" class="min-w-0">
             <component
               :is="cardTag"
               :type="onOpen ? 'button' : undefined"
-              class="abd-card flex h-12 w-full min-w-0 items-center gap-[9px] pr-2.5 pl-3 text-left transition-opacity duration-200"
-              :class="[dim(a.id) && 'opacity-35', onOpen && 'cursor-pointer']"
+              class="abd-card flex w-full min-w-0 items-center text-left transition-opacity duration-200"
+              :class="[K.small, dim(a.id) && 'opacity-35', onOpen && 'cursor-pointer']"
               :aria-label="agentLabel(a)"
               :tabindex="onOpen ? undefined : 0"
               @pointerenter="point(a.id)"
@@ -385,31 +414,31 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
               @blur="point(null)"
               @click="open('agent', a.id)"
             >
-              <span class="grid size-5 shrink-0 place-items-center" aria-hidden="true">
-                <slot name="agent-icon" :agent="a" :size="20">
-                  <UIcon v-if="a.logo" :name="a.logo" class="size-5 text-highlighted" />
+              <span class="grid shrink-0 place-items-center" :class="K.icon" aria-hidden="true">
+                <slot name="agent-icon" :agent="a" :size="compact ? 16 : 20">
+                  <UIcon v-if="a.logo" :name="a.logo" class="text-highlighted" :class="K.icon" />
                   <AgentMark v-else :id="a.id" :size="14" :color="toneOf.get(a.id)" :working="a.status === 'working'" />
                 </slot>
               </span>
-              <span class="flex min-w-0 flex-1 flex-col" aria-hidden="true">
-                <span class="truncate leading-4 font-medium text-highlighted" :title="a.name">{{ a.name }}</span>
-                <span class="abd-dim relative block h-4 overflow-hidden text-xs leading-4">
+              <span :class="K.who" aria-hidden="true">
+                <span :class="K.name" :title="a.name">{{ a.name }}</span>
+                <span :class="K.count">
                   <span :key="perAgent.get(a.id)" class="abd-tick block truncate">{{ plural(perAgent.get(a.id) ?? 0, 'update') }}</span>
                 </span>
               </span>
-              <span class="abd-dot size-1.5 shrink-0 rounded-full" :data-working="a.status === 'working' || undefined" aria-hidden="true" />
+              <span class="abd-dot shrink-0 rounded-full" :class="K.dot" :data-working="a.status === 'working' || undefined" aria-hidden="true" />
             </component>
           </li>
         </ul>
 
         <!-- Projects -->
-        <ul class="abd-row abd-stack m-0 grid list-none gap-2.5 p-0" :style="{ '--n': projects.length }" aria-label="Projects">
+        <ul class="abd-row abd-stack m-0 grid list-none p-0" :class="K.row" :style="{ '--n': projects.length }" aria-label="Projects">
           <li v-for="p in projects" :key="p.id" class="min-w-0">
             <component
               :is="cardTag"
               :type="onOpen ? 'button' : undefined"
-              class="abd-card relative flex h-[194px] w-full min-w-0 flex-col gap-2.5 p-1.5 text-left transition-opacity duration-200"
-              :class="[dim(p.id) && 'opacity-35', onOpen && 'cursor-pointer']"
+              class="abd-card relative flex w-full min-w-0 flex-col text-left transition-opacity duration-200"
+              :class="[K.project, dim(p.id) && 'opacity-35', onOpen && 'cursor-pointer']"
               :aria-label="projectLabel(p)"
               :tabindex="onOpen ? undefined : 0"
               @pointerenter="point(p.id)"
@@ -418,28 +447,29 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
               @blur="point(null)"
               @click="open('project', p.id)"
             >
-              <span class="flex h-[38px] items-center gap-2 px-1.5 pt-1.5" aria-hidden="true">
+              <span class="flex items-center" :class="K.head" aria-hidden="true">
                 <slot name="project-icon" :project="p">
-                  <UIcon :name="p.source?.logo ?? 'i-lucide-folder-git-2'" class="size-5 shrink-0" :class="!p.source?.color && 'text-highlighted'" :style="p.source?.color ? { color: p.source.color } : undefined" />
+                  <UIcon :name="p.source?.logo ?? 'i-lucide-folder-git-2'" class="shrink-0" :class="[K.icon, !p.source?.color && 'text-highlighted']" :style="p.source?.color ? { color: p.source.color } : undefined" />
                 </slot>
                 <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate leading-4 font-medium text-highlighted" :title="p.name">{{ p.name }}</span>
-                  <span v-if="p.source" class="abd-dim truncate text-xs leading-4">{{ p.source.name }}</span>
+                  <span :class="K.pname" :title="p.name">{{ p.name }}</span>
+                  <span v-if="p.source" :class="K.psub">{{ p.source.name }}</span>
                 </span>
                 <span v-if="p.needs" class="abd-alert size-1.5 shrink-0 self-start rounded-full" />
               </span>
 
-              <span class="abd-note relative h-[74px] shrink-0 overflow-hidden rounded-lg" :data-needs="p.needs ? '' : undefined" aria-hidden="true">
+              <span class="abd-note relative shrink-0 overflow-hidden" :class="K.note" :data-needs="p.needs ? '' : undefined" aria-hidden="true">
                 <span
                   :key="p.needs ? 'needs' : (perProject.get(p.id)?.at(-1)?.id ?? 'none')"
-                  class="abd-in absolute inset-0 flex flex-col gap-0.5 px-2.5 pt-[9px]"
+                  class="abd-in absolute inset-0 flex flex-col"
+                  :class="[K.noteIn, !compact && 'gap-0.5']"
                 >
                   <template v-if="p.needs">
-                    <span class="truncate text-[11px] leading-4 font-medium text-error">{{ agentById.get(p.needs.agent ?? '')?.name ?? 'An agent' }} asks</span>
+                    <span class="truncate text-[11px] font-medium text-error" :class="K.noteWho">{{ agentById.get(p.needs.agent ?? '')?.name ?? 'An agent' }} asks</span>
                     <span class="line-clamp-2 text-xs leading-[18px] text-error" :title="p.needs.text">{{ p.needs.text }}</span>
                   </template>
                   <template v-else-if="perProject.get(p.id)?.length">
-                    <span class="abd-who truncate text-[11px] leading-4 font-medium" :style="{ '--tone': toneOf.get(perProject.get(p.id)!.at(-1)!.agent) }">
+                    <span class="abd-who truncate text-[11px] font-medium" :class="K.noteWho" :style="{ '--tone': toneOf.get(perProject.get(p.id)!.at(-1)!.agent) }">
                       {{ agentById.get(perProject.get(p.id)!.at(-1)!.agent)?.name }}
                     </span>
                     <span class="abd-body line-clamp-2 text-xs leading-[18px]" :title="perProject.get(p.id)!.at(-1)!.text">{{ perProject.get(p.id)!.at(-1)!.text }}</span>
@@ -448,7 +478,7 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
                 </span>
               </span>
 
-              <span class="grid h-4 shrink-0 grid-cols-14 gap-[3px] px-1.5" aria-hidden="true">
+              <span class="grid shrink-0 grid-cols-14" :class="K.bars" aria-hidden="true">
                 <i
                   v-for="b in strip(p)"
                   :key="b.key"
@@ -458,13 +488,13 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
                 />
               </span>
 
-              <span :key="p.needs ? 'needs' : 'calm'" class="flex h-6 shrink-0 items-center gap-1 pr-0.5 pl-1.5" :class="p.needs && 'abd-in'">
+              <span :key="p.needs ? 'needs' : 'calm'" class="flex shrink-0 items-center gap-1" :class="[K.foot, p.needs && 'abd-in']">
                 <span v-if="p.needs" class="min-w-0 flex-1 truncate text-xs leading-5 font-medium text-error" aria-hidden="true">Needs you</span>
                 <span v-else class="flex min-w-0 flex-1 items-center -space-x-[5px]" aria-hidden="true">
-                  <span v-for="w in workers(p)" :key="w.id" class="abd-face abd-in grid size-[22px] shrink-0 place-items-center rounded-full">
-                    <slot name="agent-icon" :agent="w" :size="14">
-                      <UIcon v-if="w.logo" :name="w.logo" class="size-3.5 text-highlighted" />
-                      <AgentMark v-else :id="w.id" :size="10" :color="toneOf.get(w.id)" />
+                  <span v-for="w in workers(p)" :key="w.id" class="abd-face abd-in grid shrink-0 place-items-center rounded-full" :class="K.face">
+                    <slot name="agent-icon" :agent="w" :size="compact ? 12 : 14">
+                      <UIcon v-if="w.logo" :name="w.logo" class="text-highlighted" :class="K.faceIcon" />
+                      <AgentMark v-else :id="w.id" :size="K.faceMark" :color="toneOf.get(w.id)" />
                     </slot>
                   </span>
                 </span>
@@ -476,7 +506,7 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
                   class="h-6 rounded-[7px] px-2.5 text-xs font-medium"
                   @click.stop="emit('review', p)"
                 />
-                <span v-else class="abd-dim relative mr-px block h-5 overflow-hidden text-xs leading-5" aria-hidden="true">
+                <span v-else class="abd-dim relative mr-px block overflow-hidden" :class="K.pcount" aria-hidden="true">
                   <span :key="perProject.get(p.id)?.length" class="abd-tick block">{{ plural(perProject.get(p.id)?.length ?? 0, 'update') }}</span>
                 </span>
               </span>
@@ -485,13 +515,13 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
         </ul>
 
         <!-- Outputs -->
-        <ul v-if="outputs.length" class="abd-row abd-wrap m-0 grid list-none gap-2.5 p-0" :style="{ '--n': outputs.length }" aria-label="Outputs">
+        <ul v-if="outputs.length" class="abd-row abd-wrap m-0 grid list-none p-0" :class="K.row" :style="{ '--n': outputs.length }" aria-label="Outputs">
           <li v-for="o in outputs" :key="o.id" class="min-w-0">
             <component
               :is="cardTag"
               :type="onOpen ? 'button' : undefined"
-              class="abd-card flex h-12 w-full min-w-0 items-center gap-[9px] pr-2.5 pl-3 text-left transition-opacity duration-200"
-              :class="[dim(o.id) && 'opacity-35', onOpen && 'cursor-pointer']"
+              class="abd-card flex w-full min-w-0 items-center text-left transition-opacity duration-200"
+              :class="[K.small, dim(o.id) && 'opacity-35', onOpen && 'cursor-pointer']"
               :aria-label="outputLabel(o)"
               :tabindex="onOpen ? undefined : 0"
               @pointerenter="point(o.id)"
@@ -500,15 +530,15 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
               @blur="point(null)"
               @click="open('output', o.id)"
             >
-              <UIcon v-if="o.icon" :name="o.icon" class="size-5 shrink-0 text-highlighted" aria-hidden="true" />
-              <svg v-else class="size-5 shrink-0" viewBox="0 0 20 20" aria-hidden="true">
+              <UIcon v-if="o.icon" :name="o.icon" class="shrink-0 text-highlighted" :class="K.icon" aria-hidden="true" />
+              <svg v-else class="shrink-0" :class="K.icon" viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M0 4.2C0 3 1 2 2.2 2h4.6c.7 0 1.1.2 1.6.6l.9.8c.4.3.7.4 1.2.4h7.3C19 3.8 20 4.8 20 6v9.8c0 1.2-1 2.2-2.2 2.2H2.2C1 18 0 17 0 15.8Z" fill="#3c9dde" />
                 <rect y="5" width="20" height="13" rx="2.2" fill="#6ac2f6" />
                 <rect x=".5" y="5" width="19" height="1" rx=".5" fill="#fff" opacity=".28" />
               </svg>
-              <span class="flex min-w-0 flex-1 flex-col" aria-hidden="true">
-                <span class="truncate leading-4 font-medium text-highlighted" :title="o.name">{{ o.name }}</span>
-                <span :key="perOutput.get(o.id)?.length" class="abd-dim abd-in truncate text-xs leading-4">
+              <span :class="K.who" aria-hidden="true">
+                <span :class="K.name" :title="o.name">{{ o.name }}</span>
+                <span :key="perOutput.get(o.id)?.length" class="abd-in truncate" :class="compact ? 'abd-dim min-w-0 text-[11px] leading-[15px]' : 'abd-dim text-xs leading-4'">
                   {{ perOutput.get(o.id)?.length ?? 0 }} today<template v-if="perOutput.get(o.id)?.at(-1)?.ref">{{ ' ' }}<span class="abd-soft">· {{ perOutput.get(o.id)!.at(-1)!.ref }}</span></template>
                 </span>
               </span>
@@ -517,10 +547,10 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
         </ul>
 
         <!-- Destinations -->
-        <ul v-if="destinations.length" class="abd-row m-0 grid list-none gap-2.5 p-0" :style="{ '--n': destinations.length }" aria-label="Destinations">
-          <li v-for="d in destinations" :key="d.id" class="abd-card flex h-12 min-w-0 items-center gap-[9px] pr-2.5 pl-3 transition-opacity duration-200">
-            <UIcon :name="d.icon ?? 'i-lucide-send'" class="size-5 shrink-0 text-highlighted" />
-            <span class="truncate font-medium text-highlighted" :title="d.name">{{ d.name }}</span>
+        <ul v-if="destinations.length" class="abd-row abd-fixed m-0 grid list-none p-0" :class="K.row" :style="{ '--n': destinations.length }" aria-label="Destinations">
+          <li v-for="d in destinations" :key="d.id" class="abd-card flex min-w-0 items-center transition-opacity duration-200" :class="K.small">
+            <UIcon :name="d.icon ?? 'i-lucide-send'" class="shrink-0 text-highlighted" :class="K.icon" />
+            <span class="truncate font-medium text-highlighted" :class="compact && 'text-xs'" :title="d.name">{{ d.name }}</span>
           </li>
         </ul>
       </div>
@@ -579,6 +609,10 @@ const cardTag = computed(() => (props.onOpen ? 'button' : 'div'))
   background: var(--abd-card);
   box-shadow: var(--abd-shadow);
 }
+.abd[data-size="compact"] .abd-card { border-radius: 10px; }
+.abd[data-size="compact"] .abd-fixed { grid-template-columns: repeat(var(--n), minmax(0, 232px)); justify-content: center; }
+.abd[data-size="compact"] .abd-note .line-clamp-2 { -webkit-line-clamp: 1; }
+.abd[data-size="compact"] .abd-bar, .abd[data-size="compact"] .abd-slot { border-radius: 1.5px; }
 .abd-card:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .abd-dim { color: color-mix(in srgb, var(--abd-fg) 46%, transparent); }
 .abd-soft { color: color-mix(in srgb, var(--abd-fg) 62%, transparent); }

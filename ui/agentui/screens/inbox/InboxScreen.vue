@@ -368,6 +368,7 @@ onBeforeUnmount(() => {
     :side-cards="false"
     :work-area="wa"
     panel-title="Task"
+    :panel-width="{ default: 380 }"
     @navigate="emit('navigate', $event)"
   >
     <div ref="root" class="ibx flex h-full min-h-0 text-[13px]" :data-reading="reading || undefined">

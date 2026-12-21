@@ -43,6 +43,15 @@ The idle composer now looks frame-identical to the original in dark and light mo
   - The red for "Full access" is now `#ff8a7a` in dark and `#c4320a` in light.
 - **Demo:** the frame is 430px tall like the original's stage (was 144px padding top and bottom).
 
+## Options beyond the original
+
+Added for the screens that reuse the composer; left out, the composer looks and works as above.
+
+- `appsLoading`: the tray's "Connect apps" becomes a status (`aria-busy`, "Loading apps") with three 13px Skeleton circles in place of the marks, and its menu doesn't open. AI Chat / Start uses it while loading, as the original's screen does.
+- `busy` and the `stop` event: Stop (a small square) takes the send button's place, Esc in the field stops too, and Enter doesn't send. AI Chat / Start uses it while an answer thinks or types.
+- `models: []` leaves the model picker out.
+- `onDictate`: the mic calls it instead of recording inside the composer, so a page can run its own dictation.
+
 ## Open points
 
 - On the original the preview panel clips the plus menu to about three rows. Our docs page doesn't clip, so ours shows all nine rows. The component already respects clipping ancestors, so this is a docs-page difference.
@@ -51,3 +60,5 @@ The idle composer now looks frame-identical to the original in dark and light mo
 - The original strokes the send arrow at 1.8 and the ticks at 2; the Hugeicons glyphs are 1.5, so ours read a little thinner.
 - The recording trace is random on both sides, so only its look was compared, not exact frames.
 - Gmail and ClickUp marks come from `i-logos-*` and differ by a few anti-aliased pixels from the original's own drawings.
+- A hydration warning on first load was reported for this page and Revenue Chat. I could not reproduce it: fresh headless Chrome and Chrome for Testing loads, dark and light, with and without a stored colour mode, at 1440 and 390 wide and at 2× showed no hydration warnings (a forced text mismatch did show one, so the check works). Nothing was changed for it.
+- AI Chat / Thread still uses its own composer: it needs the text as a `v-model`, sending with attachments only, and a plus that opens the file picker.

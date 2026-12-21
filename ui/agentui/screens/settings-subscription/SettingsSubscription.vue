@@ -209,8 +209,10 @@ function resume() {
 </script>
 
 <template>
-  <SettingsLayout class="sb-root" active="Billing" title="Billing" description="See your plan, what you pay and what you've used." :user="user" @navigate="emit('navigate', $event)">
-    <a class="sb-docs" href="#billing-docs" @click.prevent="announce('Billing docs open in a new tab', 'default')">Open docs<UIcon name="i-hugeicons-arrow-up-right-01" /></a>
+  <SettingsLayout class="sb-root" active="Billing" title="Billing" description="See your plan, what you pay and what you've used." :width="880" :user="user" @navigate="emit('navigate', $event)">
+    <template #actions>
+      <a class="sb-docs" href="#billing-docs" @click.prevent="announce('Billing docs open in a new tab', 'default')">Open docs<UIcon name="i-hugeicons-arrow-up-right-01" /></a>
+    </template>
 
     <!-- Plan, upcoming bill and usage -->
     <section class="sb-summary" aria-label="Current plan" :aria-busy="loading || undefined">
@@ -536,10 +538,6 @@ function resume() {
 </template>
 
 <style>
-.sb-root .as-page {
-  position: relative;
-  max-width: 880px;
-}
 .sb-root .as-root {
   --sb-accent: var(--as-accent);
   --sb-accent-soft: var(--as-accent-soft);
@@ -549,9 +547,6 @@ function resume() {
   --sb-glow-2: color-mix(in srgb, var(--as-accent) 8%, transparent);
 }
 .sb-docs {
-  position: absolute;
-  top: 48px;
-  right: 32px;
   display: flex;
   align-items: center;
   gap: 4px;

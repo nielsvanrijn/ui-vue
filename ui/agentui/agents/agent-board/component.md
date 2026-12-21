@@ -33,6 +33,14 @@ Our Agent Board now looks the same as the original's frame by frame in dark mode
 
 Two small differences remain. The Intercom bars are a little thicker than theirs, because I used the installed Simple Icons logo on a white backing. Their spark is a lit stretch of the line, ours is a glowing dash, which only shows during the moment it travels.
 
+## Options
+
+- `size: 'default' | 'compact'` (default `'default'`). `compact` is the board as Agent HQ shows it:
+  - 36px rows, 147px project cards, 84px between rows and 8px between cards.
+  - Counts sit beside the names. Leads show "3 agents · N updates" (the updates of the agents they lead).
+  - Leads and destinations are 232px wide and centred.
+  - Leads only show their count in `compact`, where it fits on the line. The default demo is unchanged.
+
 ## Open points
 
 - The Intercom bars are slightly thicker than the original's (Simple Icons logo on a white backing).

@@ -371,7 +371,7 @@ function cardLabel(s: Skill) {
     </div>
 
     <template #tab-skill>
-      <div v-if="!current" class="grid min-h-60 place-items-center text-(--as-muted)">
+      <div v-if="!current" class="grid flex-1 place-items-center text-(--as-muted)">
         No skill open
       </div>
       <div v-else :key="current.id" class="agk flex flex-col gap-7 px-2 pt-2 pb-6" :aria-label="current.name">

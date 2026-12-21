@@ -198,7 +198,7 @@ onBeforeUnmount(() => clearInterval(clock))
     :side-cards="false"
     :work-area="wa"
     panel-title="Step"
-    :panel-width="{ default: 388, min: 300, max: 560 }"
+    :panel-width="{ default: 400, min: 300, max: 560 }"
     @navigate="emit('navigate', $event)"
   >
     <div ref="root" class="aga @container flex h-full min-h-0 flex-col" @keydown="onRootKey">
@@ -334,7 +334,7 @@ onBeforeUnmount(() => clearInterval(clock))
         <Skeleton v-for="i in 3" :key="i" :width="`${80 - i * 12}%`" :height="10" />
         <Skeleton width="100%" :height="96" :radius="10" />
       </div>
-      <p v-else-if="!current" class="m-0 px-1 py-6 text-center text-(--as-muted)">
+      <p v-else-if="!current" class="m-0 grid flex-1 place-items-center px-1 py-6 text-center text-(--as-muted)">
         Open a step to see what happened
       </p>
       <div v-else class="aga-panel flex flex-col gap-[22px] px-1 pt-1 pb-4 text-[13px]" :aria-label="current.text">

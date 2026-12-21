@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import type { DropdownMenuItem } from '@nuxt/ui'
-import { computed } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import Toaster from '../../feedback/toaster/Toaster.vue'
 import { SETTINGS_GROUPS, SETTINGS_TOASTER, type SettingsUser } from './settings'
 import type { ShellGroup } from '../app-shell/shell'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   /** Label of the open settings page, e.g. "Profile" */
   active: string
   /** The page's heading */
@@ -16,12 +14,15 @@ const props = withDefaults(defineProps<{
   user?: SettingsUser
   /** The sidebar's lists; Personal and Workspace by default */
   groups?: ShellGroup[]
-  /** The label "back" emits as navigate */
+  /** The label the back button emits as navigate */
   backLabel?: string
+  /** Max width of the page column in px */
+  width?: number
 }>(), {
   user: () => ({ name: 'Alex Morgan', email: 'alex@acme.com' }),
   groups: () => SETTINGS_GROUPS,
   backLabel: 'Back to app',
+  width: 760,
 })
 
 const emit = defineEmits<{
@@ -34,32 +35,32 @@ const emit = defineEmits<{
 defineSlots<{
   default?: () => unknown
   description?: () => unknown
+  /** Actions at the end of the title row, e.g. a docs link */
+  actions?: () => unknown
 }>()
-
-// The shell's workspace menu becomes the way back to the app
-const backMenu = computed<DropdownMenuItem[][]>(() => [[
-  { label: props.backLabel, icon: 'i-hugeicons-arrow-left-01', onSelect: () => emit('navigate', props.backLabel) },
-]])
 </script>
 
 <template>
   <div class="sl-root relative h-full w-full">
     <AppShell
       :active="active"
-      workspace="Settings"
+      back="Settings"
       :user="user"
       :nav="[]"
       :groups="groups"
       :side-cards="false"
-      :workspace-menu="backMenu"
+      @back="emit('navigate', backLabel)"
       @navigate="emit('navigate', $event)"
       @menu="emit('menu', $event)"
     >
-      <template #logo>
-        <UIcon name="i-hugeicons-arrow-left-01" class="size-[15px]" />
-      </template>
-      <div class="as-page sl-page">
-        <h1 class="as-page-title">
+      <div class="as-page sl-page" :style="{ maxWidth: `${width}px` }">
+        <div v-if="$slots.actions" class="sl-title-row">
+          <h1 class="as-page-title">
+            {{ title }}
+          </h1>
+          <slot name="actions" />
+        </div>
+        <h1 v-else class="as-page-title">
           {{ title }}
         </h1>
         <p v-if="$slots.description || description" class="as-page-sub sl-intro">
@@ -75,21 +76,6 @@ const backMenu = computed<DropdownMenuItem[][]>(() => [[
 </template>
 
 <style>
-/* The shell's workspace button, turned into a back button: a bare chevron, no menu arrow */
-.sl-root .as-side > header .as-logo,
-.sl-root .as-rail-logo .as-logo {
-  width: 15px;
-  background: none;
-  box-shadow: none;
-  color: var(--as-muted);
-}
-.sl-root .as-side > header button[aria-haspopup] {
-  padding-left: 4px;
-}
-.sl-root .as-side > header button[aria-haspopup] > :last-child {
-  display: none;
-}
-
 .sl-root {
   --sl-tile: #fff;
   --sl-tile-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -117,9 +103,12 @@ const backMenu = computed<DropdownMenuItem[][]>(() => [[
 .sl-page {
   container-type: inline-size;
 }
-/* Fields draw their own focus ring; the shell's outline would double it */
-.sl-root :is(.tfc, .tac) :is(input, textarea):focus-visible {
-  outline: none;
+/* Title with actions at its end */
+.sl-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 /* Section heading: a title, a muted line, actions at the end */

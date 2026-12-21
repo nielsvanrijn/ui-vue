@@ -18,10 +18,8 @@ Every agent on one live board inside the App Shell. It has four stat cards with 
 
 ## Checked
 
-Compared at 1440×900 with the original's full page in dark and light. The layout, stat cards, board, feed, dialog, filter and live arrivals match.
+Compared at 1440×900 with the original's full page in dark and light. The layout, stat cards, board, feed, dialog, filter and live arrivals match. The board uses AgentBoard's `size="compact"`: 36 px rows, 147 px project cards, centred 232 px leads with "3 agents · N updates", and the same row positions as the original.
 
 ## Open points
 
-- AgentBoard keeps its own card sizes (48 px rows, 194 px cards). The original's board here is more compact (36 / 147 px, wider gaps). A `compact` option on AgentBoard would close the gap.
-- Lead cards fill half the width each and leave out the "3 agents · N updates" count.
 - The shell header draws a bottom border, and the original's page header has none. The screen draws its own header instead.

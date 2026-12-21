@@ -50,3 +50,4 @@ We compared at 1440 × 900 in dark and light with the original's full-screen pag
 
 - The period buttons and filters only emit; the screen does not refilter the sample data.
 - Countries too small for the 1:110m data (Singapore, for example) have no shape. They can still show in the list.
+- `BrMenu` opens in place, built when portalled menus rendered unscaled in the docs stage. The stage now scales them, so it could become a Nuxt UI dropdown.

@@ -8,7 +8,7 @@ An assistant chat with web search in a double sidebar: an icon column on the gre
 
 ## How it sits in the shell
 
-The App Shell has no rail layout, so the screen keeps the shell folded (`:collapsed="true"`) and fills its `sidebar` slot with the icons; the chats column is part of the page, resizable (drag, ←/→, double-click resets). The rail's expand button shows or hides the chats column. The column's search button opens the shell's ⌘K palette by dispatching ⌘K. Under 900px the shell's drawer holds the chats.
+The App Shell has no rail layout, so the screen keeps the shell folded (`:collapsed="true"`) and fills its `sidebar` slot with the icons; the chats column is part of the page, resizable (drag, ←/→, double-click resets). The rail's expand button shows or hides the chats column. The column's search button opens the shell's ⌘K palette through its `openSearch()`. Under 900px the shell's drawer holds the chats.
 
 ## Checked against the original
 

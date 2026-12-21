@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, type Component } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
 import CollaborationStream from '../../agents/collaboration-stream/CollaborationStream.vue'
 import ContextWindow, { type ContextPart } from '../../agents/context-window/ContextWindow.vue'
 import type { StreamAgent, StreamMessage, StreamSend } from '../../agents/collaboration-stream/stream'
@@ -63,6 +63,16 @@ function setFocus(id: string | null) {
   emit('update:focusAgent', id)
 }
 
+// From 860px the stream sits beside the side column and takes its height
+const root = ref<HTMLElement>()
+const wide = ref(false)
+let ro: ResizeObserver | undefined
+onMounted(() => {
+  ro = new ResizeObserver(([e]) => (wide.value = (e?.contentRect.width ?? 0) >= 860))
+  if (root.value) ro.observe(root.value)
+})
+onBeforeUnmount(() => ro?.disconnect())
+
 const agentCount = computed(() => {
   const n = props.agents.filter(a => a.id !== 'you').length
   return `${n} ${n === 1 ? 'agent' : 'agents'}`
@@ -70,7 +80,7 @@ const agentCount = computed(() => {
 </script>
 
 <template>
-  <section class="lss @container w-full min-w-0" :aria-label="task">
+  <section ref="root" class="lss @container w-full min-w-0" :aria-label="task">
     <div class="lss-grid grid gap-4">
       <div class="lss-main flex min-w-0 flex-col">
         <CollaborationStream
@@ -82,6 +92,7 @@ const agentCount = computed(() => {
           :focus-agent="focus"
           :on-send="onSend"
           :max-height="maxHeight"
+          :fill="wide"
           @update:focus-agent="setFocus"
         />
       </div>
@@ -116,8 +127,7 @@ const agentCount = computed(() => {
   .lss-grid { grid-template-columns: minmax(0, 1fr) 300px; }
   /* Side by side the stream is exactly as tall as the plan and the context; its messages scroll */
   .lss-main { position: relative; }
-  .lss-main > * { position: absolute; inset: 0; display: flex; flex-direction: column; }
-  .lss-main .crsc-stream { flex: 1 1 0; min-height: 0; height: auto !important; max-height: none !important; }
+  .lss-main > * { position: absolute; inset: 0; }
 }
 @container (min-width: 560px) and (max-width: 859.98px) {
   .lss-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }

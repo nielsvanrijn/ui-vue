@@ -27,6 +27,16 @@ Trend Chart now looks frame-identical to the original in dark mode, and light mo
   - This widened the "7D" and "30D" buttons by about 1px and moved the segment controls to the same x.
 - **Stuck hover:** after switching chart type, the tooltip could stay open. The hovered bar was removed from the DOM, so Chrome never sent `pointerleave` to the plot. The plot's children now have `pointer-events: none`, so the plot itself stays the hover target.
 
+## Options for other layouts
+
+Added for screens and blocks that reuse the chart; left out, the chart looks as before.
+
+- `steps`: the nice multipliers (× 10ⁿ) the value-axis step is picked from. The default is `TREND_STEPS` (1, 2, 2.5, 3, 5, 10). `TREND_STEPS_FINE` adds 1.5, 4, 6 and 8, for axes such as 0 / 1.5k / 3k or $0 / $40K / $80K.
+- `ticks`: fixed value-axis ticks. The plot spans the lowest to the highest.
+- `gridlines`: gridlines at the ticks. By default they show only with value labels; `gridlines` with `axis="x"` draws them without labels.
+- `highlight`: a series index or label to bring forward. The other lines, fills, bars and dots fade to 22%, with a 0.2s transition.
+- `barWidth`: bar width in px or any CSS width. The default is `min(16px, 45% of a slot)`.
+
 ## Open points
 
 - Two states differ because of the original, not ours:

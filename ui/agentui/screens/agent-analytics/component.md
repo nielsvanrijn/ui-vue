@@ -22,7 +22,8 @@ The key figures are worked out from the models: runs and tokens are sums, succes
 - ←/→/Home/End move through the tabs and the periods (roving tabindex, `tablist` and `radiogroup`).
 - Legend items are toggle buttons (`aria-pressed`); hidden lines show an outlined swatch.
 - Rows are focusable, named with every number; ↑/↓/Home/End move between rows. Enter, Space or a click shows only that model in the chart (the others fade in the table, the total shows its tokens); again for all.
-- Pointing at or focusing a row or a legend item fades the other lines.
+- Pointing at or focusing a row or a legend item fades the other lines (`TrendChart`'s `highlight`).
+- The value axis reads 5M / 2.5M like the original: the chart picks its step from 1, 2.5 and 5 (`steps`).
 - The project switch is an inline `role="menu"` with radio items and New project (↑/↓/Home/End, Esc, Tab, outside click), so it scales with the screen in the docs stage.
 - Meter bars grow to a new period's share; with reduced motion they jump.
 
@@ -30,7 +31,6 @@ The key figures are worked out from the models: runs and tokens are sums, succes
 
 Compared at 1440 × 900 in dark and light with the original's full-screen page, plus its Loading and Empty states, the project menu and a row picked. Mean grey diff over the page panel: 2.9 (dark) and 3.5 (light). Layout, sizes, colours and type match; what remains:
 
-- The value axis reads 4M / 2M where the original shows 5M / 2.5M. TrendChart picks a 2M step for this data; the plot is therefore a bit taller per value.
 - The runs change reads +6%: we compute it from the models' run changes, the original shows +8% for the same row numbers.
 - Dates follow today's date (the original's preview is fixed on Nov 25).
 - Logos come from Iconify (`i-logos-claude-icon`, `i-simple-icons-openai`, `i-logos-google-gemini`, `i-logos-deepseek`); the "most used model" icon is `ai-brain-01`, the original's brain glyph has no exact Hugeicons match.
@@ -38,5 +38,4 @@ Compared at 1440 × 900 in dark and light with the original's full-screen page, 
 ## Open points
 
 - Custom only switches to a fixed 21-day sample like the original's preview; there is no date picker.
-- The line fade on hover is done by mixing the colours (TrendChart has no prop to dim series).
 - Below 860px of page width the figures go two by two and the table drops success and last used; the phone layout of the docs (model, runs and tokens only) is not built.

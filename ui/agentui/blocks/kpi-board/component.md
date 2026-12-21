@@ -20,9 +20,7 @@ Reuses `StatCard` and `TrendChart` from `data-display/`. The pickers are a combo
 
 Screenshots of the live page and ours in dark and light; overview hover tooltip and the open segment menu compared. The demo lays the block out at 960px and zooms it to the preview, cycling 30d → 90d → 7d every 3.5s until touched, like the original.
 
+The overview's three gridlines come from `TrendChart`'s `gridlines` option with `axis="x"`.
+
 Differences:
 - Sparklines fill a little more height: `TrendChart` pads its domain differently.
-
-## Open points
-
-- The overview's three gridlines are drawn by the block, as `TrendChart` has no gridlines with `axis="x"`.

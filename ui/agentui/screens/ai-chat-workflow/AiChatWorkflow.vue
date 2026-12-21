@@ -47,7 +47,6 @@ const emit = defineEmits<{
 }>()
 
 const active = ref(FLOW_TITLE)
-const root = ref<HTMLElement>()
 const { messages, streaming, say, reset } = usePaneThread()
 
 /* ---------- Workflow state ---------- */
@@ -238,11 +237,6 @@ async function play(prompt: string) {
     await sayP(SAY.later)
   }
   finished.value = true
-  // The pane scrolls on new messages only; bring the follow-ups into view too
-  nextTick(() => {
-    const el = root.value?.querySelector<HTMLElement>('.aqp .overflow-y-auto')
-    el?.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-  })
 }
 
 function onFix(i: number) {
@@ -393,7 +387,7 @@ function isBlock(m: PaneMessage, b: string) {
     <h1 class="sr-only">
       {{ title }}
     </h1>
-    <div ref="root" class="caw-root h-full">
+    <div class="caw-root h-full">
     <ChatSplit label="Workflow" resizable :dot="needsYou ? 'chat' : undefined">
       <template #chat>
         <AssistantPane class="caw-chat" :messages="messages" :busy="busy" :loading="loading" :mark="ASSISTANT_MARK" @send="send" @new-chat="intro">

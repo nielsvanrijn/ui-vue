@@ -11,3 +11,5 @@ Checked against the original page in dark and light: stage screenshots side by s
 Differences: the ChatGPT mark is Simple Icons' OpenAI knot rather than the original's own drawing of it; they look the same at 18 px.
 
 Open points: none.
+
+Fix beyond the original: the fill's width used to be measured with `getBoundingClientRect()` the moment a row became the middle one, while the drum was still turning and before the row's bolder weight applied. The tilt, the perspective and the lighter weight made it a few px too narrow. It now takes the label's layout width (`offsetWidth`) after the weight changes. The original measures the same way we used to, so its fill can be a touch narrower than ours.

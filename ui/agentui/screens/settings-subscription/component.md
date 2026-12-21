@@ -1,6 +1,6 @@
 # Settings / Billing
 
-Billing inside the settings frame (880px column): the plan with the upcoming bill and usage meters, plans with monthly or yearly pricing, the Workflows add-on with a run tier, billing address and card, invoice history and cancel. Our own build from the public docs and the rendered live page. It uses the frame from `../settings-profile/`.
+Billing inside the settings frame (880px column, `width` of `SettingsLayout`; Open docs sits in its `actions` slot): the plan with the upcoming bill and usage meters, plans with monthly or yearly pricing, the Workflows add-on with a run tier, billing address and card, invoice history and cancel. Our own build from the public docs and the rendered live page. It uses the frame from `../settings-profile/`.
 
 ## Props
 

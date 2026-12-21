@@ -53,9 +53,11 @@ interface Row {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 
 export interface ChatComposerProps {
   placeholder?: string
+  /** Entries of the model picker; an empty list leaves the picker out */
   models?: ChatModel[]
   /** Demo transcript shown word by word while recording – swap in real speech-to-text */
   dictation?: string
@@ -72,6 +74,12 @@ export interface ChatComposerProps {
   tray?: boolean
   /** Shows "Learn more" in the approval menu */
   onLearnMore?: () => void
+  /** The tray's app marks are gray placeholders while the apps load */
+  appsLoading?: boolean
+  /** An answer is on its way: Stop takes the send button's place and Esc in the field stops too */
+  busy?: boolean
+  /** The mic calls this instead of recording here, e.g. to hand dictation to the page */
+  onDictate?: () => void
 }
 
 const props = withDefaults(defineProps<ChatComposerProps>(), {
@@ -92,6 +100,7 @@ const emit = defineEmits<{
   'approval-change': [mode: ApprovalMode]
   'folder-change': [folder: string | null]
   'apps-change': [connected: string[]]
+  'stop': []
 }>()
 defineSlots<{ foot?: () => unknown }>()
 
@@ -117,7 +126,7 @@ function grow() {
 }
 watch(text, () => nextTick(grow))
 function send() {
-  if (!canSend.value || recording.value) return
+  if (!canSend.value || recording.value || props.busy) return
   emit('send', text.value.trim(), { model: model.value })
   text.value = ''
 }
@@ -125,6 +134,10 @@ function onFieldKey(e: KeyboardEvent) {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault()
     send()
+  }
+  else if (e.key === 'Escape' && props.busy && !recording.value) {
+    e.preventDefault()
+    emit('stop')
   }
 }
 function focusField(e: MouseEvent) {
@@ -140,6 +153,7 @@ let wordTimer: ReturnType<typeof setInterval> | undefined
 let barTimer: ReturnType<typeof setInterval> | undefined
 function record() {
   closeMenu()
+  if (props.onDictate) return props.onDictate()
   recording.value = true
   heard.value = ''
   const words = props.dictation.split(/\s+/).filter(Boolean)
@@ -216,7 +230,7 @@ const listRole = computed(() => (menu.value === 'plus' || menu.value === 'apps' 
 const rowId = (i: number) => `${uid}-row-${i}`
 
 function openMenu(name: MenuName, byKey = false) {
-  if (recording.value) return
+  if (recording.value || (name === 'apps' && props.appsLoading)) return
   if (menu.value === name) return closeMenu(true)
   menu.value = name
   const sel = rows.value.findIndex(r => r.checked && r.role === 'option')
@@ -443,6 +457,7 @@ const origin = computed(() => {
 
           <template v-if="!recording">
             <button
+              v-if="models.length"
               :ref="setButton('model')"
               type="button"
               class="chc-btn chc-model gap-1 pr-1.5 pl-2"
@@ -461,7 +476,11 @@ const origin = computed(() => {
             <button type="button" class="chc-btn size-7 justify-center" aria-label="Dictate" @click="record">
               <UIcon name="i-hugeicons-mic-01" class="size-4" />
             </button>
+            <button v-if="busy" type="button" class="chc-send chc-ready ml-0.5" aria-label="Stop" aria-keyshortcuts="Escape" @click="emit('stop')">
+              <span class="size-2.5 rounded-[2px] bg-current" aria-hidden="true" />
+            </button>
             <button
+              v-else
               type="button"
               class="chc-send ml-0.5"
               :class="canSend && 'chc-ready'"
@@ -509,7 +528,14 @@ const origin = computed(() => {
           <span class="truncate" :class="folder && 'text-highlighted'">{{ folder ?? 'Work in a folder' }}</span>
         </button>
         <span class="flex-1" />
+        <span v-if="appsLoading" class="chc-head inline-flex h-[26px] shrink-0 items-center gap-2.5 pr-2 pl-[7px] text-xs whitespace-nowrap" role="status" aria-busy="true" aria-label="Loading apps">
+          Connect apps
+          <span class="flex items-center gap-1.5" aria-hidden="true">
+            <Skeleton v-for="a in shownApps" :key="a.id" :width="13" :height="13" radius="50%" />
+          </span>
+        </span>
         <button
+          v-else
           :ref="setButton('apps')"
           type="button"
           class="chc-btn h-[26px]! shrink-0 gap-2.5 pr-2 pl-[7px] text-xs"

@@ -27,7 +27,7 @@ Fit, zoom in and out, and drag to pan. The dot grid scales with the zoom. Arrow 
 ## Shared files (also used by AI Chat / Fix Connection)
 
 - `pane.ts`: `PaneMessage` (text with `**bold**` and `` `code` ``, plus an optional block), `usePaneThread()` (`say` streams three words per tick; `ask`, `reset`, `streaming`; timers stop on unmount), and `paneChats()`.
-- `AssistantPane.vue`: header with the mark, History and New chat, then the thread (a live region) and the Chat Composer. Props: `messages`, `placeholder`, `busy`, `loading`, `mark`. Events: `send`, `history`, `newChat`. Slots: `block` (`{ message }`) and `after`.
+- `AssistantPane.vue`: header with the mark, History and New chat, then the thread (a live region) and the Chat Composer. The thread scrolls down on new messages, and also when its content grows below them (blocks, the `after` slot), unless you scrolled up. Props: `messages`, `placeholder`, `busy`, `loading`, `mark`. Events: `send`, `history`, `newChat`. Slots: `block` (`{ message }`) and `after`.
 - `ChatSplit.vue`: chat column (380px, or 330 under a 1100px container) next to the work pane. It can be resizable, with a separator that works by pointer and by keyboard (arrows, Shift, Home/End; double-click resets). Under a 640px container it becomes a Chat / `label` switch with an amber `dot`. Slots: `chat`, `work`.
 - `PixelMark.vue`: the 3 × 3 dot mark (`dots`, `color`, `busy` twinkle, `size`).
 - `crew.ts` and `CrewCanvas.vue`: the team, the blocks and the canvas (exposes `open(agentId)`).

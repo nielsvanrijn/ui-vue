@@ -20,10 +20,9 @@ Exposes `ask(question)`. Answers stream word by word, then their outputs rise in
 Screenshots of the start and of the end state after the demo's automatic "Split it by region" question, in dark and light. Drag-to-ask (W31–W34 · $367K · +15.4%) and the bar question compared.
 
 Differences:
-- The split chart's accessible name is `ModelUsage`'s own ("Usage per company").
-- The picked bar's ring is drawn by the block over `ModelUsage`'s bar.
+- The split chart is named by the answer's caption, or by its title without one (`ModelUsage`'s `ariaLabel`).
+- A bar is picked through `ModelUsage`'s `@select`; its ring is `ModelUsage`'s `selected` outline in the block's accent, and the hover card is off while the question field is open.
 
 ## Open points
 
-- `ModelUsage` has no bar click event or label prop; the block delegates clicks on its bars. A `select` emit and an `ariaLabel` prop there would be cleaner (shared component).
 - `ChatComposer` logs a hydration mismatch on first load, also on its own page.

@@ -23,12 +23,14 @@ Events: `approve(stepId)`, `deny(stepId)`, `stop()`, `done()`, `navigate(label)`
 
 ## Checked against the original
 
-Full-screen page at 1440 × 900 in dark (frame at 9 s) and light (12 s), plus the approval at about 7 s, the approved end state, Loading and Empty. Layout, type sizes, plan rail, activity list, the input tab with its amber ring, the draft and the files all match. Differences:
+Full-screen page at 1440 × 900 in dark (frame at 9 s) and light (12 s), plus the approval at about 7 s, the approved end state, Loading and Empty. Layout, type sizes, plan rail, activity list, the input tab with its amber ring, the draft and the files all match. The approval uses Approval Card's `compact` option (label row with "Step 4", a `gmail.send` chip and "Medium risk"; details on a tinted panel; outlined Deny and Approve with a tick), as the original's screen draws it. Re-checked at 1440 × 900 in dark and light at the approval.
+
+Differences:
 - Our stage is 900px tall, the original's is 848px.
+- The risk badge keeps Approval Card's amber; the original's screen uses a more orange tone. The Gmail tile has no white fill.
 - The end time reads 0:13 where the original reads 0:14.
 
 ## Open points
 
-- Approval Card: the risk badge says "Medium", not "Medium risk", and the button row looks slightly different from the original's card. This needs a change in Approval Card, not here.
 - Inline Diff splits "1.8" into separate tokens where the original marks it as one word.
 - The Workflows group icon is the closest Hugeicons (`flow`); I did not compare it glyph by glyph.

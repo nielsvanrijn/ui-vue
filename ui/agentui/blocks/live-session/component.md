@@ -22,7 +22,7 @@ Work with a team of agents while they work: their conversation in the middle (Co
 
 Emits `update:focusAgent`. `SessionPlan.vue` is the compact plan card (a header with the agent count, step and clock, and an ordered list with `aria-current="step"` on the running step).
 
-Layout: from 860px of container width the plan and context sit in a 300px column and the stream is exactly as tall as that column (its messages scroll, the composer stays at the bottom). Below 860px they go under the stream, side by side from 560px.
+Layout: from 860px of container width the plan and context sit in a 300px column and the stream is exactly as tall as that column (Collaboration Stream's `fill`; its messages scroll, the composer stays at the bottom). Below 860px they go under the stream, side by side from 560px.
 
 ## Checked against the original
 
@@ -34,7 +34,6 @@ Screenshots of the live page and ours in dark and light at 1400px, the Researche
 Differences:
 - The plan is our own compact card (styled like Agent Steering's plan), because Agent Steering always shows its steering composer.
 - The context list rows are 32px apart (Context Window's own spacing) against the original's 27px, so the right column and the stream are a bit taller.
-- The stream fills the column by overriding Collaboration Stream's inline height from the block's stylesheet (`.lss-main .crsc-stream`); a `fill` option on Collaboration Stream would be cleaner.
 
 ## Open points
 

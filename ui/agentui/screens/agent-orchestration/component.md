@@ -55,3 +55,4 @@ The full-screen page at 1440 × 900 in dark and light, compared with probes of t
 - Some tool and event icons are picked by eye.
 - The docs stage is 900 px high (the original's screen is 848), so the run panel sits a bit lower; the demo's state switcher covers the bottom of the event list.
 - No pinch zoom and no phone (sheet) layout yet.
+- The project and run menus are inline, built when portalled menus rendered unscaled in the docs stage. The stage now scales them, so they could become Nuxt UI dropdowns.

@@ -759,8 +759,8 @@ function cameFromLine(m: AgentMemory) {
 .amm-used li + li { box-shadow: inset 0 0.5px 0 var(--as-line); }
 .amm-menu { background: var(--as-card); box-shadow: var(--as-shadow-card), 0 8px 24px rgba(0, 0, 0, 0.14); }
 .amm-menu [data-active] { background: var(--as-chip); }
-/* Fields show focus with their edge; the menu with its active row */
-.amm-menu:focus-visible, .amm-title:focus-visible, .amm-search input:focus-visible, .amm-compose input:focus-visible { outline: none; }
+/* The menu shows focus with its active row */
+.amm-menu:focus-visible { outline: none; }
 @keyframes amm-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes amm-out { to { opacity: 0; transform: translateX(-24px); height: 0; } }
 @keyframes amm-sheen { from { background-position: -60% 0; } to { background-position: 160% 0; opacity: 0.2; } }

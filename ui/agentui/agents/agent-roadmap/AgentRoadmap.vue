@@ -17,9 +17,15 @@ export interface AgentRoadmapProps {
   grid?: number
   /** Presence shows a button next to what needs you, in a lane's card */
   onAction?: (lane: RoadmapLane) => void
+  /** Fixed px per day; the calendar scrolls sideways instead of filling the width */
+  dayWidth?: number
+  /** `sticky`: a 64px header on a gray band that stays on top; the roadmap fills its parent's height and scrolls itself */
+  header?: 'default' | 'sticky'
+  /** No card: no radius or shadow, on the colour of `--rmp-surface` (else `--ui-bg`) */
+  frameless?: boolean
 }
 
-const props = defineProps<AgentRoadmapProps>()
+const props = withDefaults(defineProps<AgentRoadmapProps>(), { header: 'default' })
 const emit = defineEmits<{ open: [lane: RoadmapLane] }>()
 
 const uid = useId()
@@ -28,6 +34,7 @@ const LANE_H = 62
 const BAR_TOP = 24
 const BAR_H = 24
 const PAD = 24
+const BAND = 64
 
 const today = computed(() => dayOf(props.today) ?? todayDay())
 
@@ -51,7 +58,9 @@ const dayView = computed(() => days.value <= 56)
 
 // Fill the container's width; below the minimum the calendar scrolls
 const viewW = ref(0)
+const sticky = computed(() => props.header === 'sticky')
 const pxPerDay = computed(() => {
+  if (props.dayWidth && props.dayWidth > 0) return props.dayWidth
   const min = dayView.value ? 28 : 36 / 7
   return Math.max(min, (viewW.value - PAD * 2) / days.value)
 })
@@ -61,11 +70,11 @@ const height = computed(() => HEADER + rows.value.length * LANE_H + 12)
 
 const scale = computed(() => {
   const months: { x: number, label: string }[] = []
-  const ticks: { x: number, label: string }[] = []
+  const ticks: { x: number, label: string, month: boolean }[] = []
   for (let d = range.value.from; d <= range.value.to; d++) {
     const date = dateOf(d)
     if (date.getUTCDate() === 1) months.push({ x: x(d), label: date.toLocaleDateString('en-US', { month: 'short', year: date.getUTCMonth() ? undefined : 'numeric', timeZone: 'UTC' }) })
-    if (dayView.value || (d + 3) % 7 === 0) ticks.push({ x: x(d), label: String(date.getUTCDate()) })
+    if (dayView.value || (d + 3) % 7 === 0) ticks.push({ x: x(d), label: String(date.getUTCDate()), month: date.getUTCDate() === 1 })
   }
   const gridLines: number[] = []
   if (dayView.value && props.grid && props.grid > 0) {
@@ -188,6 +197,9 @@ function focusLane(id: string) {
   if (r && sc) {
     const sx = x(r.start)
     if (sx < sc.scrollLeft + 8 || sx > sc.scrollLeft + sc.clientWidth - 40) sc.scrollTo({ left: Math.max(0, sx - 24), behavior: 'smooth' })
+    // Sticky: the roadmap scrolls itself, so keep the lane below the header
+    const ty = top(r)
+    if (sticky.value && (ty < sc.scrollTop + BAND + 8 || ty + LANE_H > sc.scrollTop + sc.clientHeight)) sc.scrollTo({ top: Math.max(0, ty - HEADER), behavior: 'smooth' })
   }
   if (openId.value) openId.value = id
 }
@@ -247,16 +259,17 @@ function pace(r: Row) {
 </script>
 
 <template>
-  <div class="rmp min-w-0 text-[13px] text-default tabular-nums">
+  <div class="rmp min-w-0 text-[13px] text-default tabular-nums" :class="sticky && 'flex h-full min-h-0 flex-col'" :data-frameless="frameless || undefined">
     <div v-if="title" class="mb-2 flex items-baseline gap-2 rounded-xl bg-muted px-3 py-2">
       <span class="font-medium text-highlighted">{{ title }}</span>
       <span class="text-muted">{{ summary }}</span>
     </div>
 
-    <div class="rmp-frame relative overflow-hidden rounded-[14px]">
+    <div class="rmp-frame relative overflow-hidden" :class="[!frameless && 'rounded-[14px]', sticky && 'min-h-0 flex-1']">
       <div
         ref="scroller"
-        class="relative overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
+        class="relative [scrollbar-width:none]"
+        :class="sticky ? 'h-full overflow-auto' : 'overflow-x-auto overflow-y-hidden'"
         role="group"
         :aria-label="title ?? 'Roadmap'"
         :aria-describedby="`${uid}-hint`"
@@ -278,25 +291,29 @@ function pace(r: Row) {
               class="rmp-dash absolute w-px opacity-60"
               :style="{ left: `${g}px`, top: '18px', bottom: 0 }"
             />
-            <template v-for="t in scale.ticks" :key="`t-${t.x}`">
-              <span v-if="!dayView" class="absolute h-1.5 w-px rounded-[0.5px] bg-[var(--rmp-tick)] opacity-70" :style="{ left: `${t.x - 0.5}px`, top: '22px' }" />
-              <span
-                class="absolute -translate-x-1/2 bg-[var(--rmp-card)] px-0.5 text-[11px] leading-4 text-[var(--rmp-day)] tabular-nums"
-                :style="{ left: `${t.x}px`, top: '38px' }"
-              >{{ t.label }}</span>
-            </template>
-            <span
-              v-for="m in scale.months"
-              :key="`m-${m.x}`"
-              class="absolute bg-[var(--rmp-card)] text-[11px] leading-[18px] font-medium tracking-[0.04em] whitespace-nowrap text-[var(--rmp-month)] uppercase shadow-[4px_0_0_var(--rmp-card)]"
-              :style="{ left: `${m.x}px`, top: '16px' }"
-            >{{ m.label }}</span>
             <!-- Today -->
             <span class="absolute w-px bg-[var(--rmp-today)]" :style="{ left: `${x(today) - 0.5}px`, top: '55px', bottom: 0 }" />
-            <span
-              class="absolute z-[1] -translate-x-1/2 rounded-[5px] bg-[var(--rmp-today-pill)] px-1.5 text-[11px] leading-[18px] font-medium whitespace-nowrap text-[var(--rmp-today-ink)]"
-              :style="{ left: `${x(today)}px`, top: '37px' }"
-            >{{ fmtDay(today) }}</span>
+            <!-- Labels: on the calendar, or on a band that stays on top -->
+            <div :class="sticky ? 'rmp-band sticky top-0 z-[3]' : 'absolute inset-0'" :style="sticky ? { height: `${BAND}px` } : undefined">
+              <template v-for="t in scale.ticks" :key="`t-${t.x}`">
+                <span v-if="!dayView || (sticky && !t.month)" class="absolute h-1.5 w-px rounded-[0.5px] bg-[var(--rmp-tick)] opacity-70" :style="{ left: `${t.x - 0.5}px`, top: '22px' }" />
+                <span
+                  class="absolute -translate-x-1/2 bg-[var(--rmp-card)] px-0.5 text-[11px] leading-4 text-[var(--rmp-day)] tabular-nums"
+                  :style="{ left: `${t.x}px`, top: '38px' }"
+                >{{ t.label }}</span>
+              </template>
+              <span
+                v-for="m in scale.months"
+                :key="`m-${m.x}`"
+                class="absolute bg-[var(--rmp-card)] text-[11px] leading-[18px] font-medium tracking-[0.04em] whitespace-nowrap text-[var(--rmp-month)] uppercase shadow-[4px_0_0_var(--rmp-card)]"
+                :style="{ left: `${m.x}px`, top: '16px' }"
+              >{{ m.label }}</span>
+              <span v-if="sticky" class="absolute w-px bg-[var(--rmp-today)]" :style="{ left: `${x(today) - 0.5}px`, top: '55px', bottom: 0 }" />
+              <span
+                class="absolute z-[1] -translate-x-1/2 rounded-[5px] bg-[var(--rmp-today-pill)] px-1.5 text-[11px] leading-[18px] font-medium whitespace-nowrap text-[var(--rmp-today-ink)]"
+                :style="{ left: `${x(today)}px`, top: '37px' }"
+              >{{ fmtDay(today) }}</span>
+            </div>
           </div>
 
           <!-- Dependencies -->
@@ -306,6 +323,7 @@ function pace(r: Row) {
               :key="l.key"
               class="rmp-link"
               :d="l.d"
+              :style="{ d: `path('${l.d}')` }"
               fill="none"
               :stroke="l.late ? 'var(--rmp-pink-line)' : 'var(--rmp-violet-line)'"
               stroke-width="1.25"
@@ -317,12 +335,18 @@ function pace(r: Row) {
           <div
             v-for="r in rows"
             :key="r.lane.id"
-            class="absolute transition-opacity duration-300"
+            class="rmp-row absolute"
             :class="openId && openId !== r.lane.id && 'opacity-35'"
             :style="{ left: `${x(r.start)}px`, top: `${top(r)}px`, width: `${geo(r).full}px`, height: `${BAR_TOP + BAR_H}px` }"
           >
             <span class="rmp-name absolute top-0 left-0 flex h-5 items-center whitespace-nowrap" :style="{ animationDelay: `${r.i * 70 + 200}ms` }">
-              <UIcon v-if="r.lane.icon" :name="r.lane.icon" class="mr-1.5 size-[13px] shrink-0 text-[var(--rmp-icon)]" />
+              <UIcon
+                v-if="r.lane.icon"
+                :name="r.lane.icon"
+                class="mr-1.5 size-[13px] shrink-0"
+                :class="!r.lane.iconColor && 'text-[var(--rmp-icon)]'"
+                :style="r.lane.iconColor ? { color: r.lane.iconColor } : undefined"
+              />
               <bdi class="text-xs leading-5 font-medium text-[var(--rmp-name)]">{{ r.lane.name }}</bdi>
               <span
                 class="ml-2 grid size-4 shrink-0 place-items-center rounded-full"
@@ -453,8 +477,8 @@ function pace(r: Row) {
           </div>
         </div>
       </div>
-      <div class="pointer-events-none absolute inset-y-0 left-0 z-[2] w-12 bg-gradient-to-r from-[var(--rmp-card)] to-transparent transition-opacity" :class="fade.left ? 'opacity-100' : 'opacity-0'" />
-      <div class="pointer-events-none absolute inset-y-0 right-0 z-[2] w-12 bg-gradient-to-l from-[var(--rmp-card)] to-transparent transition-opacity" :class="fade.right ? 'opacity-100' : 'opacity-0'" />
+      <div class="pointer-events-none absolute inset-y-0 left-0 z-[4] w-12 bg-gradient-to-r from-[var(--rmp-card)] to-transparent transition-opacity" :class="fade.left ? 'opacity-100' : 'opacity-0'" />
+      <div class="pointer-events-none absolute inset-y-0 right-0 z-[4] w-12 bg-gradient-to-l from-[var(--rmp-card)] to-transparent transition-opacity" :class="fade.right ? 'opacity-100' : 'opacity-0'" />
     </div>
     <span :id="`${uid}-hint`" class="sr-only">Arrow keys move between lanes, Enter opens a lane's card.</span>
   </div>
@@ -496,6 +520,8 @@ function pace(r: Row) {
   --rmp-waiting-bg: rgb(1 144 254 / 0.1);
   --rmp-done: #5b5bd6;
   --rmp-done-bg: rgb(91 91 214 / 0.14);
+  --rmp-band: color-mix(in srgb, var(--rmp-card), #000 4.3%);
+  --rmp-band-line: rgb(0 0 0 / 0.06);
 }
 .dark .rmp, [data-theme="dark"] .rmp {
   --rmp-card: color-mix(in oklab, var(--ui-bg), var(--ui-bg-muted) 30%);
@@ -532,8 +558,17 @@ function pace(r: Row) {
   --rmp-waiting-bg: rgb(79 176 254 / 0.14);
   --rmp-done: #9d9dff;
   --rmp-done-bg: rgb(140 140 255 / 0.16);
+  --rmp-band: color-mix(in srgb, var(--rmp-card), #fff 4%);
+  --rmp-band-line: rgb(255 255 255 / 0.08);
 }
+.rmp[data-frameless] { --rmp-card: var(--rmp-surface, var(--ui-bg)); --rmp-frame-shadow: none; }
 .rmp-frame { background: var(--rmp-card); box-shadow: var(--rmp-frame-shadow); }
+.rmp-band {
+  --rmp-card: var(--rmp-band);
+  background: var(--rmp-card);
+  box-shadow: inset 0 -0.5px 0 var(--rmp-band-line), 0 -0.5px 0 var(--rmp-band-line);
+}
+.rmp-row { transition: top 450ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 300ms; }
 .rmp-dash { background: repeating-linear-gradient(var(--rmp-dash) 0 3px, transparent 3px 7px); }
 .rmp-rest { background: var(--rmp-rest); box-shadow: inset 0 0 0 0.5px var(--rmp-rest-ring); }
 .rmp-tail { background: linear-gradient(90deg, transparent, var(--rmp-tail-bg)); }
@@ -559,7 +594,7 @@ function pace(r: Row) {
 .rmp-lane:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 0; }
 .rmp-bar { clip-path: inset(0 100% 0 0); }
 .rmp-name, .rmp-mark { opacity: 0; }
-.rmp-link { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.rmp-link { stroke-dasharray: 1; stroke-dashoffset: 1; transition: d 450ms cubic-bezier(0.32, 0.72, 0.24, 1); }
 .rmp-in .rmp-bar { animation: rmp-grow 800ms cubic-bezier(0.32, 0.72, 0.24, 1) both; clip-path: inset(0); }
 .rmp-in .rmp-name { animation: rmp-fade 500ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; opacity: 1; }
 .rmp-in .rmp-mark { animation: rmp-show 400ms ease backwards; opacity: 1; }

@@ -18,7 +18,7 @@ A company list in the app shell. The path reads Sales / a role view (a dropdown:
 - Emits: `navigate(label)`, `add(view)` (the empty state's button), `favorite(on)`, `newView()`, `allViews()`.
 - Tabs follow the tabs pattern: arrow keys, Home and End. Each view's table is kept alive, so edits, sorting and selection survive a tab switch.
 
-Reuses DataTable, DropdownMenu, Button, EmptyState and Skeleton. The DataTable's title row is hidden with CSS here, and its card frame gives way to the panel. Its number cells are start-aligned on this screen, as in the original.
+Reuses DataTable, DropdownMenu, Button, EmptyState and Skeleton. The DataTable runs without its title row (`header: false`), with 15px column icons (`columnIconSize`) and start-aligned numbers (`align: 'start'`), as in the original; its card frame gives way to the panel.
 
 ## Check against the original
 
@@ -27,7 +27,6 @@ Reuses DataTable, DropdownMenu, Button, EmptyState and Skeleton. The DataTable's
 
 ## Open points
 
-- DataTable draws its column icons at 12px. The original's are 15px, so the heads look a little lighter.
 - The empty-state icons for Deals (dollar) and Renewals (refresh) are a guess; only Company CRM and Contacts were checked.
-- DropdownMenu and DataTable's tag picker open in the top layer. In the scaled docs preview they show at full size next to the scaled trigger; in full screen they line up.
+- DropdownMenu opens in the top layer. In the scaled docs preview it shows at full size next to the scaled trigger; in full screen it lines up. DataTable's tag picker follows the stage's portal and scales with it.
 - The workspace name and logo come from the shell.

@@ -281,10 +281,6 @@ onBeforeUnmount(() => {
 .fls-page {
   padding: 46px 32px 56px;
 }
-/* The text field draws its own focus ring */
-.fls-page .tfc input:focus-visible {
-  outline: none;
-}
 .fls-link {
   text-decoration: underline;
   text-decoration-color: var(--as-line-strong);

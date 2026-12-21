@@ -29,4 +29,3 @@ The hover, list view, Type filter, loading and empty states were compared by eye
 ## Open points
 
 - The workspace name and logo differ. They come from the shell.
-- The shell's global `:focus-visible` outline also lands on the TextField input. A local override stops the double ring; the fix belongs in the shell.

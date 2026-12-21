@@ -19,9 +19,4 @@ Emits `export(range, metric)`; the Export button confirms with "Exported". The p
 
 Screenshots of the live page and ours in dark and light; Orders tab, bar chart, Compare and Quarter with tooltip tried. Totals match (296,117 revenue, 4,491 orders, 2.1% refunds over 30 days).
 
-Differences:
-- The y-axis steps by $20K where the original uses $8K/$16K: `TrendChart` picks nice steps from 1, 2, 2.5, 3, 5.
-
-## Open points
-
-- An 8-step in `TrendChart`'s nice scale would match the axis exactly (shared component).
+The y-axis reads $0 / $8K / $16K like the original, using `TrendChart`'s `TREND_STEPS_FINE`.

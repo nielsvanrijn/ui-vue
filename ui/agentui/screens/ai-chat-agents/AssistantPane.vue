@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import PixelMark from './PixelMark.vue'
@@ -34,10 +34,37 @@ defineSlots<{
 }>()
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
-watch(() => props.messages.map(m => `${m.id}:${m.shown}:${m.block}`).join('|'), () => nextTick(() => {
+const content = useTemplateRef<HTMLElement>('content')
+function toBottom() {
   const el = scroller.value
   if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-}))
+}
+watch(() => props.messages.map(m => `${m.id}:${m.shown}:${m.block}`).join('|'), () => {
+  follow = true
+  nextTick(toBottom)
+})
+
+// Blocks and slot content grow without a new message, so follow the content's height too,
+// unless the reader scrolled up
+let follow = true
+let lastTop = 0
+function onScroll() {
+  const el = scroller.value
+  if (!el) return
+  if (el.scrollTop < lastTop - 2) follow = false
+  if (el.scrollHeight - el.scrollTop - el.clientHeight < 32) follow = true
+  lastTop = el.scrollTop
+}
+let ro: ResizeObserver | undefined
+onMounted(() => {
+  let first = true
+  ro = new ResizeObserver(() => {
+    if (!first && follow) toBottom()
+    first = false
+  })
+  if (content.value) ro.observe(content.value)
+})
+onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
@@ -59,7 +86,8 @@ watch(() => props.messages.map(m => `${m.id}:${m.shown}:${m.block}`).join('|'), 
       </span>
     </header>
 
-    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto">
+    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto" @scroll.passive="onScroll">
+      <div ref="content">
       <div v-if="loading" class="flex flex-col gap-4 px-4 pt-[18px]" aria-busy="true" aria-label="Loading the chat">
         <Skeleton :width="220" :height="28" :radius="10" class="self-end" />
         <div class="flex flex-col gap-2.5">
@@ -86,6 +114,7 @@ watch(() => props.messages.map(m => `${m.id}:${m.shown}:${m.block}`).join('|'), 
           </div>
         </template>
         <slot name="after" />
+      </div>
       </div>
     </div>
 

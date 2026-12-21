@@ -309,7 +309,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
         <Skeleton width="100%" :height="80" :radius="8" />
         <span class="grid gap-3"><Skeleton v-for="i in 4" :key="i" :width="`${95 - i * 10}%`" :height="10" /></span>
       </div>
-      <div v-else-if="!current" class="grid min-h-60 place-items-center text-(--as-muted)">
+      <div v-else-if="!current" class="grid flex-1 place-items-center text-(--as-muted)">
         No agent open
       </div>
       <div v-else :key="current.id" class="agn flex flex-col gap-8 px-2 pt-2 pb-7" :aria-label="current.name">

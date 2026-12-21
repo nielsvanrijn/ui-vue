@@ -32,6 +32,10 @@ Handoff Swimlanes now looks frame-identical to the original in dark mode, and th
 - **Demo:** the loop now steps through the same beats as the original over about 20 s: plan, fix and docs in parallel, review, waiting at the approval gate, deploy, done. Approve and Reject still work.
 - **Repaint fix:** Chrome sometimes left the gate-to-deploy edge unpainted under `zoom`. `will-change: transform` on the edges layer fixes it.
 
+## Options
+
+- `bare` (default `false`): just the lanes. There is no heading row (title, "N of M", run status), card, padding or line above the first lane. The name fades and arrow knock-outs use `--hs-surface` (set it on a parent), else the card colour. The host announces the run state itself.
+
 ## Open points
 
 - Frames right after a step change still differ a little, because draw-in and comet phase start a frame or two apart.

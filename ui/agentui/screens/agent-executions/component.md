@@ -39,6 +39,5 @@ Compared at 1440×900 with the original's full-screen page in dark and light: th
 
 - The sample is our own script with the original's runs and titles; its exact timing differs a little. A run that waits on you in the sample decides itself after 4 s so the sample keeps playing (the original's preview does the same); real runs never do.
 - Rows reorder by start time; a blocked run sits at now and so stays at the bottom.
-- The original's single work-area tab has a close ×; the shell hides it with `newTab: false` (known shell gap).
 - Running agent marks twinkle all nine squares (Handoff Swimlanes' `AgentMark`), as the original does.
 - On narrow widths the names column slims (container query) and below 480px only "needs you" and "failed" keep their label; not compared against the original at those sizes.

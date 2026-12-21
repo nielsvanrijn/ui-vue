@@ -27,7 +27,6 @@ Compared at 1440×900 with the original's full page in dark and light, plus Load
 
 ## Open points
 
-- The project picker is an inline menu, not the shell's dropdown (portals render unscaled in the docs stage).
+- The project picker is an inline menu, built when portalled menus rendered unscaled in the docs stage. The stage now scales them, so it could become a Nuxt UI dropdown.
 - Artifact chips use the shell's `ArtifactChips` (28px, 12.5px) where the original's are 26px / 12px.
-- The New task input still gets the global focus ring (known shell gap).
 - Below 560px the row opens the task in the shell's drawer, not a sheet from the right.

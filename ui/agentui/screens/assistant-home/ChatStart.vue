@@ -21,7 +21,7 @@ defineSlots<{
   below?: (p: { ask: (text: string) => void }) => unknown
 }>()
 
-const { messages, busy, send, thought } = useChatThread()
+const { messages, busy, send, thought, stop } = useChatThread()
 const phase = ref<'start' | 'chat'>('start')
 const pending = ref<string>()
 const scroller = useTemplateRef<HTMLElement>('scroller')
@@ -62,7 +62,7 @@ defineExpose({ ask, reset, focus })
       <slot name="title" />
     </h1>
     <div ref="composer" class="mt-[30px] w-full max-w-[672px]">
-      <ChatComposer class="max-w-none!" :placeholder="placeholder" @send="ask" />
+      <ChatComposer class="max-w-none!" :placeholder="placeholder" :apps-loading="loading" @send="ask" />
     </div>
     <div class="w-full" :class="wide ? 'mt-7 max-w-[880px]' : 'mt-[18px] flex justify-center'">
       <slot name="below" :ask="ask" />
@@ -74,7 +74,7 @@ defineExpose({ ask, reset, focus })
       <ChatThread class="mx-auto max-w-[672px]" :messages="messages" role="log" aria-live="polite" :aria-busy="busy" aria-label="Conversation" @thought="thought" />
     </div>
     <div class="shrink-0 px-8 pb-6">
-      <ChatComposer class="mx-auto max-w-[672px]!" placeholder="Reply…" :tray="false" @send="ask" />
+      <ChatComposer class="mx-auto max-w-[672px]!" placeholder="Reply…" :tray="false" :busy="busy" @send="ask" @stop="stop" />
     </div>
   </section>
 </template>

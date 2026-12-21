@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
         <Skeleton v-for="i in 4" :key="i" :width="`${30 + i * 8}%`" :height="9" />
         <Skeleton width="100%" :height="140" :radius="10" />
       </div>
-      <p v-else-if="!current" class="m-0 py-6 text-center text-(--as-muted)">
+      <p v-else-if="!current" class="m-0 grid flex-1 place-items-center py-6 text-center text-(--as-muted)">
         Open a task to see what it did
       </p>
       <div v-else class="grid gap-5 px-2 pt-3 pb-4 text-[13px]">

@@ -38,6 +38,8 @@ export interface RoadmapLane {
   milestones?: RoadmapMilestone[]
   /** Iconify name before the name */
   icon?: string
+  /** Tints a one-colour icon, e.g. a brand logo */
+  iconColor?: string
 }
 
 const DAY = 86_400_000

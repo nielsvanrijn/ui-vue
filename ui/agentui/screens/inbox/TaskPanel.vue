@@ -54,7 +54,7 @@ const stepWord = (s: string | undefined) => (s === 'done' ? ', done' : s === 'wa
     </div>
   </div>
 
-  <EmptyState v-else-if="!task" class="ibt-empty" bare tall :title="labels.noTask" :text="labels.noTaskText" icon="i-hugeicons-check-list" />
+  <EmptyState v-else-if="!task" class="ibt-empty flex-1" bare tall :title="labels.noTask" :text="labels.noTaskText" icon="i-hugeicons-check-list" />
 
   <div v-else class="grid gap-5 px-1 pt-0.5 pb-4 text-[13px]">
     <div class="grid gap-5">

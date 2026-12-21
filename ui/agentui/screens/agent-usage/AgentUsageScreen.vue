@@ -483,7 +483,7 @@ onBeforeUnmount(() => {
             </div>
           </section>
         </div>
-        <EmptyState v-else-if="!current" bare class="mt-[clamp(24px,34vh,320px)]" title="Nothing open" text="Pick a project or a model to see its month day by day." />
+        <EmptyState v-else-if="!current" bare tall class="flex-1" title="Nothing open" text="Pick a project or a model to see its month day by day." />
         <div v-else class="flex flex-col gap-[22px] px-1 pt-1 pb-4 text-[13px]" :aria-label="current.name">
           <div class="flex items-center gap-2.5">
             <span class="agu-mark" :style="{ background: tone(current.tone) }" aria-hidden="true" />

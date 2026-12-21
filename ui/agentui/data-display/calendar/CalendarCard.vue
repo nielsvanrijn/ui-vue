@@ -39,14 +39,14 @@ const label = computed(() => `${ev.value.title}, ${time.value}${people.value.len
     <span class="cal-bar" aria-hidden="true" />
     <template v-if="compact">
       <span class="flex min-w-0 items-baseline gap-1.5 pl-[15px]">
-        <button v-if="titleButton" type="button" class="cal-title-btn truncate text-[13px] font-medium" @click.stop="emit('title')">{{ ev.title }}</button>
+        <button v-if="titleButton" type="button" class="cal-title-btn truncate text-[13px]" :class="!wide && 'font-medium'" @click.stop="emit('title')">{{ ev.title }}</button>
         <span v-else class="truncate text-[13px]" :class="!wide && 'font-medium'" dir="auto">{{ ev.title }}</span>
         <span v-if="wide" class="shrink-0 text-[11px] opacity-80">{{ time }}</span>
       </span>
     </template>
     <template v-else>
       <div class="min-w-0 pt-1.5 pr-2 pl-[15px]">
-        <button v-if="titleButton" type="button" class="cal-title-btn line-clamp-2 text-left text-xs/4 font-medium text-highlighted" @click.stop="emit('title')">{{ ev.title }}</button>
+        <button v-if="titleButton" type="button" class="cal-title-btn line-clamp-2 text-left text-highlighted" :class="wide ? 'text-[13px]/5' : 'text-xs/4 font-medium'" @click.stop="emit('title')">{{ ev.title }}</button>
         <p v-else class="m-0 line-clamp-2 text-highlighted" :class="wide ? 'text-[13px]/5' : 'text-xs/4 font-medium'" dir="auto">{{ ev.title }}</p>
         <p class="m-0 mt-px truncate text-[11px]/4 text-muted">{{ time }}</p>
       </div>

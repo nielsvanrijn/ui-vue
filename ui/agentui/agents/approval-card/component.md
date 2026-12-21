@@ -34,6 +34,13 @@ Approval Card now looks frame-identical to the original in dark mode, and the li
 
 The only gaps left are timing in mid-transition frames and the docs-page background behind the stage, which is outside my folder.
 
+## Options beyond the original
+
+- `compact`: one tight card, as the original's AI Chat / Run screen draws its approval in the side panel. The first row holds the label (or the `label` slot, e.g. "Step 4" and a code chip) and the risk badge, which always reads "Medium risk". Then come a 28px icon tile, a 13px title, the details on a tinted 10px panel, and small right-aligned buttons: an outlined Deny and Approve with a tick, without shortcut hints. Left out, the card is unchanged. AI Chat / Run uses it.
+- `label` slot: rich content for the label (the tray label, or the first row when compact).
+
+Our default card was checked again against the original's own Approval Card page: it already says "Medium risk" there. The shorter "Medium" in AI Chat / Run came from the card's own rule that drops "risk" below 340px.
+
 ## Open points
 
 - The only frames above about 0.7 are mid-transition ones.

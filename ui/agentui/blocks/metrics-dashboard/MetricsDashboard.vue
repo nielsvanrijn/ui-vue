@@ -106,7 +106,7 @@ const totals = (days: MetricsDay[]) => ({
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import StatCard from '../../data-display/stat-card/StatCard.vue'
-import TrendChart, { type TrendSeries } from '../../data-display/trend-chart/TrendChart.vue'
+import TrendChart, { TREND_STEPS_FINE, type TrendSeries } from '../../data-display/trend-chart/TrendChart.vue'
 
 const props = withDefaults(defineProps<{
   title?: string
@@ -351,6 +351,7 @@ onBeforeUnmount(() => {
           :series="series"
           :format="formats[metric].value"
           :axis-format="formats[metric].axis"
+          :steps="TREND_STEPS_FINE"
           :label="`${metricLabel} over the ${rangeInfo.long.toLowerCase()}`"
         />
       </div>

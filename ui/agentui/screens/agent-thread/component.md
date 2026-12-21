@@ -101,6 +101,6 @@ Differences:
 - Our chip and Stop row sits in normal flow above the composer, so the thread shrinks with it. The original seems to do the same, but this was not measured.
 - On the original, Scrolled up showed no Jump pill in the frame we captured. Ours shows the pill once new lines arrive below.
 - The plus opens the file picker directly. The original opens the Chat Composer's add menu.
-- The model and approval menus are inline popovers, not the shared Chat Composer: that component has no way to hide its model picker or hand over dictation.
+- The model and approval menus are inline popovers, not the shared Chat Composer. Chat Composer can now leave out its model picker (`models: []`) and hand over dictation (`onDictate`), but the screen also needs the text as a `v-model` (queued drafts), sending with attachments only, and a plus that opens the file picker, so it keeps its own composer.
 - Hover and pressed colours of the dock rows, the tiles and the banner were not measured.
 - Below 560px, the column and the foot take 12px sides and bubbles take up to 88%. This narrow layout was not compared.

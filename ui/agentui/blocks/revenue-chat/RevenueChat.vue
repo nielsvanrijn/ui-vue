@@ -331,10 +331,7 @@ defineExpose({ ask })
   .rc-hint-touch { display: inline; }
   .rc-input { font-size: 16px; }
 }
-.rc-usage.mus { border-radius: 14px; background: var(--rc-panel); box-shadow: var(--rc-hair); --mus-bg: var(--rc-panel); }
-.rc-askable .mus-slot { cursor: pointer; }
-.rc-askable .mus-slot[data-picked] .mus-bar { outline: 2px solid var(--rc-accent); outline-offset: 2px; }
-.rc-askable[data-picking] .mus-card { opacity: 0; visibility: hidden; }
+.rc-usage.mus { border-radius: 14px; background: var(--rc-panel); box-shadow: var(--rc-hair); --mus-bg: var(--rc-panel); --mus-accent: var(--rc-accent); }
 
 @container (max-width: 520px) {
   .rc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

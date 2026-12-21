@@ -25,9 +25,10 @@ Event `navigate(label)`. Exposes `ask(question)`; the demo asks "Split it by reg
 
 Full-screen page at 1440 × 900 in dark and light: start (top of the thread), the end state after the automatic follow-up, Loading and Empty. Thread column (760), bubbles, mark, text 14/22, KPI cards (88px, 12 radius), the trend figure with the W35 tooltip, the split chart, sources, foot buttons, next chips and composer (Request approval, Auto) line up; Empty and Loading match to a few px. Drag-to-ask checked (W31 – W35 · $501K · +24.6% on last year).
 
+The split chart picks bars through `ModelUsage`'s `@select` and `selected`, and is named through its `ariaLabel` (the caption, or the title). A split answer may carry `format` (`ModelUsage`'s `{ exact, short }`).
+
 Differences: the stage is 900px tall, the original's preview 848px; the original's "Reading Stripe and HubSpot…" has a moving shimmer, ours fades as a whole; the workspace is "Acme" with a letter tile.
 
 ## Open points
 
-- `ModelUsage` has no bar click event or label prop; the chart delegates clicks on its bars (same as the Revenue Chat block).
 - The sample data and answers come from `blocks/revenue-chat`; the screen does not duplicate them.

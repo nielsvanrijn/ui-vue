@@ -7,7 +7,7 @@ This folder also holds the settings frame that Settings / General, Privacy, Secu
 ## Files
 
 - `SettingsProfile.vue`: the screen.
-- `SettingsLayout.vue`: the shared frame. App Shell with "‹ Settings" at the top, the Personal and Workspace lists, no side cards, the page heading and a toaster. It also holds the shared `sl-*` CSS.
+- `SettingsLayout.vue`: the shared frame. App Shell with a "‹ Settings" back button (the shell's `back`) at the top, the Personal and Workspace lists, no side cards, the page heading and a toaster. It also holds the shared `sl-*` CSS.
 - `SettingsRow.vue`: one labelled row (title, description, control on the right).
 - `SettingsHeading.vue`: a section's heading (`h2`, a muted line, actions at the end).
 - `SettingsDanger.vue`: a danger zone row that asks once more inline, optionally by typing a name.
@@ -38,7 +38,7 @@ Behaviour: Upload reads a PNG, JPEG or GIF under 10 MB, and a remove button appe
 </SettingsLayout>
 ```
 
-- `SettingsLayout`: props `active`, `title`, `description` (slot `description`), `user`, `groups` (default `SETTINGS_GROUPS`), `backLabel` (`"Back to app"`). Events `navigate(label)` and `menu(label)` (account menu). The page sits in `.as-page` (760px column).
+- `SettingsLayout`: props `active`, `title`, `description` (slot `description`), `user`, `groups` (default `SETTINGS_GROUPS`), `backLabel` (`"Back to app"`, emitted as `navigate` by the "‹ Settings" button), `width` (the page column's max width, default 760). Slot `actions`: links or buttons at the end of the title row. Events `navigate(label)` and `menu(label)` (account menu). The page sits in `.as-page`.
 - `SettingsRow`: props `title`, `description`, `as` (`label` for fields, so clicking the text focuses them), `size` (`lg` 60px, `md` 56px table rows, `sm` 52px list rows), `inline` (keeps the control beside the text on narrow pages, for switches and list actions). Slots: default (control), `title`, `description`, `lead` (a tile before the text).
 - `SettingsHeading`: props `title`, `description`. Slots `description` and `actions`.
 - `SettingsDanger`: props `title`, `description`, `label`, `icon`, `confirmLabel` (`"Delete for good"`), `confirmText` (type this to unlock), `disabled`. Emits `confirm`. Escape cancels.
@@ -51,8 +51,6 @@ Checked against the original's full-screen page (1440 × 900) in dark and light,
 
 ## Open points
 
-- The App Shell has no slot for the sidebar head. `SettingsLayout` reuses the workspace menu: the name is "Settings", the logo slot holds a chevron, and CSS in `SettingsLayout.vue` hides the menu arrow and the logo tile. Clicking it opens a one-item menu ("Back to app") instead of going back at once.
-- The shell's `:focus-visible` outline also lands on inputs. `SettingsLayout` turns it off for text fields and areas, which draw their own ring.
 - Role, timezone and week-start options are our own lists. The original's lists weren't opened.
 - The password dialog, the email change flow and the toast copy are our own. The docs don't describe them.
 - The personal-context counter sits 6px lower than the original's.

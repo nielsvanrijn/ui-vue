@@ -23,6 +23,13 @@ export interface UsageCompany {
 
 export interface UsageKind { label: string, color: string, icon?: string }
 
+export interface UsageFormat {
+  /** The header total, the card and screen-reader values */
+  exact?: (n: number, metric: UsageMetric) => string
+  /** Bar values and the axis */
+  short?: (n: number, metric: UsageMetric) => string
+}
+
 const PALETTE = ['#f04438', '#e8b000', '#5fc88a', '#0190fe', '#8b5cf6', '#f97316']
 const SHADES = [100, 50, 26, 14, 8]
 const METRIC_LABEL: Record<UsageMetric, string> = { tokens: 'Tokens', cost: 'Cost', requests: 'Requests' }
@@ -91,12 +98,23 @@ export interface ModelUsageProps {
   since?: string
   /** Names, colors and icons for task kinds of your own, or to change the built-in ones */
   kinds?: Record<string, UsageKind>
+  /** Number formats in place of the built-in ones */
+  format?: UsageFormat
+  /** Accessible name – the title by default */
+  ariaLabel?: string
+  /** Company id whose bar is outlined as picked */
+  selected?: string | null
+  /** The hover card – off while something else covers the chart */
+  tooltip?: boolean
+  /** A bar was clicked or pressed; bars show a pointer when this is set */
+  onSelect?: (company: UsageCompany, index: number, bar: HTMLElement) => void
 }
 
 const props = withDefaults(defineProps<ModelUsageProps>(), {
   metrics: () => ['tokens', 'cost', 'requests'],
   title: 'This week',
   since: 'last week',
+  tooltip: true,
 })
 defineSlots<{
   /** A company's logo, under its bar, in the card and above the tasks */
@@ -104,6 +122,8 @@ defineSlots<{
 }>()
 
 const uid = useId()
+const fmtExact = (m: UsageMetric, n: number) => (props.format?.exact ?? ((x, mm) => exact(mm, x)))(n, m)
+const fmtShort = (m: UsageMetric, n: number) => (props.format?.short ?? ((x, mm) => short(mm, x)))(n, m)
 const metric = ref<UsageMetric>(props.defaultMetric && props.metrics.includes(props.defaultMetric) ? props.defaultMetric : props.metrics[0] ?? 'tokens')
 const kindsAll = computed(() => ({ ...USAGE_KINDS, ...props.kinds }))
 
@@ -191,17 +211,22 @@ function onMetricKey(e: KeyboardEvent) {
 }
 
 const unit = computed(() => UNIT[metric.value])
-const barLabel = (b: (typeof bars.value)[number]) => `${b.company.name}: ${exact(metric.value, b.sum)}${unit.value ? ` ${unit.value}` : ''}`
+const barLabel = (b: (typeof bars.value)[number]) => `${b.company.name}: ${fmtExact(metric.value, b.sum)}${unit.value ? ` ${unit.value}` : ''}`
+const slotBars = ref<HTMLElement[]>([])
+function pick(i: number) {
+  const b = bars.value[i]
+  if (b && slotBars.value[i]) props.onSelect?.(b.company, i, slotBars.value[i]!)
+}
 const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
 </script>
 
 <template>
-  <section class="mus @container w-full min-w-0" :aria-labelledby="`${uid}-t`">
+  <section class="mus @container w-full min-w-0" :aria-label="ariaLabel" :aria-labelledby="ariaLabel ? undefined : `${uid}-t`">
     <header class="mus-head">
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
         <p :id="`${uid}-t`" class="m-0">{{ title }}</p>
         <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <b class="font-medium text-(--mus-strong) tabular-nums"><RollNumber :value="exact(metric, grand)" /></b>
+          <b class="font-medium text-(--mus-strong) tabular-nums"><RollNumber :value="fmtExact(metric, grand)" /></b>
           <span v-if="delta != null" class="mus-delta" :data-down="delta < 0 || undefined">{{ delta > 0 ? '+' : '' }}<RollNumber :value="`${delta}%`" /> since {{ since }}</span>
         </p>
       </div>
@@ -225,7 +250,7 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
     <div class="mus-chart">
       <div class="pointer-events-none absolute inset-0" aria-hidden="true">
         <span v-for="t in [0, 0.5, 1]" :key="t" class="mus-grid" :style="{ bottom: `${t * 100}%` }">
-          <i class="mus-tick tabular-nums"><RollNumber :value="short(metric, axisMax * t)" /></i>
+          <i class="mus-tick tabular-nums"><RollNumber :value="fmtShort(metric, axisMax * t)" /></i>
         </span>
       </div>
       <p v-if="!grand" class="absolute inset-0 m-0 grid place-items-center">
@@ -243,12 +268,15 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
           :aria-describedby="active === i ? `${uid}-card` : undefined"
           :data-dim="(active !== null && active !== i) || undefined"
           :data-on="active === i || undefined"
+          :data-selectable="onSelect ? true : undefined"
+          :data-selected="(selected != null && selected === b.company.id) || undefined"
+          @click="pick(i)"
           @mouseenter="setActive(i); cursor = i"
           @focus="setActive(i); cursor = i"
           @blur="setActive(null)"
         >
-          <span class="mus-value tabular-nums" :style="{ bottom: `calc(${pctOf(b.sum)} + 6px)` }"><RollNumber :value="short(metric, b.sum)" /></span>
-          <span class="mus-bar" :style="{ height: pctOf(b.sum) }">
+          <span class="mus-value tabular-nums" :style="{ bottom: `calc(${pctOf(b.sum)} + 6px)` }"><RollNumber :value="fmtShort(metric, b.sum)" /></span>
+          <span :ref="(el) => { if (el) slotBars[i] = el as HTMLElement }" class="mus-bar" :style="{ height: pctOf(b.sum) }">
             <template v-for="m in b.models" :key="m.id">
               <i v-if="m.value" class="mus-seg" :style="{ flexGrow: m.value, background: shadeOf(b.color, m.shade) }" />
             </template>
@@ -261,7 +289,7 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
         :id="`${uid}-card`"
         role="tooltip"
         class="mus-card"
-        :data-show="activeBar ? true : undefined"
+        :data-show="activeBar && tooltip ? true : undefined"
         :style="cardStyle"
       >
         <template v-if="cardBar">
@@ -274,13 +302,13 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
               <i :style="{ background: shadeOf(cardBar.color, m.shade) }" />
               <span>{{ m.name }}</span>
               <em class="tabular-nums">{{ sharePct(m.value, cardBar.sum) }}</em>
-              <b class="tabular-nums">{{ exact(metric, m.value) }}</b>
+              <b class="tabular-nums">{{ fmtExact(metric, m.value) }}</b>
             </li>
             <li v-if="!cardBar.models.length"><span>No models</span></li>
           </ul>
           <p class="mus-card-total">
             <span>Total</span>
-            <b class="tabular-nums">{{ exact(metric, cardBar.sum) }}</b>
+            <b class="tabular-nums">{{ fmtExact(metric, cardBar.sum) }}</b>
           </p>
         </template>
       </div>
@@ -316,7 +344,7 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
           <span class="min-w-0 flex-1 truncate">{{ t.label }}</span>
           <span class="mus-task-bar" aria-hidden="true"><i :style="{ width: `${t.pct}%`, background: t.color }" /></span>
           <span class="mus-task-pct tabular-nums"><RollNumber :value="`${t.pct > 0 && t.pct < 1 ? '<1' : Math.round(t.pct)}%`" /></span>
-          <span class="sr-only">{{ exact(metric, t.value) }}</span>
+          <span class="sr-only">{{ fmtExact(metric, t.value) }}</span>
         </li>
       </ul>
     </div>
@@ -340,6 +368,7 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
   --mus-down-bg: rgb(240 68 56 / 0.1);
   --mus-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);
   --mus-card-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.14), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+  --mus-accent: var(--ui-primary);
   padding: 18px 20px 14px;
   border-radius: 12px;
   background: var(--mus-bg);
@@ -417,6 +446,8 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
 }
 .mus-slot:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-primary); }
 .mus-slot[data-dim] { opacity: 0.35; }
+.mus-slot[data-selectable] { cursor: pointer; }
+.mus-slot[data-selected] .mus-bar { outline: 2px solid var(--mus-accent); outline-offset: 2px; }
 .mus-value {
   position: absolute;
   left: 50%;

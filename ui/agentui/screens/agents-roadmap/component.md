@@ -33,9 +33,10 @@ Emits: `open(lane)`, `navigate(label)`.
 
 Checked against the original's full-screen page in dark and light. The title row, the Filter button, the tray behind the dates, the lane order, names, badges, marks, bars, late tails, milestones and dependency lines match.
 
-## Open points (they need changes in Agent Roadmap)
+The roadmap uses Agent Roadmap's options:
+- `dayWidth` 32: 32px a day, scrolling sideways, as in the original.
+- `header="sticky"`: the 64px gray band behind the dates stays on top while the lanes scroll.
+- `frameless`, on `--rmp-surface: var(--as-main)`.
+- The GitHub and HubSpot lanes set `iconColor`.
 
-- **Day width.** Agent Roadmap stretches a 6-week span to fill the width (about 27px a day here). The original keeps 32px a day and scrolls sideways. A `dayWidth` prop would fix it.
-- **Header.** Ours is 80px tall; the original's is 64px and stays on top while the lanes scroll. We paint the 64px tray from this folder with CSS that reaches into Agent Roadmap's markup.
-- **Filtering motion.** The roadmap remounts and its bars grow in again; the original's lanes glide to their new rows.
-- **Brand colours.** Lane icons in Agent Roadmap are tinted grey, so one-colour logos (GitHub, HubSpot) lose their colour.
+Filtering no longer remounts the roadmap: the lanes glide to their new rows. The screen has no CSS that reaches into Agent Roadmap any more.

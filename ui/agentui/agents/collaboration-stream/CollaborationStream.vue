@@ -22,6 +22,8 @@ const props = withDefaults(defineProps<{
   /** Names that get their logo in the text, e.g. { Notion: 'i-simple-icons-notion' } */
   logos?: Record<string, Component | string>
   maxHeight?: number
+  /** Take the parent's height instead of maxHeight: the messages scroll, tabs and composer stay */
+  fill?: boolean
   title?: string
 }>(), {
   task: undefined,
@@ -377,7 +379,7 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
 </script>
 
 <template>
-  <div class="ui-crsc @container relative w-full text-[13px] leading-5 text-(--crsc-fg)" :class="reduce && 'crsc-reduce'">
+  <div class="ui-crsc @container relative w-full text-[13px] leading-5 text-(--crsc-fg)" :class="[reduce && 'crsc-reduce', fill && 'flex h-full min-h-0 flex-col']">
     <!-- Tabs -->
     <div class="box-content flex h-7 items-center gap-3 pb-1">
       <div
@@ -421,8 +423,8 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
       :aria-live="live ? 'polite' : 'off'"
       :aria-label="streamLabel"
       class="crsc-stream -mx-2 overflow-y-auto px-2"
-      :class="scrolled && 'crsc-scrolled'"
-      :style="onSend ? { height: `${maxHeight - 20}px` } : { maxHeight: `${maxHeight - 20}px` }"
+      :class="[scrolled && 'crsc-scrolled', fill && 'min-h-0 flex-[1_1_0]']"
+      :style="fill ? undefined : onSend ? { height: `${maxHeight - 20}px` } : { maxHeight: `${maxHeight - 20}px` }"
       @scroll.passive="onScroll"
       @keydown="onStreamKey"
     >

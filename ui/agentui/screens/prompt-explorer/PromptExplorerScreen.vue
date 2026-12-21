@@ -572,9 +572,6 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
 .pex-modes--trend button[data-dir="falling"][aria-checked="true"] {
   color: var(--pex-down);
 }
-.as-root .pex-field:focus-visible {
-  outline: none;
-}
 .pex-switch {
   display: flex;
   align-items: center;

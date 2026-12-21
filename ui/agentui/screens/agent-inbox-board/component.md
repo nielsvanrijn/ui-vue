@@ -23,7 +23,3 @@ J/K move between cards and Enter opens one. In New task, ⌘/Ctrl+Enter creates 
 ## Checked
 
 Compared at 1440×900 with the original in dark and light, board and list, and the approve flow.
-
-## Open points
-
-- The original's single work-area tab has a close ×. The shell hides it when `newTab: false` and there is one tab (shell change).

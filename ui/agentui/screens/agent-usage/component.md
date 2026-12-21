@@ -33,4 +33,3 @@ Compared at 1440×900 with the original's full page in dark and light, plus Load
 ## Open points
 
 - The models sample (names and amounts) is ours; the original's Models view wasn't compared in detail.
-- The panel's "Nothing open" is placed with a top margin because the shell's tab pane doesn't pass its height to its content.

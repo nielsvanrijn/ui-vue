@@ -40,6 +40,8 @@ export interface CalendarProps {
   bar?: boolean
   /** Height in px of the week and day views; month and year grow to fit */
   height?: number
+  /** Week view for a full page: day-view cards (13px titles, times on short meetings, full join labels) and a 30px day header with plain ‹ › */
+  detailed?: boolean
 }
 
 const props = withDefaults(defineProps<CalendarProps>(), {
@@ -236,14 +238,14 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
         <div v-if="view === 'week' || view === 'day'" :key="rangeKey" class="absolute inset-0 flex">
           <div ref="scroller" class="cal-scroll relative min-w-0 flex-1 overflow-auto overscroll-contain">
             <div class="relative" :style="{ minWidth: view === 'week' ? `${80 + gridDays.length * 113}px` : undefined }">
-              <div v-if="view === 'week'" class="sticky top-0 z-20 flex h-9 border-b border-default bg-default">
+              <div v-if="view === 'week'" class="sticky top-0 z-20 flex border-b border-default bg-default" :class="detailed ? 'h-[30px]' : 'h-9'">
                 <div class="sticky left-0 z-10 w-20 shrink-0 bg-default">
-                  <div v-if="!bar" class="flex h-full items-center gap-0.5 pl-2">
-                    <button type="button" class="cal-nav w-7" aria-label="Previous week" @click="step(-1)">
-                      <UIcon name="i-lucide-chevron-left" class="size-[18px]" />
+                  <div v-if="!bar" class="flex h-full items-center gap-0.5" :class="detailed ? 'pl-[15px]' : 'pl-2'">
+                    <button type="button" :class="detailed ? 'cal-icon' : 'cal-nav w-7'" aria-label="Previous week" @click="step(-1)">
+                      <UIcon name="i-lucide-chevron-left" :class="detailed ? 'size-4' : 'size-[18px]'" />
                     </button>
-                    <button type="button" class="cal-nav w-7" aria-label="Next week" @click="step(1)">
-                      <UIcon name="i-lucide-chevron-right" class="size-[18px]" />
+                    <button type="button" :class="detailed ? 'cal-icon' : 'cal-nav w-7'" aria-label="Next week" @click="step(1)">
+                      <UIcon name="i-lucide-chevron-right" :class="detailed ? 'size-4' : 'size-[18px]'" />
                     </button>
                   </div>
                 </div>
@@ -283,7 +285,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
                       :key="c.p.ev.id"
                       :p="c.p"
                       :compact="isCompact(c.p.from, c.p.to)"
-                      :wide="view === 'day'"
+                      :wide="view === 'day' || detailed"
                       :selected="view === 'day' && pickedEvent?.ev.id === c.p.ev.id"
                       :pickable="view === 'day'"
                       :title-button="view === 'week' && !!onEventClick"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, useId } from 'vue'
-import TrendChart, { type TrendSeries } from '../../data-display/trend-chart/TrendChart.vue'
+import TrendChart, { TREND_STEPS_FINE, type TrendSeries } from '../../data-display/trend-chart/TrendChart.vue'
 import RollNumber from '../../data-display/model-usage/RollNumber.vue'
 import { kfmt, type ChartFocus } from '../ai-chat-revenue/analyst'
 import { leverSaves, planTotals, usd, type PlanChart } from './spend'
@@ -116,6 +116,7 @@ function turnIntoRules() {
         :series="series"
         :format="kfmt"
         :axis-format="axisK"
+        :steps="TREND_STEPS_FINE"
         :label="caption"
       />
     </figure>

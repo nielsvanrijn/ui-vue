@@ -261,21 +261,6 @@ const sr = computed(() => {
   return `${w} waiting for you, ${f} failed`
 })
 
-// --- Fading: lanes and inbox cards of other agents step back while a dot is pointed at
-const root = ref<HTMLElement>()
-function applyFade() {
-  const el = root.value
-  if (!el) return
-  const ids = visible.value.map(x => x.agent.id)
-  const names = el.querySelectorAll<HTMLElement>('.aln > div > ul:first-child > li')
-  const lanes = el.querySelectorAll<HTMLElement>('.aln-clip > ul')
-  ids.forEach((id, i) => {
-    const off = focusAgent.value != null && focusAgent.value !== id
-    for (const node of [names[i], lanes[i]]) node?.toggleAttribute('data-mtl-faded', off)
-  })
-}
-watch([focusAgent, visible], applyFade, { flush: 'post' })
-
 // --- The row keeps the height it had with every agent, so a filter doesn't make things jump
 const main = ref<HTMLElement>()
 const rowMin = ref(0)
@@ -293,7 +278,6 @@ onMounted(() => {
     })
     ro.observe(main.value.firstElementChild ?? main.value)
   }
-  applyFade()
 })
 onBeforeUnmount(() => {
   clearInterval(timer)
@@ -302,7 +286,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="root" class="mtl @container grid min-w-0 gap-4 text-[13px] leading-5" :aria-label="title">
+  <section class="mtl @container grid min-w-0 gap-4 text-[13px] leading-5" :aria-label="title">
     <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 class="mtl-fg m-0 min-w-0 flex-1 truncate text-[15px] leading-[22px] font-medium">
         {{ title }}
@@ -397,6 +381,8 @@ onBeforeUnmount(() => {
           :tasks="laneTasks"
           :now="nowMs"
           :span="span"
+          :highlight="focusAgent"
+          show-zero-running
           :on-approve="(t: LaneTask) => { const a = byLane(t); if (a) approve(a) }"
           :on-reject="(t: LaneTask) => { const a = byLane(t); if (a) reject(a) }"
         />
@@ -605,9 +591,7 @@ onBeforeUnmount(() => {
 .mtl-btn[data-solid]:hover { opacity: 0.9; }
 .mtl-btn:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 
-/* Lanes and cards of other agents while a dot is pointed at */
-.mtl .aln > div > ul:first-child > li,
-.mtl .aln-clip > ul { transition: opacity 0.25s ease; }
+/* Inbox cards of other agents while a dot is pointed at */
 .mtl [data-mtl-faded] { opacity: 0.3; }
 
 @keyframes mtl-in { from { opacity: 0; transform: translateY(2px); } }

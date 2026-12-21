@@ -15,10 +15,14 @@ const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFra
 const defaultFormat = (n: number) => compact.format(n).toLowerCase()
 const ease = (t: number) => 1 - (1 - t) ** 3
 
-function niceStep(raw: number) {
+export const TREND_STEPS = [1, 2, 2.5, 3, 5, 10]
+/** Finer steps for axes such as 0 / 1.5k / 3k or $0 / $40K / $80K */
+export const TREND_STEPS_FINE = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+
+function niceStep(raw: number, steps: number[]) {
   if (raw <= 0) return 1
   const mag = 10 ** Math.floor(Math.log10(raw))
-  return ([1, 2, 2.5, 3, 5, 10].find(s => s * mag >= raw - 1e-9) ?? 10) * mag
+  return (steps.find(s => s * mag >= raw - 1e-9) ?? 10) * mag
 }
 
 // Old values read at the positions of a new length, so ranges of different length glide
@@ -63,6 +67,16 @@ export interface TrendChartProps {
   emptyText?: string
   /** Area only: start opacity of the fill (0–1) and how far down it has faded (0–1) */
   fill?: { opacity?: number, fade?: number }
+  /** Nice multipliers (× 10ⁿ) the value-axis step is picked from – e.g. [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] */
+  steps?: number[]
+  /** Fixed value-axis ticks; the plot spans their lowest to highest */
+  ticks?: number[]
+  /** Gridlines at the ticks – by default only with value labels */
+  gridlines?: boolean
+  /** Series index or label to bring forward; the others fade */
+  highlight?: number | string | null
+  /** Bar width in px or any CSS width – defaults to min(16px, 45% of a slot) */
+  barWidth?: number | string
 }
 
 const props = withDefaults(defineProps<TrendChartProps>(), {
@@ -74,6 +88,9 @@ const props = withDefaults(defineProps<TrendChartProps>(), {
   index: undefined,
   label: 'Chart',
   emptyText: 'No data yet',
+  steps: () => TREND_STEPS,
+  gridlines: undefined,
+  highlight: null,
 })
 
 const emit = defineEmits<{ 'update:index': [index: number | null] }>()
@@ -96,17 +113,21 @@ const domain = computed(() => {
   const max = Math.max(...vals)
   const min = Math.min(...vals)
   const fromZero = bars.value || (props.zero ?? !spark.value)
-  if (!showY.value && !fromZero) {
+  if (props.ticks?.length) {
+    const t = [...props.ticks].sort((a, b) => a - b)
+    return { lo: t[0]!, hi: t.at(-1)!, ticks: t }
+  }
+  if (!showY.value && !props.gridlines && !fromZero) {
     // No axis to read: let the values fill the plot with a little room
     const span = max - min || Math.abs(max) || 1
     return { lo: min - span / 8, hi: max + span / 8, ticks: [] as number[] }
   }
   if (fromZero) {
-    const step = niceStep(Math.max(max, 0) / 2 || 1)
+    const step = niceStep(Math.max(max, 0) / 2 || 1, props.steps)
     const hi = Math.max(step, Math.ceil(max / step) * step)
     return { lo: 0, hi, ticks: ticksOf(0, hi, step) }
   }
-  const step = niceStep((max - min) / 2 || Math.abs(max) / 4 || 1)
+  const step = niceStep((max - min) / 2 || Math.abs(max) / 4 || 1, props.steps)
   const lo = Math.floor(min / step) * step
   const hi = Math.max(lo + step, Math.ceil(max / step) * step)
   return { lo, hi, ticks: ticksOf(lo, hi, step) }
@@ -121,11 +142,17 @@ const yOf = (v: number) => 100 - ((v - domain.value.lo) / (domain.value.hi - dom
 let colorCount = 0
 const styled = computed(() => {
   colorCount = 0
-  return props.series.map(s => ({
+  const h = props.highlight
+  return props.series.map((s, i) => ({
     ...s,
     stroke: s.color ?? (s.previous ? 'var(--trc-prev)' : PALETTE[colorCount++ % PALETTE.length]!),
+    faded: h != null && h !== i && h !== s.label,
   }))
 })
+const showGrid = computed(() => (props.gridlines ?? showY.value) && !empty.value)
+const barW = computed(() => props.barWidth == null
+  ? `min(16px, calc(45% / ${styled.value.length}))`
+  : typeof props.barWidth === 'number' ? `${props.barWidth}px` : props.barWidth)
 
 // Drawn y per series and point – eases from the old shape to the new one
 const target = computed(() => props.series.map(s => s.values.map(v => (v == null ? null : yOf(v)))))
@@ -267,7 +294,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
         @keydown="onKey"
         @blur="setIndex(null)"
       >
-        <template v-if="showY && !empty">
+        <template v-if="showGrid">
           <span v-for="t in domain.ticks" :key="t" class="trc-gridline" :style="{ top: `${yOf(t)}%` }" aria-hidden="true" />
         </template>
 
@@ -284,12 +311,12 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
                 class="trc-bar"
                 :style="{
                   height: `${100 - (drawn[si]?.[i] ?? 100)}%`,
-                  width: `min(16px, calc(45% / ${styled.length}))`,
+                  width: barW,
                   background: s.stroke,
-                  opacity: (s.previous ? 0.32 : 1) * (shown != null && active != null && shown !== i ? 0.55 : 1),
+                  opacity: (s.previous ? 0.32 : 1) * (shown != null && active != null && shown !== i ? 0.55 : 1) * (s.faded ? 0.22 : 1),
                 }"
               />
-              <span v-else class="shrink-0" :style="{ width: `min(16px, calc(45% / ${styled.length}))` }" />
+              <span v-else class="shrink-0" :style="{ width: barW }" />
             </template>
           </div>
         </div>
@@ -303,7 +330,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             </linearGradient>
           </defs>
           <template v-for="(s, si) in styled" :key="si">
-            <path v-if="hasFill(s)" :d="pathOf(si, true)" :fill="`url(#${uid}-f${si})`" stroke="none" />
+            <path v-if="hasFill(s)" :d="pathOf(si, true)" :fill="`url(#${uid}-f${si})`" stroke="none" :data-faded="s.faded || undefined" />
           </template>
           <path
             v-for="(s, si) in styled"
@@ -313,6 +340,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             :stroke="s.stroke"
             :stroke-width="s.previous ? 1.25 : 1.5"
             :stroke-dasharray="s.previous ? '3 3' : undefined"
+            :data-faded="s.faded || undefined"
             stroke-linejoin="round"
             stroke-linecap="round"
             vector-effect="non-scaling-stroke"
@@ -329,6 +357,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
                 class="trc-dot"
                 :data-prev="p.previous || undefined"
                 :data-small="spark || undefined"
+                :data-faded="p.faded || undefined"
                 :style="{ left: `${xOf(shown)}%`, top: `${p.y}%`, background: p.stroke }"
               />
             </template>
@@ -434,6 +463,8 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   border-top: 1px solid var(--trc-line);
 }
 .trc-svg { animation: trc-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+.trc-svg path { transition: opacity 0.2s ease; }
+.trc-svg [data-faded], .trc-dot[data-faded] { opacity: 0.22; }
 .trc-bar {
   flex-shrink: 0;
   border-radius: 3px 3px 1px 1px;

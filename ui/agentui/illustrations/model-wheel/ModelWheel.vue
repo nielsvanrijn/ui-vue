@@ -68,12 +68,14 @@ function start(el: HTMLElement) {
       row.style.transform = `translateZ(${-RADIUS}px) rotateX(${-angle}deg) translateZ(${RADIUS}px)`
       row.style.opacity = hidden ? '0' : String(Math.max(0, Math.cos((angle * Math.PI) / 180)) ** 1.6)
       const active = Math.abs(rel) < 0.5
-      if (active && !row.hasAttribute('data-active')) {
-        // The fill grows or shrinks to the new model's name
-        const label = row.querySelector('.mwh-label')
-        if (label) el.style.setProperty('--mwh-fill-w', `${label.getBoundingClientRect().width + 28}px`)
-      }
+      const fresh = active && !row.hasAttribute('data-active')
       row.toggleAttribute('data-active', active)
+      if (fresh) {
+        // The fill grows or shrinks to the new model's name. Layout width, taken after the bolder
+        // active weight applies, so the drum's tilt and perspective don't shrink it mid-turn
+        const label = row.querySelector<HTMLElement>('.mwh-label')
+        if (label) el.style.setProperty('--mwh-fill-w', `${label.offsetWidth + 28}px`)
+      }
     })
   }
   place()

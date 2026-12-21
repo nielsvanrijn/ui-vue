@@ -1,4 +1,5 @@
 // Shared by the AI Chat analyst screens (Revenue Analyst, Spend Planner)
+import type { UsageFormat } from '../../data-display/model-usage/ModelUsage.vue'
 
 /** Line values are thousands of dollars */
 export interface TrendLine {
@@ -25,6 +26,8 @@ export interface SplitBars {
   previous?: number
   since?: string
   groups: { name: string, color?: string, logo?: string, logoColor?: string, parts: { name: string, value: number }[] }[]
+  /** Number formats for the bars, axis, total and card */
+  format?: UsageFormat
 }
 export type AnalystChartData = TrendLine | ForecastLine | SplitBars
 /** A chart kind of the screen's own, rendered through AnalystChat's `chart` slot */

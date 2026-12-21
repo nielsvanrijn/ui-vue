@@ -106,10 +106,12 @@ export function useChatThread(initial: ChatMessage[] = []) {
   const messages: Ref<ChatMessage[]> = ref(initial.map(m => ({ ...m })))
   const busy = ref(false)
   let timer: ReturnType<typeof setInterval> | undefined
+  let typing = false
   let n = 0
 
   function stream(id: string) {
     clearInterval(timer)
+    typing = true
     timer = setInterval(() => {
       const m = messages.value.find(x => x.id === id)
       if (!m) return clearInterval(timer)
@@ -117,6 +119,7 @@ export function useChatThread(initial: ChatMessage[] = []) {
       m.shown = Math.min(total, (m.shown ?? 0) + 2)
       if (m.shown >= total) {
         clearInterval(timer)
+        typing = false
         m.shown = undefined
         busy.value = false
       }
@@ -144,9 +147,15 @@ export function useChatThread(initial: ChatMessage[] = []) {
     clearInterval(timer)
     const m = messages.value.at(-1)
     if (m?.role === 'assistant' && m.shown !== undefined) {
+      // Stopped while still thinking: the steps give way to a plain line
+      if (!typing && m.thinking?.length) {
+        m.thinking = undefined
+        m.worked = 'Stopped'
+      }
       m.blocks = cut(m.blocks ?? [], m.shown)
       m.shown = undefined
     }
+    typing = false
     busy.value = false
   }
 

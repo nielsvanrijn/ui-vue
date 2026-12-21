@@ -37,6 +37,15 @@ Data Table now looks frame-identical to the original in dark mode. The original'
 - **Footer:** Add row, Delete and Clear are 28px buttons with the original's padding and hover fills (Delete gets a red one). "N selected" is weight 500.
 - **Icons:** the Lucide icons are drawn one size smaller inside the same boxes (12 in 14, 14 in 16), so their stroke weight comes close to the original's 1.1px strokes. The title icon in the demo is `text-align-justify-start` on a `#0060e2` tile.
 
+## Options for other layouts
+
+Added for screens that reuse the table; left out, it looks as before.
+
+- `header`: `false` hides the title row (heading, undo and redo). The title still names the grid, and the keyboard shortcuts for undo and redo still work.
+- `columnIconSize`: the size of the column-head icons in px. The default is 12.
+- `align` on a column: `start`, `center` or `end`. Numbers default to `end`, everything else to `start`.
+- The tag picker teleports to Nuxt UI's portal target (`UApp`'s `portal`, or the docs ScreenStage's overlay layer). Inside a scaled layer it is placed in that layer's coordinates, so it scales with the screen. Without a target it goes to `body` with fixed positioning, as before.
+
 ## Open points
 
 - The original's icons are custom 16px glyphs with 1.1px strokes. Lucide shapes differ slightly, most visibly the 4-line "Tool" icon and the calendar. Most of the remaining diff is there.

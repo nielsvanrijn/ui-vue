@@ -32,4 +32,3 @@ Compared at 1440×900 with the original's full page in dark and light, plus Load
 
 - The activity line is a made-up curve from the run times (the original's own data source is not public).
 - The sample is created on mount (it depends on the client's clock and time zone), so the server render shows the loading skeleton for a moment.
-- Single-tab close × is missing (shell: `newTab: false`). The panel's "Nothing open" is placed with a top margin because the shell's tab pane doesn't pass its height to its content.

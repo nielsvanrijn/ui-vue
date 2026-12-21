@@ -274,7 +274,7 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
     :side-cards="false"
     :work-area="wa"
     panel-title="Mail"
-    :panel-width="{ default: 388 }"
+    :panel-width="{ default: 400 }"
     @navigate="active = $event; emit('navigate', $event)"
   >
     <div class="mbx">

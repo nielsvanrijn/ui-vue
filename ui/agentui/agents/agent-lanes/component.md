@@ -38,6 +38,12 @@ To compare cleanly I had to align the original's card to whole pixels in my reco
 - AgentLanes.vue
 - demo.vue
 
+## Options
+
+- `highlight`: an agent's id. Its name and lane stay and the other lanes fade to 30%. Mission Timeline uses it while a curve dot is pointed at.
+- `showZeroRunning`: keeps "0 running" in the header instead of hiding it.
+- The header now reads "1 needs you" and "2 need you".
+
 ## Open points
 
 - The dark card is built from theme tokens; it was #1b1b1b before the theme moved to zinc. Re-check it against the original's #1c1c1f.

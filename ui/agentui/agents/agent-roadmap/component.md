@@ -38,6 +38,16 @@ agent-roadmap now matches the original in dark mode. The final average frame dif
 - The lucide `activity`, `pause` and `check` badge icons and the lucide lane icons are drawn slightly differently from the original's custom icons. "Pause" in particular is outlined rather than two solid bars.
 - The whole component is shifted about 0.4px, because our docs stage puts it at a fractional x position. That is outside my folder.
 
+## Options
+
+All are off by default, so the demo is unchanged.
+
+- `dayWidth`: fixed px per day. The calendar scrolls sideways instead of stretching to the width.
+- `header: 'sticky'`: the dates sit on a 64px gray band that stays on top. The roadmap then fills its parent's height and scrolls in both directions itself. In a day view the band also shows a tick per day.
+- `frameless`: no radius or shadow. The surface colour (behind labels, fades and milestones) comes from `--rmp-surface`, else `--ui-bg`; set it on a parent.
+- `lane.iconColor`: tints a one-colour lane icon, such as a GitHub or HubSpot logo. Without it, icons stay gray.
+- Lanes keep their elements when `lanes` changes, so a filtered roadmap glides lanes to their new rows and dependency lines follow. Bars only grow in for lanes that are new.
+
 ## Open points
 
 - The Lucide `activity`, `pause` and `check` badge icons differ from the original's custom ones; "Pause" is outlined rather than two solid bars.

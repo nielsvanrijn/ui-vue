@@ -33,13 +33,10 @@ Events: `navigate(label)`, `newMeeting()`.
 
 Checked against the original's full-screen page (1440 × 900) in dark and light: default week, the meeting window, Today (day view with its side panel), the range popover, the filter, loading and empty. Up next, the bar and the window match within a few pixels.
 
-Differences, all from Calendar as it is today:
-- Week cards say "Join" instead of "Join on Google Meet", titles are 12px (the original's are 13px), and the day header row is 36px high (30px on the original) with bordered ‹ › buttons.
-- Short meetings don't show their time in the week view.
+The week uses Calendar's `detailed` option: full join labels ("Join on Google Meet"), 13px titles, the time next to short meetings and a 30px day header with plain ‹ ›, as on the original. Re-checked at 1440 × 900 in dark and light; the week matches within a pixel or two.
 
 ## Open points
 
-- A Calendar option for full join labels and the original's 30px header would close the gaps above (Calendar is shared, so not changed here).
 - Only the sample week has meetings; other weeks are empty.
 - The range popover and Filter teleport to `body`, so on the scaled docs stage they render at full size.
 - No phone layout (sheet, swipe) beyond what Calendar and Dialog do themselves.

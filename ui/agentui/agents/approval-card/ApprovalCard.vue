@@ -48,6 +48,8 @@ export interface ApprovalCardProps {
   label?: string
   /** Buttons on the gray tray below the card, or inside the card */
   actions?: 'tray' | 'card'
+  /** One tight card for side panels: label and risk in its first row, details on a tinted panel, small buttons without hints */
+  compact?: boolean
 }
 
 const props = withDefaults(defineProps<ApprovalCardProps>(), {
@@ -67,7 +69,7 @@ const emit = defineEmits<{
   'deny': [o: { reason: 'user' | 'timeout' }]
   'expire': []
 }>()
-defineSlots<{ preview?: () => unknown, default?: () => unknown, icon?: () => unknown }>()
+defineSlots<{ preview?: () => unknown, default?: () => unknown, icon?: () => unknown, label?: () => unknown }>()
 
 const id = useId()
 const statusState = ref<ApprovalStatus>(props.defaultStatus)
@@ -205,7 +207,10 @@ const barProps = computed(() => ({
   edit: !!props.onEdit,
   countdown: left.value == null ? undefined : clock(left.value),
   urgent: urgent.value,
+  compact: props.compact,
 }))
+const tray = computed(() => !props.compact && (props.actions === 'tray' || !!props.label))
+const rounded = computed(() => (tray.value ? 'rounded-xl' : 'rounded-2xl'))
 </script>
 
 <template>
@@ -227,34 +232,40 @@ const barProps = computed(() => ({
 
     <div
       class="overflow-hidden rounded-2xl transition-[height] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-      :class="(actions === 'tray' || label) && 'bg-muted ring ring-default'"
+      :class="tray && 'bg-muted ring ring-default'"
       :style="height ? { height: `${height}px` } : undefined"
     >
-      <div ref="inner" :class="(actions === 'tray' || label) && 'p-1'">
-        <div v-if="label && current === 'pending'" class="truncate px-2.5 pt-1 pb-1.5 text-xs text-dimmed">
+      <div ref="inner" :class="tray && 'p-1'">
+        <div v-if="tray && label && current === 'pending'" class="truncate px-2.5 pt-1 pb-1.5 text-xs text-dimmed">
           {{ label }}
         </div>
 
         <div class="relative">
         <Transition name="apc-swap">
           <div v-if="current === 'pending'" key="card">
-            <div class="apc-surface p-4" :class="actions === 'card' && !label ? 'rounded-2xl' : 'rounded-xl'">
-              <div class="flex items-start gap-3">
-                <span class="grid size-8 shrink-0 place-items-center rounded-[9px] text-(--apc-fg) inset-ring inset-ring-(--apc-ring)" aria-hidden="true">
+            <div class="apc-surface" :class="[rounded, compact ? 'p-3.5' : 'p-4']">
+              <div v-if="compact && (label || $slots.label || risk)" class="mb-3 flex min-h-5 items-center gap-2 text-xs/5 text-(--apc-dim)">
+                <span class="flex min-w-0 flex-1 items-center gap-1.5 truncate"><slot name="label">{{ label }}</slot></span>
+                <span v-if="risk" class="inline-flex h-5 shrink-0 items-center rounded-md px-[7px] text-[11.5px] font-medium" :class="RISK[risk].class">
+                  {{ RISK[risk].label }} risk
+                </span>
+              </div>
+              <div class="flex items-start" :class="compact ? 'gap-2.5' : 'gap-3'">
+                <span class="grid shrink-0 place-items-center text-(--apc-fg) inset-ring inset-ring-(--apc-ring)" :class="compact ? 'size-7 rounded-lg' : 'size-8 rounded-[9px]'" aria-hidden="true">
                   <slot name="icon">
                     <UIcon :name="icon" class="size-[13px]" />
                   </slot>
                 </span>
-                <div class="min-w-0 flex-1 pt-px">
-                  <h3 :id="`${id}-title`" class="m-0 truncate text-sm/5 font-[550] tracking-[-0.011em] text-(--apc-fg)">
+                <div class="min-w-0 flex-1" :class="!compact && 'pt-px'">
+                  <h3 :id="`${id}-title`" class="m-0 truncate text-(--apc-fg)" :class="compact ? 'text-[13px]/[18px] font-medium' : 'text-sm/5 font-[550] tracking-[-0.011em]'">
                     {{ title }}
                   </h3>
-                  <p v-if="description" :id="`${id}-desc`" class="m-0 mt-px truncate text-[13px]/[18px]">
+                  <p v-if="description" :id="`${id}-desc`" class="m-0 truncate" :class="compact ? 'text-[12.5px]/[18px] text-(--apc-dim)' : 'mt-px text-[13px]/[18px]'">
                     {{ description }}
                   </p>
                 </div>
                 <span
-                  v-if="risk"
+                  v-if="risk && !compact"
                   class="mt-px inline-flex h-5.5 shrink-0 items-center gap-1.5 rounded-md px-[7px] text-xs/3 font-medium"
                   :class="RISK[risk].class"
                 >
@@ -262,11 +273,11 @@ const barProps = computed(() => ({
                 </span>
               </div>
 
-              <div v-if="$slots.preview || $slots.default || details?.length" class="mt-3.5 grid gap-3 border-t border-(--apc-ring) pt-3.5">
+              <div v-if="$slots.preview || $slots.default || details?.length" class="grid gap-3" :class="compact ? 'mt-3' : 'mt-3.5 border-t border-(--apc-ring) pt-3.5'">
                 <slot name="preview">
                   <slot />
                 </slot>
-                <dl v-if="details?.length" class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 pt-0.5">
+                <dl v-if="details?.length" class="m-0 grid" :class="compact ? 'apc-panel grid-cols-[84px_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 rounded-[10px] px-3 py-2.5 text-[12.5px]/[18px]' : 'grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 pt-0.5'">
                   <template v-for="d in details" :key="d.label">
                     <dt class="text-(--apc-dim)">
                       {{ d.label }}
@@ -278,12 +289,15 @@ const barProps = computed(() => ({
                 </dl>
               </div>
 
-              <div v-if="actions === 'card'" class="mt-4 border-t border-(--apc-ring) pt-3.5">
+              <div v-if="compact" class="mt-3">
+                <ApprovalCardActions v-bind="barProps" v-model:always="always" @approve="approve" @deny="deny('user')" @edit="onEdit?.()" />
+              </div>
+              <div v-else-if="actions === 'card'" class="mt-4 border-t border-(--apc-ring) pt-3.5">
                 <ApprovalCardActions v-bind="barProps" v-model:always="always" @approve="approve" @deny="deny('user')" @edit="onEdit?.()" />
               </div>
             </div>
 
-            <div v-if="actions === 'tray'" class="px-2.5 pt-2 pb-1.5">
+            <div v-if="actions === 'tray' && !compact" class="px-2.5 pt-2 pb-1.5">
               <ApprovalCardActions v-bind="barProps" v-model:always="always" tray @approve="approve" @deny="deny('user')" @edit="onEdit?.()" />
             </div>
           </div>
@@ -294,7 +308,7 @@ const barProps = computed(() => ({
             ref="resolvedRow"
             tabindex="-1"
             class="apc-surface apc-row flex min-h-12 items-center gap-2.5 px-3.5 py-3 outline-none focus-visible:outline-2 focus-visible:outline-primary"
-            :class="actions === 'card' && !label ? 'rounded-2xl' : 'rounded-xl'"
+            :class="rounded"
           >
             <span
               class="apc-badge grid size-5.5 shrink-0 place-items-center rounded-full"
@@ -337,6 +351,8 @@ const barProps = computed(() => ({
   background: color-mix(in oklab, var(--ui-bg), #fff 0.4%);
   box-shadow: inset 0 0 0 1px var(--apc-ring);
 }
+.apc-panel { background: rgb(0 0 0 / 0.025); }
+.dark .apc-panel { background: rgb(255 255 255 / 0.03); }
 .apc-risk-medium { color: #8f6c00; background: #fbf5e2; }
 .apc-risk-high { color: #b42318; background: #fdecea; }
 .apc-ok { color: #1e8a4f; background: #e9f6ee; }

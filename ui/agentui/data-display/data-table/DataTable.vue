@@ -17,6 +17,8 @@ export interface DataColumn {
   options?: string[]
   /** Number format – grouped digits with a real minus sign by default */
   format?: Intl.NumberFormatOptions | ((value: number) => string)
+  /** Cell alignment – numbers end-aligned by default, the rest start */
+  align?: 'start' | 'center' | 'end'
 }
 
 export interface DataRow {
@@ -59,7 +61,8 @@ function compare(a: DataValue, b: DataValue) {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { portalTargetInjectionKey } from '@nuxt/ui/composables'
 
 const props = withDefaults(defineProps<{
   /** Heading in the title row, also the grid's accessible name */
@@ -72,7 +75,11 @@ const props = withDefaults(defineProps<{
   tagTones?: Record<string, TagTone>
   /** false keeps selection and copy, but turns off editing, paste, delete and Add row */
   editable?: boolean
-}>(), { editable: true })
+  /** false hides the title row (heading, undo, redo); the title still names the grid */
+  header?: boolean
+  /** Size of the column-head icons in px */
+  columnIconSize?: number
+}>(), { editable: true, header: true, columnIconSize: 12 })
 
 const emit = defineEmits<{
   'rows-change': [rows: DataRow[]]
@@ -218,7 +225,7 @@ const draft = ref('')
 const input = ref<HTMLInputElement[]>()
 const grid = ref<HTMLElement>()
 const tagCell = ref<HTMLElement | null>(null)
-const picker = ref<{ top: number, left: number, width: number } | null>(null)
+const picker = ref<{ top: number, left: number, width: number, fixed: boolean } | null>(null)
 const pickIndex = ref(0)
 
 const colOptions = (c: number) => {
@@ -239,8 +246,7 @@ function startEdit(seed?: string) {
     const at = seed ? opts.findIndex(o => o.toLowerCase().startsWith(seed.toLowerCase())) : opts.indexOf(String(current ?? ''))
     pickIndex.value = Math.max(0, at)
     const el = grid.value?.querySelector<HTMLElement>(`#${CSS.escape(cellId(f.r, f.c))}`)
-    const rect = el?.getBoundingClientRect()
-    picker.value = rect ? { top: rect.top + 4, left: rect.left + 6, width: Math.max(150, rect.width - 12) } : null
+    picker.value = el ? pickerBox(el) : null
     return
   }
   draft.value = seed ?? (current == null ? '' : String(current))
@@ -452,6 +458,23 @@ function onOutside(ev: PointerEvent) {
 }
 const root = ref<HTMLElement>()
 const pickerEl = ref<HTMLElement>()
+
+// The picker follows Nuxt UI's portal target, so it scales with a transformed overlay layer
+const portal = inject(portalTargetInjectionKey, undefined)
+const portalTo = computed(() => {
+  const v = portal?.value
+  return v == null || typeof v === 'boolean' ? 'body' : v
+})
+function pickerBox(cell: HTMLElement) {
+  const r = cell.getBoundingClientRect()
+  const to = portalTo.value
+  const host = to === 'body' ? null : typeof to === 'string' ? document.querySelector<HTMLElement>(to) : to
+  if (!host) return { top: r.top + 4, left: r.left + 6, width: Math.max(150, r.width - 12), fixed: true }
+  const h = host.getBoundingClientRect()
+  const k = host.offsetWidth ? h.width / host.offsetWidth : 1
+  const width = r.width / k
+  return { top: (r.top - h.top) / k + 4, left: (r.left - h.left) / k + 6, width: Math.max(150, width - 12), fixed: false }
+}
 function onScroll() {
   if (picker.value) endEdit(false)
 }
@@ -499,12 +522,15 @@ const href = (v: DataValue) => {
 const linkText = (v: DataValue) => String(v ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '')
 const footerHint = computed(() => (props.editable ? 'Double-click a cell to edit' : 'Select cells to copy'))
 const COLS = computed(() => props.columns.map((c, i) => ({ ...c, i })))
+const JUSTIFY = { start: 'justify-start', center: 'justify-center', end: 'justify-end' } as const
+const cellClass = (col: DataColumn) => [JUSTIFY[col.align ?? (col.type === 'number' ? 'end' : 'start')], col.type === 'number' && 'tabular-nums']
+const headIcon = computed(() => (props.columnIconSize === 12 ? undefined : { width: `${props.columnIconSize}px`, height: `${props.columnIconSize}px`, margin: 0 }))
 </script>
 
 <template>
   <div ref="root" class="dtc w-full min-w-0 overflow-hidden rounded-[10px] text-[13px]/5">
     <!-- Title row -->
-    <div class="flex h-[52px] items-center pr-3 pl-4">
+    <div v-if="header" class="flex h-[52px] items-center pr-3 pl-4">
       <span class="grid size-[18px] shrink-0 place-items-center" aria-hidden="true">
         <slot name="icon">
           <UIcon v-if="icon" :name="icon" class="size-4" />
@@ -530,7 +556,8 @@ const COLS = computed(() => props.columns.map((c, i) => ({ ...c, i })))
         tabindex="0"
         class="w-full table-fixed border-collapse outline-none"
         :style="{ minWidth: `${minWidth}px` }"
-        :aria-labelledby="`${uid}-title`"
+        :aria-labelledby="header ? `${uid}-title` : undefined"
+        :aria-label="header ? undefined : title"
         aria-multiselectable="true"
         :aria-activedescendant="editing ? undefined : activeId"
         :aria-rowcount="view.length + 1"
@@ -573,7 +600,7 @@ const COLS = computed(() => props.columns.map((c, i) => ({ ...c, i })))
                 :data-active="(range && col.i >= range.c0 && col.i <= range.c1) || sort?.key === col.key || undefined"
                 @click="toggleSort(col.key)"
               >
-                <UIcon v-if="col.icon" :name="col.icon" class="dtc-dim m-px size-3 shrink-0" />
+                <UIcon v-if="col.icon" :name="col.icon" class="dtc-dim m-px size-3 shrink-0" :style="headIcon" />
                 <span class="truncate">{{ col.label }}</span>
                 <UIcon
                   name="i-lucide-arrow-down"
@@ -625,7 +652,7 @@ const COLS = computed(() => props.columns.map((c, i) => ({ ...c, i })))
                 @keydown.stop="onInputKey"
                 @blur="endEdit(true)"
               >
-              <div v-else class="flex min-w-0 items-center gap-2 px-3" :class="col.type === 'number' && 'justify-end tabular-nums'">
+              <div v-else class="flex min-w-0 items-center gap-2 px-3" :class="cellClass(col)">
                 <template v-if="col.type === 'title'">
                   <span v-if="row.logo || $slots.logo" class="grid size-4 shrink-0 place-items-center">
                     <slot name="logo" :row="row">
@@ -674,14 +701,15 @@ const COLS = computed(() => props.columns.map((c, i) => ({ ...c, i })))
       <span class="dtc-hint ml-auto truncate text-xs tabular-nums" aria-live="polite">{{ status || footerHint }}</span>
     </div>
 
-    <Teleport to="body">
+    <Teleport :to="portalTo">
       <Transition name="dtc-drop">
         <div
           v-if="picker && editing"
           ref="pickerEl"
           role="listbox"
           :aria-label="columns[editing.c]?.label"
-          class="dtc dtc-menu fixed z-50 flex flex-col gap-0.5 rounded-[10px] p-1"
+          class="dtc dtc-menu z-50 flex flex-col gap-0.5 rounded-[10px] p-1"
+          :class="picker.fixed ? 'fixed' : 'absolute'"
           :style="{ top: `${picker.top}px`, left: `${picker.left}px`, width: `${picker.width}px` }"
         >
           <div

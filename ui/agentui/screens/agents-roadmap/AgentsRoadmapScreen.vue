@@ -71,8 +71,6 @@ const filterLabel = computed(() => {
   }
   return `${filterCount.value} filters`
 })
-// Remount so bars grow in again for the narrowed set
-const roadmapKey = computed(() => shown.value.map(l => l.id).join(','))
 </script>
 
 <template>
@@ -142,7 +140,7 @@ const roadmapKey = computed(() => shown.value.map(l => l.id).join(','))
         </span>
       </header>
 
-      <section class="arp-board -mx-7 min-h-0 flex-1 overflow-y-auto" aria-label="Roadmap">
+      <section class="-mx-7 min-h-0 flex-1 overflow-y-auto [--rmp-surface:var(--as-main)]" aria-label="Roadmap">
         <div v-if="loading" class="grid gap-7 px-6 pt-20" aria-busy="true">
           <span v-for="i in 7" :key="i" class="grid gap-2" :style="{ paddingLeft: `${(i * 53) % 300}px` }">
             <Skeleton :width="160 + (i * 37) % 90" :height="10" />
@@ -161,11 +159,13 @@ const roadmapKey = computed(() => shown.value.map(l => l.id).join(','))
         </div>
         <AgentRoadmap
           v-else
-          :key="roadmapKey"
           :lanes="shown"
           :from="from"
           :to="to"
           :today="today"
+          :day-width="32"
+          header="sticky"
+          frameless
           :on-action="onAction"
           @open="emit('open', $event)"
         />
@@ -175,18 +175,6 @@ const roadmapKey = computed(() => shown.value.map(l => l.id).join(','))
 </template>
 
 <style>
-/* The roadmap fills the page edge to edge: no card of its own */
-.arp-board .rmp { --rmp-card: var(--as-main); }
-.arp-board .rmp-frame { border-radius: 0; box-shadow: none; }
-.arp-board .rmp-frame > div > div > div:first-child::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 64px;
-  background: var(--as-tray);
-  box-shadow: inset 0 -0.5px 0 var(--as-line), 0 -0.5px 0 var(--as-line);
-}
-.arp-board .rmp-frame > div > div > div:first-child > span[class*="bg-[var(--rmp-card)]"] { background: var(--as-tray); }
 .arp-health[data-health="on-track"] { color: #1e8a4f; background: rgb(95 200 138 / 0.18); }
 .arp-health[data-health="at-risk"] { color: #d9650b; background: rgb(242 138 46 / 0.16); }
 .arp-health[data-health="off-track"] { color: #c4320a; background: rgb(229 72 77 / 0.12); }

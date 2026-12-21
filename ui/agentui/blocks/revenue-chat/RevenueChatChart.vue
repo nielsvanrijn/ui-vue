@@ -68,7 +68,7 @@ const focus = computed<ChartFocus | null>(() => (pick.value ? { chart: props.cha
 
 function measure() {
   const b = box.value
-  const el = isLine.value ? plotEl() : b?.querySelector<HTMLElement>('.mus-cols[role="group"]')
+  const el = isLine.value ? plotEl() : b
   if (!b || !el) return
   const br = b.getBoundingClientRect()
   const r = el.getBoundingClientRect()
@@ -91,7 +91,7 @@ const band = computed(() => {
   }
   // Re-measured on resize through geo
   void g
-  const bar = pickedSlot()?.querySelector('.mus-bar')
+  const bar = pickedBar.value
   if (!bar || !box.value) return null
   const br = box.value.getBoundingClientRect()
   const r = bar.getBoundingClientRect()
@@ -109,8 +109,9 @@ function closeField(refocus = true) {
   pick.value = null
   keyPicking.value = false
   question.value = ''
+  const back = isLine.value ? plotEl() : pickedSlot()
   setPicked(null)
-  if (refocus) nextTick(() => (isLine.value ? plotEl() : pickedSlot())?.focus())
+  if (refocus) nextTick(() => back?.focus())
 }
 function submit() {
   const q = question.value.trim()
@@ -162,19 +163,14 @@ function onLineKey(e: KeyboardEvent) {
 
 // Bars: a click (or Enter / Space on a focused bar) picks it
 const picked = ref<number | null>(null)
-const slots = () => [...(box.value?.querySelectorAll<HTMLElement>('.mus-slot') ?? [])]
-const pickedSlot = () => (picked.value == null ? null : slots()[picked.value] ?? null)
-function setPicked(i: number | null) {
-  slots().forEach((s, j) => s.toggleAttribute('data-picked', j === i))
+const pickedBar = ref<HTMLElement | null>(null)
+const pickedSlot = () => pickedBar.value?.closest<HTMLElement>('button') ?? null
+function setPicked(i: number | null, bar: HTMLElement | null = null) {
   picked.value = i
+  pickedBar.value = bar
 }
-function onBarClick(e: MouseEvent) {
-  if (isLine.value) return
-  const slot = (e.target as HTMLElement).closest<HTMLElement>('.mus-slot')
-  if (!slot) return
-  const i = slots().indexOf(slot)
-  if (i < 0) return
-  setPicked(i)
+function onBarSelect(_: UsageCompany, i: number, bar: HTMLElement) {
+  setPicked(i, bar)
   pick.value = { a: i, b: i }
   openField()
 }
@@ -252,7 +248,7 @@ watch(() => props.chart, () => closeField(false))
     </figure>
 
     <div v-else class="flex flex-col gap-2">
-      <div ref="box" class="rc-askable relative" :data-picking="pick ? true : undefined" @click="onBarClick">
+      <div ref="box" class="rc-askable relative">
         <ModelUsage
           class="rc-usage"
           :companies="companies"
@@ -260,6 +256,10 @@ watch(() => props.chart, () => closeField(false))
           :title="chart.kind === 'split' ? chart.title : ''"
           :previous="chart.kind === 'split' && chart.previous ? { cost: chart.previous } : undefined"
           :since="chart.kind === 'split' ? chart.since : undefined"
+          :aria-label="caption"
+          :selected="picked == null ? null : companies[picked]?.id"
+          :tooltip="!pick"
+          @select="onBarSelect"
         />
         <form v-if="fieldOpen && focus" class="rc-field" :style="fieldStyle" @submit.prevent="submit">
           <p class="m-0 truncate px-1 text-xs leading-5 text-(--rc-muted)">

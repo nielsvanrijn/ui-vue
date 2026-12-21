@@ -22,8 +22,8 @@ Reuses StatCard (inline layout) and TrendChart for the key figures, plus Button,
 
 Mean grey diff: 0.44 on the page area in dark, 1.2 in light. The loading and empty states and the period menu were compared by eye.
 
+The chart axes read 3k / 1.5k and $160 / $80 like the original (`TrendChart`'s `TREND_STEPS_FINE` in ChartCard), and the key-figure bars are 5.5px wide (`barWidth`).
+
 ## Open points
 
-- TrendChart picks axis steps from 1/2/2.5/5 only. Our axes read 4k/2k and $200/$100 where the original shows 3k/1.5k and $160/$80. Adding 1.5/4/6/8 steps belongs in TrendChart.
-- TrendChart sets bar width inline, so the key-figure bars are about 7–9px wide against the original's 5.5px.
 - ChartCard is a separate card because StatCard puts its footer inside the body, while the original's chart cards put it under a full-width hairline.

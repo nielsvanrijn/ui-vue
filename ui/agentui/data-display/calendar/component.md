@@ -36,6 +36,10 @@ The week view now looks frame-identical to the original in dark mode, apart from
   - Google Meet uses `i-logos-google-meet-2020`, the logo the original shows.
   - Zoom is a small blue tile with a white camera, as the original shows.
 
+## Options beyond the original demo
+
+- `detailed`: the week view as the original's Schedule screen draws it. Cards are the day view's (13px regular titles, the time next to a short meeting's title, full join labels such as "Join on Google Meet"), and the day header is 30px with plain 24px ‹ › buttons (when `bar` is off). Left out, the week view is unchanged. Schedule uses it.
+
 ## Open points
 
 - The avatar photos are local portraits from `ui/agentui/portraits/`, not the original's pictures, so the faces differ. This accounts for most of the leftover diff.

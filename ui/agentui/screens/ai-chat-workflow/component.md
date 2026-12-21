@@ -85,4 +85,3 @@ Differences:
 
 - In a narrow work area the steps don't stack top to bottom. Below 640px, ChatSplit switches between Chat and Workflow, with an amber dot on Chat while the live-test question waits.
 - Any prompt replays the same sample build, as in the sibling AI Chat screens.
-- The pane only scrolls on new messages. A small local scroll brings the follow-up prompts into view after the script ends.

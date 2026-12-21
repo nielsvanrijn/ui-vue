@@ -24,6 +24,10 @@ The light-mode screenshot of theirs comes from an earlier run; I re-shot ours af
 
 **Icons (Hugeicons pass):** the send button uses the original's `arrow-up-02`. The close cross stays Lucide's `x` (the original draws that one). The chip icons are not Hugeicons in the original either (filled two-tone), so they stay as they were.
 
+## Options beyond the original
+
+- `fill`: the stream takes its parent's height instead of `maxHeight`. The root becomes a flex column, the messages scroll and the tabs and composer keep their size. Live Session uses it beside its side column.
+
 ## Open points
 
 - The chip icons are outline Lucide icons; the original's are filled two-tone.

@@ -181,8 +181,9 @@ function listKey(e: KeyboardEvent) {
   listW.value = Math.min(380, Math.max(220, listW.value + d * (e.shiftKey ? 4 : 1)))
 }
 
+const shell = useTemplateRef<InstanceType<typeof AppShell>>('shell')
 function search() {
-  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true }))
+  shell.value?.openSearch()
 }
 function goSection(label: string) {
   section.value = label
@@ -205,6 +206,7 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
 
 <template>
   <AppShell
+    ref="shell"
     class="acr"
     :active="active"
     :workspace="workspace"

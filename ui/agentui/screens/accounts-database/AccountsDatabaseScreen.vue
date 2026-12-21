@@ -181,7 +181,7 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
     :side-cards="false"
     :work-area="wa"
     panel-title="Account"
-    :panel-width="{ default: 368 }"
+    :panel-width="{ default: 380 }"
     @navigate="active = $event; emit('navigate', $event)"
   >
     <div class="adb">
