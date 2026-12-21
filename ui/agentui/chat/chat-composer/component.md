@@ -51,6 +51,7 @@ Added for the screens that reuse the composer; left out, the composer looks and 
 - `busy` and the `stop` event: Stop (a small square) takes the send button's place, Esc in the field stops too, and Enter doesn't send. AI Chat / Start uses it while an answer thinks or types.
 - `models: []` leaves the model picker out.
 - `onDictate`: the mic calls it instead of recording inside the composer, so a page can run its own dictation.
+- `v-model` binds the text, and `focus()` is exposed. Agent / Thread uses both for queued drafts, dictation and its / shortcut.
 
 ## Open points
 
@@ -61,4 +62,3 @@ Added for the screens that reuse the composer; left out, the composer looks and 
 - The recording trace is random on both sides, so only its look was compared, not exact frames.
 - Gmail and ClickUp marks come from `i-logos-*` and differ by a few anti-aliased pixels from the original's own drawings.
 - A hydration warning on first load was reported for this page and Revenue Chat. I could not reproduce it: fresh headless Chrome and Chrome for Testing loads, dark and light, with and without a stored colour mode, at 1440 and 390 wide and at 2× showed no hydration warnings (a forced text mismatch did show one, so the check works). Nothing was changed for it.
-- AI Chat / Thread still uses its own composer: it needs the text as a `v-model`, sending with attachments only, and a plus that opens the file picker.

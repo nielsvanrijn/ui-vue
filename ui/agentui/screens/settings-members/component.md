@@ -31,5 +31,5 @@ Checked at 1440 × 900 against the original's full-screen page in dark and light
 
 ## Open points
 
-- The row menus are our own (the docs name them only); row menus open in the top layer, so in the scaled docs stage they show at full size (known shell gap).
+- The row menus are our own (the docs name them only).
 - Team editing beyond create and delete is not built.

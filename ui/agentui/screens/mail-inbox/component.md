@@ -41,6 +41,5 @@ Full-screen page at 1440 × 900 in dark and light: default list, three mails ope
 ## Open points
 
 - No row menu (Shift+F10 / right click: read, star, label, move to a group, snooze, archive, delete).
-- Work area tab icons are not tinted by the mail's label (the shell's tabs take an icon name only).
 - On phones the rows do not stack yet; the table scrolls.
 - Forward and Attach a file have no action.

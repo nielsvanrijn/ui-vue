@@ -28,5 +28,4 @@ Reuses DataTable, DropdownMenu, Button, EmptyState and Skeleton. The DataTable r
 ## Open points
 
 - The empty-state icons for Deals (dollar) and Renewals (refresh) are a guess; only Company CRM and Contacts were checked.
-- DropdownMenu opens in the top layer. In the scaled docs preview it shows at full size next to the scaled trigger; in full screen it lines up. DataTable's tag picker follows the stage's portal and scales with it.
 - The workspace name and logo come from the shell.

@@ -12,9 +12,10 @@ type Start = 'first' | 'last' | 'menu'
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, useId, watch } from 'vue'
+import { portalTargetInjectionKey } from '@nuxt/ui/composables'
 import DropdownMenuLevel from './DropdownMenuLevel.vue'
-import { focusRow, hideLayer, itemsOf, place, refocus, showLayer, triggerOf, type DropdownMenuItem, type FocusBack } from './menu'
+import { focusRow, hideLayer, itemsOf, menuFrameKey, place, refocus, showLayer, triggerOf, type DropdownMenuItem, type FocusBack } from './menu'
 
 const props = withDefaults(defineProps<{
   items: DropdownMenuItem[]
@@ -92,15 +93,15 @@ let detach: (() => void) | undefined
 function attach() {
   const el = panel.value
   if (!el) return
-  showLayer(el)
-  const update = () => anchor.value && place(el, anchor.value.getBoundingClientRect(), props.side, props.align, 6)
+  if (!frame.value) showLayer(el)
+  const update = () => anchor.value && place(el, anchor.value.getBoundingClientRect(), props.side, props.align, 6, frame.value)
   update()
   window.addEventListener('resize', update)
   window.addEventListener('scroll', update, true)
   const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
   ro?.observe(el)
   const down = (e: PointerEvent) => {
-    if (!anchor.value?.contains(e.target as Node)) close(false)
+    if (!anchor.value?.contains(e.target as Node) && !el.contains(e.target as Node)) close(false)
   }
   document.addEventListener('pointerdown', down, true)
 
@@ -137,6 +138,14 @@ watch(() => [props.side, props.align], () => {
 })
 // The panel only renders in the browser, where the top layer exists
 const mounted = ref(false)
+// Nuxt UI's portal target (e.g. a scaled stage): the panel teleports there and scales with it, else the top layer
+const portal = inject(portalTargetInjectionKey, undefined)
+const frame = computed<HTMLElement | null>(() => {
+  const to = mounted.value ? portal?.value : undefined
+  if (to instanceof HTMLElement) return to
+  return typeof to === 'string' && to !== 'body' ? document.querySelector<HTMLElement>(to) : null
+})
+provide(menuFrameKey, frame)
 onMounted(() => {
   mounted.value = true
   // Open from the start: placed, but the focus stays where it is
@@ -157,7 +166,7 @@ function onKeydown(e: KeyboardEvent) {
 // Tabbing away from the trigger and its menu closes it
 function onFocusout(e: FocusEvent) {
   const to = e.relatedTarget as Node | null
-  if (isOpen.value && to && !anchor.value?.contains(to)) close(false)
+  if (isOpen.value && to && !anchor.value?.contains(to) && !panel.value?.contains(to)) close(false)
 }
 
 const triggerProps = computed<DropdownMenuTriggerProps>(() => ({
@@ -178,15 +187,17 @@ defineExpose({ toggle, close: () => close(false) })
 <template>
   <span ref="anchor" class="dmc" @keydown="onKeydown" @focusout="onFocusout">
     <slot name="trigger" :open="isOpen" :toggle="toggle" :trigger-props="triggerProps" />
+    <Teleport :to="frame ?? 'body'" :disabled="!frame">
     <div
       v-if="isOpen && mounted"
       ref="panel"
       class="dmc__panel"
       :class="menuClass"
-      popover="manual"
+      :popover="frame ? undefined : 'manual'"
       :data-side="side"
       :data-align="align"
       :style="panelStyle"
+      v-on="frame ? { keydown: onKeydown, focusout: onFocusout } : {}"
     >
       <slot name="header" />
       <span v-if="title" :id="titleId" class="dmc__title">{{ title }}</span>
@@ -204,12 +215,14 @@ defineExpose({ toggle, close: () => close(false) })
         </template>
       </DropdownMenuLevel>
     </div>
+    </Teleport>
   </span>
 </template>
 
 <style>
-/* Colors and motion as variables – override them on .dmc */
-.dmc {
+/* Colors and motion as variables – override them on .dmc (and on a panel teleported out of it) */
+.dmc,
+.dmc__panel:not(.dmc *) {
   --dmc-surface: #fff;
   --dmc-ink: rgba(0, 0, 0, 0.88);
   --dmc-text: rgba(0, 0, 0, 0.61);
@@ -224,12 +237,14 @@ defineExpose({ toggle, close: () => close(false) })
   --dmc-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --dmc-radius: 12px;
   --dmc-row-radius: 8px;
-
+}
+.dmc {
   position: relative;
   display: inline-flex;
   min-width: 0;
 }
-.dark .dmc {
+.dark .dmc,
+.dark .dmc__panel:not(.dmc *) {
   --dmc-surface: #1b1b1e;
   --dmc-ink: rgba(255, 255, 255, 0.9);
   --dmc-text: rgba(255, 255, 255, 0.62);

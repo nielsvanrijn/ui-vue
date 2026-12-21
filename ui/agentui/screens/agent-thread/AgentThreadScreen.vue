@@ -60,10 +60,10 @@ import { FILE_ICON, fileKind, useWorkArea } from '../app-shell/shell'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
+import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
 import PixelMark from '../ai-chat-agents/PixelMark.vue'
 import TaskRing from '../agent-tasks/TaskRing.vue'
 import DecisionDock from './DecisionDock.vue'
-import ThreadComposer from './ThreadComposer.vue'
 import ThreadTaskPanel from './ThreadTaskPanel.vue'
 import ToolGroup from './ToolGroup.vue'
 import {
@@ -283,7 +283,7 @@ function retry(id: string) {
 /* ---------- Sending ---------- */
 
 const draft = ref('')
-const composer = useTemplateRef<InstanceType<typeof ThreadComposer>>('composer')
+const composer = useTemplateRef<InstanceType<typeof ChatComposer>>('composer')
 
 function send() {
   const text = draft.value.trim()
@@ -426,6 +426,16 @@ function addFiles(files: File[]) {
     pending.value.push(p)
     startUpload(pending.value.at(-1)!)
   }
+}
+// The composer's "Files and folders" opens the file picker
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
+function onAttach(item: string) {
+  if (item === 'files') fileInput.value?.click()
+}
+function pickFiles(e: Event) {
+  const input = e.target as HTMLInputElement
+  if (input.files?.length) addFiles([...input.files])
+  input.value = ''
 }
 function removePending(p: Pending) {
   p.ctrl?.abort()
@@ -1074,7 +1084,20 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
             </button>
           </div>
 
-          <ThreadComposer ref="composer" v-model="draft" :placeholder="L.placeholder" :models="models" @send="send" @escape="onEscape" @mic="startDictation()" @files="addFiles" />
+          <ChatComposer
+            ref="composer"
+            v-model="draft"
+            class="max-w-none!"
+            :placeholder="L.placeholder"
+            :models="models ?? []"
+            :tray="false"
+            :apps="[]"
+            :on-dictate="() => startDictation()"
+            @send="send"
+            @attach="onAttach"
+            @keydown.esc="onEscape"
+          />
+          <input ref="fileInput" type="file" multiple class="hidden" tabindex="-1" aria-hidden="true" @change="pickFiles">
         </div>
       </div>
     </div>

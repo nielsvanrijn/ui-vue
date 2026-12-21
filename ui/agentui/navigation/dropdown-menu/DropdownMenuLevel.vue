@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
-import { focusRow, hideLayer, itemsOf, place, showLayer, type DropdownMenuItem, type FocusBack } from './menu'
+import { computed, inject, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { focusRow, hideLayer, itemsOf, menuFrameKey, place, showLayer, type DropdownMenuItem, type FocusBack } from './menu'
 
 // One level of the menu: the root, or a submenu (which renders its own submenus the same way)
 const props = defineProps<{
@@ -179,6 +179,9 @@ function onRowMove(e: PointerEvent, item: DropdownMenuItem, i: number) {
 
 const subItems = computed(() => (sub.value ? props.items[sub.value.index]?.submenu : undefined))
 
+// Set when the menu sits in a portal target instead of the top layer
+const frame = inject(menuFrameKey, undefined)
+
 /* The submenu: its own small panel in the top layer, beside the item that opened it (or on the other side) */
 let detachSub: (() => void) | undefined
 function attachSub() {
@@ -186,11 +189,11 @@ function attachSub() {
   const el = subPanel.value
   const index = sub.value?.index
   if (!el || index == null) return
-  showLayer(el)
+  if (!frame?.value) showLayer(el)
   const update = () => {
     const r = rowAt(index)?.getBoundingClientRect()
     // Its first item lines up with the item that opened it: the panel's 4px padding sits above it
-    if (r) place(el, new DOMRect(r.left - 4, r.top - 4, r.width + 8, r.height + 8), 'right', 'start', 4)
+    if (r) place(el, new DOMRect(r.left - 4, r.top - 4, r.width + 8, r.height + 8), 'right', 'start', 4, frame?.value)
   }
   update()
   window.addEventListener('resize', update)
@@ -282,7 +285,7 @@ const roleOf = (item: DropdownMenuItem) => {
     ref="subPanel"
     class="dmc__panel"
     data-sub=""
-    popover="manual"
+    :popover="frame ? undefined : 'manual'"
     @pointerenter="stopTimer"
   >
     <DropdownMenuLevel

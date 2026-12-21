@@ -40,7 +40,7 @@ import Switch from '../../inputs/switch/Switch.vue'
 import FilterMenu from '../../inputs/filter-menu/FilterMenu.vue'
 import type { FilterValue } from '../../inputs/filter-menu/FilterMenu.vue'
 import { DEFAULT_MAIL, GROUPS, LABELS, MAILBOXES, ago, tintOf } from './data'
-import type { MailGroup, MailLabel } from './data'
+import type { MailGroup, MailLabel, MailTint } from './data'
 
 const props = withDefaults(defineProps<MailInboxScreenProps>(), {
   mail: () => DEFAULT_MAIL,
@@ -174,12 +174,14 @@ const wa = useWorkArea({ tabs, defaultTabs: [], newTab: false }, false)
 watch(wa.panelOpen, open => {
   if (open && !wa.tabs.value.length) wa.show('none')
 })
-function addTab(id: string, title: string, icon: string) {
-  if (!tabs.some(t => t.id === id)) tabs.push({ id, title, icon })
+function addTab(id: string, title: string, icon: string, iconClass?: string) {
+  if (!tabs.some(t => t.id === id)) tabs.push({ id, title, icon, iconClass })
   wa.show(id)
   const none = wa.tabs.value.find(t => t.id === 'none')
   if (none && id !== 'none') wa.close(none.key)
 }
+// Same hue as the sender's avatar, in both themes
+const TAB_TINT: Record<MailTint, string> = { blue: 'text-[#0190fe]', teal: 'text-[#13b3a0]', purple: 'text-[#a651f0]', orange: 'text-[#f28a2e]' }
 const byId = (id: string) => list.value.find(m => m.id === id)
 
 const replies = reactive<Record<string, string>>({})
@@ -193,7 +195,7 @@ function openMail(mail: Mail) {
   focusId.value = mail.id
   mail.unread = false
   if (replies[mail.id] === undefined) replies[mail.id] = mail.drafting && busy.value.has(mail.id) ? '' : mail.draft ?? ''
-  addTab(mail.id, mail.subject, 'i-hugeicons-mail-01')
+  addTab(mail.id, mail.subject, 'i-hugeicons-mail-01', TAB_TINT[tintOf(mail)])
 }
 watch(busy, (now, before) => {
   for (const id of before) if (!now.has(id) && byId(id)?.draft && !replies[id]) fill(id, byId(id)!.draft!)

@@ -1,4 +1,4 @@
-import type { Component } from 'vue'
+import type { Component, InjectionKey, Ref } from 'vue'
 
 export interface DropdownMenuItem {
   label: string
@@ -39,6 +39,9 @@ export function focusRow(row: HTMLElement | null | undefined) {
   row.scrollIntoView?.({ block: 'nearest' })
 }
 
+/** The element the panels teleport into instead of the top layer (Nuxt UI's portal target), or null */
+export const menuFrameKey: InjectionKey<Ref<HTMLElement | null>> = Symbol('dmc-frame')
+
 /** The top layer, so no overflow cuts it and no z-index fights it */
 /** The trigger: the anchor's first control that isn't inside the menu */
 export function triggerOf(anchor: HTMLElement | null | undefined, panel: HTMLElement | null | undefined) {
@@ -66,16 +69,29 @@ export function hideLayer(el: HTMLElement) {
  * edge it lines up with switches when it would stick out, and it is pushed inside the window as a last resort.
  * Too tall for the room it gets: it scrolls.
  */
-export function place(el: HTMLElement, r: DOMRect, side: 'top' | 'bottom' | 'left' | 'right', align: 'start' | 'end', gap: number) {
+export function place(el: HTMLElement, rect: DOMRect, side: 'top' | 'bottom' | 'left' | 'right', align: 'start' | 'end', gap: number, frame?: HTMLElement | null) {
   const pad = 8
+  // In a frame (possibly scaled) the panel works in the frame's own pixels and stays within its box
+  let r = rect
+  let [x0, y0, vw, vh] = [0, 0, document.documentElement.clientWidth || window.innerWidth, window.innerHeight]
+  if (frame) {
+    // A fixed probe beside the panel finds its containing block's origin; the panel itself may be mid-animation
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0'
+    el.before(probe)
+    const o = probe.getBoundingClientRect()
+    probe.remove()
+    const f = frame.getBoundingClientRect()
+    const k = frame.offsetWidth ? f.width / frame.offsetWidth : 1
+    r = new DOMRect((rect.left - o.left) / k, (rect.top - o.top) / k, rect.width / k, rect.height / k)
+    ;[x0, y0, vw, vh] = [(f.left - o.left) / k, (f.top - o.top) / k, (f.right - o.left) / k, (f.bottom - o.top) / k]
+  }
   // The trigger's width, for a menu as wide as its field: min-width: var(--dmc-trigger-w)
   el.style.setProperty('--dmc-trigger-w', `${Math.round(r.width)}px`)
-  const vw = document.documentElement.clientWidth || window.innerWidth
-  const vh = window.innerHeight
   el.style.maxHeight = ''
   const w = el.offsetWidth
   const h = el.offsetHeight
-  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad, right: vw - r.right - gap - pad, left: r.left - gap - pad }
+  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - y0 - gap - pad, right: vw - r.right - gap - pad, left: r.left - x0 - gap - pad }
   const flip = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const
   let s: keyof typeof room = side
   let a = align
@@ -87,30 +103,30 @@ export function place(el: HTMLElement, r: DOMRect, side: 'top' | 'bottom' | 'lef
     // No room beside it on a narrow screen: under the row, a little indented
     s = 'bottom'
     top = r.bottom - 2
-    left = Math.min(Math.max(pad, r.left + 16), vw - pad - w)
+    left = Math.min(Math.max(x0 + pad, r.left + 16), vw - pad - w)
     el.style.maxHeight = `${Math.max(120, vh - top - pad)}px`
   }
   else if (s === 'top' || s === 'bottom') {
     const fit = Math.min(h, Math.max(120, room[s]))
     top = s === 'bottom' ? r.bottom + gap : r.top - gap - fit
     left = a === 'start' ? r.left : r.right - w
-    if (a === 'start' && left + w > vw - pad && r.right - w >= pad) {
+    if (a === 'start' && left + w > vw - pad && r.right - w >= x0 + pad) {
       a = 'end'
       left = r.right - w
     }
-    else if (a === 'end' && left < pad && r.left + w <= vw - pad) {
+    else if (a === 'end' && left < x0 + pad && r.left + w <= vw - pad) {
       a = 'start'
       left = r.left
     }
-    left = Math.min(Math.max(pad, left), vw - pad - w)
+    left = Math.min(Math.max(x0 + pad, left), vw - pad - w)
     if (h > fit) el.style.maxHeight = `${fit}px`
   }
   else {
     left = s === 'right' ? r.right + gap : r.left - gap - w
     top = a === 'start' ? r.top : r.bottom - h
-    if (top + h > vh - pad) top = Math.max(pad, vh - pad - h)
-    if (top < pad) top = pad
-    if (h > vh - 2 * pad) el.style.maxHeight = `${vh - 2 * pad}px`
+    if (top + h > vh - pad) top = Math.max(y0 + pad, vh - pad - h)
+    if (top < y0 + pad) top = y0 + pad
+    if (h > vh - y0 - 2 * pad) el.style.maxHeight = `${vh - y0 - 2 * pad}px`
   }
   el.style.top = `${Math.round(top)}px`
   el.style.left = `${Math.round(left)}px`

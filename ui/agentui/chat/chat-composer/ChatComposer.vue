@@ -105,7 +105,8 @@ const emit = defineEmits<{
 defineSlots<{ foot?: () => unknown }>()
 
 const uid = useId()
-const text = ref('')
+// Optional v-model; left unbound, the composer keeps the text itself
+const text = defineModel<string>({ default: '' })
 const model = ref(props.models[0]?.id ?? '')
 const mode = ref<ApprovalMode>(props.approval)
 const folder = ref<string | null>(props.folder ?? null)
@@ -389,6 +390,8 @@ function onRootKey(e: KeyboardEvent) {
   }
 }
 
+defineExpose({ focus: () => field.value?.focus() })
+
 const shownApps = computed(() => props.apps.slice(0, 3))
 const origin = computed(() => {
   const v = up.value ? 'bottom' : 'top'
@@ -651,8 +654,10 @@ const origin = computed(() => {
 }
 .chc-shell { background: var(--ui-chc-card); box-shadow: var(--ui-chc-ring), var(--ui-chc-drop); }
 .chc-shell.chc-tray { background: var(--ui-chc-tray); }
-.chc-card { background: var(--ui-chc-card); box-shadow: var(--ui-chc-ring), 0 1px 2px rgb(0 0 0 / 0.04); cursor: text; }
-.dark .chc-card { box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04); }
+.chc-card { background: var(--ui-chc-card); box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); cursor: text; }
+/* Without a tray the shell's hairline is the only edge */
+.chc-tray > .chc-card { box-shadow: var(--ui-chc-ring), 0 1px 2px rgb(0 0 0 / 0.04); }
+.dark .chc-tray > .chc-card { box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04); }
 .chc-field { field-sizing: content; color: rgb(var(--ui-chc-fg)); caret-color: var(--ui-chc-caret); }
 .chc-field::placeholder, .chc-heard, .chc-dim { color: rgb(var(--ui-chc-fg) / 0.36); }
 .chc-icon { color: var(--ui-chc-icon); }

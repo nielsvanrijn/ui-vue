@@ -20,7 +20,6 @@ The first waiting decision docks as its own card above the composer, with a page
   - approval: facts, then Approve / Decline
 
   The last row is always "Something else…". Exposes `key(n)` and `focus()`.
-- `ThreadComposer.vue`: the composer card, measured like Chat Composer. It has no model picker unless `models` is given. The plus attaches files, the mic hands over to the screen's dictation strip, and the approval and model menus are inline.
 - `ThreadTaskPanel.vue`: a task's tab in the work area. It shows ring, status, goal, project, started, steps, "So far", artifacts, decided and Show in Tasks.
 - Reused, read-only:
   - App Shell: work area, `FILE_ICON` / `fileKind`, `ArtifactChips`
@@ -28,6 +27,7 @@ The first waiting decision docks as its own card above the composer, with a page
   - `inbox/Wireframe.vue` and `SAMPLE_ARTIFACTS`
   - `ai-chat-agents/PixelMark.vue`
   - feedback: `Skeleton`, `Spinner`, `EmptyState`
+  - Chat Composer, without the tray and the apps (and without a model picker unless `models` is given). Its text is bound to the screen with `v-model`, "Files and folders" in the plus menu opens the file picker, and the mic hands over to the screen's dictation strip (`onDictate`).
 
 ## Props
 
@@ -100,7 +100,5 @@ Differences:
 
 - Our chip and Stop row sits in normal flow above the composer, so the thread shrinks with it. The original seems to do the same, but this was not measured.
 - On the original, Scrolled up showed no Jump pill in the frame we captured. Ours shows the pill once new lines arrive below.
-- The plus opens the file picker directly. The original opens the Chat Composer's add menu.
-- The model and approval menus are inline popovers, not the shared Chat Composer. Chat Composer can now leave out its model picker (`models: []`) and hand over dictation (`onDictate`), but the screen also needs the text as a `v-model` (queued drafts), sending with attachments only, and a plus that opens the file picker, so it keeps its own composer.
 - Hover and pressed colours of the dock rows, the tiles and the banner were not measured.
 - Below 560px, the column and the foot take 12px sides and bubbles take up to 88%. This narrow layout was not compared.
