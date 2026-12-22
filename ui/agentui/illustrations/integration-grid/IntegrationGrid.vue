@@ -178,8 +178,7 @@ const ariaLabel = computed(() => {
     0 calc(12 * var(--u)) calc(14 * var(--u)) calc(-10 * var(--u)) rgb(0 0 0 / calc(0.06 * (0.65 + 0.35 * var(--igr-k)) * var(--igr-shadow-a)));
   transition: transform 0.35s var(--igr-ease), background-color 0.35s var(--igr-ease), box-shadow 0.35s var(--igr-ease);
 }
-/* Hover: the tile stays put and turns fully white, its logo grows a little from the centre */
-.igr-tile:not(.igr-tile-center):hover { background: rgb(var(--igr-tile)); }
+/* Hover: the logo grows a little from the centre; the tile keeps its fill */
 .igr-tile:hover .igr-logo { transform: scale(1.18); }
 
 .igr-logo {

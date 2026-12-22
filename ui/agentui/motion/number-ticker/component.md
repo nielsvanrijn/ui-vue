@@ -8,7 +8,7 @@ Odometer-style numbers: every digit is a column that rolls to its new value, up 
 
 ## Check against the original
 
-MIT port of the original's clean source. Compared dark and light screenshots of the revenue card at rest and mid-roll: layout, sizes, colours and the roll match. The − and + buttons change revenue and the delta by a random step, as on the original's page.
+MIT port of the original's clean source. Compared frame sequences of the count-in and of a + click (fake clock, per frame), in dark and light, plus element boxes. The delta ticker waits 150 ms and rolls in 700 ms like the original's demo; the card text uses its #171717 in light mode. The − and + buttons change revenue and the delta by a random step, as on the original's page.
 
 ## Open points
 

@@ -11,16 +11,16 @@ A picture of an agent building a report: a slim pill with the agent's 3 × 3 pix
 | `steps` | `string[]` | Read 24 sources, Pull the numbers, Draft the report | The bar fills one part per step |
 | `agent` | `string` | `'analyst'` | Seeds the pixel pattern (`pixelPattern(id)` is exported) |
 | `playing` | `boolean` | `true` | `false` holds it on `step` |
-| `step` | `number` | `1` | Counted from 1; the still frame and the starting point |
+| `step` | `number` | `1` | Counted from 0 like the original (1 is "Pull the numbers"); only the still frame, playing always starts on the first step |
 | `hold` | `number` | `2600` | ms per step |
 
 Colours are CSS variables on `.ui-ppl` (`--ui-ppl-fill`, `--ui-ppl-blue`, `--ui-ppl-purple`, `--ui-ppl-pink`, …). With `prefers-reduced-motion` it stays on one step without shimmer, sheen, twinkle or drift.
 
 ## Checked against the original
 
-Rendered DOM and computed styles of the original preview (pill, tile, mark, text sizes and colours, track, sheens, glow, mask, dark values), screenshots in dark and light at 1400px, and a 13 s timeline of step text, percentage, bar clip and busy state sampled every 300ms on both. Layout, colours and the step/percent rhythm match; the demo uses the same 1.2 zoom and offsets.
+Rendered DOM and computed styles of the original preview (pill, tile, mark, text sizes and colours, track, sheens, glow, mask, dark values), screenshots in dark and light at 1400px, and a 13 s timeline of step text, percentage, bar clip and busy state sampled every 300ms on both. Layout, colours and the step/percent rhythm match; the demo uses the same 1.2 zoom and offsets. Motion compared again as a per-frame timeline of step, percentage and bar clip over two loops plus screenshot sequences, dark and light: the progress now ticks every 250ms at the original's per-step pace (6, 13 and 11 ticks), "Report ready" holds for 0.8 × `hold`, the still frame is the original's ("Pull the numbers", 54%), and the server renders the first frame of the loop so nothing jumps on mount.
 
 ## Open points
 
-- After a restart the original's first step fills to 33% faster than the later steps; ours fills every step evenly over `hold`.
+- The per-step pace (6, 13, 11 ticks, cycled for longer lists) is measured from the default three steps; how the original paces other step lists is unknown.
 - The pixel pattern for other agent ids is our own hash; only the default `analyst` pattern was matched.

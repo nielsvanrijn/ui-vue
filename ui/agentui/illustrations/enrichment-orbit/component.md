@@ -9,7 +9,7 @@ A Grok tile inside two rings. Coloured comets run around the rings in opposite d
 
 ## Check against the original
 
-Ported from the original's MIT source, including its Grok mark. Compared with dark and light screenshots of its preview. Rings, comet gradient, tile shadows and the dark palette match. The only difference is the orbit phase between the shots.
+Ported from the original's MIT source, including its Grok mark. Compared with dark and light screenshots of its preview. Rings, comet gradient, tile shadows and the dark palette match. Spin and orbit timings match, and frames at the same animation time (0 s and 5 s) match in dark and light.
 
 ## Open points
 

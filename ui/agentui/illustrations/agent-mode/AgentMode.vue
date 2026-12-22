@@ -183,7 +183,8 @@ const pixels = computed(() => pixelPattern(props.agent))
   transition: opacity 320ms, transform 420ms var(--ui-agmd-ease), filter 320ms;
 }
 .ui-agmd__ph-on { opacity: 0; transform: translateY(8px); filter: blur(3px); }
-.ui-agmd[data-on] .ui-agmd__ph > * { transition-delay: 640ms; }
+.ui-agmd[data-on] .ui-agmd__ph-off { transition-delay: 720ms; }
+.ui-agmd[data-on] .ui-agmd__ph-on { transition-delay: 760ms; }
 .ui-agmd[data-on] .ui-agmd__ph-off { opacity: 0; transform: translateY(-8px); filter: blur(3px); }
 .ui-agmd[data-on] .ui-agmd__ph-on { opacity: 1; transform: none; filter: none; }
 
@@ -209,7 +210,7 @@ const pixels = computed(() => pixelPattern(props.agent))
   background-color: var(--ui-agmd-on-bg);
   color: var(--ui-agmd-on);
   box-shadow: inset 0 0 0 1.5px transparent;
-  transition-delay: 640ms;
+  transition-delay: 700ms;
   animation: ui-agmd-pill 340ms ease 640ms both;
 }
 .ui-agmd__mark {
@@ -233,7 +234,7 @@ const pixels = computed(() => pixelPattern(props.agent))
 .ui-agmd__mark i[data-lit] { opacity: 1; }
 .ui-agmd[data-on] .ui-agmd__mark i {
   background: var(--ui-agmd-on-pixel);
-  transition-delay: 640ms;
+  transition-delay: 700ms;
   animation: ui-agmd-pixel 1.2s ease-in-out infinite both;
 }
 

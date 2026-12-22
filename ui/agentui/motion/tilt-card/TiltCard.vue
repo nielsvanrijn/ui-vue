@@ -20,6 +20,7 @@ const props = withDefaults(defineProps<TiltCardProps>(), {
 })
 defineSlots<{ default?: () => unknown }>()
 
+const root = ref<HTMLElement>()
 const card = ref<HTMLElement>()
 const active = ref(false)
 let raf = 0
@@ -46,8 +47,9 @@ function write() {
 function onMove(e: PointerEvent) {
   if (e.pointerType === 'touch') return
   active.value = true
-  if (reduce?.matches || !card.value) return
-  const r = card.value.getBoundingClientRect()
+  if (reduce?.matches || !root.value) return
+  // The wrapper doesn't tilt, so its box maps the pointer without feedback from the tilt itself
+  const r = root.value.getBoundingClientRect()
   point = {
     x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
     y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
@@ -67,6 +69,7 @@ function onLeave() {
 
 <template>
   <div
+    ref="root"
     class="tc"
     :style="{ '--tc-perspective': `${perspective}px`, '--tc-scale': scale }"
     @pointermove="onMove"
@@ -83,7 +86,7 @@ function onLeave() {
 .tc {
   --tc-radius: 20px;
   --tc-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
-  --tc-shadow-active: 0 2px 4px rgba(0, 0, 0, 0.06), 0 28px 56px -16px rgba(0, 0, 0, 0.28);
+  --tc-shadow-active: 0 2px 4px rgba(0, 0, 0, 0.05), 0 24px 48px -16px rgba(0, 0, 0, 0.3);
   --tc-glare: rgba(255, 255, 255, 0.32);
   max-width: 100%;
   perspective: var(--tc-perspective);
@@ -100,7 +103,8 @@ function onLeave() {
   overflow: hidden;
   border-radius: var(--tc-radius);
   box-shadow: var(--tc-shadow);
-  transform: none;
+  transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(1);
+  will-change: transform;
   /* Springs back with a soft overshoot */
   transition: transform 0.7s cubic-bezier(0.34, 1.36, 0.64, 1), box-shadow 0.5s;
 }

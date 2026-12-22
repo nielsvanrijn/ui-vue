@@ -15,7 +15,7 @@ function step(dir: 1 | -1) {
 </script>
 
 <template>
-  <div class="ntkd-card mx-auto w-[300px] max-w-full rounded-2xl border px-5 pt-5 pb-4 text-[13px] text-default">
+  <div class="ntkd-card mx-auto w-[300px] max-w-full rounded-2xl border px-5 pt-5 pb-4 text-[13px]/[18.571px]">
     <div class="flex items-baseline justify-between gap-3 leading-[18px]">
       <span class="font-medium">Revenue</span>
       <span class="text-[#8f8f8f]">This month</span>
@@ -23,10 +23,10 @@ function step(dir: 1 | -1) {
     <div class="mt-2.5 text-[38px]/[38px] font-semibold tracking-[-0.03em]">
       <NumberTicker :value="revenue" :format="money" locale="en-US" />
     </div>
-    <div class="mt-3 flex items-center gap-2 text-[12.5px]">
+    <div class="mt-3 flex items-center gap-2 text-[12.5px]/[18.571px]">
       <span class="ntkd-delta flex h-[22px] items-center gap-1 rounded-full pr-2 pl-[7px] font-medium" :data-down="delta < 0 || undefined">
         <UIcon :name="delta < 0 ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'" class="size-2.5" />
-        <NumberTicker :value="delta" :format="percent" locale="en-US" />
+        <NumberTicker :value="delta" :format="percent" locale="en-US" :delay="150" :duration="700" />
       </span>
       <span class="text-[#8f8f8f]">vs last month</span>
     </div>
@@ -42,8 +42,8 @@ function step(dir: 1 | -1) {
 </template>
 
 <style>
-.ntkd-card { background: #fff; border-color: #e5e5e5; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
-.dark .ntkd-card { background: #232326; border-color: rgba(255, 255, 255, 0.08); }
+.ntkd-card { color: #171717; background: #fff; border-color: #e5e5e5; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.dark .ntkd-card { color: #ededed; background: #232326; border-color: rgba(255, 255, 255, 0.08); }
 .ntkd-actions { border-color: #f0f0f0; }
 .dark .ntkd-actions { border-color: rgba(255, 255, 255, 0.08); }
 .ntkd-delta { color: #15803d; background: #e9f9ef; }

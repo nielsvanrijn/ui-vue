@@ -79,6 +79,17 @@ function random(seed: number) {
 
 const DEFAULT_PROMPTS = ['Find a quiet hike near Zermatt', 'Plan a sunrise climb for Saturday', 'What should I pack for two days?']
 
+// The floor outline: five heights that sway on a 6 s cycle, each in its own phase (drawing units of the colour layer)
+const SWAY = [[565.8, 45, 1.82], [291.3, 60, 0], [361.3, 60, 1], [565.8, 45, -0.82], [428.8, 60, -2.64]] as const
+function floorPath(ms: number, scale: number, shift: number) {
+  const [a, b, c, d, e] = SWAY.map(([mid, amp, phase]) => mid + amp * Math.sin((ms / 6000) * 2 * Math.PI + phase))
+  const p = (n: number) => (n * scale - shift).toFixed(1)
+  return `M${p(926.8)} ${p(a!)}C${p(926.8)} ${p(a!)} ${p(302.1)} ${p(b! + 6)} ${p(291.3)} ${p(b!)}V${p(1222.8)}H${p(3155.8)}V${p(c!)}`
+    + `L${p(2493.8)} ${p(d!)}H${p(2189.3)}L${p(1898.8)} ${p(e!)}H${p(1510.8)}L${p(1230.8)} ${p(a!)}H${p(926.8)}Z`
+}
+const colorFloor = (ms: number) => floorPath(ms, 1, 291.3)
+const lightFloor = (ms: number) => floorPath(ms, 2904.96 / 3447.1, 245.5)
+
 type Wave = { id: number, x: number }
 type Hit = { id: number, x: number, color: string }
 </script>
@@ -104,6 +115,8 @@ const emit = defineEmits<{ submit: [text: string] }>()
 
 const id = `ui-gk${useId().replace(/[^\w-]/g, '')}`
 const root = ref<HTMLDivElement>()
+const colorPath = ref<SVGPathElement>()
+const lightPath = ref<SVGPathElement>()
 const input = ref<HTMLInputElement>()
 const text = ref('')
 const down = reactive(new Set<string>())
@@ -141,6 +154,19 @@ function press(keyId: string) {
     hits.value = hits.value.filter(h => h.id !== n)
   })
 }
+// The flash grows and softens as it fades: one ease-out over all keyframes, so it runs as WAAPI rather than CSS
+const flashed = new WeakSet<Element>()
+function flash(el: unknown) {
+  if (!(el instanceof HTMLElement) || flashed.has(el) || !root.value) return
+  flashed.add(el)
+  const u = root.value.clientWidth / 2200
+  const blur = (n: number) => `blur(${n * u}px)`
+  el.animate([
+    { opacity: 0, filter: blur(14), transform: 'scale(0.8, 1)' },
+    { opacity: 0.6, filter: blur(22), transform: `translateY(${-2 * u}px) scale(1.1, 1.35)`, offset: 0.15 },
+    { opacity: 0, filter: blur(30), transform: 'scale(1.2, 1.15)' },
+  ], { duration: 1100, easing: 'ease-out' })
+}
 function release(keyId: string) {
   down.delete(keyId)
 }
@@ -160,13 +186,18 @@ function stroke(list: Step[], char: string, gap: number, hold: number) {
     return
   }
   const shift = 'ShiftLeft'
+  // As in the original, a space lands in the text when its key comes back up
+  const onRelease = char === ' '
   if (k.shift) list.push([gap, () => press(shift)])
-  list.push([k.shift ? 70 : gap, () => {
+  list.push([k.shift ? 85 : gap, () => {
     press(k.id)
-    text.value += char
+    if (!onRelease) text.value += char
   }])
-  list.push([hold, () => release(k.id)])
-  if (k.shift) list.push([50, () => release(shift)])
+  list.push([hold, () => {
+    release(k.id)
+    if (onRelease) text.value += char
+  }])
+  if (k.shift) list.push([55, () => release(shift)])
 }
 
 function plan(prompt: string, index: number): Step[] {
@@ -175,28 +206,28 @@ function plan(prompt: string, index: number): Step[] {
   const typoAt = index === 0 ? Math.min(prompt.length - 1, prompt.indexOf(' ', 5) + 2) : -1
   for (let i = 0; i < prompt.length; i++) {
     const char = prompt[i]!
-    const gap = 70 + rnd() * 140 + (prompt[i - 1] === ' ' ? 60 : 0)
-    const hold = 90 + rnd() * 60
+    const gap = 115 + rnd() * 110 + (prompt[i - 1] === ' ' ? 110 : 0)
+    const hold = 148 + rnd() * 37
     if (i === typoAt) {
       const wrong = neighbour(char)
       if (wrong) {
         stroke(list, wrong, gap, hold)
-        list.push([380, () => {
-          press('Backspace')
+        list.push([395, () => press('Backspace')])
+        list.push([150, () => {
+          release('Backspace')
           text.value = text.value.slice(0, -1)
         }])
-        list.push([110, () => release('Backspace')])
       }
     }
-    stroke(list, char, i === typoAt ? 230 : gap, hold)
+    stroke(list, char, i === typoAt ? 190 : gap, hold)
   }
   list.push([1800, () => press('Enter')])
-  list.push([150, () => {
+  list.push([180, () => {
     release('Enter')
     emit('submit', text.value)
     text.value = ''
   }])
-  list.push([1100, () => {}])
+  list.push([900, () => {}])
   return list
 }
 
@@ -251,6 +282,14 @@ function onBlur() {
   down.clear()
 }
 
+// Page time, as in the original, so every instance sways in step
+let swayFrame = 0
+function sway(now: number) {
+  colorPath.value?.setAttribute('d', colorFloor(now))
+  lightPath.value?.setAttribute('d', lightFloor(now))
+  swayFrame = requestAnimationFrame(sway)
+}
+
 let io: IntersectionObserver | undefined
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -258,13 +297,16 @@ onMounted(() => {
   io = new IntersectionObserver(([entry]) => {
     visible = !!entry?.isIntersecting
     paused.value = !visible
-    if (visible) later(stepAt === 0 && round === 0 ? 1400 : 0, runDemo)
+    cancelAnimationFrame(swayFrame)
+    if (visible && !reduced) swayFrame = requestAnimationFrame(sway)
+    if (visible) later(stepAt === 0 && round === 0 ? 1500 : 0, runDemo)
     else clearTimeout(stepTimer)
   })
   if (root.value) io.observe(root.value)
 })
 onBeforeUnmount(() => {
   io?.disconnect()
+  cancelAnimationFrame(swayFrame)
   clearTimeout(stepTimer)
   timers.forEach(clearTimeout)
 })
@@ -288,11 +330,11 @@ onBeforeUnmount(() => {
             <defs>
               <linearGradient :id="`${id}-floor`" x1="0" y1="132" x2="0" y2="603" gradientUnits="userSpaceOnUse">
                 <stop stop-color="#FF7700" />
-                <stop offset="0.3" stop-color="#FF0055" />
-                <stop offset="0.67" stop-color="#0073FF" />
+                <stop offset="0.302885" stop-color="#FF0055" />
+                <stop offset="0.673077" stop-color="#0073FF" />
               </linearGradient>
             </defs>
-            <path d="M0 70C520 70 860 340 1432 340S2344 70 2864.5 70V931.5H0Z" :fill="`url(#${id}-floor)`" />
+            <path ref="colorPath" :d="colorFloor(0)" :fill="`url(#${id}-floor)`" />
             <ellipse v-for="w in waves" :key="w.id" class="ui-gk-wave" :fill="`url(#${id}-floor)`" rx="230" ry="320" :cx="w.x + 290" cy="609" />
           </svg>
         </div>
@@ -300,8 +342,8 @@ onBeforeUnmount(() => {
       <div class="ui-gk-floor ui-gk-floor--light" aria-hidden="true">
         <div class="ui-gk-bleed">
           <svg viewBox="-245.5 -245.5 2905 1276" preserveAspectRatio="none">
-            <path d="M0 130C350 130 680 280 1207 280S2064 130 2414 130V785H0Z" fill="#fff" fill-opacity="0.8" />
-            <ellipse v-for="w in waves" :key="w.id" class="ui-gk-wave ui-gk-wave--light" fill="#fff" fill-opacity="0.8" rx="200" ry="260" :cx="w.x + 65" cy="505" />
+            <path ref="lightPath" :d="lightFloor(0)" fill="#fff" fill-opacity="0.8" />
+            <ellipse v-for="w in waves" :key="w.id" class="ui-gk-wave ui-gk-wave--light" fill="#fff" fill-opacity="0.8" rx="200" ry="260" :cx="w.x + 65" cy="479.5" />
           </svg>
         </div>
       </div>
@@ -312,6 +354,7 @@ onBeforeUnmount(() => {
         <div
           v-for="h in hits"
           :key="h.id"
+          :ref="flash"
           class="ui-gk-hit"
           aria-hidden="true"
           :style="{ left: `calc(${h.x} * var(--ui-gk-u))`, background: `radial-gradient(closest-side, rgba(${h.color}, 0.95), rgba(${h.color}, 0))` }"
@@ -489,6 +532,7 @@ onBeforeUnmount(() => {
 
 /* A wave shoots up out of the floor and sinks back slowly */
 .ui-gk-wave {
+  /* cy rather than a transform, so the blob rises through the fixed floor gradient */
   animation: ui-gk-wave 1.35s both;
 }
 .ui-gk-wave--light {
@@ -496,28 +540,28 @@ onBeforeUnmount(() => {
 }
 @keyframes ui-gk-wave {
   0% {
-    transform: none;
+    cy: 609px;
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
   }
   10% {
-    transform: translateY(-470px);
+    cy: 139px;
     animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
   }
   100% {
-    transform: none;
+    cy: 609px;
   }
 }
 @keyframes ui-gk-wave-light {
   0% {
-    transform: none;
+    cy: 479.5px;
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
   }
   10% {
-    transform: translateY(-360px);
+    cy: 147.5px;
     animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
   }
   100% {
-    transform: none;
+    cy: 479.5px;
   }
 }
 
@@ -578,20 +622,7 @@ onBeforeUnmount(() => {
   height: calc(152.94 * var(--ui-gk-u));
   border-radius: calc(76.47 * var(--ui-gk-u));
   pointer-events: none;
-  animation: ui-gk-hit 1.2s both;
-}
-@keyframes ui-gk-hit {
-  0% {
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.3, 0.6, 0.4, 1);
-  }
-  11% {
-    opacity: 0.6;
-    animation-timing-function: cubic-bezier(0.2, 0.4, 0.4, 1);
-  }
-  100% {
-    opacity: 0;
-  }
+  opacity: 0;
 }
 @keyframes ui-gk-swap {
   50% {

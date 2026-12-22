@@ -15,14 +15,14 @@ A chat composer seen like a selection in a design tool: tilted back in 3D (towar
 | `mirror` | `boolean` | `true` | Tilted left, fading to the left, edge marks on the right; `false` turns it the other way |
 | `flat` | `boolean` | `false` | No tilt |
 
-Frames are measured on the real rows. Pair it with Inspect Agent Card on the other side and a `delay` about 1250ms apart so they take turns. With `prefers-reduced-motion` the selection stands still on the message.
+Frames are measured on the real rows: the frame spans the card that holds the row, and the guide marks the row's content edge. The last row has no red "0", as nothing sits below it. Pair it with Inspect Agent Card on the other side and a `delay` about 1250ms apart so they take turns. With `prefers-reduced-motion` the selection stands still on the message.
 
 ## Checked against the original
 
-Rendered DOM and computed styles in light and dark (composer body and write area, sizes, colours, mirrored tilt matrix and its right-top origin, mask, mark positions for the mirrored layout), plus screenshots at three moments in both themes. Tilt, scale, composers and the selection pieces line up.
+Rendered DOM and computed styles in light and dark (composer body and write area, sizes, colours, mirrored tilt matrix and its right-top origin, mask, mark positions for the mirrored layout), plus a frame sequence of the selection on every row, coming in and leaving, in dark and light. The cycle, entrance delays, hidden state, the frame, guide, size label and cursor on each row match the original's.
 
 ## Open points
 
 - Icons are Iconify (Hugeicons plus sign, pointing hand, mic, arrow, folder; logos for Gmail, Slack, ClickUp); the original's approval and folder marks are drawn differently.
-- The cursor is the Lucide pointer with a white outline.
-- The hidden state of the selection pieces (fade plus slight scale) is our own.
+- The cursor is our own white hand with a dark outline, drawn from the Lucide pointer.
+- With `mirror` set to `false` the guide and cursor follow the left edge; that layout was not compared against the original.

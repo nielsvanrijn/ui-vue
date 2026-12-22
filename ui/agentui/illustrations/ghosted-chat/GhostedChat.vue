@@ -176,8 +176,9 @@ onBeforeUnmount(() => {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation: ghc-shine 4.5s ease-in-out infinite;
 }
+/* Starts with the arrival, so the sweep keeps the original's phase */
+.ghc-stage[data-play] .ghc-alert { animation: ghc-shine 4.5s ease-in-out infinite; }
 @keyframes ghc-shine {
   0% { background-position: 100% 0; }
   35%, 100% { background-position: 0% 0; }
@@ -255,7 +256,7 @@ onBeforeUnmount(() => {
 .ghc:hover .ghc-reply { opacity: 1; transform: translateY(0) scale(1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ghc-alert { animation: none; background-position: 0% 0; }
+  .ghc-alert { animation: none !important; background-position: 0% 0; }
   .ghc-status, .ghc-bubbles, .ghc-read, .ghc-reply { transition: none; }
   .ghc-status, .ghc-bubbles > * { opacity: 1; animation: none !important; }
 }

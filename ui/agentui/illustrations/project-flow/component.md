@@ -15,12 +15,11 @@ No emits or slots. Set `--ui-pf-fade` to the page colour so the soft blurred edg
 
 ## Checked against the original
 
-Rendered DOM and computed styles (positions, card sizes, borders, shadows, type sizes and colours in both themes, connector paths, every keyframe, delay and easing), screenshots of the build-up at several moments and of the end state in dark and light, plus 2× crops of the cards and tool tiles.
+Rendered DOM and computed styles (positions, card sizes, borders, shadows, type sizes and colours in both themes, connector paths, every keyframe, delay and easing), screenshots of the build-up at several moments and of the end state in dark and light, plus 2× crops of the cards and tool tiles. Motion compared as a frame sequence (all animations paused at the same times from 0.3 to 5.7s, dark and light) and the reported keyframes, delays and easings: identical after these fixes. The scene now starts on mount like the original (it used to wait for scroll into view), the second subtask card starts from its own lighter shadow, and the hand is drawn at the original's size.
 
 ## Open points
 
 - Avatars are the repo's portraits (photos) instead of the original's illustrated faces; the demo passes them in.
-- Logos are Iconify icons (`i-logos-*`, `i-simple-icons-framer`), the client logo a Hugeicons pinwheel, and the hand our own drawing: close to, not the same as, the original's artwork.
+- Logos are Iconify icons (`i-logos-*`, `i-simple-icons-framer`), the client logo a Hugeicons pinwheel, and the hand our own drawing (the original's open hand spreads its fingers wider): close to, not the same as, the original's artwork.
 - The light theme's tool rings are drawn as filled rounded squares behind the tile (the original masks them to a ring); the tiles cover the difference. Icon spacing in light is ~5 artboard px tighter.
-- Starting on scroll-into-view is our choice; the original's trigger is not documented.
 - The original's reduced-motion state leaves the connectors undrawn and the subtasks tilted; ours shows the finished scene, as its docs describe.

@@ -17,7 +17,7 @@ Keyboard: Tab moves between the tiles (the focused beam comes forward and the to
 
 ## Checked against the original
 
-Screenshots of the preview at 1400px (dark and light) and 420px (stacked layout), plus hover on Slack with Linear paused. Layout, tile and hub sizes, beam curves, pulse gradient, chip, tooltip and paused state match; the scene box sits at the same position and size (620 × 244) as in the original preview. Aria labels and the live-region text match word for word.
+Screenshots of the preview at 1400px (dark and light) and 420px (stacked layout), plus hover on Slack with Linear paused. Layout, tile and hub sizes, beam curves, pulse gradient, chip, tooltip and paused state match; the scene box sits at the same position and size (620 × 244) as in the original preview. Aria labels and the live-region text match word for word. Motion compared as a frame-by-frame timeline in dark and light (pulse starts, stagger, arrival rings, "Syncing…" chip and its width glide over several cycles): timings match to the frame.
 
 ## Open points
 

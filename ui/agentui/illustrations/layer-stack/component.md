@@ -7,6 +7,6 @@ An isometric stack of up to five layers next to a list. The chosen entry lifts i
 - **Keyboard:** Tab to the chosen entry, ↑ / ↓ to pick. The list is a vertical tablist; the stack is `aria-hidden`.
 - **Reduced motion:** no autoplay, no transitions.
 
-Checked against the original page in dark and light: stage screenshots side by side at the same size (560 px wide demo). Layers, glow, list panel, pill and colours match in both modes; the remaining differences are only which entry was active when the shot was taken.
+Checked against the original page in dark and light: stage screenshots side by side at the same size (560 px wide demo). Layers, glow, list panel, pill and colours match in both modes; the remaining differences are only which entry was active when the shot was taken. Motion compared in dark and light: the autoplay step timeline (2.6 s) and frozen frames through a full layer transition match.
 
 Open points: none.

@@ -7,7 +7,7 @@ A disc in the middle with company logos bouncing out of it one after another whe
 - **Logos:** Iconify `i-simple-icons-*` with the original's brand colours (the original inlines the same Simple Icons paths).
 - **Reduced motion:** everything in place right away.
 
-Checked against the original page in dark and light: stage screenshots side by side at the same size (560 px wide demo). Demo is 380 px wide like the original's. Disc, bubbles, positions, sizes, shadows and colours match in both modes.
+Checked against the original page in dark and light: stage screenshots side by side at the same size (560 px wide demo). Demo is 380 px wide like the original's. Disc, bubbles, positions, sizes, shadows and colours match in both modes. The entrance and ring turn were compared as a frozen frame sequence (0–1 s and 12.8 s) in dark and light; timings and easing match.
 
 Differences: the original puts its own brand mark in the middle; that is left out here, and the default mark is a neutral 3 × 3 pixel grid (pass your own logo in the `mark` slot).
 

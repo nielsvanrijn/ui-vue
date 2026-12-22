@@ -46,8 +46,10 @@ const MIRROR = TILT.map((v, i) => ([1, 2, 3, 4, 8, 12].includes(i) ? -v : v))
 
 const ROWS = ['Header', 'Task', 'Meta'] as const
 const PAD = 10
-const OUT = 200
-const GAP = 200
+// Measured on the original: the selection stays 560ms longer than `hold`, 300ms pass before the next row and it shows 30ms after that
+const STAY = 560
+const GAP = 300
+const SETTLE = 30
 </script>
 
 <script setup lang="ts">
@@ -105,14 +107,17 @@ function later(fn: () => void, ms: number) {
 
 function step() {
   measure()
-  shown.value = true
+  // The frame moves to the new row while hidden, then fades in a moment later
   later(() => {
-    shown.value = false
+    shown.value = true
     later(() => {
-      at.value = (at.value + 1) % ROWS.length
-      step()
-    }, OUT + GAP)
-  }, 500 + props.hold)
+      shown.value = false
+      later(() => {
+        at.value = (at.value + 1) % ROWS.length
+        step()
+      }, GAP)
+    }, STAY + props.hold)
+  }, SETTLE)
 }
 
 function run() {
@@ -197,9 +202,13 @@ onBeforeUnmount(clear)
             <span class="ui-iac__badge ui-iac__badge--pad-side">10</span>
           </span>
           <span class="ui-iac__guide" />
-          <span class="ui-iac__badge ui-iac__badge--red" :style="{ top: `${frame.top + frame.height + 5.5}px` }">0</span>
+          <!-- The last row has nothing below it, so no gap to show -->
+          <span v-if="at < ROWS.length - 1" class="ui-iac__badge ui-iac__badge--red" :style="{ top: `${frame.top + frame.height + 5.5}px` }">0</span>
           <span class="ui-iac__size" :style="{ top: `${frame.top + frame.height + 7}px` }">W Fill <b>{{ frame.width }}px</b></span>
-          <UIcon name="i-lucide-pointer" class="ui-iac__cursor" :style="{ top: `${frame.top + frame.height * 0.62}px` }" />
+          <svg class="ui-iac__cursor" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :style="{ top: `${frame.top + frame.height - 20}px` }">
+            <path d="M6 14V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15Z" fill="#fff" />
+            <path d="M22 14a8 8 0 0 1-8 8m4-11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2m0 0V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1m0-.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" stroke="currentColor" />
+          </svg>
         </div>
       </div>
     </div>
@@ -305,9 +314,11 @@ onBeforeUnmount(clear)
 .ui-iac__select > *,
 .ui-iac__frame > * {
   opacity: 0;
-  transform: scale(0.97);
-  transition: opacity 160ms, transform 160ms var(--ui-iac-ease);
+  transform: scale(0.94);
+  transition: opacity 160ms, transform 160ms;
 }
+.ui-iac__select > .ui-iac__guide { transform: scaleY(0); transform-origin: top; }
+.ui-iac__select > .ui-iac__cursor { transform: translate(7.8px, 7.8px); }
 .ui-iac__frame { opacity: 1; transform: none; }
 .ui-iac__select[data-shown] > *,
 .ui-iac__select[data-shown] .ui-iac__frame > * {
@@ -415,12 +426,12 @@ onBeforeUnmount(clear)
 .ui-iac__size b { color: #fff; font-weight: 500; }
 .ui-iac__cursor {
   position: absolute;
-  left: 232px;
+  left: 200px;
   z-index: 2;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   color: #111;
-  filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
 }
 
 @keyframes ui-iac-spin { to { transform: rotate(360deg); } }

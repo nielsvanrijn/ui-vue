@@ -15,6 +15,8 @@ A picture of a dictation panel while someone speaks: thin bars in a quiet well r
 
 Rendered DOM and computed styles (panel, well, foot, kbd, glow, mask, dark values), screenshots in dark and light at 1400px, and the original canvas read back 16 times over 3 s: bar pitch (5px), width, start offset, pause positions and the min/max height of every bar. Our 68 bars use the same positions and peak heights; the loudness motion is our own sine mix within the same 30–100% range.
 
+Frame sequence over 4 s compared in dark and light: glow drift (9 s alternate), dot blink (1.6 s) and the clock ticking each second from 0:07 match.
+
 ## Open points
 
 - The exact rise-and-fall rhythm of the bars differs (ours is a smooth sine mix).

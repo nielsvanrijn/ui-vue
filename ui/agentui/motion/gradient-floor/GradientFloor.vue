@@ -1,16 +1,18 @@
 <script lang="ts">
-type Pt = [x: number, y: number]
+// Floor outline in a 3447 × 1514 box: a raised left edge, three flat plateaus and a raised right edge.
+// Each height rises and falls on one shared beat, at its own offset: [mean, amplitude, phase]
+const WAVE = {
+  left: [291.3, 110, 1.3],
+  plateauL: [565.8, 80, -Math.PI],
+  plateauM: [428.8, 110, -1.34],
+  plateauR: [565.8, 80, 0.48],
+  right: [361.3, 110, 2.3],
+} as const
 
-// Crest outlines in a 1000 × 440 box: raised edges, low shoulders and a raised middle
-const SHAPE: Pt[] = [[85, 116], [269, 161], [357, 161], [438, 95], [551, 95], [635, 178], [724, 178], [916, 125]]
-const BOTTOM = 355
-// Each point rises and falls on its own phase; the light layer runs in antiphase
-const PHASE = [0, 1.7, 0.6, 2.4, 3.9, 1.1, 4.6, 2.9]
-const AMP = 55
-
-function outline(pts: Pt[], t: number, sign: number) {
-  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${(y + sign * AMP * Math.sin(t + PHASE[i]!)).toFixed(1)}`)
-  return `${d.join(' ')} V${BOTTOM} H${pts[0]![0]} Z`
+function outline(t: number) {
+  const y = (k: keyof typeof WAVE) => { const [m, a, p] = WAVE[k]; return (m + a * Math.sin(t + p)).toFixed(1) }
+  const l = y('left'), pl = y('plateauL'), pm = y('plateauM'), pr = y('plateauR')
+  return `M926.8 ${pl}C926.8 ${pl} 302.1 ${(+l + 6).toFixed(1)} 291.3 ${l}V1222.8H3155.8V${y('right')}L2493.8 ${pr}H2189.3L1898.8 ${pm}H1510.8L1230.8 ${pl}Z`
 }
 </script>
 
@@ -33,8 +35,8 @@ defineSlots<{ default?: () => unknown }>()
 const gid = `gfl${useId().replace(/[^\w-]/g, '')}`
 const root = ref<HTMLElement>()
 const phase = ref(0)
-const colorPath = computed(() => outline(SHAPE, phase.value, 1))
-const lightPath = computed(() => outline(SHAPE, phase.value, -1))
+// Both layers draw the same outline; the light layer is a smaller, lower copy
+const path = computed(() => outline(phase.value))
 const animated = ref(false)
 
 let raf = 0
@@ -45,7 +47,7 @@ let last = 0
 function frame(now: number) {
   raf = 0
   if (!visible.value || props.speed <= 0) return
-  if (last) phase.value += ((now - last) / 1000) * ((Math.PI * 2) / props.speed)
+  if (last) phase.value = (phase.value + ((now - last) / 1000) * ((Math.PI * 2) / props.speed)) % (Math.PI * 2)
   last = now
   raf = requestAnimationFrame(frame)
 }
@@ -71,21 +73,25 @@ onBeforeUnmount(() => {
 <template>
   <div ref="root" class="gfl" :data-animated="animated || undefined" :data-visible="visible || undefined" :style="{ '--gfl-speed': `${speed}s` }">
     <div class="gfl-layer gfl-color" aria-hidden="true">
-      <svg viewBox="0 0 1000 440" preserveAspectRatio="none">
-        <defs>
-          <linearGradient :id="gid" x1="0" y1="123" x2="0" y2="260" gradientUnits="userSpaceOnUse">
-            <stop :stop-color="colors[0]" />
-            <stop offset="0.3" :stop-color="colors[1]" />
-            <stop offset="0.67" :stop-color="colors[2]" />
-          </linearGradient>
-        </defs>
-        <path :d="colorPath" :fill="`url(#${gid})`" />
-      </svg>
+      <div class="gfl-bleed">
+        <svg viewBox="0 0 3447.1 1514.1" preserveAspectRatio="none">
+          <defs>
+            <linearGradient :id="gid" x1="1723.8" y1="423.3" x2="1723.8" y2="894.3" gradientUnits="userSpaceOnUse">
+              <stop :stop-color="colors[0]" />
+              <stop offset="0.303" :stop-color="colors[1]" />
+              <stop offset="0.673" :stop-color="colors[2]" />
+            </linearGradient>
+          </defs>
+          <path :d="path" :fill="`url(#${gid})`" />
+        </svg>
+      </div>
     </div>
     <div class="gfl-layer gfl-light" aria-hidden="true">
-      <svg viewBox="0 0 1000 440" preserveAspectRatio="none">
-        <path :d="lightPath" fill="#fff" fill-opacity="0.8" />
-      </svg>
+      <div class="gfl-bleed">
+        <svg viewBox="0 0 3447.1 1514.1" preserveAspectRatio="none">
+          <path :d="path" fill="#fff" fill-opacity="0.8" />
+        </svg>
+      </div>
     </div>
     <div class="gfl-content">
       <slot />
@@ -108,12 +114,17 @@ onBeforeUnmount(() => {
   position: absolute;
   pointer-events: none;
 }
-.gfl-color { inset: 14.7% -28.7% -80.6% -35.7%; }
+/* Sized in container widths and anchored to the bottom edge, so the floor keeps its shape at any height */
+.gfl-color { left: -13.18cqw; right: -17.02cqw; bottom: -22.02cqw; height: 42.34cqw; }
 /* The light layer adds up with the colour below it, so the base glows white */
-.gfl-light { inset: 45.8% -15.4% -75.3% -20.5%; mix-blend-mode: plus-lighter; }
+.gfl-light { left: -2.954cqw; right: -6.775cqw; bottom: -23.045cqw; height: 35.68cqw; mix-blend-mode: plus-lighter; }
+
+/* Room around the shape, so the blur never meets an edge */
+.gfl-bleed { position: absolute; inset: -13.236cqw; }
+.gfl-light .gfl-bleed { inset: -11.155cqw; }
 
 /* Drawn at a quarter size and scaled up: the wide blur stays cheap */
-.gfl-layer svg {
+.gfl-bleed svg {
   position: absolute;
   top: 0;
   left: 0;
@@ -123,13 +134,14 @@ onBeforeUnmount(() => {
   transform: scale(4);
   transform-origin: 0 0;
 }
-.gfl-color svg { filter: blur(1.65cqw); }
-.gfl-light svg { filter: blur(1.4cqw); }
+.gfl-color svg { filter: blur(1.655cqw); }
+.gfl-light svg { filter: blur(1.395cqw); }
 
-.gfl[data-animated] .gfl-color { animation: gfl-drift var(--gfl-speed) ease-in-out infinite alternate; }
-.gfl[data-animated] .gfl-light { animation: gfl-drift-light var(--gfl-speed) ease-in-out infinite alternate; }
+/* The sideways drift runs on a slightly shorter beat than the morph */
+.gfl[data-animated] .gfl-color .gfl-bleed { animation: gfl-drift calc(var(--gfl-speed) * 5 / 6) linear infinite; }
+.gfl[data-animated] .gfl-light .gfl-bleed { animation: gfl-drift-light calc(var(--gfl-speed) * 5 / 6) linear infinite; }
 
-.gfl:not([data-visible]) .gfl-layer { animation-play-state: paused; }
+.gfl:not([data-visible]) .gfl-bleed { animation-play-state: paused; }
 
 .gfl-content {
   position: relative;
@@ -138,11 +150,15 @@ onBeforeUnmount(() => {
 }
 
 @keyframes gfl-drift {
-  from { transform: translateX(-4%) scaleY(1.02); }
-  to { transform: translateX(4%) scaleY(1.08); }
+  0%, 33%, 66% { animation-timing-function: ease-in-out; }
+  0%, 100% { transform: none; }
+  33% { transform: translate(-5.455cqw, -0.909cqw) scale(1.05, 1.08); }
+  66% { transform: translate(4.545cqw, 0.545cqw) scale(0.98, 0.96); }
 }
 @keyframes gfl-drift-light {
-  from { transform: translateX(-2.5%); }
-  to { transform: translateX(2.5%); }
+  0%, 33%, 66% { animation-timing-function: ease-in-out; }
+  0%, 100% { transform: none; }
+  33% { transform: translate(-4.545cqw, -0.455cqw) scale(1.03, 1); }
+  66% { transform: translate(3.864cqw, 0.455cqw) scale(0.98, 0.94); }
 }
 </style>

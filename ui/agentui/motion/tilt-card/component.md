@@ -9,8 +9,8 @@ A card that tilts in 3D towards the pointer, with a soft glare that follows it, 
 
 ## Check against the original
 
-Own build from the original's public docs and its rendered page. Compared screenshots at rest in dark and light, and the computed transform with the pointer near a corner: it matches the original's (`rotateX`/`rotateY` up to `maxTilt`, lifted 2px, scaled 1.02). The spring back takes about 0.7 s with a small overshoot, as on the original. The demo card uses a neutral brand name.
+Own build from the original's public docs and its rendered page. Compared the computed transform, shadow and glare every ~40 ms while the pointer enters, holds and leaves, in dark and light and with reduced motion: they match the original's, including the 0.7 s spring back with its small overshoot. The demo card uses a neutral brand name.
 
 ## Open points
 
-- The light-mode hover shadow was matched by eye.
+None.

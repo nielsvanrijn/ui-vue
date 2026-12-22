@@ -12,8 +12,9 @@ The shader, renderer and regulator are shared with Apricot Gradient (`../apricot
 
 ## Check against the original
 
-Own build from the original's public docs and its rendered page. The colour sets were measured there. Compared dark and light frames over several seconds: palette, accent, softness and the faded top match.
+Own build from the original's public docs and its rendered page. The colour sets were measured there. Compared as clock-driven frame sequences over a full 20 s loop, in dark and light, together with Apricot Gradient: loop length, pace, fold size, softness and the faded top match.
 
 ## Open points
 
 - The fold shapes differ from the original's: it is a different noise field.
+- In dark mode the colour shows a little brighter and the pink accent less often than in the original.

@@ -18,7 +18,6 @@ const DEFAULT_MODELS: MenuModel[] = [
 ]
 
 const ROW = 32
-const GLIDE = 520
 </script>
 
 <script setup lang="ts">
@@ -62,7 +61,8 @@ function run() {
   at.value = props.selected
   if (!props.playing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const span = Math.max(1, Math.min(props.walk, props.models.length))
-  timer = setInterval(() => (at.value = (at.value + 1) % span), props.hold + GLIDE)
+  // The glide counts towards the hold, as in the original
+  timer = setInterval(() => (at.value = (at.value + 1) % span), props.hold)
 }
 
 onMounted(run)

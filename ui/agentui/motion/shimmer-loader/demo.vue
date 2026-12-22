@@ -6,10 +6,14 @@ import Skeleton from './Skeleton.vue'
 const loading = ref(true)
 let timer: ReturnType<typeof setTimeout> | undefined
 
+// Loops like the original preview: skeletons for 2.5 s, the card for 3.2 s
 function load() {
   clearTimeout(timer)
   loading.value = true
-  timer = setTimeout(() => (loading.value = false), 2400)
+  timer = setTimeout(() => {
+    loading.value = false
+    timer = setTimeout(load, 3200)
+  }, 2500)
 }
 onMounted(load)
 onBeforeUnmount(() => clearTimeout(timer))
@@ -18,7 +22,7 @@ const tiles = ['from-[#ffd6a8] to-[#ff9f6b]', 'from-[#c7d7ff] to-[#8aa7ff]', 'fr
 </script>
 
 <template>
-  <div class="mx-auto grid w-[320px] max-w-full gap-3.5 text-default">
+  <div class="shmd mx-auto grid w-[320px] max-w-full gap-3.5">
     <div class="flex items-center justify-between gap-3 px-0.5">
       <ShimmerText class="text-sm font-medium">
         Generating summary…
@@ -36,7 +40,7 @@ const tiles = ['from-[#ffd6a8] to-[#ff9f6b]', 'from-[#c7d7ff] to-[#8aa7ff]', 'fr
             <Skeleton :width="64" :height="8" :radius="4" />
           </div>
         </div>
-        <div class="grid gap-2">
+        <div class="grid gap-2.5 py-1">
           <Skeleton :height="10" :radius="5" />
           <Skeleton width="72%" :height="10" :radius="5" />
         </div>
@@ -64,6 +68,8 @@ const tiles = ['from-[#ffd6a8] to-[#ff9f6b]', 'from-[#c7d7ff] to-[#8aa7ff]', 'fr
 </template>
 
 <style>
+.shmd { color: #171717; }
+.dark .shmd { color: #ededed; }
 .shmd-btn { background: #fff; box-shadow: 0 0 0 1px #e5e5e5; cursor: pointer; }
 .dark .shmd-btn { background: #2c2c30; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .shmd-card { background: #fff; border-color: #e5e5e5; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
@@ -73,7 +79,7 @@ const tiles = ['from-[#ffd6a8] to-[#ff9f6b]', 'from-[#c7d7ff] to-[#8aa7ff]', 'fr
 .dark .shmd-tile { opacity: 0.85; }
 .shmd-in { animation: shmd-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes shmd-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shmd-in { animation: none; }

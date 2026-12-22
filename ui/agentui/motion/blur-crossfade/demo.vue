@@ -16,18 +16,18 @@ function publish() {
   status.value = 'busy'
   timer = setTimeout(() => {
     status.value = 'done'
-    timer = setTimeout(() => (status.value = 'idle'), 2000)
-  }, 1600)
+    timer = setTimeout(() => (status.value = 'idle'), 2100)
+  }, 1500)
 }
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="bcfd-card mx-auto w-[360px] max-w-full rounded-2xl border p-4 text-[13px]/[18.6px] text-default">
+  <div class="bcfd-card mx-auto w-[360px] max-w-full rounded-2xl border p-4 text-[13px]/[18.571px]">
     <div class="flex items-center justify-between gap-3">
       <div class="grid gap-0.5">
-        <span class="text-sm font-semibold tracking-[-0.01em]">Release 2.4</span>
-        <span class="text-xs text-[#8f8f8f]">3 changes · draft</span>
+        <span class="text-[14px] font-semibold tracking-[-0.01em]">Release 2.4</span>
+        <span class="text-[12px] text-[#8f8f8f]">3 changes · draft</span>
       </div>
       <button type="button" class="bcfd-primary h-[30px] rounded-[9px] px-3 text-[12.5px] font-medium" :data-status="status" aria-live="polite" @click="publish">
         <BlurCrossfade :id="status" as="span" morph="both" :duration="380" :blur="6">
@@ -61,8 +61,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 </template>
 
 <style>
-.bcfd-card { background: #fff; border-color: #e5e5e5; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
-.dark .bcfd-card { background: #232326; border-color: rgba(255, 255, 255, 0.08); }
+.bcfd-card { color: #171717; background: #fff; border-color: #e5e5e5; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.dark .bcfd-card { color: #ededed; background: #232326; border-color: rgba(255, 255, 255, 0.08); }
 .bcfd-primary {
   color: #fff;
   background: linear-gradient(#323137, #201e25);
@@ -73,7 +73,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .bcfd-primary[data-status="busy"] { cursor: progress; }
 .bcfd-primary[data-status="done"],
 .dark .bcfd-primary[data-status="done"] { color: #fff; background: linear-gradient(#1aa774, #0f8a5f); }
-.bcfd-primary { transition: background 0.3s, color 0.3s; }
+.bcfd-primary { transition: background 0.3s; }
 .bcfd-spin {
   width: 12px;
   height: 12px;

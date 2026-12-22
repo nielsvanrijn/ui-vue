@@ -15,7 +15,7 @@ It shares its shape and motion with Frost Cloud through `../frost-cloud/cloud.ts
 
 ## Check against the original
 
-Ported from the original's MIT source. Compared with dark and light screenshots of its preview, with the same full-stage demo as Frost Cloud. Body gradient, rim, eyes and sky match. The only difference is the float phase between the shots.
+Ported from the original's MIT source. Compared as a frame sequence against its preview, in dark and light: the first frame, the float, the pointer follow and the click bounce with its wink. Body gradient, rim, eyes, sky and the motion's tempo match. The glances and blinks are random in both, so they never line up frame for frame.
 
 ## Open points
 

@@ -9,7 +9,7 @@ A fine line grid behind your content. It drifts by one cell per loop, fades out 
 
 ## Check against the original
 
-MIT port of the original's clean source. Compared with dark and light screenshots of its preview at 0.3 s and 3 s: panel, pill, title, line colour, fade and drift match. The subtitle uses `text-balance` to wrap like the original.
+MIT port of the original's clean source. Compared frame sequences of the reveal and one drift loop (animations scrubbed), in dark and light: reveal, drift, fade and the loop seam match. The subtitle uses `text-balance` to wrap like the original; the title and pill use its #171717 in light mode.
 
 ## Open points
 

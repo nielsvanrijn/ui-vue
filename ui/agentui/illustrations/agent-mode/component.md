@@ -16,10 +16,9 @@ Fills its box (at least 320 × 400). The composer is always wider than the box a
 
 ## Checked against the original
 
-Rendered DOM and computed styles idle and hovered, in light and dark (composer geometry, padding, radius, shadows, placeholder sizes, pill states, pixel colours, cursor rest offset and press timing, gradient layers and their drift keyframes), and screenshots of idle and on states in both themes.
+Rendered DOM and computed styles idle and hovered, in light and dark (composer geometry, padding, radius, shadows, placeholder sizes, pill states, pixel colours, cursor rest offset and press timing, gradient layers and their drift keyframes), and screenshots of idle and on states in both themes. The hover and leave timeline was compared frame by frame in dark and light (all animations and transitions paused at the same times), which set the placeholder and pill delays to the original's 720 / 760 / 700ms.
 
 ## Open points
 
 - The original's middle background layer is a blurred bitmap; ours is drawn with gradients, so the bottom blobs differ somewhat.
 - The cursor is our own rounded arrow, close to but not the same shape as the original's.
-- The placeholder and pill switch after a fixed 640ms delay (when the cursor lands); the original's exact delay is assumed from its press animation.

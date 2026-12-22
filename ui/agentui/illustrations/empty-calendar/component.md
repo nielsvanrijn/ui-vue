@@ -9,7 +9,7 @@ Three stacked calendar cards marked "Empty", each with placeholder lines and a d
 
 ## Check against the original
 
-Ported from the original's MIT source. Compared with screenshots of its live preview in dark and light (560 px wide). Shapes, colours and the dark palette match. The only differences are the shimmer phase between the two shots and the stage width of the docs site.
+Ported from the original's MIT source. Compared with screenshots of its live preview in dark and light (560 px wide). Shapes, colours and the dark palette match. Shimmer and glow timings and keyframes match the original's, and frames at the same animation time match in dark and light. The only difference is the stage width of the docs site.
 
 ## Open points
 

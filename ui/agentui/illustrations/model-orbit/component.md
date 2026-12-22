@@ -7,6 +7,6 @@ AI model makers sit on a wide slanted ring as app tiles, nearer ones larger and 
 - **Keyboard:** Tab focuses the illustration, ← / → turn it by half a step.
 - **Reduced motion:** no sparks, and no glide after a drag.
 
-Checked against the original page in dark and light: stage screenshots side by side at the same size (560 px wide demo). Demo is 760 px wide like the original's. Track, glow, ripples, beams, tiles, numbers and the hub match in both modes; drag, arrow keys and the hover tip were checked in the browser.
+Checked against the original page in dark and light: stage screenshots side by side at the same size (560 px wide demo). Demo is 760 px wide like the original's. Track, glow, ripples, beams, tiles, numbers and the hub match in both modes; drag, arrow keys and the hover tip were checked in the browser. Re-checked over time with screenshot sequences in dark and light: the sparks' timing (random 0–2.5s start, 0.9–1.6s runs, 0.3–2.5s rests), glide and tip fade are the original's code; no differences.
 
 Open points: none.

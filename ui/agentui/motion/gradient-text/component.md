@@ -9,7 +9,7 @@ Letters cut from a liquid, ever-flowing gradient: soft colour blobs drift over a
 
 ## Check against the original
 
-Own build from the original's public docs and its rendered page. Compared dark and light screenshots at rest and mid-sweep, and sampled the gradient positions over a cycle: colours, flow and the 1.1 s sweep match.
+Own build from the original's public docs and its rendered page. Compared frame sequences of the sweep and the first flow cycle (animations scrubbed after Replay), in dark and light: the word's colour matches within one RGB step at every frame, and the sweep starts at mount like the original. The demo text uses the original's #171717 in light mode.
 
 ## Open points
 

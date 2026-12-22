@@ -2,6 +2,7 @@
 export type VoiceOrbState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
 const STATES: VoiceOrbState[] = ['idle', 'listening', 'thinking', 'speaking']
+const RING_ROWS = 6
 
 const TEXTS: Record<VoiceOrbState, string> = {
   idle: 'Tap to speak',
@@ -65,6 +66,8 @@ const busy = computed(() => props.state !== 'idle')
 let n = 0
 let home = new Float32Array(0) // unit sphere, xyz per dot
 let seed = new Float32Array(0)
+let lon = new Float32Array(0) // longitude on the sphere, where the dot lands on the ring
+let band = new Uint8Array(0) // ring row, from the dot's latitude
 let push = new Float32Array(0) // pointer offset, xy per dot
 let order: number[] = []
 
@@ -73,6 +76,8 @@ function build() {
   home = new Float32Array(n * 3)
   seed = new Float32Array(n)
   push = new Float32Array(n * 2)
+  lon = new Float32Array(n)
+  band = new Uint8Array(n)
   const golden = Math.PI * (3 - Math.sqrt(5))
   for (let i = 0; i < n; i++) {
     const y = 1 - (2 * (i + 0.5)) / n
@@ -82,6 +87,8 @@ function build() {
     home[i * 3 + 1] = y
     home[i * 3 + 2] = Math.sin(a) * r
     seed[i] = (Math.sin(i * 12.9898) * 43758.5453) % 1
+    lon[i] = Math.atan2(home[i * 3 + 2]!, home[i * 3]!)
+    band[i] = Math.min(RING_ROWS - 1, Math.floor(((y + 1) / 2) * RING_ROWS))
   }
   order = Array.from({ length: n }, (_, i) => i)
 }
@@ -93,6 +100,7 @@ let level = 0
 let glow = 0.04
 let time = 0
 let spin = 0
+let ringTurn = 0
 let raf = 0
 let last = 0
 let visible = true
@@ -125,6 +133,7 @@ function step(dt: number) {
   glow += (g - glow) * settle
   // The sphere turns slowly; the ring spins fast
   spin += dt * (0.18 + weights.thinking * 0.1)
+  ringTurn += dt * 2.6 * weights.thinking
 }
 
 function draw() {
@@ -155,10 +164,9 @@ function draw() {
   const cosY = Math.cos(spin), sinY = Math.sin(spin)
   const tilt = 0.32, cosT = Math.cos(tilt), sinT = Math.sin(tilt)
   // Ring: lies in the xz-plane, seen from slightly above and tipped sideways
-  const rows = 6
-  const perRow = Math.ceil(n / rows)
-  const ringSpin = t * 2.6
-  const lightAt = t * 1.7
+  const rows = RING_ROWS
+  // Clockwise on screen, like the light running around it
+  const lightAt = -t * 2.5
   const rx = 1.05, cosR = Math.cos(rx), sinR = Math.sin(rx)
   const rz = 0.16, cosZ = Math.cos(rz), sinZ = Math.sin(rz)
 
@@ -172,22 +180,23 @@ function draw() {
     const z2 = hy * sinT + z1 * cosT
 
     // Listening: patches of dots jump outwards with the level
-    const wave = Math.sin(hx * 4.2 + t * 3.1 + seed[i]! * 1.5) * Math.sin(hy * 3.6 - t * 2.3) + 0.25 * Math.sin(t * 2.7 + seed[i]! * 6)
-    const jump = Math.max(0, wave) ** 2 * level * 0.24
+    const wave = Math.sin(hx * 2.6 + t * 3.1) * Math.sin(hy * 2.2 - t * 2.3) + 0.35 * Math.sin(hz * 3 + t * 2.7 + seed[i]! * 0.6)
+    const jump = Math.max(0, wave) ** 2 * level * 0.18
     // Speaking: waves travel from pole to pole
     const ripple = Math.sin(hy * 8 - t * 6.5)
     const swell = ripple * level * 0.14
 
-    const r = breathe * (wI + wL * (1 + jump) + wS * (1 + swell))
+    // Normalised without the ring weight, so the sphere doesn't shrink while it blends into the ring
+    const r = (breathe * (wI + wL * (1 + jump) + wS * (1 + swell))) / Math.max(0.001, wI + wL + wS)
     let x = x1 * r, y = y2 * r, z = z2 * r
-    acc[i] = wL * Math.min(1, jump * 7) + wS * (0.35 + 0.65 * level) * (0.55 + 0.45 * (ripple * 0.5 + 0.5))
+    acc[i] = wL * Math.min(1, jump * 9) + wS * (0.35 + 0.65 * level) * (0.55 + 0.45 * (ripple * 0.5 + 0.5))
 
     if (wT > 0.001) {
-      const row = i % rows
-      const a = (Math.floor(i / rows) / perRow) * Math.PI * 2 + ringSpin + row * 0.09
-      const band = (row - (rows - 1) / 2) * 0.07 + Math.sin(a * 3 + t * 2.2) * 0.08
+      // Each dot collapses straight onto the ring at its own longitude
+      const a = lon[i]! - spin - ringTurn
+      const py = (band[i]! - (rows - 1) / 2) * 0.07 + Math.sin(a * 5 + t * 2.2) * 0.09
       const rr = 1.04 + Math.sin(a * 5 - t * 3) * 0.02
-      const px = Math.cos(a) * rr, pz = Math.sin(a) * rr, py = band
+      const px = Math.cos(a) * rr, pz = Math.sin(a) * rr
       const qy = py * cosR - pz * sinR
       const qz = py * sinR + pz * cosR
       const qx = px * cosZ - qy * sinZ
@@ -229,7 +238,7 @@ function draw() {
 
     const depth = Math.min(1, Math.max(0, (z + 1.1) / 2.2))
     const m = Math.min(1, acc[i]!)
-    const rad = k * (0.5 + 1.3 * depth ** 1.5) * (1 + 0.25 * m + lit[i]! * 0.4)
+    const rad = k * (0.5 + 1.3 * depth ** 1.5) * (1 + 0.4 * m + lit[i]! * 0.4)
     const alpha = Math.min(1, 0.18 + 0.82 * depth ** 1.3 + lit[i]! * 0.3)
     ctx.fillStyle = `rgba(${Math.round(ir + (ar - ir) * m)},${Math.round(ig + (ag - ig) * m)},${Math.round(ib + (ab - ib) * m)},${alpha})`
     ctx.beginPath()

@@ -21,6 +21,8 @@ Resting dots use the text colour of the root (`--ui-vo-ink`); set `color` on it 
 
 Computed styles of the root, label and dots; screenshots of all four states in dark and light at two moments each (2× DPR), also with reduced motion. Size, label, colours, glow and the four shapes match in character.
 
+The demo tours the states like the original's: idle 2 s, listening 3.2 s, thinking 2.6 s, speaking 3.6 s, repeating; clicking the orb steps to the next state and any click ends the tour. Frame sequences of each state and of the idle-to-thinking blend compared in dark and light: dots now collapse straight onto the ring at their own longitude, the ring and its light run clockwise, and listening throws coherent accent patches.
+
 ## Open points
 
 - The motion itself is our own (dot layout, listening patches, ring rows and wave, light speed); it is not frame-identical to the original.

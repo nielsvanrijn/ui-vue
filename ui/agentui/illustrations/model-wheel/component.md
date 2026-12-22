@@ -6,7 +6,7 @@ AI model names on a turning drum: rows bend away and fade towards the edges, and
 - **Logos:** Iconify `i-simple-icons-*` with the original's colours, instead of the original's `{ viewBox, d }` path objects.
 - **Reduced motion:** no auto turn; a drag lands on the closest row without swinging.
 
-Checked against the original page in dark and light: stage screenshots side by side at the same size (560 px wide demo). Demo is 360 px wide like the original's. Rows, fade mask, fill and colours match in both modes. A drag of two rows moves both versions by the same number of models.
+Checked against the original page in dark and light: stage screenshots side by side at the same size (560 px wide demo). Demo is 360 px wide like the original's. Rows, fade mask, fill and colours match in both modes. A drag of two rows moves both versions by the same number of models. Motion compared as a per-frame timeline (active row, drum angle, fill width) plus screenshot sequences, dark and light: hold, spring and fill glide match. The server now renders the rows already on the drum and the fill at an estimated width that snaps to the measured one on mount; before, the rows sat stacked until hydration (the original renders client-only, so it shows nothing then).
 
 Differences: the ChatGPT mark is Simple Icons' OpenAI knot rather than the original's own drawing of it; they look the same at 18 px.
 

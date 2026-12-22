@@ -37,9 +37,7 @@ const props = withDefaults(defineProps<ProjectFlowProps>(), {
 const maskId = `pf${useId().replace(/[^\w-]/g, '')}`
 const root = useTemplateRef<HTMLElement>('root')
 const scale = ref(0)
-const started = ref(false)
 let resize: ResizeObserver | undefined
-let view: IntersectionObserver | undefined
 
 onMounted(() => {
   if (!root.value) return
@@ -47,18 +45,9 @@ onMounted(() => {
     if (entry) scale.value = entry.contentRect.width / W
   })
   resize.observe(root.value)
-  // The scene plays once, from the moment it scrolls into view
-  view = new IntersectionObserver((entries) => {
-    if (entries.some(e => e.isIntersecting)) {
-      started.value = true
-      view?.disconnect()
-    }
-  }, { threshold: 0.3 })
-  view.observe(root.value)
 })
 onBeforeUnmount(() => {
   resize?.disconnect()
-  view?.disconnect()
 })
 
 const people = ['yellow', 'purple', 'pink'] as const
@@ -76,7 +65,7 @@ function avatar(i: 0 | 1 | 2) {
     :aria-label="label"
   >
     <div
-      v-if="started && scale"
+      v-if="scale"
       class="pf-stage"
       aria-hidden="true"
       :style="{ transform: `scale(${scale})` }"
@@ -125,7 +114,7 @@ function avatar(i: 0 | 1 | 2) {
                 </span>
               </div>
             </div>
-            <div class="pf-unit" style="left: 293.34px; top: 973.67px; width: 644.82px; height: 281px">
+            <div class="pf-unit pf-unit-2" style="left: 293.34px; top: 973.67px; width: 644.82px; height: 281px">
               <div class="pf-card" style="left: 0; top: 0; width: 644.82px; height: 281px" />
               <p class="pf-abs pf-title" style="left: 43.66px; top: 50px">
                 Subtask 1: Create Wireframe
@@ -523,8 +512,10 @@ function avatar(i: 0 | 1 | 2) {
   box-shadow: 0 388px 109px rgb(0 0 0 / 0), 0 248px 99px rgb(0 0 0 / 0.01), 0 140px 84px rgb(0 0 0 / 0.03), 0 62px 62px rgb(0 0 0 / 0.05), 0 16px 34px rgb(0 0 0 / 0.06);
   animation: ui-pf-settle-shadow 0.45s cubic-bezier(0.3, 0.9, 0.35, 1) 4.18s both;
 }
+.ui-pf .pf-unit-2 .pf-card { box-shadow: 0 277px 78px rgb(0 0 0 / 0), 0 177px 71px rgb(0 0 0 / 0.01), 0 100px 60px rgb(0 0 0 / 0.02), 0 44px 44px rgb(0 0 0 / 0.03), 0 11px 24px rgb(0 0 0 / 0.04); }
 .ui-pf .pf-hand { transform: rotate(-0.85deg); animation: ui-pf-hand-away 0.45s cubic-bezier(0.5, 0, 0.75, 0.6) 4.63s both; }
-.ui-pf .pf-hand svg { position: absolute; overflow: visible; fill: #fff; stroke: #000; stroke-width: 1.3px; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25)); }
+/* Our drawing fills its box more than the original's, so it is drawn smaller */
+.ui-pf .pf-hand svg { position: absolute; overflow: visible; scale: 0.65; fill: #fff; stroke: #000; stroke-width: 1.3px; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25)); }
 .ui-pf .pf-hand-grab { inset: 0; width: 100%; height: 100%; animation: ui-pf-fade-out 0.08s linear 4.33s both; }
 .ui-pf .pf-hand-open { left: 6px; top: -7px; width: 174px; height: 174px; opacity: 0; animation: ui-pf-fade-in 0.08s linear 4.33s both; }
 

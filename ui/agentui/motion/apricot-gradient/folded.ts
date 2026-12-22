@@ -72,32 +72,35 @@ void main() {
   vec2 uv = v_uv;
   float c = cos(u_t);
   float s = sin(u_t);
-  vec2 p = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0) * 0.48;
+  vec2 p = (uv - 0.5) * vec2(u_res.x / u_res.y, 1.0) * 0.3;
 
   // Turn around a centre that drifts on a figure-eight
-  vec2 centre = vec2(0.22 * c, 0.14 * sin(2.0 * u_t));
-  float ang = 0.4 * s;
+  vec2 centre = vec2(0.16 * c, 0.1 * sin(2.0 * u_t));
+  float ang = 0.35 * s;
   p = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * (p - centre);
 
   p += u_seed;
-  vec2 o = 0.55 * vec2(c, s);
+  vec2 o = 0.4 * vec2(c, s);
   // Warped twice: noise offsets the lookup of noise that offsets the final lookup
   vec2 q = vec2(fbm(p + o), fbm(p + vec2(5.2, 1.3) - o)) - 0.5;
-  vec2 r = vec2(fbm(p + 4.0 * q + vec2(1.7, 9.2) + 0.4 * o.yx), fbm(p + 4.0 * q + vec2(8.3, 2.8) - 0.4 * o)) - 0.5;
+  vec2 r = vec2(fbm(p + 3.0 * q + vec2(1.7, 9.2) + 0.3 * o.yx), fbm(p + 3.0 * q + vec2(8.3, 2.8) - 0.3 * o)) - 0.5;
   // Spread the result (about 0.31–0.55) over 0–1
-  float f = (fbm(p + 4.0 * r) - 0.31) / 0.24 + u_tilt * (uv.x - 0.5);
+  float f = (fbm(p + 3.5 * r) - 0.31) / 0.24 + u_tilt * (uv.x - 0.5);
 
   // Colour gathers towards the bottom and fades into the paper towards the top
-  float w = 1.0 - u_fade * smoothstep(0.2, 0.85, uv.y);
-  float amt = smoothstep(0.22 - u_gain, 0.95 - u_gain, f) * w;
+  float w = 1.0 - u_fade * smoothstep(0.3, 1.0, uv.y);
+  float amt = smoothstep(0.12 - u_gain, 0.85 - u_gain, f) * w;
 
-  vec3 col = mix(u_light, u_mid, smoothstep(0.0, 0.45, amt));
-  col = mix(col, u_deep, smoothstep(0.55, 1.0, amt) * 0.7);
-  float k = clamp(pow(amt, 0.75) * (0.3 + 0.75 * u_int), 0.0, 1.0);
+  // Folded bands: the tone keeps turning over inside the colour, so the field never reads as flat blobs
+  float band = 0.5 + 0.5 * cos(6.2831853 * (2.2 * f + 0.8 * r.x));
+  vec3 col = mix(u_light, u_mid, smoothstep(0.0, 0.85, amt));
+  col = mix(col, u_deep, (0.2 + 0.7 * smoothstep(0.6, 1.0, band)) * smoothstep(0.15, 0.7, amt));
+  float k = clamp(pow(amt, 0.8) * (0.25 + 0.68 * u_int), 0.0, 1.0);
   vec3 outc = mix(u_paper, col, k);
 
-  // The accent lives in its own pockets of the warp field
-  float acc = smoothstep(0.0, 0.12, r.x) * smoothstep(-0.04, 0.08, q.y) * w;
+  // The accent lives in its own pockets of the warp field, mostly towards the sides
+  float side = mix(0.3, 1.0, smoothstep(0.15, 0.45, abs(uv.x - 0.5)));
+  float acc = smoothstep(0.05, 0.11, r.x) * smoothstep(-0.02, 0.05, q.y) * w * side;
   outc = mix(outc, u_accent, acc * (0.35 + 0.5 * u_int));
   gl_FragColor = vec4(outc, 1.0);
 }`
@@ -123,7 +126,7 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
 /** Buffer pixels per CSS pixel: the canvas is blurred anyway */
 const SCALE = 0.35
 /** Read the frame back every n frames for the regulator */
-const MEASURE_EVERY = 12
+const MEASURE_EVERY = 6
 
 export interface FoldedRenderer {
   /** Draw continuously (true) or hold still (false) */
@@ -226,9 +229,9 @@ export function createFolded(canvas: HTMLCanvasElement, opts: FoldedOptions, onL
     const cover = total / n
     // The target follows the loop's own average, slowly
     target = target < 0 ? cover : target + (cover - target) * 0.02
-    gain = Math.max(-0.1, Math.min(0.1, gain + (target - cover) * 0.08))
+    gain = Math.max(-0.45, Math.min(0.45, gain + (target - cover) * 0.6))
     const skew = total > 0 ? (left - right) / total : 0
-    tilt = Math.max(-0.3, Math.min(0.3, tilt + skew * 0.06))
+    tilt = Math.max(-0.4, Math.min(0.4, tilt + skew * 0.12))
   }
 
   function draw() {

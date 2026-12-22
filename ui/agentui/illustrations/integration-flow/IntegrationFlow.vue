@@ -28,13 +28,14 @@ const DEFAULT_ITEMS: IntegrationFlowItem[] = [
 const W = 2400
 const SLOTS = 7
 const CENTER = 3
-/* Choreography, in ms after a pill lands in the centre */
+/* Choreography, in ms after a pill lands in the centre; the first cycle starts START after mount */
+const START = 380
 const STEP = 900
 const CHARGE = 330
-const SWEEP = 950
-const HUB_ON = 1580
-const HUB_OFF = 2220
-const NEXT = 2320
+const SWEEP = 940
+const HUB_ON = 1540
+const HUB_OFF = 2190
+const NEXT = 2300
 
 // Soft coral blobs: position and size on the 1800 × 1200 artboard, colour, peak alpha and drift
 const BLOBS = [
@@ -152,7 +153,7 @@ onMounted(() => {
   })
   resize.observe(root.value)
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) still.value = true
-  else cycle()
+  else at(START, cycle)
 })
 onBeforeUnmount(() => {
   resize?.disconnect()

@@ -8,7 +8,7 @@ Text that arrives word by word or letter by letter: each piece fades in out of a
 
 ## Check against the original
 
-MIT port of the original's clean source. Compared dark and light screenshots at rest and mid-reveal. The title uses `text-balance` to break like the original. Replay remounts both texts.
+MIT port of the original's clean source. Compared a frame sequence (0–1.4 s) in dark and light, with the animation timings the browser reports: delays, stagger, easing and blur match. The title uses `text-balance` to break like the original. Replay remounts both texts.
 
 ## Open points
 

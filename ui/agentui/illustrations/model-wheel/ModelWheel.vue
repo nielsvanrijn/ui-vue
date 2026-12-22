@@ -22,6 +22,18 @@ const ROW = 44
 const STEP = 20 // degrees between two rows on the drum
 const RADIUS = ROW / 2 / Math.tan(((STEP / 2) * Math.PI) / 180)
 const VISIBLE = 4 // rows above and below the middle that are drawn
+
+/** Where row i sits on the drum for a given offset */
+function rowPlace(i: number, offset: number, n: number) {
+  let rel = (((i - offset) % n) + n) % n
+  if (rel > n / 2) rel -= n
+  const angle = rel * STEP
+  return {
+    transform: `translateZ(${-RADIUS}px) rotateX(${-angle}deg) translateZ(${RADIUS}px)`,
+    opacity: Math.abs(rel) > VISIBLE ? '0' : String(Math.max(0, Math.cos((angle * Math.PI) / 180)) ** 1.6),
+    active: Math.abs(rel) < 0.5,
+  }
+}
 </script>
 
 <script setup lang="ts">
@@ -61,16 +73,12 @@ function start(el: HTMLElement) {
   // Places every row on the drum for the current offset
   const place = () => {
     rows.forEach((row, i) => {
-      let rel = (((i - offset) % n) + n) % n
-      if (rel > n / 2) rel -= n
-      const angle = rel * STEP
-      const hidden = Math.abs(rel) > VISIBLE
-      row.style.transform = `translateZ(${-RADIUS}px) rotateX(${-angle}deg) translateZ(${RADIUS}px)`
-      row.style.opacity = hidden ? '0' : String(Math.max(0, Math.cos((angle * Math.PI) / 180)) ** 1.6)
-      const active = Math.abs(rel) < 0.5
+      const { transform, opacity, active } = rowPlace(i, offset, n)
+      row.style.transform = transform
+      row.style.opacity = opacity
       const fresh = active && !row.hasAttribute('data-active')
       row.toggleAttribute('data-active', active)
-      if (fresh) {
+      if (fresh || (active && first)) {
         // The fill grows or shrinks to the new model's name. Layout width, taken after the bolder
         // active weight applies, so the drum's tilt and perspective don't shrink it mid-turn
         const label = row.querySelector<HTMLElement>('.mwh-label')
@@ -78,7 +86,16 @@ function start(el: HTMLElement) {
       }
     })
   }
+  // The first measure snaps the fill from the server's estimate to the real width instead of gliding
+  let first = true
+  const fill = el.querySelector<HTMLElement>('.mwh-fill')
+  if (fill) fill.style.transition = 'none'
   place()
+  first = false
+  if (fill) {
+    void fill.offsetWidth
+    fill.style.transition = ''
+  }
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -229,10 +246,17 @@ watch([list, () => props.hold], restart, { flush: 'post' })
 </script>
 
 <template>
-  <div ref="root" class="mwh" role="img" :aria-label="label">
+  <div ref="root" class="mwh" role="img" :aria-label="label" :style="{ '--mwh-fill-w': `${Math.round(list[0]!.name.length * 8.5 + 56)}px` }">
     <div class="mwh-fill" aria-hidden="true" />
     <div class="mwh-drum" aria-hidden="true">
-      <div v-for="(m, i) in list" :key="`${m.name}:${i}`" :ref="el => { if (el) rows[i] = el as HTMLElement }" class="mwh-row">
+      <div
+        v-for="(m, i) in list"
+        :key="`${m.name}:${i}`"
+        :ref="el => { if (el) rows[i] = el as HTMLElement }"
+        class="mwh-row"
+        :style="{ transform: rowPlace(i, 0, list.length).transform, opacity: rowPlace(i, 0, list.length).opacity }"
+        :data-active="rowPlace(i, 0, list.length).active || undefined"
+      >
         <span class="mwh-label">
           <UIcon :name="m.icon" class="mwh-mark" :style="m.color ? { color: m.color } : undefined" />
           {{ m.name }}

@@ -21,6 +21,8 @@ Keyboard: on the menu button, Enter/Space/ArrowDown/ArrowUp open the list; in th
 
 Rendered DOM, computed styles and path bounding boxes of the original page (the projection was identified from them: continent extents match within about 0.5 units). Screenshots at 1400px in dark and light: idle, menu open with End pressed, and after picking Oceania (mid-transition and settled). World, highlight, shadow, band, menu and focus ring match; picking via the keyboard leaves focus on the trigger with the label "World map with Oceania highlighted" on both.
 
+Frame sequence over the 14 s band loop (paused at six points) compared in dark and light: the band runs the same course; menu and switch transitions report the same timings as the original.
+
 ## Open points
 
 - Small islands differ slightly from the original where its simplification differs from ours.

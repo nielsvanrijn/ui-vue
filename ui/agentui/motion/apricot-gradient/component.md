@@ -19,8 +19,10 @@ Each variant only adds its colours and a seed for its own shapes.
 
 ## Check against the original
 
-Own build from the original's public docs and its rendered page. The colour sets, the 8 % canvas bleed, the blur (1.7 % of the width) and the low-resolution buffer were measured there. The shader is our own. Compared dark and light frames over several seconds: palette, softness, the faded top and the pace match.
+Own build from the original's public docs and its rendered page. The colour sets, the 8 % canvas bleed, the blur (1.7 % of the width), the low-resolution buffer and the 0.4 s fade-in over the CSS fallback were measured there. The shader is our own. Compared as clock-driven frame sequences over two full loops, in dark and light: the 20 s loop closes on both, and the scale of the folds, the tonal bands, the pace (frame-to-frame change) and the steady amount of colour now match.
 
 ## Open points
 
 - The fold shapes differ from the original's: it is a different noise field, so no frame matches one to one.
+- The accent pockets come and go at other moments than in the original, and on some stretches of the loop they grow larger.
+- The regulator needs one loop to settle, so the very first loop differs slightly from the ones after it.

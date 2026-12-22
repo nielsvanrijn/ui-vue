@@ -13,8 +13,8 @@ Loading states with a soft light sweep, as two components:
 
 ## Check against the original
 
-MIT port of the original's clean source. The demo shows skeletons for 2.4 s on load and after Reload, then the post card, like the original's preview. Compared dark and light screenshots in both states: sizes, colours and the sweep match.
+MIT port of the original's clean source. The demo loops like the original's preview: skeletons for 2.5 s, then the post card fades in (0.4 s) and stays 3.2 s; Reload restarts the cycle. Compared a frame sequence over two cycles in dark and light, with the animation timings the browser reports: sizes, colours, sweep and cycle match.
 
 ## Open points
 
-- The entrance of the loaded card (a short fade and rise) was matched by eye.
+None.

@@ -9,7 +9,7 @@ Three unanswered outgoing messages marked "Read". The last one has a red shine s
 
 ## Check against the original
 
-Ported from the original's MIT source. Compared with dark and light screenshots of its preview, taken 4.5 s in, after the arrival. Bubbles, type, glow and status texts match.
+Ported from the original's MIT source. Compared as a frame sequence against its preview, in dark and light: the arrival, the hover in and out, and the animation timings the browser reports. Bubbles, type, glow, status texts and all timings match. The red shine now starts with the arrival, as in the original, so its sweeps fall at the same moments.
 
 ## Differences
 

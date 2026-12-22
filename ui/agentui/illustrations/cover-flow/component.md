@@ -28,7 +28,7 @@ Browse covers in 3D. The front cover faces you; the others turn away and stack u
 
 ## Check against the original
 
-Ported from the original's MIT source. Compared with dark and light screenshots of its preview, using the same 10 gradient covers (240 × 320) as its demo. Covers, sheen, dim, reflection, ticks and buttons match. Keyboard, drag, the end-of-row ticks and the previous button were checked in a headless browser.
+Ported from the original's MIT source. Compared with dark and light screenshots of its preview, using the same 10 gradient covers (240 × 320) as its demo. Covers, sheen, dim, reflection, ticks and buttons match. Keyboard, drag, the end-of-row ticks and the previous button were checked in a headless browser. The spring after an arrow key was sampled every frame in dark and light and matches the original; the server render already shows the fanned-out row, so nothing jumps on hydration.
 
 ## Differences
 

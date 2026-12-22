@@ -25,7 +25,7 @@ No bundle or registry code was used.
 
 ## Check against the original
 
-A cropped side-by-side of the folder at rest and on hover, in light and dark, is visually identical. That covers the pocket tilt, the document positions, the blur and the shadows.
+A cropped side-by-side of the folder at rest and on hover, in light and dark, is visually identical. That covers the pocket tilt, the document positions, the blur and the shadows. The hover in and out was also compared as a frame sequence in dark and light: every transition has the same duration, easing and end values as the original's.
 
 ## Notes
 

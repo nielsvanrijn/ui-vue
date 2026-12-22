@@ -7,8 +7,10 @@ const TILT_RIGHT = TILT_LEFT.map((v, i) => ([1, 2, 3, 4, 8, 12].includes(i) ? -v
 const ROWS = ['Message', 'Toolbar', 'Footer'] as const
 type Row = (typeof ROWS)[number]
 const PAD = 10
-const OUT = 200
-const GAP = 200
+// Measured on the original: the selection stays 560ms longer than `hold`, 300ms pass before the next row and it shows 30ms after that
+const STAY = 560
+const GAP = 300
+const SETTLE = 30
 </script>
 
 <script setup lang="ts">
@@ -49,26 +51,43 @@ const rowEls: Partial<Record<Row, HTMLElement | null>> = {}
 const rows = computed(() => ROWS.filter(r => r !== 'Footer' || props.above !== null))
 const at = ref(0)
 const shown = ref(false)
-const frame = ref({ top: 0, height: 60, width: 292 })
+const frame = ref({ top: 0, height: 60, left: 0, span: 320, width: 292, guide: 306, guideTop: 0, guideHeight: 142 })
 
 const tilt = computed(() => (props.flat ? 'none' : `matrix3d(${(props.mirror ? TILT_LEFT : TILT_RIGHT).join(',')})`))
 
 // Offsets up to the main wrapper: the rows sit in nested cards and the faded one above
 function offsetIn(el: HTMLElement) {
-  let top = 0
+  let x = 0
+  let y = 0
   let node: HTMLElement | null = el
   while (node && node !== main.value) {
-    top += node.offsetTop
+    x += node.offsetLeft
+    y += node.offsetTop
     node = node.offsetParent as HTMLElement | null
   }
-  return top
+  return { x, y }
 }
 
+// The frame spans the card that holds the row; the guide marks the row's content edge over the whole card
 function measure() {
   const row = rowEls[rows.value[at.value] ?? 'Message']
-  if (!row) return
-  // Rows without their own padding get a 10px frame around them
-  frame.value = { top: offsetIn(row) - PAD, height: row.offsetHeight + PAD * 2, width: Math.round(row.offsetWidth - 8) }
+  const body = row?.closest<HTMLElement>('.ui-icp__body')
+  if (!row || !body) return
+  const r = offsetIn(row)
+  const b = offsetIn(body)
+  const cs = getComputedStyle(row)
+  const padL = parseFloat(cs.paddingLeft)
+  const padR = parseFloat(cs.paddingRight)
+  frame.value = {
+    top: r.y - PAD,
+    height: row.offsetHeight + PAD * 2,
+    left: b.x,
+    span: body.offsetWidth,
+    width: Math.round(row.offsetWidth - padL - padR),
+    guide: props.mirror ? r.x + row.offsetWidth - padR : r.x + padL,
+    guideTop: b.y,
+    guideHeight: body.offsetHeight,
+  }
 }
 
 let timers: ReturnType<typeof setTimeout>[] = []
@@ -81,14 +100,17 @@ function later(fn: () => void, ms: number) {
 }
 function step() {
   measure()
-  shown.value = true
+  // The frame moves to the new row while hidden, then fades in a moment later
   later(() => {
-    shown.value = false
+    shown.value = true
     later(() => {
-      at.value = (at.value + 1) % rows.value.length
-      step()
-    }, OUT + GAP)
-  }, 500 + props.hold)
+      shown.value = false
+      later(() => {
+        at.value = (at.value + 1) % rows.value.length
+        step()
+      }, GAP)
+    }, STAY + props.hold)
+  }, SETTLE)
 }
 function run() {
   clear()
@@ -168,7 +190,7 @@ onBeforeUnmount(clear)
 
       <div class="ui-icp__marks">
         <div class="ui-icp__select" :data-shown="shown || undefined">
-          <span class="ui-icp__frame" :style="{ top: `${frame.top}px`, height: `${frame.height}px` }">
+          <span class="ui-icp__frame" :style="{ top: `${frame.top}px`, height: `${frame.height}px`, left: `${frame.left}px`, width: `${frame.span}px` }">
             <span class="ui-icp__box" />
             <span class="ui-icp__tag">
               <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M2 3.5h8M2 6h8M2 8.5h5" /></svg>
@@ -181,10 +203,14 @@ onBeforeUnmount(clear)
             <span class="ui-icp__badge ui-icp__badge--pad-top">10</span>
             <span class="ui-icp__badge ui-icp__badge--pad-side">10</span>
           </span>
-          <span class="ui-icp__guide" />
-          <span class="ui-icp__badge ui-icp__badge--red" :style="{ top: `${frame.top + frame.height + 5.5}px` }">0</span>
-          <span class="ui-icp__size" :style="{ top: `${frame.top + frame.height + 7}px` }">W Fill <b>{{ frame.width }}px</b></span>
-          <UIcon name="i-lucide-pointer" class="ui-icp__cursor" :style="{ top: `${frame.top + frame.height * 0.62}px` }" />
+          <span class="ui-icp__guide" :style="{ left: `${frame.guide}px`, top: `${frame.guideTop}px`, height: `${frame.guideHeight}px` }" />
+          <!-- The last row has nothing below it, so no gap to show -->
+          <span v-if="at < rows.length - 1" class="ui-icp__badge ui-icp__badge--red" :style="{ top: `${frame.top + frame.height + 5.5}px` }">0</span>
+          <span class="ui-icp__size" :style="{ top: `${frame.top + frame.height + 7}px`, ...(mirror ? { right: `calc(100% - ${frame.guide - 6}px)` } : {}) }">W Fill <b>{{ frame.width }}px</b></span>
+          <svg class="ui-icp__cursor" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :style="{ top: `${frame.top + frame.height - 20}px`, left: `${mirror ? frame.guide - 70 : frame.guide + 190}px` }">
+            <path d="M6 14V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15Z" fill="#fff" />
+            <path d="M22 14a8 8 0 0 1-8 8m4-11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2m0 0V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1m0-.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" stroke="currentColor" />
+          </svg>
         </div>
       </div>
     </div>
@@ -270,13 +296,15 @@ onBeforeUnmount(clear)
 .ui-icp__marks { position: absolute; inset: 22px 0 0 10px; z-index: 2; }
 .ui-icp[data-mirror] .ui-icp__marks { inset: 22px 10px 0 0; }
 .ui-icp__select { position: absolute; inset: 0; }
-.ui-icp__frame { position: absolute; left: 0; right: 0; }
+.ui-icp__frame { position: absolute; }
 .ui-icp__select > *,
 .ui-icp__frame > * {
   opacity: 0;
-  transform: scale(0.97);
-  transition: opacity 160ms, transform 160ms var(--ui-icp-ease);
+  transform: scale(0.94);
+  transition: opacity 160ms, transform 160ms;
 }
+.ui-icp__select > .ui-icp__guide { transform: scaleY(0); transform-origin: top; }
+.ui-icp__select > .ui-icp__cursor { transform: translate(7.8px, 7.8px); }
 .ui-icp__select[data-shown] > *,
 .ui-icp__select[data-shown] .ui-icp__frame > * {
   opacity: 1;
@@ -347,14 +375,10 @@ onBeforeUnmount(clear)
 .ui-icp[data-mirror] .ui-icp__badge--red { left: auto; right: -1.5px; }
 .ui-icp__guide {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 10px;
   width: 1px;
   background: repeating-linear-gradient(var(--ui-icp-red) 0 3px, transparent 3px 6px);
   --d: 280ms;
 }
-.ui-icp[data-mirror] .ui-icp__guide { left: 306px; }
 .ui-icp__guide::before,
 .ui-icp__guide::after { content: ""; position: absolute; left: -3px; width: 7px; height: 1px; background: var(--ui-icp-red); }
 .ui-icp__guide::before { top: 0; }
@@ -372,18 +396,16 @@ onBeforeUnmount(clear)
   white-space: nowrap;
   --d: 300ms;
 }
-.ui-icp[data-mirror] .ui-icp__size { left: auto; right: 20px; }
+.ui-icp[data-mirror] .ui-icp__size { left: auto; }
 .ui-icp__size b { color: #fff; font-weight: 500; }
 .ui-icp__cursor {
   position: absolute;
-  left: 232px;
   z-index: 2;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   color: #111;
-  filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
 }
-.ui-icp[data-mirror] .ui-icp__cursor { left: 212px; }
 
 @media (prefers-reduced-motion: reduce) {
   .ui-icp__select > *, .ui-icp__frame > * { transition: none !important; }

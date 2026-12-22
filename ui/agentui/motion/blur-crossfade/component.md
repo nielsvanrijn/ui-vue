@@ -11,7 +11,7 @@ The leaving copy is a DOM clone of the old content, taken just before Vue update
 
 ## Check against the original
 
-Own build from the original's public docs and its rendered page. Compared dark and light screenshots of the release card at rest, mid-swap and in the publishing states, and the computed opacity, blur and scale of both layers during a swap. Timings match: 380 ms for the button, 420 ms for the panel.
+Own build from the original's public docs and its rendered page. Compared frame sequences of a panel swap (animations scrubbed with the clock frozen) and the Publish sequence, in dark and light, plus the reported keyframes and element boxes. Swap and morph match (380 ms button, 420 ms panel); the demo now runs Publishing… for 1.5 s and Published for 2.1 s like the original, and uses its card text colour and line heights.
 
 ## Open points
 

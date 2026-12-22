@@ -106,33 +106,52 @@ function wakeAudio() {
   if (audio?.state === 'suspended') void audio.resume()
 }
 
-// Place every cover for the current (fractional) position
-function paint() {
-  const { pos } = m
+// Where cover i sits for a (fractional) position
+function place(i: number, pos: number) {
   const s = scale.value
   const w = props.itemWidth
   const gap = w * 0.78 * s
   const step = w * 0.27 * s
   const depth = w * 0.7 * s
+  const d = i - pos
+  const ad = Math.abs(d)
+  if (ad > VISIBLE + 1) return { hidden: true as const }
+  const t = Math.min(ad, 1)
+  const side = Math.sign(d)
+  const x = side * (t * gap + Math.max(ad - 1, 0) * step)
+  const k = 1 - t * 0.08 - Math.min(Math.max(ad - 1, 0), 4) * 0.015
+  return {
+    hidden: false as const,
+    transform: `translate3d(${x}px, 0, ${-t * depth}px) rotateY(${-side * t * props.angle}deg) scale(${k.toFixed(4)})`,
+    zIndex: String(1000 - Math.round(ad * 10)),
+    t: t.toFixed(3),
+    d: Math.min(Math.max(d, -1.5), 1.5).toFixed(3),
+    side: d < 0 ? 'left' : 'right',
+  }
+}
+
+// Rendered too, so the server render and first frame already show the fanned-out row
+function coverStyle(i: number) {
+  const p = place(i, m.pos)
+  return p.hidden ? { visibility: 'hidden' as const } : { 'transform': p.transform, 'zIndex': p.zIndex, '--cvf-t': p.t, '--cvf-d': p.d }
+}
+
+// Place every cover for the current (fractional) position
+function paint() {
+  const { pos } = m
   cards.value.forEach((el) => {
     if (!el) return
-    const i = Number(el.dataset.cfIndex)
-    const d = i - pos
-    const ad = Math.abs(d)
-    if (ad > VISIBLE + 1) {
+    const p = place(Number(el.dataset.cfIndex), pos)
+    if (p.hidden) {
       el.style.visibility = 'hidden'
       return
     }
-    const t = Math.min(ad, 1)
-    const side = Math.sign(d)
-    const x = side * (t * gap + Math.max(ad - 1, 0) * step)
     el.style.visibility = ''
-    const k = 1 - t * 0.08 - Math.min(Math.max(ad - 1, 0), 4) * 0.015
-    el.style.transform = `translate3d(${x}px, 0, ${-t * depth}px) rotateY(${-side * t * props.angle}deg) scale(${k.toFixed(4)})`
-    el.style.zIndex = String(1000 - Math.round(ad * 10))
-    el.style.setProperty('--cvf-t', t.toFixed(3))
-    el.style.setProperty('--cvf-d', Math.min(Math.max(d, -1.5), 1.5).toFixed(3))
-    el.dataset.side = d < 0 ? 'left' : 'right'
+    el.style.transform = p.transform
+    el.style.zIndex = p.zIndex
+    el.style.setProperty('--cvf-t', p.t)
+    el.style.setProperty('--cvf-d', p.d)
+    el.dataset.side = p.side
   })
   const now = Math.round(Math.min(Math.max(pos, 0), count.value - 1))
   if (now !== m.active && count.value) {
@@ -345,6 +364,8 @@ function hide(e: Event) {
           ref="cards"
           class="cvf-item"
           :data-cf-index="i"
+          :data-side="i < m.pos ? 'left' : 'right'"
+          :style="coverStyle(i)"
           :data-active="i === active || undefined"
           role="group"
           aria-roledescription="slide"

@@ -1,7 +1,8 @@
 <script lang="ts">
 const DEFAULT_STEPS = ['Read 24 sources', 'Pull the numbers', 'Draft the report']
-const DONE_MS = 1800
-const TICK = 150
+const TICK = 250
+/** Ticks each step takes to fill at the default hold, cycled for longer lists (as measured on the original) */
+const PACE = [6, 13, 11]
 
 /** The agent's 3 × 3 pixel pattern, derived from its id */
 export function pixelPattern(id: string): boolean[] {
@@ -32,7 +33,7 @@ export interface ProgressPillProps {
   agent?: string
   /** Goes from step to step and starts over; `false` holds it on `step` */
   playing?: boolean
-  /** The step it shows when not playing, counted from 1 */
+  /** The step it shows when not playing, counted from 0 like the original */
   step?: number
   /** How long it stays on a step, in ms */
   hold?: number
@@ -50,55 +51,76 @@ const props = withDefaults(defineProps<ProgressPillProps>(), {
 
 const list = computed(() => (props.steps.length ? props.steps : DEFAULT_STEPS))
 const pixels = computed(() => pixelPattern(props.agent))
-// Index into the steps; `list.length` means the report is ready
-const at = ref(Math.min(Math.max(1, props.step), list.value.length) - 1)
-const progress = ref((at.value + 1) / list.value.length)
+const animated = () => props.playing && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function stillStep() {
+  return Math.min(Math.max(0, Math.round(props.step)), list.value.length - 1)
+}
+const pace = (i: number) => Math.max(1, Math.round((PACE[i % PACE.length]! * props.hold) / 2600))
+// The still frame sits a little past the middle of its step
+function stillProgress() {
+  const i = stillStep()
+  return (i + Math.round(pace(i) * 0.6) / pace(i)) / list.value.length
+}
+
+// Index into the steps; `list.length` means the report is ready. Playing starts on the first step,
+// so the server renders that frame and nothing jumps on mount
+const at = ref(props.playing ? 0 : stillStep())
+const progress = ref(props.playing ? 0 : stillProgress())
 const done = computed(() => at.value >= list.value.length)
 const label = computed(() => (done.value ? 'Report ready' : list.value[at.value]))
 const pct = computed(() => Math.round(progress.value * 100))
 
-let timer: ReturnType<typeof setInterval> | undefined
-let since = 0
+let ticker: ReturnType<typeof setInterval> | undefined
+let timer: ReturnType<typeof setTimeout> | undefined
+let ticks = 0
 
-function still() {
-  at.value = Math.min(Math.max(1, props.step), list.value.length) - 1
-  progress.value = (at.value + 1) / list.value.length
+function stop() {
+  clearInterval(ticker)
+  clearTimeout(timer)
+  ticker = timer = undefined
+}
+
+function next() {
+  const n = list.value.length
+  if (done.value) {
+    at.value = 0
+    progress.value = 0
+  }
+  else {
+    at.value += 1
+    progress.value = at.value >= n ? 1 : Math.max(progress.value, at.value / n)
+  }
+  ticks = 0
+  timer = setTimeout(next, done.value ? props.hold * 0.8 : props.hold)
 }
 
 function tick() {
+  if (done.value) return
   const n = list.value.length
-  const t = performance.now() - since
-  if (done.value) {
-    if (t < DONE_MS) return
-    at.value = 0
-    since = performance.now()
-    progress.value = 0
-    return
-  }
-  if (t >= props.hold) {
-    at.value += 1
-    since = performance.now()
-    if (at.value >= n) progress.value = 1
-    return
-  }
-  // The bar grows while the step runs, then the next step takes over
-  progress.value = Math.max(progress.value, (at.value + Math.min(1, t / props.hold)) / n)
+  const p = pace(at.value)
+  // The last step stops one tick short, so 100% only shows with "Report ready"
+  ticks = Math.min(ticks + 1, at.value === n - 1 ? p - 1 : p)
+  progress.value = Math.max(progress.value, (at.value + ticks / p) / n)
 }
 
 function run() {
-  clearInterval(timer)
-  timer = undefined
-  if (!props.playing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return still()
-  since = performance.now()
-  timer = setInterval(tick, TICK)
+  stop()
+  if (!animated()) {
+    at.value = stillStep()
+    progress.value = stillProgress()
+    return
+  }
+  at.value = 0
+  progress.value = 0
+  ticks = 0
+  ticker = setInterval(tick, TICK)
+  timer = setTimeout(next, props.hold)
 }
 
 onMounted(run)
-watch(() => [props.playing, props.step, props.hold, list.value.length], () => {
-  still()
-  run()
-})
-onBeforeUnmount(() => clearInterval(timer))
+watch(() => [props.playing, props.step, props.hold, list.value.length], run)
+onBeforeUnmount(stop)
 </script>
 
 <template>

@@ -16,9 +16,9 @@ Clicking anywhere focuses the real input, stops the demo and clears its text; ty
 
 ## Checked against the original
 
-Rendered DOM and computed styles (frame, floor boxes and blur, composer layers, key grid, colours light/dark), the demo's typing log over 50 s (prompts, Shift, typo, Enter timing) and the wave/flash timing sampled per frame. Screenshots in dark and light at two moments. Layout, keys, input and glow match; the demo is cover-fitted to the stage like the original's preview.
+Rendered DOM and computed styles (frame, floor boxes and blur, composer layers, key grid, colours light/dark), and a frame sequence in dark and light against the original's preview. The typing log (key down and up, text changes), the floor outline over time, the waves and the flashes were sampled per frame. Layout, keys, input, glow, entrance, floor, waves, flashes and typing rhythm match; the demo is cover-fitted to the stage like the original's preview.
 
 ## Open points
 
-- The floor outline is our own drawing, so the colour distribution around the keyboard differs a little.
 - The flash colour per key is an approximation (orange to pink across the board).
+- The demo's prompts follow its own seeded rhythm, so single keystrokes don't land at the same moments as in the original.

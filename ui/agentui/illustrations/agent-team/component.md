@@ -13,7 +13,7 @@ A prompt types itself into a pill and is sent. A pink-to-violet glow blooms behi
 
 ## Check against the original
 
-Ported from the original's MIT source. Compared with dark and light screenshots of its live preview, taken 3 s in. Layout, pills, the dot pop, the dashed lines and the glow match.
+Ported from the original's MIT source. Compared as a frame sequence through a whole loop in dark and light, plus a log of the phase and typed length over two loops: the timings match to the millisecond. Layout, pills, the dot pop, the dashed lines and the glow match.
 
 ## Differences
 

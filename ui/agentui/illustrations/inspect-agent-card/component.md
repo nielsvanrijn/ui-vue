@@ -14,15 +14,14 @@ An agent card seen like a selection in a design tool: tilted back in 3D, a faded
 | `mirror` | `boolean` | `false` | Tilted the other way, fading to the left |
 | `flat` | `boolean` | `false` | No tilt |
 
-The frame and labels are measured on the real rows, so other texts stay in line. With `prefers-reduced-motion` the selection stands still on the header.
+The frame and labels are measured on the real rows, so other texts stay in line. The last row has no red "0", as nothing sits below it. With `prefers-reduced-motion` the selection stands still on the header.
 
 ## Checked against the original
 
-Rendered DOM and computed styles in light and dark (card, rows, status pills, tool tiles, the 3D transform matrix and its origin, masks, frame, hatch, dashed inner box, handles, tag, badges, guide, size label and their entrance delays), plus screenshots at three moments in both themes. Tilt, card, selection pieces and colours match.
+Rendered DOM and computed styles in light and dark (card, rows, status pills, tool tiles, the 3D transform matrix and its origin, masks, frame, hatch, dashed inner box, handles, tag, badges, guide, size label), plus a frame sequence of the selection coming in and leaving, in dark and light. The cycle, the entrance delays, the hidden state and the exit match the original's.
 
 ## Open points
 
-- The cursor is the Lucide pointer with a white outline, not the original's drawn hand.
+- The cursor is our own white hand with a dark outline, drawn from the Lucide pointer, not the original's drawing.
 - Tool and avatar marks are Iconify icons (the Stripe mark differs from the original's tile).
-- The hidden state of the selection pieces (fade plus a slight scale) is our own; the original's exact exit transform was not measured.
 - `mirror` flips the measured matrix; it was not compared against the original.

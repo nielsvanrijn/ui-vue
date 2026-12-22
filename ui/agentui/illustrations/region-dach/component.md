@@ -21,6 +21,8 @@ Keyboard: on the menu button, Enter/Space/ArrowDown/ArrowUp open the list; in th
 
 Screenshots of the preview stage at 1400px in dark and light: idle, menu open with End pressed, and after picking Japan (mid-transition and settled). Map, neighbours, shadow, band colours, menu morph, fill and tick match. The demo is 560px wide and overflows the bottom padding the same way the original's preview does. Picking Japan via the keyboard leaves focus on the trigger with the label "Map of Japan" on both.
 
+Frame sequence over the 14 s band loop (paused at six points) compared in dark and light: pixel-identical. The menu and switch transitions (open, hover glide, pick, layer in/out) report the same durations, delays and easings as the original.
+
 ## Open points
 
 - Dark mode follows the `.dark` class only (the original also accepts `data-theme="dark"`).
