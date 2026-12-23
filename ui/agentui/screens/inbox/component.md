@@ -40,4 +40,3 @@ Compared at 1440×900 in dark and light: the decision, pick, approval and questi
 
 ## Open points
 
-- Artifacts open in the shell's read-only viewer; the docs describe an editable sheet, document and Finder-style folder (needs an App Shell change).

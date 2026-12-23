@@ -160,6 +160,7 @@ function hideBroken(event: Event) {
 
 <style>
 .abtn {
+  --icon-stroke: 1.6;
   --btn-title: #000;
   --btn-ink: rgba(0, 0, 0, 0.88);
   --btn-muted: rgba(0, 0, 0, 0.61);

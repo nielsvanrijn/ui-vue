@@ -5,4 +5,5 @@ export default {
   description: 'Where your agents waited on you today – lanes of their work with every wait for your approval as a pink stretch that grows until you answer.',
   category: 'Agents',
   tier: 'pro',
+  stage: { padding: '48px 32px 120px' },
 } satisfies ComponentMeta

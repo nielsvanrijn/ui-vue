@@ -43,7 +43,7 @@ function words(text: string) {
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
-import PixelMark from '../../agents/agent-timing/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import FieldBox from './FieldBox.vue'
 import TraceList from './TraceList.vue'
@@ -386,7 +386,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
               :tabindex="stepId === s.id ? 0 : -1"
               @click="pickStep(s.id)"
             >
-              <PixelMark v-if="s.mark" id="agent" full color="#3e7bfa" class="size-4" />
+              <PixelMark v-if="s.mark" color="#3e7bfa" :size="16" class="size-4" />
               <UIcon v-else-if="s.icon" :name="s.icon" class="size-3.5" />
               {{ s.label }}
               <span v-if="playing?.step === s.id" class="ibs-spin size-2.5 rounded-full" aria-hidden="true" />
@@ -461,7 +461,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
           </div>
 
           <div v-else-if="isEmpty" class="grid flex-1 content-start justify-items-center px-8 pt-[100px] text-center">
-            <PixelMark v-if="step.mark" id="agent" full color="#3e7bfa" class="size-4" />
+            <PixelMark v-if="step.mark" color="#3e7bfa" :size="16" class="size-4" />
             <UIcon v-else-if="step.icon" :name="step.icon" class="size-4 text-(--as-muted)" />
             <p class="m-0 mt-3 font-medium text-(--as-strong)">
               {{ step.label }} hasn't run yet
@@ -512,7 +512,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
                       </p>
                     </div>
                     <div class="mt-3 grid grid-cols-[16px_minmax(0,1fr)] gap-2.5">
-                      <PixelMark id="agent" full color="#3e7bfa" class="mt-0.5 size-4" :twinkle="e.n < e.words.length" />
+                      <PixelMark color="#3e7bfa" :size="16" class="mt-0.5 size-4" :twinkle="e.n < e.words.length" />
                       <div>
                         <p class="m-0 text-[13px]/5 text-(--as-ink)" dir="auto">
                           <span v-if="!e.n" class="text-(--as-muted)">Thinking</span>
@@ -577,7 +577,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
                       </p>
                     </div>
                     <div class="mt-3 grid grid-cols-[16px_minmax(0,1fr)] gap-2.5">
-                      <PixelMark id="agent" full color="#3e7bfa" class="mt-0.5 size-4" :twinkle="e.n < e.words.length" />
+                      <PixelMark color="#3e7bfa" :size="16" class="mt-0.5 size-4" :twinkle="e.n < e.words.length" />
                       <div>
                         <p class="m-0 text-[13px]/5 text-(--as-ink)" dir="auto">
                           <span v-if="!e.n" class="text-(--as-muted)">Thinking</span>

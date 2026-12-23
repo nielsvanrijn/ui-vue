@@ -33,4 +33,4 @@ Compared at 1440×900 with the original in dark and light, board and list, and t
 
 ## Open points
 
-- Between Board and List the second label shows at once (Tooltip's skip-delay window), where the original waits 400ms for each; needs a skip-delay opt-out in `feedback/tooltip`.
+- None known.

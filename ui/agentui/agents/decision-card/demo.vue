@@ -94,7 +94,7 @@ function takeOver() {
       <textarea ref="composer" rows="2" placeholder="Ask for anything…" class="block h-10 w-full resize-none bg-transparent px-1 text-[13px] leading-5 text-highlighted outline-none" />
       <div class="mt-3.5 flex h-7 items-center">
         <button type="button" class="dcd-btn size-7" aria-label="Add">
-          <UIcon name="i-lucide-plus" class="size-4" />
+          <UIcon name="i-lucide-plus" class="dcd-thin size-4" />
         </button>
         <button type="button" class="dcd-btn dcd-soft ml-1 h-7 gap-1.5 pr-2.5 pl-2">
           <UIcon name="i-lucide-hand" class="size-4" />
@@ -103,10 +103,10 @@ function takeOver() {
         <span class="flex-1" />
         <button type="button" class="dcd-btn h-7 gap-1 pr-1.5 pl-2">
           <span class="dcd-strong">Auto</span>
-          <UIcon name="i-hugeicons-arrow-down-01" class="mx-px size-3.5" />
+          <UIcon name="i-hugeicons-arrow-down-01" class="dcd-thin mx-px size-3.5" />
         </button>
         <button type="button" class="dcd-btn ml-1 size-7" aria-label="Dictate">
-          <UIcon name="i-hugeicons-mic-01" class="size-4" />
+          <UIcon name="i-hugeicons-mic-01" class="dcd-thin size-4" />
         </button>
         <button type="button" class="dcd-btn dcd-send ml-1.5 size-7" disabled aria-label="Send">
           <UIcon name="i-hugeicons-arrow-up-02" class="size-4" />
@@ -148,5 +148,6 @@ function takeOver() {
 .dcd-btn:not(:disabled):hover { background: color-mix(in oklab, var(--ui-text-highlighted) 5%, transparent); }
 .dcd-soft span { color: color-mix(in oklab, var(--ui-text-highlighted) var(--dcd-soft), transparent); }
 .dcd-strong { color: color-mix(in oklab, var(--ui-text-highlighted) var(--dcd-strong), transparent); }
-.dcd-send { background: color-mix(in oklab, var(--ui-text-highlighted) var(--dcd-send), transparent); color: color-mix(in oklab, var(--ui-text-highlighted) var(--dcd-send-icon), transparent); }
+.dcd-thin { --icon-stroke: 1.6; }
+.dcd-send { --icon-stroke: 1.8; background: color-mix(in oklab, var(--ui-text-highlighted) var(--dcd-send), transparent); color: color-mix(in oklab, var(--ui-text-highlighted) var(--dcd-send-icon), transparent); }
 </style>

@@ -130,7 +130,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             <span class="grid min-w-0 flex-1">
               <span class="flex min-w-0 items-center gap-1.5">
                 <span class="truncate text-[13px]/5 font-medium text-highlighted">{{ f.name }}</span>
-                <UIcon v-if="f.pinned" name="i-hugeicons-pin" class="size-3 shrink-0 text-(--cmd-dim)" aria-label="Pinned" />
+                <UIcon v-if="f.pinned" name="i-hugeicons-pin" class="cmd-pin size-3 shrink-0 text-(--cmd-dim)" aria-label="Pinned" />
               </span>
               <span class="truncate text-xs text-(--cmd-dim) tabular-nums">{{ f.folder }} · {{ f.size }} · {{ f.when }}</span>
             </span>
@@ -164,4 +164,5 @@ onBeforeUnmount(() => clearTimeout(timer))
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 .cmd-foot { box-shadow: inset 0 0.5px var(--cmd-line); }
+.cmd-pin { --icon-stroke: 1.8; }
 </style>

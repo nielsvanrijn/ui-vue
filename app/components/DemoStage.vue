@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import type { StageMeta } from '../../ui/types'
+
+const props = defineProps<StageMeta>()
+const vars = computed(() => ({ '--stage-h': `${props.height ?? 520}px`, '--stage-pad': props.padding ?? '45px' }))
 
 // The docs layout and centring can put the stage and the demo on fractional pixels, which blurs text
 // and hairlines. Nudge both onto whole pixels with layout offsets (a transform would resample and blur).
@@ -12,6 +16,8 @@ function snapTo(el: HTMLElement, x: 'marginLeft' | 'left') {
   const left = r.left - (Number.parseFloat(el.style[x]) || 0)
   const top = r.top - (Number.parseFloat(el.style.top) || 0)
   el.style[x] = `${Math.round(left) - left}px`
+  // An equal and opposite right margin shifts the stage without changing its width
+  if (x === 'marginLeft') el.style.marginRight = `${left - Math.round(left)}px`
   el.style.top = `${Math.round(top) - top}px`
 }
 
@@ -32,12 +38,13 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <!-- The original's preview is 520px (400px on phones) and sets a taller height per tall demo, so this
-       grows only when a demo needs it. Padding stays at 24/40px: demos bleed their own backgrounds
-       into it with -m-6 / sm:-m-10. -->
+  <!-- Like the original's preview: 520px tall and 45px padding unless the item sets its own (from sm up), and
+       a border drawn on top that takes no room. Demos that bleed to the edge use -m-6 sm:-m-[45px]. -->
   <div
     ref="stage"
-    class="relative grid min-h-[400px] place-items-center overflow-hidden rounded-[18px] border border-default bg-(--aui-stage) p-6 sm:min-h-[520px] sm:p-10"
+    class="relative grid min-h-[400px] overflow-hidden rounded-[18px] bg-(--aui-stage) p-6 after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--ui-border)] after:content-[''] sm:min-h-(--stage-h) sm:p-(--stage-pad)"
+    :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'sm:h-(--stage-h)']"
+    :style="vars"
   >
     <div ref="content" class="relative w-[round(down,100%,2px)] min-w-0">
       <slot />

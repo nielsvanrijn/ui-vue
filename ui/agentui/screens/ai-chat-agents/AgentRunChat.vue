@@ -2,13 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import type { ShellChat } from '../app-shell/shell'
-import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import { CHAT_NAV, CHAT_PROJECTS, type ScreenUser } from '../assistant-home/chat'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import AssistantPane from './AssistantPane.vue'
 import ChatSplit from './ChatSplit.vue'
 import CrewCanvas from './CrewCanvas.vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import { BLOCKS, CREW_PROMPT, CREW_SUGGESTIONS, ORCHESTRATOR_ID, crewAgents, type CrewAgent, type CrewBlock, type CrewStepState } from './crew'
 import { paneChats, usePaneThread, type PaneMessage } from './pane'
 
@@ -285,22 +284,10 @@ function go(label: string) {
     :chats="chats"
     :side-cards="false"
     :default-collapsed="true"
+    :default-open-folders="['Q3 Campaign']"
     @navigate="go"
     @open-chat="c => go(c.title)"
   >
-    <template #sidebar="{ collapsed }">
-      <ChatSidebar
-        :collapsed="collapsed"
-        :nav="CHAT_NAV"
-        :projects="CHAT_PROJECTS"
-        :chats="chats"
-        :active="active"
-        :open-folders="['Q3 Campaign']"
-        @navigate="go"
-        @open-chat="c => go(c.title)"
-      />
-    </template>
-
     <h1 class="sr-only">
       {{ active }}
     </h1>
@@ -322,7 +309,7 @@ function go(label: string) {
             </div>
             <div v-else-if="chatBlock(message)" class="acg-ask" :data-tone="chatBlock(message)!.block.tone">
               <button type="button" class="acg-ask-head" @click="canvas?.open(chatBlock(message)!.agent)">
-                <PixelMark :dots="A(chatBlock(message)!.agent).dots" :color="A(chatBlock(message)!.agent).color" :size="3" />
+                <PixelMark :cells="A(chatBlock(message)!.agent).dots" :color="A(chatBlock(message)!.agent).color" />
                 {{ A(chatBlock(message)!.agent).name }}
                 <UIcon name="i-hugeicons-arrow-right-01" class="size-3" />
               </button>

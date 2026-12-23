@@ -5,4 +5,5 @@ export default {
   description: 'An agent run with checkpoints, drawn like a git graph – rewind to one and the run forks into a new attempt while the old future stays as a gray dashed line.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 560 },
 } satisfies ComponentMeta

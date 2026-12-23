@@ -553,10 +553,11 @@ a.aia-pop-item:hover { background: var(--aia-tint); }
 .aia-action:hover svg, .aia-action.aia-on svg { opacity: 0.9; }
 .aia-copy { fill: currentColor; }
 .aia-copy rect + rect { stroke: var(--aia-bg); stroke-width: 1.2; }
-.aia-glyph path, .aia-glyph rect { stroke-width: 1.65; }
-.aia-redo path { stroke-width: 1.9; }
-.aia-solid path, .aia-solid rect { fill: currentColor; stroke-width: 1; }
-.aia-chev path { stroke-width: 1.6; }
+.aia-glyph { --icon-stroke: 1.65; }
+.aia-redo { --icon-stroke: 1.9; }
+.aia-solid { --icon-stroke: 1; }
+.aia-solid path, .aia-solid rect { fill: currentColor; }
+.aia-chev { --icon-stroke: 1.6; }
 .aia-reason {
   height: 28px;
   padding: 4px 10px;

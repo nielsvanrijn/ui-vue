@@ -18,5 +18,5 @@ Text Area was already frame-identical to the original, so I changed no code. Ove
 
 ## Open points
 
-- The expand/minimise icons are Hugeicons at 1.5; the original draws its own heavier (1.6) versions with a wider gap between the arrows. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
+- The expand/minimise icons are Hugeicons; the original draws its own versions with a wider gap between the arrows.
 - Not compared (the demo doesn't show them): the error, read-only and disabled states, and touch sizes.

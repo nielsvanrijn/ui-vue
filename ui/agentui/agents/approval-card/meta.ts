@@ -5,4 +5,5 @@ export default {
   description: 'An agent asks before it acts – risk badge, preview, Approve and Deny with shortcuts, a pausing countdown, and a smooth morph into a resolved row.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 500 },
 } satisfies ComponentMeta

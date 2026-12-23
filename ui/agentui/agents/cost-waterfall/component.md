@@ -28,6 +28,8 @@ Cost Waterfall now looks frame-identical to the original in dark mode. The avera
 
 **Icons (Hugeicons pass):** the collapse chevron and the failed-step warning now use the original's Hugeicons (`arrow-down-01`, `alert-02`). The step tile icons are the original's own coloured glyphs, so they stay as they were.
 
+**Icon strokes:** the collapse chevron at 1.8 and the demo's search icon at 2.2, as measured on the original.
+
 ## Open points
 
 - The header icon uses the shape of the `i-simple-icons-googlegemini` logo (deliberate).

@@ -89,7 +89,7 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
               :data-open="open || undefined"
             >
               <span class="dmd-muted font-normal">Sort:</span> {{ sortLabel }}
-              <UIcon name="i-hugeicons-arrow-down-01" class="dmd-muted size-[13px]" />
+              <UIcon name="i-hugeicons-arrow-down-01" class="dmd-muted dmd-bold size-[13px]" />
             </button>
           </template>
         </DropdownMenu>
@@ -113,7 +113,7 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
                 class="dmd-btn dmd-muted grid size-7 place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 :data-open="open || undefined"
               >
-                <UIcon name="i-hugeicons-more-horizontal" class="size-4" />
+                <UIcon name="i-hugeicons-more-horizontal" class="dmd-bold size-4" />
               </button>
             </template>
           </DropdownMenu>
@@ -156,6 +156,7 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
 .dmd-muted { color: var(--dmd-muted); }
 .dmd-name { color: var(--dmd-name); }
 .dmd-tile { background: var(--dmd-tile); color: var(--dmd-tile-ink); }
+.dmd-bold { --icon-stroke: 1.8; }
 .dmd-line { box-shadow: inset 0 0.5px 0 var(--dmd-line); }
 .dmd-btn:hover, .dmd-btn[data-open] { background: var(--dmd-hover); color: var(--dmd-ink); }
 /* The original's Sort trigger is a shade lighter than the row buttons in light mode */

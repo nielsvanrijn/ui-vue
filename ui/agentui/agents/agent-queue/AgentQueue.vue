@@ -417,7 +417,7 @@ function setChip(id: string, el: unknown) {
     <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
 
     <!-- Header -->
-    <header class="agq-rule flex flex-wrap items-center gap-2 py-3 pr-3 pl-4">
+    <header class="agq-head agq-rule flex flex-wrap items-center gap-2 py-3 pr-3 pl-4">
       <div class="flex min-w-0 flex-1 items-center gap-2">
         <UIcon name="i-hugeicons-queue-02" class="size-4 shrink-0 text-(--agq-accent-icon)" />
         <h3 :id="`${uid}-title`" class="m-0 truncate text-[13px] font-medium text-highlighted">
@@ -922,11 +922,13 @@ function setChip(id: string, el: unknown) {
   color: var(--agq-fg);
 }
 .agq-unit { margin-left: 1px; font-size: 13px; color: var(--agq-muted); }
-.agq-label { margin: 0 0 10px; }
+.agq-label { margin: 0 0 10px; --icon-stroke: 2.4; }
+.agq-head { --icon-stroke: 1.8; }
 p.agq-label { display: flex; align-items: center; gap: 6px; }
 .agq-label b { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--agq-fg); }
 .agq-count { font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: -0.2px; font-variant-numeric: tabular-nums; }
 .agq-tile {
+  --icon-stroke: 2;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -950,6 +952,7 @@ p.agq-label { display: flex; align-items: center; gap: 6px; }
   background: repeating-linear-gradient(-45deg, transparent 0 9px, var(--agq-hatch) 9px 10px);
 }
 .agq-prio {
+  --icon-stroke: 2.8;
   display: grid;
   place-items: center;
   flex-shrink: 0;

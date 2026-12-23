@@ -29,7 +29,7 @@ const TASKS: Task[] = [
   { name: 'Translate release notes', kind: 'llm' },
   { name: 'Write PR description', kind: 'llm' },
   { name: 'Embed 240 docs', kind: 'tool', icon: 'i-lucide-database', iconClass: 'text-[#0070d6]', weight: 2 },
-  { name: 'Search docs: refunds', kind: 'tool', icon: 'i-lucide-search', iconClass: 'text-[#13b3a0]', weight: 2 },
+  { name: 'Search docs: refunds', kind: 'tool', icon: 'i-lucide-search', iconClass: 'agq-demo-search text-[#13b3a0]', weight: 2 },
   { name: 'Scrape pricing page', kind: 'tool', icon: 'i-lucide-globe', iconClass: 'text-[#4fb0fe]', weight: 2 },
   { name: 'Post digest to #support', kind: 'tool', icon: 'i-logos-slack-icon' },
   { name: 'Update roadmap page', kind: 'tool', icon: 'i-logos-notion-icon' },
@@ -156,3 +156,7 @@ function cancel(job: QueueJob) {
     />
   </div>
 </template>
+
+<style>
+.agq-demo-search { --icon-stroke: 2.2; }
+</style>

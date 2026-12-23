@@ -20,4 +20,3 @@ Motion compared as frame sequences on load, tab switches and Generate ads, in da
 ## Open points
 
 - Generate ads is simulated; the ads are fixed samples.
-- Files open in the shell's read-only viewers; the original's editable document, formula sheet and folder with Quick Look need a change in the shell.

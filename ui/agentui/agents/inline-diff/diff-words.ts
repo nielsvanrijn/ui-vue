@@ -2,9 +2,9 @@ export type DiffSegment =
   | { type: 'equal', text: string }
   | { type: 'change', remove: string, insert: string }
 
-/** Words, single punctuation marks and runs of whitespace */
+/** Words, numbers with their decimals and currency ("$4.3M", "1.8"), single punctuation marks and runs of whitespace */
 function tokens(text: string) {
-  return text.match(/\s+|[\p{L}\p{N}'’_-]+|[^\s\p{L}\p{N}]/gu) ?? []
+  return text.match(/\s+|[$€£¥]?\p{N}+(?:[.,]\p{N}+)*[\p{L}\p{N}'’_-]*|[\p{L}\p{N}'’_-]+|[^\s\p{L}\p{N}]/gu) ?? []
 }
 
 const isSpace = (t: string) => /^\s+$/.test(t)

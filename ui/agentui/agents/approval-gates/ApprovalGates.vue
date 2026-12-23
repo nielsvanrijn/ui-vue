@@ -319,7 +319,7 @@ defineExpose({ decide })
             @click="toggleRow(g.id)"
           >
             <span class="grid size-3.5 shrink-0 place-items-center rounded-full" :class="g.status === 'rejected' ? 'gate-red' : 'bg-(--g-chip) text-(--g-dim)'" aria-hidden="true">
-              <UIcon v-if="g.status === 'rejected'" name="i-lucide-x" class="size-2.5" />
+              <UIcon v-if="g.status === 'rejected'" name="i-lucide-x" class="gate-row-x size-2.5" />
               <svg v-else class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14.5s1.5 0 3.5 3.5c0 0 5.559-9.167 10.5-11" /></svg>
             </span>
             <span class="min-w-0 flex-1 truncate text-[12px] leading-5 font-medium text-(--g-text)">{{ g.action }}</span>
@@ -328,7 +328,7 @@ defineExpose({ decide })
               <span v-if="g.status === 'rejected'" class="gate-red inline-flex h-[18px] items-center rounded-[5px] px-1.5 text-[11px] font-medium">{{ DECISION_LABEL.rejected }}</span>
               <template v-else>{{ DECISION_LABEL[g.status as GateDecision] }}</template><span v-if="g.at" class="text-(--g-faint)">&nbsp;· {{ g.at }}</span>
             </span>
-            <UIcon name="i-hugeicons-arrow-down-01" class="size-3 shrink-0 text-(--g-faint) transition-transform duration-200" :class="expandedRows.has(g.id) && 'rotate-180'" />
+            <UIcon name="i-hugeicons-arrow-down-01" class="gate-chev size-3 shrink-0 text-(--g-faint) transition-transform duration-200" :class="expandedRows.has(g.id) && 'rotate-180'" />
           </button>
           <div v-if="expandedRows.has(g.id)" class="grid gap-1.5 pr-2.5 pb-2.5 pl-[31px]">
             <p class="m-0 text-[12px] leading-[18px] text-(--g-muted)">
@@ -405,6 +405,7 @@ defineExpose({ decide })
 .gate-red { color: var(--g-red); background: var(--g-red-bg); }
 .gate-ok { color: var(--g-ok); background: var(--g-ok-bg); }
 .gate-btn {
+  --icon-stroke: 1.8;
   display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 7px;
   font-size: 13px; line-height: 16px; font-weight: 500; color: var(--g-text);
   background: var(--g-card); box-shadow: var(--g-shadow); cursor: pointer; outline: none;
@@ -416,11 +417,14 @@ defineExpose({ decide })
 .gate-btn-ghost:hover { color: var(--g-hi); }
 .gate-btn-solid { background: var(--g-solid); color: var(--g-solid-text); box-shadow: none; }
 .gate-nav {
+  --icon-stroke: 1.8;
   display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; cursor: pointer; outline: none;
   transition: background-color 150ms, color 150ms;
 }
 .gate-nav:hover { background: var(--g-chip); color: var(--g-hi); }
 .gate-nav:focus-visible { box-shadow: 0 0 0 2px color-mix(in oklab, var(--ui-primary) 50%, transparent); }
+.gate-chev { --icon-stroke: 1.8; }
+.gate-row-x { --icon-stroke: 3; }
 .gate-back {
   transform-origin: 50% 0;
   transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 360ms cubic-bezier(0.16, 1, 0.3, 1);

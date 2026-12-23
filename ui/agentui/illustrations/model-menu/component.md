@@ -22,4 +22,3 @@ Rendered DOM and computed styles of the original preview (sizes, paddings, colou
 ## Open points
 
 - Marks are Iconify icons; Gemini and Mistral differ a little from the original's gradient marks (own logos).
-- The docs stage has a 520px minimum against the original's 480px, so the card sits 5px higher (needs a per-demo stage height in `DemoStage`).

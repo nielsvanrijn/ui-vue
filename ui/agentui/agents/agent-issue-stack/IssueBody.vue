@@ -12,11 +12,17 @@ export function short(n: number) {
 function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
+// The quiet palette owners get when they bring no colour of their own
+const OWNER_PALETTE = ['#a651f0', '#4d8dff', '#22a55b', '#f28a2e', '#e84855', '#13b3a0']
+function ownerTint(o: { id: string, color?: string }, working?: boolean) {
+  return `color-mix(in srgb, ${o.color ?? OWNER_PALETTE[hashId(o.id) % OWNER_PALETTE.length]} ${working ? 85 : 90}%, transparent)`
+}
 export { REF_ICON }
 </script>
 
 <script setup lang="ts">
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { hashId, sparsePattern } from '../_shared/pixel-patterns'
 
 defineProps<{ issue: AgentIssue }>()
 </script>
@@ -65,7 +71,7 @@ defineProps<{ issue: AgentIssue }>()
       </span>
       <span v-if="issue.owner" class="inline-flex min-w-0 flex-1 items-center justify-end gap-1.5 text-(--ais-dim)">
         <span class="truncate">{{ issue.owner.working ? `${issue.owner.name} is on it` : issue.owner.name }}</span>
-        <PixelMark :id="issue.owner.id" :color="issue.owner.color" :pattern="issue.owner.pattern" :working="issue.owner.working" />
+        <PixelMark :cells="issue.owner.pattern && /^[01]{9}$/.test(issue.owner.pattern) ? issue.owner.pattern : sparsePattern(issue.owner.id)" :color="ownerTint(issue.owner, issue.owner.working)" :size="16" :twinkle="issue.owner.working" easing="linear" :off-opacity="0.16" />
       </span>
     </div>
   </div>

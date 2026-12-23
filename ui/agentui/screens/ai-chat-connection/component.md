@@ -25,4 +25,3 @@ Full-screen page at 1440 × 900 in dark at 8 s (nearly identical), light, the wh
 ## Open points
 
 - The chat column is resizable here; the docs don't say whether the original's is.
-- The shell has no sidebar-header slot (same as AI Chat / Agent Run); needs a slot in AppShell.

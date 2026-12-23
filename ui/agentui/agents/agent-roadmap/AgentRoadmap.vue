@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
-import { dayOf, fmtDay, HEALTH, healthOf, todayDay, dateOf, type RoadmapLane } from './roadmap'
+import PixelMark from '../_shared/PixelMark.vue'
+import { indexPattern } from '../_shared/pixel-patterns'
+import { colorFor, dayOf, fmtDay, HEALTH, healthOf, todayDay, dateOf, type RoadmapLane } from './roadmap'
 
 export interface AgentRoadmapProps {
   lanes: RoadmapLane[]
@@ -104,7 +105,7 @@ const MARKS: Record<string, number[]> = { waiting: [0, 2, 4, 6, 8], done: [1, 4,
 function markOf(r: Row) {
   if (r.lane.working) return undefined
   const h = healthFor(r)
-  return MARKS[h === 'waiting' || h === 'done' ? h : 'idle']
+  return indexPattern(MARKS[h === 'waiting' || h === 'done' ? h : 'idle']!)
 }
 
 // Lines from each lane this one waits on into its start
@@ -355,7 +356,7 @@ function pace(r: Row) {
               >
                 <UIcon :name="HEALTH[healthFor(r)].icon" :class="healthFor(r) === 'waiting' || healthFor(r) === 'done' ? 'size-2' : 'size-[9px]'" />
               </span>
-              <PixelMark class="ml-1.5" :id="r.lane.agent.id" :color="r.lane.agent.color" :cells="markOf(r)" :twinkle="r.lane.working" />
+              <PixelMark class="ml-1.5" :color="r.lane.agent.color ?? colorFor(r.lane.agent.id)" :cells="markOf(r)" :size="16" :twinkle="r.lane.working" twinkle-all />
             </span>
 
             <!-- Bar -->
@@ -424,7 +425,7 @@ function pace(r: Row) {
               >{{ HEALTH[healthFor(openRow)].label }}</span>
             </div>
             <p class="mt-1 mb-0 flex items-center gap-1.5 text-xs text-muted">
-              <PixelMark :id="openRow.lane.agent.id" :color="openRow.lane.agent.color" :cells="markOf(openRow)" :twinkle="openRow.lane.working" :size="12" />
+              <PixelMark :color="openRow.lane.agent.color ?? colorFor(openRow.lane.agent.id)" :cells="markOf(openRow)" :twinkle="openRow.lane.working" twinkle-all :size="12" />
               {{ openRow.lane.agent.name }}
             </p>
             <div class="mt-3 flex items-end justify-between gap-3">

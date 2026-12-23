@@ -81,7 +81,7 @@ const liveNow = computed(() => (touched.value ? undefined : now.value))
 </script>
 
 <template>
-  <div class="prc-stage -m-6 flex min-h-[530px] justify-center rounded-lg px-6 pt-16 pb-12 sm:-m-10 sm:px-10" @pointerdown="touched = true" @keydown="touched = true">
+  <div class="prc-stage -m-6 flex min-h-[530px] justify-center rounded-lg px-6 pt-16 pb-12 sm:-m-[45px] sm:px-[45px]" @pointerdown="touched = true" @keydown="touched = true">
     <div class="grid w-full max-w-[420px] content-start gap-2.5">
       <div v-if="visible.includes('push')" :key="`push-${run}`" class="prc-zoom">
         <PermissionRequest
@@ -149,7 +149,7 @@ const liveNow = computed(() => (touched.value ? undefined : now.value))
 
 <style>
 /* The original's stage shows the cards at 108% */
-.prc-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #f9f9f9; }
+.prc-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #fafafa; }
 .dark .prc-stage { background: #1f1f21; }
 /* A card that joins rises in; one that leaves goes at once */
 .prc-zoom { zoom: 1.08; min-width: 0; animation: prc-card-in 400ms cubic-bezier(0.3, 0.9, 0.2, 1) backwards; }

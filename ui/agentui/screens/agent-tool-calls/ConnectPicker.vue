@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from '../../agents/agent-org-chart/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
+import { rolledPattern } from '../../agents/_shared/pixel-patterns'
 import ToolLogo from './ToolLogo.vue'
 import type { AvailableTool, ToolCallsAgent, ToolCallsTool } from './tool-calls'
 
@@ -127,7 +128,7 @@ onMounted(() => input.value?.focus())
           <div class="atc-art relative grid h-[104px] place-items-center overflow-hidden rounded-lg" aria-hidden="true">
             <span class="atc-art__rings" />
             <span class="relative flex items-center gap-5">
-              <span class="atc-mark size-10 rounded-[10px]!"><PixelMark :seed="agent.id" :pattern="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : undefined" color="var(--atc-pixel)" :size="18" /></span>
+              <span class="atc-mark size-10 rounded-[10px]!"><PixelMark :cells="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : rolledPattern(agent.id)" color="var(--atc-pixel)" :size="18" transition="opacity 240ms ease" /></span>
               <UIcon name="i-hugeicons-arrow-data-transfer-horizontal" class="size-3.5 text-(--as-faint)" />
               <Transition name="atc-swap" mode="out-in">
                 <span :key="current.id" class="atc-mark size-10 rounded-[10px]!"><ToolLogo :logo="current.logo" :color="current.color" :icon="current.icon" :size="20" /></span>

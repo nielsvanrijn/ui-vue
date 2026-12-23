@@ -69,7 +69,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="rpm-stage -m-6 flex min-h-[560px] items-center justify-center rounded-lg px-6 py-[75px] sm:-m-10 sm:px-10">
+  <div class="rpm-stage -m-6 flex min-h-[560px] items-center justify-center rounded-lg px-6 py-[75px] sm:-m-[45px] sm:px-[45px]">
     <div class="w-full max-w-[720px]">
       <RepoMap title="acme/web" branch="feat/token-refresh" :files="files" :agents="agents" />
     </div>

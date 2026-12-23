@@ -15,7 +15,7 @@ The face of a voice assistant: a sphere of dots on a canvas that turns slowly an
 | `interactive` | `boolean` | `true` | Pointer effect (mouse only) |
 | `onPress` | `() => void` | `undefined` | Listen with `@press`: the orb becomes a button (Enter/Space) named by its label |
 
-Resting dots use the text colour of the root (`--ui-vo-ink`); set `color` on it to change them. Without `@press` the root is an image named after the state. The label is `aria-live="polite"`. Pauses while off screen or in a background tab. With `prefers-reduced-motion` it draws one still frame per state.
+Resting dots use the text colour of the root (`--ui-vo-ink`); set `color` on it to change them. Without `@press` the root is an image named after the state, and idle shows no line ("Tap to speak" only appears when the orb can be tapped; a `label` object can still set one). The label is `aria-live="polite"`. Pauses while off screen or in a background tab. With `prefers-reduced-motion` it draws one still frame per state.
 
 ## Checked against the original
 
@@ -26,4 +26,3 @@ The demo tours the states like the original's: idle 2 s, listening 3.2 s, thinki
 ## Open points
 
 - The motion (dot layout, listening patches, ring rows, wave, light speed) is our own build and not frame-identical (pro).
-- The idle text "Tap to speak" also shows without `@press`; the original's behaviour there is unknown (owner's call).

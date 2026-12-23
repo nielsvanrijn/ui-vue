@@ -55,7 +55,8 @@ const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 720
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { scatterPattern } from '../_shared/pixel-patterns'
 
 export interface AgentTimingProps {
   participants: TimingParticipant[]
@@ -69,6 +70,12 @@ export interface AgentTimingProps {
 }
 
 const props = withDefaults(defineProps<AgentTimingProps>(), { handoffs: () => [] })
+
+// A person without a mark gets all nine cells
+function markOf(r: TimingParticipant) {
+  if (r.kind === 'person' && !r.mark) return undefined
+  return r.mark && /^[01]{9}$/.test(r.mark) ? r.mark : scatterPattern(r.id)
+}
 
 const uid = useId()
 const rows = computed(() => {
@@ -304,7 +311,7 @@ function hover(s: TimingSegment | null) {
     <div class="atg-body grid">
       <ul class="atg-gutter m-0 list-none p-0 pr-4" aria-hidden="true">
         <li v-for="(r, i) in rows" :key="r.id" class="flex h-16 items-start gap-2 pt-3.75">
-          <PixelMark :id="r.id" class="mt-px" :pattern="r.mark" :full="r.kind === 'person' && !r.mark" :color="r.color" :twinkle="doing[i]!.tone === 'thinking' || doing[i]!.tone === 'tool' || (r.kind !== 'person' && doing[i]!.tone === 'waiting' && !!doing[i]!.text)" />
+          <PixelMark :cells="markOf(r)" :size="16" class="mt-px" :color="r.color" :twinkle="doing[i]!.tone === 'thinking' || doing[i]!.tone === 'tool' || (r.kind !== 'person' && doing[i]!.tone === 'waiting' && !!doing[i]!.text)" />
           <span class="atg-names min-w-0 flex-1">
             <span class="block truncate text-[12.5px] leading-4.5 font-medium" style="color: var(--ui-atg-ink)">{{ r.name }}</span>
             <span

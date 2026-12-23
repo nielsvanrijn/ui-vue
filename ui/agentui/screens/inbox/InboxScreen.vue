@@ -216,6 +216,7 @@ const wa = useWorkArea({
   defaultTabs: ['task'],
   initialTabs: ['task', ...startArtifacts.map(a => a.name)],
   artifacts,
+  editable: true,
   newTab: {
     sources: props.suggested ?? Object.keys(artifacts).slice(0, 4).map(name => ({ id: name, title: name, source: Object.entries(taskMap.value).find(([, t]) => t.artifacts?.includes(name))?.[0] ?? 'Artifact', artifact: name })),
   },

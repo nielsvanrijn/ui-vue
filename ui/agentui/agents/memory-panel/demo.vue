@@ -43,7 +43,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="mpnl-stage -m-6 grid min-h-[660px] content-start justify-items-center rounded-lg px-6 pt-[45px] pb-12 sm:-m-10 sm:px-10" @pointerdown="stop" @keydown="stop">
+  <div class="mpnl-stage -m-6 grid min-h-[660px] content-start justify-items-center rounded-lg px-6 pt-[45px] pb-12 sm:-m-[45px] sm:px-[45px]" @pointerdown="stop" @keydown="stop">
     <MemoryPanel ref="panel" v-model:memories="memories" :max-height="300" />
   </div>
 </template>

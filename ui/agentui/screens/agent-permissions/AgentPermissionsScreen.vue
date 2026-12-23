@@ -21,7 +21,7 @@ const LEVELS = ['allow', 'ask', 'never'] as const
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, h, markRaw, nextTick, ref, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea, type ShellUser, type WorkAreaTab } from '../app-shell/shell'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -134,11 +134,12 @@ function onPresetKey(e: KeyboardEvent) {
 // The open app on the right
 const openId = ref<string | null>(props.defaultApp)
 const current = computed(() => apps.value.find(a => a.id === openId.value) ?? null)
-const tab = { id: 'app', title: 'App', icon: 'i-hugeicons-dashboard-square-02' } satisfies WorkAreaTab
+const tab: WorkAreaTab = { id: 'app', title: 'App', icon: 'i-hugeicons-dashboard-square-02' }
 const wa = useWorkArea({ tabs: [tab], newTab: false }, !!props.defaultApp)
 watch(current, (a) => {
   tab.title = a?.name ?? 'App'
-  tab.icon = a?.logo ?? a?.icon ?? 'i-hugeicons-dashboard-square-02'
+  // The app's own 16px tile, as on the original's tab
+  tab.icon = a ? markRaw(() => h(AppMark, { app: a, size: 16 })) : 'i-hugeicons-dashboard-square-02'
   for (const t of wa.tabs.value) {
     if (t.id === 'app') {
       t.title = tab.title

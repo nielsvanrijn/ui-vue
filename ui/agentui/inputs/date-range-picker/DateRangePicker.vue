@@ -321,9 +321,9 @@ const MODES: { id: CompareMode, label: string }[] = [
       :aria-controls="open ? `${uid}-panel` : undefined"
       @click="setOpen(!open)"
     >
-      <span class="drpc-ico-box"><UIcon name="i-lucide-calendar" mode="svg" class="drpc-ico size-3.5 [--drpc-sw:1.9]" /></span>
+      <span class="drpc-ico-box"><UIcon name="i-lucide-calendar" mode="svg" class="drpc-ico drpc-ico--cal size-3.5" /></span>
       <span class="font-medium text-(--drpc-fg)">{{ formatRange(value) }}</span>
-      <span class="drpc-ico-box drpc-chev" :class="open && 'rotate-180'"><UIcon name="i-lucide-chevron-down" mode="svg" class="drpc-ico size-[10.67px] [--drpc-sw:2.48]" /></span>
+      <span class="drpc-ico-box drpc-chev" :class="open && 'rotate-180'"><UIcon name="i-lucide-chevron-down" mode="svg" class="drpc-ico size-[10.67px]" /></span>
     </button>
 
     <Transition name="drpc-pop">
@@ -546,8 +546,10 @@ const MODES: { id: CompareMode, label: string }[] = [
   .drpc-custom { display: none; }
 }
 .drpc-ico-box { display: grid; place-items: center; width: 16px; height: 16px; flex-shrink: 0; }
-/* Thinner strokes than Lucide's default 2, as in the original */
-.drpc-ico :is(path, rect, circle, line, polyline) { stroke-width: var(--drpc-sw, 1.65); }
+/* The original strokes 1.65 at 16px; the smaller trigger glyphs scale it up to keep the same line weight */
+.drpc-ico { --icon-stroke: 1.65; }
+.drpc-ico--cal { --icon-stroke: 1.9; }
+.drpc-chev .drpc-ico { --icon-stroke: 2.48; }
 .drpc-chev { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 .drpc-preset {
   display: flex;

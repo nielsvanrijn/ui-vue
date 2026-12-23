@@ -3,7 +3,7 @@ import IntegrationBeam from './IntegrationBeam.vue'
 </script>
 
 <template>
-  <div class="ibm-demo -m-6 grid min-h-[458px] sm:min-h-[518px] grid-cols-[minmax(0,1fr)] place-items-center px-6 py-[52px] sm:-m-10">
+  <div class="ibm-demo -m-6 grid min-h-[458px] sm:min-h-[520px] grid-cols-[minmax(0,1fr)] place-items-center px-6 py-[52px] sm:-m-[45px]">
     <div class="w-[620px] max-w-full">
       <IntegrationBeam />
     </div>

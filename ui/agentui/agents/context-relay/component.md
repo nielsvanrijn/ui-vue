@@ -33,6 +33,8 @@ context-relay now matches the original frame for frame: the average diff dropped
 
 **Icons (Hugeicons pass):** the queue icon, the Done ticks and the reviews star now use the original's Hugeicons (`left-to-right-list-bullet`, `tick-02`, `star`). The handing-off arrow stays Lucide's `arrow-right`, which the original draws. The original's spinners, table, note and token glyphs are its own drawings, so those keep their Lucide stand-ins.
 
+**Icon strokes:** the queue icon and last-message arrow at 1.8, task source icons at 1.6 and the spinners at 2.5, as measured on the original.
+
 ## Open points
 
 - The Idle badge icon may be 1–2 px off; the original draws its own dashed ring there.

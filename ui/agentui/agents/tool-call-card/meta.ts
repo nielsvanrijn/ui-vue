@@ -5,4 +5,5 @@ export default {
   description: 'An agent\'s tool call in one line – live timer, status and summary, folds open to highlighted arguments and result with copy, retry on errors and a group that sums them up.',
   category: 'Agents',
   tier: 'free',
+  stage: { height: 580 },
 } satisfies ComponentMeta

@@ -45,7 +45,8 @@ const STREAK = [0.06, 0.13, 0.27, 0.4, 0.53, 0.67, 0.8, 0.93, 0.93, 0.8, 0.67, 0
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { rolledPattern } from '../_shared/pixel-patterns'
 
 export interface AgentMailroomProps {
   /** Every request, oldest first, with its current state */
@@ -65,6 +66,13 @@ const props = withDefaults(defineProps<AgentMailroomProps>(), {
   limit: 3,
   title: 'Agent mailroom',
 })
+
+const MARK = { size: 12, cell: 2.5, gap: 1, radius: 0.5, transition: 'opacity 240ms ease' } as const
+// All nine cells for people, else a fixed "#"/"." pattern or one from the seed
+function markOf(seed: string, pattern?: string, full?: boolean) {
+  if (full) return undefined
+  return pattern?.length === 9 ? [...pattern].map(c => c === '#') : rolledPattern(seed)
+}
 
 const uid = useId()
 
@@ -313,7 +321,7 @@ const openStatus = computed(() => {
         <div ref="dispEl" class="amr-card h-36 overflow-hidden p-2.5 max-sm:order-1">
           <div class="mb-2.5 flex h-7 items-center gap-[9px]">
             <span class="amr-chip grid size-7 shrink-0 place-items-center rounded-lg">
-              <PixelMark :seed="dispatcher.id" :pattern="dispatcher.mark" color="var(--amr-mark)" :size="16" :cell="3" :gap="1.5" :working="!!current" />
+              <PixelMark v-bind="MARK" :cells="markOf(dispatcher.id, dispatcher.mark)" :twinkle="!!current" color="var(--amr-mark)" :size="16" :cell="3" :gap="1.5" />
             </span>
             <span class="grid min-w-0 flex-1">
               <span class="truncate text-[13px] leading-4 font-medium text-(--amr-hi)">{{ dispatcher.name }}</span>
@@ -340,7 +348,7 @@ const openStatus = computed(() => {
               <span class="min-w-0 flex-[1_1_0%] truncate leading-5" :class="current.state === 'reading' && 'amr-shine'">{{ current.subject }}</span>
               <span v-if="current.state === 'reading'" class="shrink-0 text-[11.5px] leading-5 text-(--amr-muted)">Reading…</span>
               <span v-else-if="target(current.to)" :key="current.to" class="amr-swap inline-flex max-w-[45%] shrink-0 items-center gap-[5px] text-[11.5px] leading-5 font-medium text-(--amr-hi)">
-                <PixelMark :seed="target(current.to)!.seed" :pattern="target(current.to)!.mark" :color="target(current.to)!.color" :full="target(current.to)!.full" />
+                <PixelMark v-bind="MARK" :cells="markOf(target(current.to)!.seed, target(current.to)!.mark, target(current.to)!.full)" :color="target(current.to)!.color" />
                 <span class="truncate">{{ target(current.to)!.name }}</span>
               </span>
             </button>
@@ -351,7 +359,7 @@ const openStatus = computed(() => {
           <TransitionGroup tag="ul" name="amr-row" class="m-0 mt-2 grid h-12 list-none grid-cols-[minmax(0,1fr)] overflow-hidden p-0">
             <li v-for="m in history" :key="m.id" class="-mx-1 flex h-6 items-center gap-2 px-[13px] leading-5">
               <span v-if="target(m.to)" class="flex max-w-1/2 shrink-0 items-center gap-1.5 overflow-hidden">
-                <PixelMark :seed="target(m.to)!.seed" :pattern="target(m.to)!.mark" :color="target(m.to)!.color" :full="target(m.to)!.full" />
+                <PixelMark v-bind="MARK" :cells="markOf(target(m.to)!.seed, target(m.to)!.mark, target(m.to)!.full)" :color="target(m.to)!.color" />
                 <span class="truncate font-medium">{{ target(m.to)!.name }}</span>
               </span>
               <span class="min-w-0 flex-[1_1_0%] truncate text-(--amr-muted)">{{ m.subject }}</span>
@@ -363,7 +371,7 @@ const openStatus = computed(() => {
         <div ref="youEl" class="amr-card h-36 overflow-hidden p-2.5 max-sm:order-3">
           <div class="mb-2.5 flex h-7 items-center gap-[9px]">
             <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-(--amr-you)/10">
-              <PixelMark seed="you" color="var(--amr-you)" full :size="16" :cell="3" :gap="1.5" />
+              <PixelMark v-bind="MARK" color="var(--amr-you)" :size="16" :cell="3" :gap="1.5" />
             </span>
             <span class="grid min-w-0 flex-1">
               <span class="truncate text-[13px] leading-4 font-medium text-(--amr-hi)">You</span>
@@ -406,7 +414,7 @@ const openStatus = computed(() => {
         >
           <header class="grid h-[30px] grid-cols-[1fr_auto_1fr] items-center gap-2 pr-1.5 pl-2">
             <span class="flex gap-[3px]">
-              <PixelMark v-for="a in team.agents.slice(0, 2)" :key="a.id" :seed="a.id" :pattern="a.mark" :color="team.color" />
+              <PixelMark v-for="a in team.agents.slice(0, 2)" :key="a.id" v-bind="MARK" :cells="markOf(a.id, a.mark)" :color="team.color" />
             </span>
             <span class="truncate text-[10.5px] leading-5 font-medium tracking-[0.06em] text-(--amr-muted) uppercase">{{ team.name }}</span>
             <span :key="teamCount(team.id)" class="amr-pop justify-self-end rounded px-[3px] text-[10.5px] leading-5 text-(--amr-dim) tabular-nums">{{ teamCount(team.id) }}</span>
@@ -429,7 +437,7 @@ const openStatus = computed(() => {
                 <span class="block truncate pl-[23px] leading-4 text-(--amr-muted)">{{ m.from }}</span>
                 <span class="flex items-center justify-between gap-2.5 self-end pl-[23px] text-[11.5px] leading-4">
                   <span class="flex min-w-0 items-center gap-1.5">
-                    <PixelMark v-if="target(m.to)" :seed="target(m.to)!.seed" :pattern="target(m.to)!.mark" :color="team.color" />
+                    <PixelMark v-if="target(m.to)" v-bind="MARK" :cells="markOf(target(m.to)!.seed, target(m.to)!.mark)" :color="team.color" />
                     <span class="truncate">{{ target(m.to)?.name }}</span>
                   </span>
                   <span v-if="m.at" class="inline-flex shrink-0 items-center gap-1 text-(--amr-dim) tabular-nums">
@@ -496,7 +504,7 @@ const openStatus = computed(() => {
                 {{ openLive.to === 'you' ? 'Sent to' : 'Agent' }}
               </dt>
               <dd class="m-0 inline-flex items-center gap-1.5 text-(--amr-hi)">
-                <PixelMark :seed="target(openLive.to)!.seed" :pattern="target(openLive.to)!.mark" :color="target(openLive.to)!.color" :full="target(openLive.to)!.full" />
+                <PixelMark v-bind="MARK" :cells="markOf(target(openLive.to)!.seed, target(openLive.to)!.mark, target(openLive.to)!.full)" :color="target(openLive.to)!.color" />
                 {{ target(openLive.to)!.name }}<span v-if="target(openLive.to)!.team" class="text-(--amr-muted)">· {{ target(openLive.to)!.team }}</span>
               </dd>
             </template>

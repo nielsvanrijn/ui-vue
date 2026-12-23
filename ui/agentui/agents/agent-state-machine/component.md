@@ -20,7 +20,7 @@ Agent State Machine now matches the original frame for frame in dark mode. Acros
   - A blue streak (8 stacked dashes, 530ms) runs along each transition, including the retry loop on "Calling tool".
   - The little circles where edges leave a card now sit above the cards.
 - **Icons and marks:**
-  - The agent mark is a full 3×3 pixel grid that twinkles in a diagonal wave. I rewrote `PixelMark.vue` for this; only this component imports it.
+  - The agent mark is a full 3×3 pixel grid that twinkles in a diagonal wave. It uses the shared `agents/_shared/PixelMark.vue`.
   - State icons are drawn to the original's sizes.
   - Tool tiles are 18px with a slightly fanned stack (+4° and −3°).
   - The `i-logos-linear-icon` logo rendered as a dark blank, so the demo uses `i-simple-icons-linear` coloured `#5e6ad2`. To support that I added an optional `color` field to `MachineTool` in `machine.ts`.
@@ -30,4 +30,3 @@ To get the same box size in the recordings, the recorder caps our wrapper at 804
 
 ## Open points
 
-- `PixelMark.vue` is a copy for this component only; whether to share one pixel mark across the agents is a decision for the owner.

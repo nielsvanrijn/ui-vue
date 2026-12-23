@@ -393,7 +393,7 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
     <header class="mb-4 flex h-7 items-center gap-2">
       <UDropdownMenu v-if="projects?.length" :items="projectItems" :content="{ align: 'start' }" :ui="{ content: 'min-w-64' }">
         <button type="button" class="acr-proj -ml-2 inline-flex h-7 min-w-0 max-w-[60%] items-center gap-1.5 rounded-md pr-1.5 pl-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <UIcon name="i-lucide-folder" class="acr-dim size-3.5 shrink-0" />
+          <UIcon name="i-lucide-folder" class="acr-folder acr-dim size-3.5 shrink-0" />
           <span class="truncate">{{ current?.name ?? title }}</span>
           <UIcon name="i-hugeicons-arrow-down-01" class="acr-dim size-3 shrink-0" />
         </button>
@@ -405,7 +405,7 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
         </template>
       </UDropdownMenu>
       <h3 v-else-if="title" class="acr-fg m-0 flex min-w-0 items-center gap-1.5 text-[13px] leading-5 font-medium">
-        <UIcon name="i-lucide-folder" class="acr-dim size-3.5 shrink-0" />
+        <UIcon name="i-lucide-folder" class="acr-folder acr-dim size-3.5 shrink-0" />
         <span class="truncate">{{ title }}</span>
       </h3>
       <span class="acr-dim ml-auto flex shrink-0 items-center gap-2.5 text-xs leading-4 tabular-nums">
@@ -561,7 +561,7 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
                 <span v-if="n.agent.tools.length > 4" class="acr-tile -ml-1 grid h-4 place-items-center rounded px-1 text-[10px]">+{{ n.agent.tools.length - 3 }}</span>
               </span>
               <span v-if="n.agent.last" class="acr-dim flex min-w-0 flex-1 items-center gap-1 text-[11px] leading-[14px]" :title="`${n.agent.last.from}: ${n.agent.last.text}`">
-                <UIcon name="i-lucide-corner-down-right" class="size-[11px] shrink-0" />
+                <UIcon name="i-lucide-corner-down-right" class="acr-last size-[11px] shrink-0" />
                 <b class="acr-text max-w-[60%] shrink-0 truncate font-medium">{{ n.agent.last.from }}</b>
                 <span class="min-w-0 truncate">{{ n.agent.last.text }}</span>
               </span>
@@ -676,7 +676,9 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
 .acr-dim { color: color-mix(in srgb, var(--acr-fg) 46%, transparent); }
 .acr-c-active { color: var(--acr-active); }
 .acr-c-waiting { color: var(--acr-waiting); }
-.acr-proj { color: var(--acr-fg); }
+.acr-proj { color: var(--acr-fg); --icon-stroke: 1.8; }
+.acr-folder { --icon-stroke: 1.6; }
+.acr-last { --icon-stroke: 1.8; }
 .acr-proj:hover { background: var(--acr-chip); }
 .acr-card, .acr-tile { background: var(--acr-card); box-shadow: var(--acr-shadow); }
 .acr-card { animation: acr-in 380ms var(--acr-ease) backwards; transition: box-shadow 0.2s; }
@@ -684,7 +686,8 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
 .acr-track { background: var(--acr-chip); }
 .acr-bar { transition: width 0.7s var(--acr-ease), background-color 0.4s; }
 
-.acr-badge { background: var(--acr-chip); }
+.acr-badge { background: var(--acr-chip); --icon-stroke: 2; }
+.acr-badge[data-status="done"] { --icon-stroke: 2.4; }
 .acr-badge[data-status="active"] { color: var(--acr-active); background: var(--acr-active-bg); }
 .acr-badge[data-status="done"] { color: var(--acr-done); background: var(--acr-done-bg); }
 .acr-badge[data-status="waiting"] { color: var(--acr-waiting); background: var(--acr-waiting-bg); }

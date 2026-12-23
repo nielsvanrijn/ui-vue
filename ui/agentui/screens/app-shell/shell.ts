@@ -1,4 +1,4 @@
-import { inject, ref, shallowReactive, toValue, type Component, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
+import { inject, markRaw, ref, shallowReactive, toValue, type Component, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
 
 export interface ShellNavItem {
   label: string
@@ -6,6 +6,8 @@ export interface ShellNavItem {
   icon?: string
   /** Small number on the right, e.g. unread items */
   count?: number | string
+  /** A small unread dot on the icon (apps rail) */
+  dot?: boolean
 }
 
 export interface ShellGroup {
@@ -71,12 +73,27 @@ export interface ShellImageBlock {
   tone?: number
 }
 
+export interface ShellCellStyle {
+  bold?: boolean
+  format?: 'general' | 'number' | 'percent' | 'currency'
+}
+
+export interface ShellSheet {
+  /** Column widths in px */
+  widths?: number[]
+  /** Cell styles by "row:col" (0-based, row 0 is the header) */
+  styles?: Record<string, ShellCellStyle>
+}
+
 export interface ShellArtifact {
   /** Line under the name, e.g. "Edited 2 min ago" */
   updated?: string
-  doc?: { title: string, paragraphs?: string[], bullets?: string[] }
+  /** html, when set, is the document's body as edited; title, paragraphs and bullets are its start */
+  doc?: { title: string, paragraphs?: string[], bullets?: string[], html?: string }
   /** Rows of strings, the first the header; a cell starting with = is a formula */
   table?: string[][]
+  /** Column widths and cell styles of the table */
+  sheet?: ShellSheet
   code?: string
   image?: ShellImageBlock[]
   /** A folder: names (without an extension a subfolder) or file objects */
@@ -90,7 +107,8 @@ export interface WorkAreaTab {
   title: string
   /** Line under the title in the tab's tooltip */
   label?: string
-  icon?: string
+  /** Iconify name, or a component drawn in its place, e.g. an app's 16px logo tile */
+  icon?: string | Component
   /** Classes on the tab's icon, e.g. a colour: `text-(--as-file-doc)` */
   iconClass?: string
   count?: number
@@ -121,6 +139,8 @@ export interface WorkAreaOptions {
   newTab?: MaybeRefOrGetter<WorkAreaNewTab | false | undefined>
   onOpenArtifact?: (name: string) => void
   onArtifactChange?: (name: string, artifact: ShellArtifact) => void
+  /** Artifacts open in the editable viewers (document, sheet, folder) instead of the read-only ones */
+  editable?: boolean
 }
 
 /** A tab as it is open in the strip */
@@ -130,7 +150,7 @@ export interface OpenTab {
   kind: 'tab' | 'artifact' | 'new'
   id: string
   title: string
-  icon?: string
+  icon?: string | Component
   iconClass?: string
   count?: number
   from?: string
@@ -201,7 +221,7 @@ export function useWorkArea(options: WorkAreaOptions = {}, defaultOpen = true): 
       return { key: `n:${counter}`, kind: 'new', id: 'new', title: 'New tab', icon: 'i-hugeicons-globe-02' }
     }
     const tab = own().find(t => t.id === id)
-    if (tab) return { key: `t:${tab.id}`, kind: 'tab', id: tab.id, title: tab.title, icon: tab.icon, iconClass: tab.iconClass, count: tab.count }
+    if (tab) return { key: `t:${tab.id}`, kind: 'tab', id: tab.id, title: tab.title, icon: tab.icon && typeof tab.icon !== 'string' ? markRaw(tab.icon) : tab.icon, iconClass: tab.iconClass, count: tab.count }
     if (artifacts[id] || (options.tabs ?? []).some(t => isArtifactTab(t) && t.artifact === id))
       return { key: `a:${id}`, kind: 'artifact', id, title: id, from: artifactFrom(id) }
   }

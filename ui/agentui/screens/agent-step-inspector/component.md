@@ -8,7 +8,7 @@ One step of an agent run opened up, inside the App Shell with the sidebar folded
 - `TraceList.vue`: the "What the agent did" rows with their time bars and the replay state.
 - `FieldBox.vue`: input and output fields, Before / Now for Compare, the waiting lines and the landing glow.
 - `inspector.ts`: types (`InspectorRun`, `InspectorStep`, `InspectorItem`, `TraceRow`, `InspectorField`, `InspectorSuggestion`), `sampleRun()` (the weekly content run) and `formatMs`.
-- Reuses `app-shell`, `agents/agent-timing/PixelMark.vue` (the agent's mark) and `feedback/skeleton`.
+- Reuses `app-shell`, `agents/_shared/PixelMark.vue` (the agent's mark) and `feedback/skeleton`.
 
 ## Props
 

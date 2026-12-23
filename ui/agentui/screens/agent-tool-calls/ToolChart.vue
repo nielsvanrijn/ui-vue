@@ -40,7 +40,8 @@ function elbow(points: [number, number][]) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import PixelMark from '../../agents/agent-org-chart/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
+import { rolledPattern } from '../../agents/_shared/pixel-patterns'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import StatusChip, { type ChipTone } from './StatusChip.vue'
 import ToolLogo from './ToolLogo.vue'
@@ -264,7 +265,7 @@ function cardLabel(c: ChartCard) {
       @focus="current = AGENT"
     >
       <span class="atc-mark size-[30px]">
-        <PixelMark :seed="agent.id" :pattern="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : undefined" color="var(--atc-pixel)" :working="agentState === 'running'" />
+        <PixelMark :cells="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : rolledPattern(agent.id)" color="var(--atc-pixel)" :size="16" :twinkle="agentState === 'running'" transition="opacity 240ms ease" />
       </span>
       <span class="grid min-w-0 flex-1">
         <b class="truncate text-sm/5 font-medium text-(--as-strong)" dir="auto">{{ agent.name }}</b>

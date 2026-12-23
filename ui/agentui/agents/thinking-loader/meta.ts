@@ -5,4 +5,5 @@ export default {
   description: 'A small "the model is working" chip – phases roll through the label with a sweeping light, and it settles on "Thought for 6s" when done.',
   category: 'Agents',
   tier: 'free',
+  stage: { height: 420 },
 } satisfies ComponentMeta

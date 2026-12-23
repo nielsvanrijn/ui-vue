@@ -7,8 +7,9 @@ The frame every screen sits in: a collapsible, resizable sidebar (workspace menu
 - `AppShell.vue`: the shell. `layout="flat"` gives App Shell Flat (see `../app-shell-flat`).
 - `shell.ts`: types, `useWorkArea()`, `useShellWorkArea()`, `useShell()`, defaults, `fileKind()` / `FILE_ICON`.
 - `WorkspacePanel.vue`: a New tab's content (address, Tools, Suggested). Usable on its own.
-- `ArtifactView.vue`: read-only artifact viewer (doc, table, code, image, files, preview).
-- `ArtifactChips.vue`: file chips with a glyph by type.
+- `ArtifactView.vue`: what an artifact tab shows: read-only by default; with `editable` a file header (glyph tile, name, from · updated · item count) over the editable viewers below.
+- `ArtifactDoc.vue`, `ArtifactSheet.vue`, `ArtifactFolder.vue`: the editable document, sheet with formulas and Finder-style folder (props `name`, `artifact`; emit `change` with the whole artifact, the folder also `openFile`).
+- `ArtifactChips.vue`: file chips with a glyph by type (`size`: `md` 28px / 12.5px, `sm` 26px / 12px).
 - `SideCards.vue`: the what's new stack and the Getting started card.
 - `ShellToast.vue`: the shell's status pill (see Toast below).
 - Empty, loading and spinner states: use `../../feedback/empty-state/EmptyState.vue`, `../../feedback/skeleton/Skeleton.vue` + `SkeletonLoading.vue` and `../../feedback/spinner/Spinner.vue`. These are the same pieces the original shell uses.
@@ -46,22 +47,26 @@ The shell fills its parent (`h-full w-full`). On the docs site a screen's demo g
 | `nav` | `ShellNavItem[]` (`{ label, icon?, count? }`) | New chat, Folders, Integrations | Menu |
 | `projects` | `string[]` | | List under "Projects" |
 | `groups` | `ShellGroup[]` (`{ label, items: ShellNavItem[] }`) | | Extra labelled lists, e.g. Workspace, Pipelines |
-| `chats` | `ShellChat[]` (`{ id, title, project?, pinned?, unread? }`) | | Chats; projects become folders holding their chats, the rest under Pinned and Chats |
+| `chats` | `ShellChat[]` (`{ id, title, project?, pinned?, unread? }`) | | Chats, as the original lists them: Pinned (chats and pinned folders), Projects as folders holding their chats (closed: folder, open: folder-open, a chevron on hover), your groups, then Chats. The shell keeps its own copy as the user changes it; a new array resets it |
+| `defaultOpenFolders` | `string[]` | `[]` | Folders open at the start |
+| `chatActions` | `boolean` | `true` | ⋯ menu and pin on hover for chats and folders, drag to reorder (chats onto chats, into a folder; folders onto folders). Chat menu: Rename ⌥⌘R, Pin ⌥⌘P, Mark as unread ⇧⌘U, Project ▸, Section ▸, Share, Copy ▸ (link, Markdown, chat ID), Open in new window, Archive ⇧⌘A; the shortcuts work on the focused row. Folder menu: Pin, Rename, Section ▸, Open project page, Archive chats, Remove project |
 | `sidebarWidth` / `panelWidth` | `{ default?, min?, max? }` | 272/220/380 and 360/280/560 | Edge drag, arrow keys (Shift = bigger steps), Home/End, double-click resets. Above a 1440px wide shell the panel's default and max grow in proportion |
-| `header` | `boolean \| { title?, border? }` | `false` | Bar over the page: title (the `active` label by default, slot `header-title`) and actions (Share and More by default, slot `header-actions`). Inset draws a line under it; `border: false` drops it |
+| `header` | `boolean \| { title?, border?, breadcrumb?, actions? }` | `false` | Bar over the page: title (the `active` label by default, slot `header-title`) and actions (Share and More by default, slot `header-actions`; `actions: false` drops them). Inset draws a line under it; `border: false` drops it. `breadcrumb: ['Home', 'Getting started']` shows a breadcrumb `nav` instead of the title, with 20px left padding; the earlier crumbs emit `navigate` |
 | `sideCards` | `boolean` | `true` | What's new and Getting started; slot `sidebar-cards` replaces them |
 | `workArea` | `WorkAreaOptions \| WorkArea` | | The work area; without it (and without the `panel` slot) there is no right column |
 | `panelTitle` | `string` | `'Workspace'` | Name of the work area (labels, "Open workspace" button, plain panel's tab) |
 | `panelHeading` | `string` | | Tab text of a plain `panel` slot |
 | `defaultPanelOpen` / `v-model:panelOpen` | `boolean` | `true` | Work area unfolded |
 | `defaultCollapsed` / `v-model:collapsed` | `boolean` | `false` | Sidebar folded to a 48px icon rail with tooltips |
+| `rail` | `'default' \| 'apps'` | `'default'` | `apps`: the folded sidebar is a 52px column of app icons (34px, 18px glyphs) under a 30px workspace logo that opens the workspace menu, without search; `nav` items on top (`dot` adds an unread dot), `railFoot` at the bottom above the account. The `sidebar` slot still fills the expanded / drawer sidebar |
+| `railFoot` / `railActive` | `ShellNavItem[]` / `string` | | Bottom items of the apps rail; the rail item marked current (default `active`) |
 | `layout` | `'inset' \| 'flat'` | inset, or flat under `[data-shell="flat"]` | |
 | `userMenu` / `workspaceMenu` | `DropdownMenuItem[][]` | built-in menus | Replace the account / workspace menus |
 | `back` | `string` | | A "‹ label" back button (e.g. `"Settings"`) in place of the workspace menu; emits `back`. The rail shows the chevron instead of the logo |
 
 ### Events
 
-`navigate(label)` for menu, project and group items; `openChat(chat)`; `back` for the `back` button; `openTool(id)` for a tool or a suggestion without an artifact in a New tab; `menu(label)` for the built-in account / workspace menus (e.g. `"Appearance: Dark"`, `"Log out"`); `update:panelOpen`, `update:collapsed`.
+`navigate(label)` for menu, project and group items (and breadcrumb crumbs, Open project page); `openChat(chat)`; `update:chats` / `update:projects` after a rename, pin, move, reorder, archive or removal; `chatAction(action, chat)` (`rename`, `pin`, `unpin`, `unread`, `read`, `move`, `share`, `copy-link`, `copy-markdown`, `copy-id` – it also copies the id –, `new-window`, `archive`); `projectAction(action, name)` (`pin`, `unpin`, `rename`, `open`, `archive-chats`, `remove`); `back` for the `back` button; `openTool(id)` for a tool or a suggestion without an artifact in a New tab; `menu(label)` for the built-in account / workspace menus (e.g. `"Appearance: Dark"`, `"Log out"`); `update:panelOpen`, `update:collapsed`.
 
 ### Slots
 
@@ -83,11 +88,17 @@ The shell fills its parent (`h-full w-full`). On the docs site a screen's demo g
 
 ### Work area
 
-`WorkAreaOptions`: `tabs` (your own `{ id, title, icon?, iconClass?, count?, content? }` and artifacts `{ artifact, from? }`; `iconClass` styles the icon, e.g. `text-(--as-file-doc)`), `defaultTabs` (ids open at the start and after the last tab was closed; `"new"` adds a New tab; default: every tab, or one New tab), `initialTabs`, `artifacts` (by file name), `newTab` (`{ tools?, sources?, onOpen? }`, or `false` for no + and no New tabs; may be a ref or getter, so it can change), `onOpenArtifact`, `onArtifactChange`.
+`WorkAreaOptions`: `tabs` (your own `{ id, title, icon?, iconClass?, count?, content? }` – `icon` is an Iconify name or a component drawn in its place, e.g. an app's 16px logo tile – and artifacts `{ artifact, from? }`; `iconClass` styles the icon, e.g. `text-(--as-file-doc)`), `defaultTabs` (ids open at the start and after the last tab was closed; `"new"` adds a New tab; default: every tab, or one New tab), `initialTabs`, `artifacts` (by file name), `newTab` (`{ tools?, sources?, onOpen? }`, or `false` for no + and no New tabs; may be a ref or getter, so it can change), `editable` (artifacts open in the editable viewers; off by default), `onOpenArtifact`, `onArtifactChange`.
 
 `useWorkArea(options, defaultOpen?)` returns the state (`tabs`, `active`, `panelOpen` refs) and `open(name, from?)`, `show(id)`, `openNew()`, `close(key)`, `closeOthers`, `closeRight`, `closeAll`, `artifact(name)`, `setArtifact(name, value)`, `replace(key, name, from?)`. Pass it as `work-area` when the page opens artifacts itself; inside the page `useShellWorkArea()` returns the same object.
 
-`ShellArtifact`: `{ updated?, doc?: { title, paragraphs?, bullets? }, table?: string[][], code?, image?: { x, y, w, h, tone? }[] (120 × 80 grid), files?: (string | ShellFile)[], preview?: Component }`. Bullets starting with `[ ] ` / `[x] ` render as a checklist; `=SUM/AVERAGE/MIN/MAX/COUNT(A1:B2)` cells are worked out.
+`ShellArtifact`: `{ updated?, doc?: { title, paragraphs?, bullets?, html? }, table?: string[][], sheet?: { widths?, styles? }, code?, image?: { x, y, w, h, tone? }[] (120 × 80 grid), files?: (string | ShellFile)[], preview?: Component }`. Bullets starting with `[ ] ` / `[x] ` render as a checklist. `sheet.styles` are by `"row:col"` (0-based): `{ bold?, format?: 'general' | 'number' | 'percent' | 'currency' }`.
+
+Read-only (default): `=SUM/AVERAGE/MIN/MAX/COUNT(A1:B2)` cells are worked out. Editable (`editable: true`), each with a 40px toolbar (one Tab stop), a context menu (right click, Shift F10) and a polite live region:
+
+- Document: a multi-line textbox you write in; edits are kept as `doc.html` (sanitised to a small tag allow-list). Undo/redo, text style menu, ⌘B/I/U, ⇧⌘X, ⌘E, ⌘K link, ⇧⌘7/8/9 lists, ⌘Enter ticks a checklist item, Tab nests, markdown at a line's start (`# `, `- `, `1. `, `[ ] `, `> `); word and character count.
+- Sheet: name box and fx bar, column letters and row numbers with spare rows and columns, a `role="grid"` with `aria-activedescendant`. Formulas with refs, ranges, operators and SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, IF, ROUND, ABS, AND, OR, NOT (errors as `#DIV/0!`, `#NAME?`, `#REF!`, `#VALUE!`); Excel keys (arrows, Shift/⌘ arrows, Tab/Enter, type/F2/Esc, `=` then click inserts a ref, ⌘A/C/X/V as TSV, ⌘Z/⇧⌘Z, ⌘B, Delete); bold, number formats, sort, insert/delete rows and columns, fill handle, column resize; Sum / Average / Count of a range.
+- Folder: back/forward, path, list and icon views, sort menu, search, a multi-select listbox (click, Shift, ⌘; ↑↓, ⌘A, type-ahead), Enter opens (file in its own tab, folder in place), Space Quick Look (dialog), F2 rename, ⌘D duplicate, ⌘⌫ trash, ⇧⌘N new folder, ⌘1/⌘2, ⌘F, ⌘[ ⌘] ⌘↑.
 
 ### Styling hooks
 
@@ -101,7 +112,8 @@ The shell fills its parent (`h-full w-full`). On the docs site a screen's demo g
 
 - Work area tabs: one Tab stop (roving tabindex), ←/→/Home/End move and bring the tab to the front, × or Delete/Backspace closes it (also a single tab; focus to its neighbour; the last one folds the work area and focuses its open button), right click or Shift+F10 opens Close / Close others / Close tabs to the right / Close all. + opens a focused New tab.
 - Edges are focusable `role="separator"` with `aria-valuenow/min/max`.
-- ⌘K / Ctrl+K opens the search palette (menu, projects or groups, chats).
+- ⌘K / Ctrl+K opens the search palette (menu, projects or groups, chats), unless an editor (a contenteditable or a handler that prevented it) uses the key.
+- Chat rows: ⋯ (labelled "Options for …") and pin ("Pin …" / "Unpin …", `aria-pressed`) per row; rename in place (Enter keeps, Esc drops).
 - The work area is a labelled `aside`, `inert` while folded. Sidebar items are buttons with `aria-current="page"`; in the rail every icon has a label and a tooltip.
 - Below 900px of shell width, the sidebar and the work area become drawers with a scrim.
 
@@ -111,10 +123,13 @@ Checked against the original's full-screen page (1440 × 900) in dark and light,
 
 Motion was compared frame by frame against the original in dark and light (recorded frame sequences plus the running CSS animations and transitions): folding the sidebar and the work area (columns slide over 420ms while the work area fades and drifts 16px; the open button fades in after 160ms), the rail's logo / expand crossfade, hover on items, icon buttons, search and work-area rows, tab hover and close, and the Getting started card growing into the setup guide and back. Timings and easings match the measured ones. The account, workspace and tab menus scale in from 0.96 with a 4px drift (220ms; submenus 160ms from 0.98) and close at once; the search palette's overlay fades in over 200ms and the palette drops 6px over 260ms, as measured on the original; the Getting started card rises 6px over 360ms on load.
 
+The chat sidebar (order, folder icons, hover tools, ⋯ menus with submenus and their placement – they flip above the row when the shell has no room below), the apps rail (agent-chat-rail), the breadcrumb header (onboarding), the 16px app tile in a tab (agent-permissions) and the small chips (agent-tasks) were compared against the original's pages in dark and light at 1440 × 900; the editable document, sheet and folder against the original's App Shell and AI Chat / Agents pages (static and their main interactions).
+
 ## Open points
 
 - The project icon is `folder-open`; the original's folder with a curved arrow has no Hugeicons match.
-- Artifacts are read-only: no sheet editing, formulas beyond SUM/AVERAGE/MIN/MAX/COUNT over a range, rich-text editing, Finder-style folder (rename, Quick Look, multi-select), or the artifact toolbars and context menus the docs describe (too big for this pass).
-- Chats have no ⋯ menu, pin on hover or drag to reorder / into a folder (too big for this pass).
+- Editable viewers: the document's formatting uses the browser's editing commands; the sheet's fill copies rather than continuing series and arrow keys don't point at cells inside a formula; the folder has no undo, no drag into folders and Quick Look doesn't close on an outside click. The file glyphs are Hugeicons outlines where the original draws filled file icons.
+- Drag and drop in the sidebar shows our own drop line / folder tint (the original's drag feedback wasn't observable in a headless browser). The Section and Archive menu icons are the closest Hugeicons.
+- Several AI Chat screens still render `../assistant-home/ChatSidebar.vue` in the `sidebar` slot (agent-chat, agent-chat-progress, agent-chat-rail's chat column, ai-chat-workflow, ai-chat-revenue, ai-chat-spend, assistant-overview); they can drop it for the shell's own chat list like assistant-home, ai-chat-agents and ai-chat-connection did.
 - The New tab's address field only emits on Enter (no browser view), and a tool's ⋯ button has no menu.
 - Inset with `header`: the original's layout for this combination wasn't visible; ours puts the bar at the top of the page panel with a line under it.

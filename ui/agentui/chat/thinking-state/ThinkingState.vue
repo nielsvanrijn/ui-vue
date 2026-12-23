@@ -180,7 +180,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
           >
             <span class="flex h-5 w-4 shrink-0 items-center justify-center" aria-hidden="true">
               <template v-if="step.kind === 'search'">
-                <UIcon :name="step.icon ?? 'i-hugeicons-global-search'" class="size-4 text-[var(--ths-icon)]" />
+                <UIcon :name="step.icon ?? 'i-hugeicons-global-search'" class="ths-search size-4 text-[var(--ths-icon)]" />
               </template>
               <span v-else class="ths-node" :data-active="i === activeIndex || undefined" />
             </span>
@@ -319,6 +319,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
   transform-origin: top;
   animation: ths-line 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.ths-search { --icon-stroke: 1.6; }
 .ths-node {
   display: block;
   width: 5px;

@@ -28,6 +28,8 @@ Copy its folder into your project. It needs Nuxt UI:
 
 Add the folder to Tailwind's sources (`@source "../path/to/ui";`) so its classes are generated.
 
+Import [`ui/icons.css`](./ui/icons.css) once after Nuxt UI's CSS: components set their icons' stroke width through it. In Nuxt, set `icon: { mode: 'svg' }` so icons render as inline SVG, as they do in plain Vue.
+
 ## Collections
 
 | Collection | Contents |

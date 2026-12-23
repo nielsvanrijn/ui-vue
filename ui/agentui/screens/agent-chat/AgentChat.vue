@@ -72,6 +72,7 @@ const chats = computed(() => (props.empty ? [] : AGENT_CHATS))
 const wa = useWorkArea({
   tabs: [{ id: 'brief', title: 'Summer launch', icon: 'i-hugeicons-task-01' }],
   defaultTabs: ['brief'],
+  editable: true,
   newTab: {
     sources: [
       { id: 'guide', title: 'brand-guide.md', source: 'Summer launch', mark: 'B', artifact: 'brand-guide.md' },
@@ -83,7 +84,7 @@ const wa = useWorkArea({
   artifacts: {
     'brand-guide.md': { updated: 'Edited yesterday', doc: { title: 'Brand guide – summer', paragraphs: ['Warm, unhurried, a little sun-faded. We sell the feeling of the first warm evening, not the fabric spec.', 'Photograph on skin and in daylight; no studio white.'], bullets: ['Sand, olive and off-white lead; ink only for type', 'Say “linen”, never “flax”', 'One claim per ad'] } },
     'launch-budget.csv': { table: [['Channel', 'Share', 'Per week'], ['Instagram', '55%', '1320'], ['TikTok', '35%', '840'], ['Facebook', '10%', '240'], ['Total', '100%', '=SUM(C2:C4)']] },
-    'product-photos': { files: ['overshirt-sand-front.jpg', 'overshirt-sand-back.jpg', 'overshirt-olive-front.jpg', 'detail-buttons.jpg', 'on-model-evening.jpg', 'flatlay-summer.png'] },
+    'product-photos': { files: [{ name: 'overshirt-back.png', size: '398 KB', modified: 'Nov 4' }, { name: 'overshirt-detail.png', size: '276 KB', modified: 'Nov 4' }, { name: 'overshirt-front.png', size: '412 KB', modified: 'Nov 4' }] },
   },
 })
 

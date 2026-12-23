@@ -16,5 +16,4 @@ The component itself already matched the original: sizes, colours, the hairlines
 
 ## Open points
 
-- The formatting icons are drawn at 1.5; the original's are 1.8. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
 - Not recorded: hover and press states (same CSS as the original).

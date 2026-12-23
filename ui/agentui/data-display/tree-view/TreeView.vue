@@ -287,13 +287,14 @@ function onKeydown(ev: KeyboardEvent) {
   height: var(--tvc-chev);
   color: var(--tvc-faint);
   transition: transform 200ms var(--tvc-ease), color 90ms ease;
+  --icon-stroke: 2;
 }
 .tvc__chev > * { display: block; }
 .tvc__chev:dir(rtl) > * { transform: scaleX(-1); }
 .tvc__item[aria-expanded="true"] > .tvc__row > .tvc__chev { transform: rotate(90deg); }
 .tvc__item[aria-expanded="true"] > .tvc__row > .tvc__chev:dir(rtl) { transform: rotate(-90deg); }
 
-.tvc__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; margin-inline-end: 4px; overflow: hidden; color: var(--tvc-icon); }
+.tvc__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; margin-inline-end: 4px; overflow: hidden; color: var(--tvc-icon); --icon-stroke: 1.6; }
 .tvc__icon > * { display: block; width: 100%; height: 100%; object-fit: contain; }
 .tvc__item[aria-selected="true"] > .tvc__row .tvc__icon { color: var(--tvc-ink); }
 

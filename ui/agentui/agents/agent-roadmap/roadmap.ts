@@ -1,3 +1,13 @@
+import { hashId } from '../_shared/pixel-patterns'
+
+/** Colours an agent's mark gets when it brings none of its own */
+export const MARK_PALETTE = ['#3b82f6', '#8b5cf6', '#14b8a6', '#ec4899', '#f97316', '#22c55e', '#0ea5e9', '#eab308']
+
+/** A stable colour from the palette for an id */
+export function colorFor(id: string) {
+  return MARK_PALETTE[hashId(id) % MARK_PALETTE.length]!
+}
+
 export type RoadmapHealth = 'on-track' | 'at-risk' | 'off-track' | 'waiting' | 'done'
 
 export interface RoadmapAgent {

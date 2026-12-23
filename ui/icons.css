@@ -1,0 +1,14 @@
+/*
+ * Icon stroke widths. Iconify glyphs carry a fixed stroke (Hugeicons 1.5, Lucide 2); inline SVG
+ * icons (UIcon in plain Vue, and in Nuxt with icon mode 'svg') take it from these variables instead:
+ *   --icon-stroke        a component's own width for the icons inside it
+ *   --icon-stroke-force  an ancestor's width that also wins over nested components' --icon-stroke
+ * Zero specificity in the base layer, so any component rule on the paths still wins.
+ */
+@layer base {
+  :where(.iconify--hugeicons [stroke-width="1.5"]) { stroke-width: var(--icon-stroke-force, var(--icon-stroke, 1.5)); }
+  :where(.iconify--lucide [stroke-width="2"]) { stroke-width: var(--icon-stroke-force, var(--icon-stroke, 2)); }
+
+  /* Lay inline SVG icons out like @nuxt/icon's CSS icons (preflight makes svg a block) */
+  svg.iconify { display: inline-block; vertical-align: baseline; }
+}

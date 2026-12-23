@@ -12,7 +12,7 @@ One agent and the tools it can call, inside the App Shell. The agent sits on top
 - `PathMenu.vue`: the inline crumb menus (agent and time range). They are inline, so they scale with the docs stage.
 - `StatusChip.vue`, `ToolLogo.vue`: small shared pieces.
 - `tool-calls.ts`: types, formatting helpers, the Folder and Stripe logos and the sample (agent, tools, calls, available tools, live steps).
-- Reuses `agents/agent-org-chart/PixelMark.vue` for the agent's pixel mark, plus `feedback/empty-state`, `feedback/skeleton`, `feedback/spinner`, `buttons/button` and `navigation/segmented-control`.
+- Reuses `agents/_shared/PixelMark.vue` for the agent's pixel mark, plus `feedback/empty-state`, `feedback/skeleton`, `feedback/spinner`, `buttons/button` and `navigation/segmented-control`.
 
 ## Props
 

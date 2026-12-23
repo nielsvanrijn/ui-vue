@@ -22,6 +22,8 @@ The component now matches the original frame for frame in dark mode. Over the 15
 
 The decided list keeps its expandable rows, now in the original's layout (reason, a "Changed to: …" or red "Rejected – …" note, then the input). The card still has its Edit / Ask for changes textarea flow.
 
+**Icon strokes:** chevrons, pager arrows and the Edit pencil at 1.8 and the decided row's cross at 3, as measured on the original.
+
 ## Open points
 
 - The lock and pencil are close Lucide stand-ins; the free Hugeicons set has no exact match.

@@ -7,7 +7,7 @@ Your team of agents on one screen: calm cards (or a list) with each agent's pixe
 - `AgentsScreen.vue`: the screen.
 - `NewAgentModal.vue`: the New agent window (name, what it does, model, colour). ⌘Enter creates the agent and Esc closes the window.
 - `agents.ts`: types, `SAMPLE_AGENTS`, `MODELS`, `modelIcon()`.
-- Reuses `../../agents/agent-roadmap/PixelMark.vue` for the marks, plus the shared Skeleton and EmptyState.
+- Reuses `../../agents/_shared/PixelMark.vue` for the marks (with Agent Roadmap's palette), plus the shared Skeleton and EmptyState.
 
 ## API
 

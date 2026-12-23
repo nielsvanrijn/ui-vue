@@ -519,6 +519,7 @@ function onKeydown(e: KeyboardEvent) {
   border-radius: calc(var(--nmic-radius) - 3px);
   background: transparent;
   color: var(--nmic-icon);
+  --icon-stroke: 1.8;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;

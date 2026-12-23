@@ -18,6 +18,5 @@ Time Picker now looks frame-identical to the original. Over the 18 states, the a
 
 ## Open points
 
-- The Hugeicons chevron is drawn at 1.5; the original's is 1.8. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
 - The motion was compared at sampled moments only (opening, highlight glide, settled).
 - Not compared (the demo doesn't show them): error, disabled, sm/lg sizes, the list opening upward and touch sizes.

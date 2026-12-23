@@ -194,7 +194,7 @@ const delay = (i: number) => `${((i % 3) + Math.floor(i / 3)) * 120}ms`
 .hcd__facts dd { margin: 0; text-align: end; color: var(--hcd-ink); font-variant-numeric: tabular-nums; }
 .hcd__open { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; border-radius: 6px; font-weight: 500; color: var(--hcd-ink); text-decoration: none; box-shadow: var(--hcd-button); }
 .hcd__open:hover { background: var(--hcd-wash); }
-.hcd__open .iconify { color: var(--hcd-muted); }
+.hcd__open .iconify { color: var(--hcd-muted); --icon-stroke: 1.8; }
 
 @media (pointer: coarse) {
   .hcd__open { height: 36px; }

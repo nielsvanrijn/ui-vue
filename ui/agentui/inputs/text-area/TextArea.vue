@@ -359,6 +359,7 @@ function toggle() {
   border-radius: 5px;
   background: transparent;
   color: var(--tac-icon);
+  --icon-stroke: 1.6;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 140ms ease, color 140ms ease;

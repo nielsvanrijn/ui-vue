@@ -56,6 +56,7 @@ const scale = computed(() => (props.size === 'sm' ? 'sm' : 'md'))
 
 <style>
 .aib {
+  --icon-stroke: 1.9;
   --aib-icon: rgba(0, 0, 0, 0.45);
   --aib-ink: rgba(0, 0, 0, 0.88);
   --aib-wash: rgba(0, 0, 0, 0.04);

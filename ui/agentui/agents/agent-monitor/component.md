@@ -45,4 +45,4 @@ Some still screenshots came out partly blank, and the original's did too in the 
 
 ## Open points
 
-- The original's docs stage is taller (600 px against our 520), so the card sits lower there; needs a stage-height change outside this folder.
+None.

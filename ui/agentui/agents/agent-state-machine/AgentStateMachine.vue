@@ -54,7 +54,7 @@ const MAX_GAP = 84
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
 import { defaultFormatTime, formatCount, type MachineAgent, type MachineSelection, type MachineState, type MachineTransition } from './machine'
 
 export interface AgentStateMachineProps {
@@ -336,7 +336,7 @@ const leadsTo = (s: MachineState) => edges.value.filter(e => e.from === s.id)
     <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
     <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <div class="flex min-w-0 items-center gap-2">
-        <PixelMark color="var(--sm-blue)" :twinkle="!!cur && cur.kind !== 'final' && cur.kind !== 'error'" />
+        <PixelMark color="var(--sm-blue)" :size="16" :twinkle="!!cur && cur.kind !== 'final' && cur.kind !== 'error'" />
         <h3 :id="`${uid}-title`" class="m-0 truncate text-[13px] leading-5 font-medium text-[var(--sm-fg)]">
           {{ title ?? agent?.name ?? 'Agent' }}
         </h3>
@@ -412,7 +412,7 @@ const leadsTo = (s: MachineState) => edges.value.filter(e => e.from === s.id)
           @blur="hover = null"
         >
           <span class="flex min-w-0 items-center gap-1.5">
-            <PixelMark v-if="s.id === current && toneOf(s) === 'run'" color="var(--sm-blue)" :cell="2.5" :gap="1" :size="12" twinkle />
+            <PixelMark v-if="s.id === current && toneOf(s) === 'run'" color="var(--sm-blue)" :cell="2.5" :gap="1" :radius="0.75" :size="12" twinkle />
             <span v-else class="grid size-3 shrink-0 place-items-center" :style="{ color: iconColor(s) }">
               <UIcon v-if="s.kind === 'waiting' || s.kind === 'error'" :name="KIND_ICON[s.kind]!" class="size-[10.2px]" />
               <svg v-else viewBox="0 0 24 24" class="size-3" fill="none" stroke="currentColor">

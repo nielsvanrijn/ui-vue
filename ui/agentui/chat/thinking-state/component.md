@@ -9,7 +9,7 @@ Thinking State now looks frame-identical to the original in dark mode, and the l
 
 Layout, spacing, type, chips, tooltips and the step sequence already matched. **What differed and what I changed:**
 
-- **Search icon:** the original's Hugeicons `global-search` (earth with continents and a magnifier), in white at 50% (black at 44.7% in light).
+- **Search icon:** the original's Hugeicons `global-search` (earth with continents and a magnifier), in white at 50% (black at 44.7% in light), with the original's 1.6 stroke.
 - **Colours:**
   - In dark mode the pixel mark, active node and done circle are now solid `#4fb0fe`. Before, they were a darker, translucent blue.
   - In light mode the done circle now uses the pixel blue at 76.5% instead of solid `#0060e2`.

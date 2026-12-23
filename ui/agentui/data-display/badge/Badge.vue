@@ -185,6 +185,7 @@ const empty = computed(() => !isCount.value && !lead.value && !slots.default)
   place-items: center;
   width: var(--mark);
   height: var(--mark);
+  --icon-stroke: 2;
 }
 .bdg-icon > svg,
 .bdg-icon > img,

@@ -50,4 +50,3 @@ Added for screens that reuse the table; left out, it looks as before.
 
 - Lucide icons replace the original's custom 16px glyphs (1.1px strokes; the title tile's are 1.4px), most visibly "Tool" and the calendar. Most of the remaining diff is there.
 - Not compared: keyboard range selection, copy/paste, Delete, multi-step undo/redo, the third click on a sort header (ours clears the sort), adding rows, narrow widths.
-- The docs stage around the card differs from the original's (outside this folder: `app/components/DemoStage.vue`).

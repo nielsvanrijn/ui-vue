@@ -429,7 +429,8 @@ watch(taskFor, (id) => {
 .ui-agf .agf-main[data-dim]:hover,
 .ui-agf .agf-main[data-dim]:focus-visible { opacity: 1; }
 
-.ui-agf .agf-badge { color: color-mix(in srgb, var(--ui-text-highlighted) 62%, transparent); background: var(--agf-idle-bg); }
+.ui-agf .agf-badge { color: color-mix(in srgb, var(--ui-text-highlighted) 62%, transparent); background: var(--agf-idle-bg); --icon-stroke: 2; }
+.ui-agf .agf-badge[data-tone="done"] { --icon-stroke: 2.4; }
 .ui-agf .agf-badge[data-tone="running"] { color: var(--agf-running); background: var(--agf-running-bg); }
 .ui-agf .agf-badge[data-tone="done"] { color: var(--agf-done); background: var(--agf-done-bg); }
 .ui-agf .agf-badge[data-tone="waiting"] { color: var(--agf-waiting); background: var(--agf-waiting-bg); }

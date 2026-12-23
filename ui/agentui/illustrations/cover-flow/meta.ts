@@ -6,4 +6,5 @@ export default {
   category: 'Illustrations',
   group: 'Card illustrations',
   tier: 'free',
+  stage: { height: 580 },
 } satisfies ComponentMeta

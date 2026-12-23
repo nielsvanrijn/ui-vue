@@ -18,6 +18,5 @@ Date Picker is pixel-identical to the original in dark mode. The final average d
 
 ## Open points
 
-- The Hugeicons field chevron is drawn at 1.5; the original's is 1.8. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
 - Not compared frame by frame: the opening, month-slide and pick animations (keyframes and timings come from the source).
 - Not compared (the demo doesn't show them): focus rings, the error and disabled states, sm/lg sizes and touch sizes.

@@ -197,6 +197,7 @@ onMounted(() => {
   display: block;
   width: calc(var(--s) * 0.55);
   height: calc(var(--s) * 0.55);
+  --icon-stroke: 1.8;
 }
 
 /* The picture covers the initials once it has loaded */

@@ -13,10 +13,10 @@ Badge now looks frame-identical to the original in both modes. Final average dif
 - **Demo spacing:** the original wraps the card in 28px of vertical padding. Its header and footer are 44px tall with 16px side padding, the list has 4px vertical padding, and each row is 48px. Ours had 18px sides, 15px and 12px vertical padding and an 8px list padding, so the card was 14px taller.
 - **Dividers:** the 1px `border-default` lines are now 0.5px inset shadows in `rgba(255,255,255,.08)` (light `rgba(0,0,0,.06)`).
 - **Card:** the background is `#141416` in dark and white in light, and the light shadow gets the original's extra `0 1px 1px -1px` layer.
+- **Icon stroke:** the leading icon is stroked at 2, as in the original (Hugeicons default is 1.5).
 - **Text colours:** the original uses alpha whites and blacks, not our tokens. "Runs" is 62% (was highlighted white), row titles are 90% (light 88%), and meta text, "Needs you" and "Triage agent" are 45%.
 
 ## Open points
 
-- The Scheduled and Paused Hugeicons glyphs have Iconify's 1.5px stroke; the original's are 2px.
 - The demo card colours are hard-coded, because the original's greys don't follow the zinc tokens.
 - Not compared: combinations outside the demo (md size with a dot or icon, counts above 999, a custom `max`).

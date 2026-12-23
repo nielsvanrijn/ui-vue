@@ -5,4 +5,5 @@ export default {
   description: 'An agent\'s context window filling up and being compacted – a bar of slices as wide as their tokens, folding into one summary row, or by hand with Compact now.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 640 },
 } satisfies ComponentMeta

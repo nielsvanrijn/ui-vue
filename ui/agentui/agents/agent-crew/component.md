@@ -20,6 +20,4 @@ Agent Crew now matches the original frame for frame in dark mode, and the light-
 
 **Icons (Hugeicons):** the folder-picker chevron is `i-hugeicons-arrow-down-01`; the done and needs-you status icons are `i-hugeicons-tick-02` and `i-hugeicons-clock-01`, as in the original. The other status and action icons stay Lucide (not seen as Hugeicons on the original).
 
-## Open points
-
-- The original draws its Hugeicons glyphs with a heavier stroke (2–2.4); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).
+**Icon strokes:** the folder-picker chevron and the last-message arrow at 1.8, the folder at 1.6, status icons at 2 (done 2.4), as measured on the original.

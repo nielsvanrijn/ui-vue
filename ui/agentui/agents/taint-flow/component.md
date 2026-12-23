@@ -42,4 +42,3 @@ At the start the average was 1.82. Most of that came from the demo loop and from
 - The original's hash for the Researcher pattern is unknown, so the demo pins it with `mark`; other ids may get different patterns.
 - "Busy" (an open bar while `running`) is a guess; edge cases like two open calls to the same agent were not checked.
 - The message card popover, hover, the horizontal-scroll fades at narrow widths and reduced motion were not compared.
-- The original's docs stage has a 700 px minimum height; ours grows with the demo (outside this folder).

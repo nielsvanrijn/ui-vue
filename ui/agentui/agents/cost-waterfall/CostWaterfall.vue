@@ -399,7 +399,7 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
                       :aria-label="collapsed.has(r.step.id) ? `Open ${r.step.name}` : `Fold ${r.step.name}`"
                       @click.stop="fold(r.step.id, !collapsed.has(r.step.id))"
                     >
-                      <UIcon name="i-hugeicons-arrow-down-01" class="size-3 transition-transform duration-200" :class="collapsed.has(r.step.id) && '-rotate-90'" />
+                      <UIcon name="i-hugeicons-arrow-down-01" class="cwf-chev size-3 transition-transform duration-200" :class="collapsed.has(r.step.id) && '-rotate-90'" />
                     </button>
                   </span>
                   <span class="ml-1 grid size-5 shrink-0 place-items-center rounded-[5px] bg-(--cwf-card) shadow-(--cwf-shadow)">
@@ -474,6 +474,7 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
 </template>
 
 <style>
+.cwf-chev { --icon-stroke: 1.8; }
 .cwf {
   --cwf-card: var(--ui-bg);
   --cwf-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);

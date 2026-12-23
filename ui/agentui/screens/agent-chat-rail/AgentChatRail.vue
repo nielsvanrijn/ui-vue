@@ -9,7 +9,7 @@ export const RAIL_NAV: (ShellNavItem & { dot?: boolean })[] = [
   { label: 'Folders', icon: 'i-hugeicons-folder-01' },
   { label: 'Integrations', icon: 'i-hugeicons-plug-01' },
 ]
-export const RAIL_FOOT: (ShellNavItem & { dot?: boolean })[] = [
+export const RAIL_FOOT: ShellNavItem[] = [
   { label: 'Notifications', icon: 'i-hugeicons-notification-01', dot: true },
   { label: 'Settings', icon: 'i-hugeicons-settings-01' },
 ]
@@ -75,7 +75,7 @@ import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import ChatThread from '../assistant-home/ChatThread.vue'
-import PixelMark from '../ai-chat-agents/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import { useChatThread, type ScreenUser } from '../assistant-home/chat'
 
 const props = withDefaults(defineProps<{
@@ -114,6 +114,7 @@ function pickProject(p?: string) {
 const now = ref('')
 const wa = useWorkArea({
   tabs: [{ artifact: 'fabric-comparison.csv', from: 'Just now' }, { artifact: 'sources.md' }],
+  editable: true,
   newTab: { sources: [{ id: 'fabric', title: 'fabric-comparison.csv', source: 'This chat', mark: 'F', artifact: 'fabric-comparison.csv' }, { id: 'sources', title: 'sources.md', source: 'This chat', mark: 'S', artifact: 'sources.md' }] },
   artifacts: {
     'fabric-comparison.csv': { updated: 'Just now', table: [['Fabric', 'Weight (gsm)', 'Breathes', 'Creases'], ['Linen', '150–190', 'Best', 'A lot'], ['Linen-cotton 55/45', '160–180', 'Very well', 'Some'], ['Cotton poplin', '110–130', 'Well', 'Little'], ['Cotton seersucker', '140–160', 'Very well', 'Hardly']] },
@@ -177,8 +178,7 @@ function toggleTools(id: string) {
   openTools.value = s
 }
 
-// The chats column: folded with the rail's expand button, resized by dragging its edge
-const listOpen = ref(true)
+// The chats column, resized by dragging its edge
 const listW = ref(272)
 function dragList(e: PointerEvent) {
   const el = e.currentTarget as HTMLElement
@@ -241,35 +241,22 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
     :work-area="wa"
     :side-cards="false"
     :collapsed="true"
+    rail="apps"
+    :rail-foot="RAIL_FOOT"
+    :rail-active="section"
     panel-title="Artifacts"
     :panel-width="{ default: 420, min: 300, max: 640 }"
-    @update:collapsed="listOpen = !listOpen"
     @navigate="goSection"
     @open-chat="openChat"
   >
     <template #sidebar="{ collapsed }">
-      <template v-if="collapsed">
-        <UTooltip v-for="item in RAIL_NAV" :key="item.label" :text="item.label" :content="{ side: 'right' }">
-          <button type="button" class="acr-rail-item" :aria-current="section === item.label ? 'page' : undefined" :aria-label="item.label" @click="goSection(item.label)">
-            <UIcon :name="item.icon!" class="size-[18px]" />
-          </button>
-        </UTooltip>
-        <div class="absolute inset-x-0 bottom-[46px] flex flex-col items-center gap-0.5">
-          <UTooltip v-for="item in RAIL_FOOT" :key="item.label" :text="item.label" :content="{ side: 'right' }">
-            <button type="button" class="acr-rail-item" :aria-current="section === item.label ? 'page' : undefined" :aria-label="item.dot ? `${item.label}, unread` : item.label" @click="goSection(item.label)">
-              <UIcon :name="item.icon!" class="size-[18px]" />
-              <span v-if="item.dot" class="acr-dot" aria-hidden="true" />
-            </button>
-          </UTooltip>
-        </div>
-      </template>
       <!-- Narrow: the shell's drawer holds the chats -->
-      <ChatSidebar v-else :nav="[{ label: 'New chat', icon: 'i-hugeicons-pencil-edit-02' }]" :projects="shownProjects" :chats="shownChats" :active="active" :open-folders="['Summer collection']" @navigate="goSection" @open-chat="openChat" />
+      <ChatSidebar v-if="!collapsed" :nav="[{ label: 'New chat', icon: 'i-hugeicons-pencil-edit-02' }]" :projects="shownProjects" :chats="shownChats" :active="active" :open-folders="['Summer collection']" @navigate="goSection" @open-chat="openChat" />
     </template>
 
     <div class="flex h-full min-h-0">
       <!-- Chats column -->
-      <nav v-show="listOpen" class="acr-list relative flex shrink-0 flex-col pt-2.5 pr-2 pb-2 pl-2.5 max-[900px]:hidden" :style="{ width: `${listW}px` }" aria-label="Chats">
+      <nav class="acr-list relative flex shrink-0 flex-col pt-2.5 pr-2 pb-2 pl-2.5 max-[900px]:hidden" :style="{ width: `${listW}px` }" aria-label="Chats">
         <header class="flex h-7 shrink-0 items-center justify-between gap-1">
           <UDropdownMenu :items="projectItems" :content="{ align: 'start' }" :ui="{ content: 'as-vars min-w-[220px]' }">
             <button type="button" class="flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg px-1.5 text-sm font-medium text-(--as-ink) hover:bg-(--as-chip) data-[state=open]:bg-(--as-chip)">
@@ -328,7 +315,7 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
           <ChatThread v-else class="acr-thread mx-auto max-w-[680px]" :messages="messages" rise="quick" :streaming="settling" role="log" aria-live="polite" :aria-busy="busy" aria-label="Conversation">
             <template #assistant-head="{ message, streaming }">
               <span class="flex items-center gap-2 font-medium text-(--as-ink)">
-                <span class="grid size-4 place-items-center"><PixelMark :dots="[1, 0, 1, 0, 1, 0, 1, 0, 1]" color="var(--acr-violet)" :busy="streaming" :stagger="90" :dim="0.35" :off-opacity="0.16" /></span>
+                <span class="grid size-4 place-items-center"><PixelMark cells="101010101" color="var(--acr-violet)" :twinkle="streaming" :stagger="90" :dim="0.35" :off-opacity="0.16" off-twinkle /></span>
                 Assistant
                 <time class="text-xs text-(--as-faint) tabular-nums">{{ times[message.id] ?? now }}</time>
               </span>
@@ -386,34 +373,6 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
   --acr-list: #111113;
   --acr-good: #7dcf9f;
   --acr-violet: #b98af0;
-}
-.acr-rail-item {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: 2px;
-  border-radius: 9px;
-  color: var(--as-muted);
-}
-.acr-rail-item:hover {
-  background: var(--as-hover);
-  color: var(--as-ink);
-}
-.acr-rail-item[aria-current="page"] {
-  background: var(--as-select);
-  color: var(--as-ink);
-}
-.acr-dot {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--as-accent);
-  box-shadow: 0 0 0 2px var(--as-page);
 }
 .acr-list {
   border-right: 1px solid var(--as-line);

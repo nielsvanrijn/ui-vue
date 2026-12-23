@@ -38,8 +38,9 @@ agent-queue now matches the original's layout, colours and motion in dark mode. 
 
 **Icons (Hugeicons):** the header icon is `i-hugeicons-queue-02`; Pause/Play, minus/plus, the done/failed chips, the priority arrow and the LLM and agent job icons are Hugeicons (`pause`, `play`, `minus-sign`, `add-01`, `tick-02`, `multiplication-sign`, `arrow-up-02`, `sparkles`, `bot`), as in the original. The database, search and globe tool icons stay Lucide; the original draws its own.
 
+**Icon strokes:** header, Pause/Play and stepper icons at 1.8, job icons at 2 (the search tool 2.2, set in the demo), the Done/Failed chips at 2.4 and the priority arrow at 2.8, as measured on the original.
+
 ## Open points
 
 - Not frame-identical: the original plays a fixed script that our demo only imitates, so the depth chart and the jobs on screen differ at a given moment (too big for this pass).
 - The original's retry badge is a refresh icon plus the attempt number on a red tint; ours shows "retry N" in amber, and our demo never retries, so it can't be compared yet (do it with the scripted demo).
-- The original draws its Hugeicons glyphs with a heavier stroke (1.8–2.8); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

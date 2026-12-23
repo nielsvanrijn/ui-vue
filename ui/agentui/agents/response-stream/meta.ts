@@ -5,4 +5,5 @@ export default {
   description: 'One agent answer through every state – words streaming in, stopped and continued from the exact word, failed and retried from there, done – with steer and queued messages.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 460 },
 } satisfies ComponentMeta

@@ -19,7 +19,8 @@ const LABEL_W = 32
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { rolledPattern } from '../_shared/pixel-patterns'
 
 export interface RunWindowProps {
   /** The ruler, in minutes from midnight, e.g. [510, 690] */
@@ -258,7 +259,7 @@ function onKey(mode: Mode, ev: KeyboardEvent) {
             <span v-if="phase === 'running'" class="rwn-sweep absolute inset-y-0 start-0" :style="{ width: `${nowShare}%` }" />
           </span>
           <span class="relative flex h-full min-w-0 items-center gap-[7px] ps-3.5 pe-[22px] text-white" aria-hidden="true">
-            <PixelMark v-if="agent" :id="agent.id" :twinkle="phase === 'running'" />
+            <PixelMark v-if="agent" :cells="rolledPattern(agent.id || 'agent', true)" :size="12" :cell="2.5" :gap="1" :radius="0.6" :twinkle="phase === 'running'" :dim="0.25" transition="opacity 240ms ease" />
             <span v-if="agent" class="rwn-agent min-w-0 truncate text-[12px] leading-4 font-medium" :title="agent.name">{{ agent.name }}</span>
           </span>
           <template v-if="onChange">

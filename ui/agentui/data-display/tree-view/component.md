@@ -9,11 +9,10 @@ Tree View matches the original frame for frame in dark mode. The light-mode stil
 
 The port was already faithful: card size, header, rows, guides, chevrons, colours, selection fill and the fold motion all matched. **What differed and what I changed:**
 
-- **Icons:** the original draws Hugeicons. The chevron is `i-hugeicons-arrow-right-01`, and the demo uses `folder-01`, `folder-open`, `file-01`, `file-code`, `csv-01`, `png-01` and `pdf-01`, rendered as normal icons.
+- **Icons:** the original draws Hugeicons. The chevron is `i-hugeicons-arrow-right-01`, and the demo uses `folder-01`, `folder-open`, `file-01`, `file-code`, `csv-01`, `png-01` and `pdf-01`, rendered as normal icons. Strokes follow the original: 2 on the chevron, 1.6 on the file and folder glyphs.
 - **Demo timing:** the original opens `runs` 0.9s after mount, `run-418` at 2.0s and selects `report.md` at 3.1s. Ours used 0.6, 1.2 and 2.4s. That made `run-418` open before the first frame of the recording, so I changed ours to the original's timings.
 
 ## Open points
 
 - Folder glyphs are `folder-01` and `folder-open`; the original's (an inner line, an arrow) are not in the free set.
-- Iconify's Hugeicons have a 1.5px stroke; the original's chevron is 2px and its file glyphs 1.6px.
 - Not compared on recordings: hover, focus ring, keyboard navigation, type-ahead, coarse-pointer (36px) rows.

@@ -33,11 +33,18 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea, type WorkAreaTab } from '../app-shell/shell'
-import PixelMark from '../../agents/agent-roadmap/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
+import { filledPattern, indexPattern } from '../../agents/_shared/pixel-patterns'
+import { colorFor } from '../../agents/agent-roadmap/roadmap'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import NewAgentModal from './NewAgentModal.vue'
 import { euro, modelIcon, monoLogo, type Agent, type NewAgent } from './agents'
+
+// The agent's mark: its own mark or one from the id
+function markOf(a: { id: string, mark?: number[] }) {
+  return a.mark ? indexPattern(a.mark) : filledPattern(a.id)
+}
 
 const props = withDefaults(defineProps<{
   agents: Agent[]
@@ -304,7 +311,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
             >
               <span class="flex min-w-0 items-center gap-2.5">
                 <span class="agn-tile grid size-[22px] shrink-0 place-items-center rounded-md">
-                  <PixelMark :id="a.id" :color="a.color" :cells="a.mark" :twinkle="a.status === 'working'" />
+                  <PixelMark :color="a.color ?? colorFor(a.id)" :cells="markOf(a)" :size="16" :twinkle="a.status === 'working'" twinkle-all />
                 </span>
                 <span class="agn-dim grid min-w-0 flex-1">
                   <span class="truncate leading-5 font-medium text-(--as-ink)" dir="auto">{{ a.name }}</span>
@@ -347,7 +354,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
               @keydown="onKey($event, i)"
             >
               <span class="agn-tile grid size-[22px] shrink-0 place-items-center rounded-md">
-                <PixelMark :id="a.id" :color="a.color" :cells="a.mark" :twinkle="a.status === 'working'" />
+                <PixelMark :color="a.color ?? colorFor(a.id)" :cells="markOf(a)" :size="16" :twinkle="a.status === 'working'" twinkle-all />
               </span>
               <span class="agn-dim w-28 shrink-0 truncate font-medium text-(--as-ink)">{{ a.name }}</span>
               <span class="agn-dim agn-wide min-w-0 flex-1 truncate text-(--as-muted)">{{ a.status === 'working' ? a.doing : a.role }}</span>
@@ -379,7 +386,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
       <div v-else :key="current.id" class="agn flex flex-col gap-8 px-2 pt-2 pb-7" :aria-label="current.name">
         <div class="flex items-center gap-2.5">
           <span class="agn-tile grid size-[22px] shrink-0 place-items-center rounded-md">
-            <PixelMark :id="current.id" :color="current.color" :cells="current.mark" :twinkle="current.status === 'working'" />
+            <PixelMark :color="current.color ?? colorFor(current.id)" :cells="markOf(current)" :size="16" :twinkle="current.status === 'working'" twinkle-all />
           </span>
           <span class="grid min-w-0 flex-1">
             <h2 class="truncate leading-5 font-medium text-(--as-ink)" dir="auto">{{ current.name }}</h2>
@@ -594,6 +601,5 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 @media (prefers-reduced-motion: reduce) {
   .agn-bar, .agn-rise, .agn-landed, .agn-landed::after, .agn-dot { animation: none !important; }
   .agn-fill { transition: none; }
-  .agn .rmpx-twinkle rect { animation: none; }
 }
 </style>

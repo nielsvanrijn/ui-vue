@@ -59,7 +59,8 @@ function firstName(name: string) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { rolledPattern } from '../_shared/pixel-patterns'
 
 export interface AgentOverlapMapProps {
   people: OverlapPerson[]
@@ -90,6 +91,11 @@ const emit = defineEmits<{
   'update:selectedPersonId': [id: string | null]
   'update:highlightedConflictId': [id: string | null]
 }>()
+const MARK = { size: 16, dim: 0.25, transition: 'opacity 240ms ease' } as const
+function markOf(seed: string, pattern?: string) {
+  return pattern && /^[01]{9}$/.test(pattern) ? pattern : rolledPattern(seed)
+}
+
 const uid = useId()
 
 /* ---------- Data ---------- */
@@ -394,7 +400,7 @@ function harness(a: Agent) {
         @focus="hoverAgent = key"
         @blur="hoverAgent = null"
       >
-        <PixelMark :seed="key" :pattern="a.pattern" :color="a.color" :working="!!litAgents?.has(key)" />
+        <PixelMark v-bind="MARK" :cells="markOf(key, a.pattern)" :twinkle="!!litAgents?.has(key)" :color="a.color" />
         <span class="shrink-0 truncate font-medium" dir="auto">{{ firstName(personMap.get(a.personId)!.name) }}</span>
         <span class="flex min-w-0 items-center gap-[5px] text-(--aom-muted)">
           <span v-if="harness(a)?.logo" class="flex shrink-0 text-highlighted" aria-hidden="true">
@@ -459,7 +465,7 @@ function harness(a: Agent) {
           </p>
           <ul class="m-0 mt-2.5 list-none border-t border-(--aom-line) p-0 pt-2">
             <li v-for="k in card.c.keys" :key="k" class="flex h-7 items-center gap-2">
-              <PixelMark :seed="k" :pattern="model.agents.get(k)!.pattern" :color="model.agents.get(k)!.color" />
+              <PixelMark v-bind="MARK" :cells="markOf(k, model.agents.get(k)!.pattern)" :color="model.agents.get(k)!.color" />
               <span class="font-medium text-(--aom-fg)">{{ firstName(personMap.get(model.agents.get(k)!.personId)!.name) }}</span>
               <span v-if="harness(model.agents.get(k)!)?.logo" class="flex text-highlighted" aria-hidden="true">
                 <UIcon v-if="typeof harness(model.agents.get(k)!)!.logo === 'string'" :name="harness(model.agents.get(k)!)!.logo as string" class="size-3.5" />
@@ -471,7 +477,7 @@ function harness(a: Agent) {
         </template>
         <template v-else>
           <div class="flex items-center gap-2">
-            <PixelMark :seed="card.a.key" :pattern="card.a.pattern" :color="card.a.color" />
+            <PixelMark v-bind="MARK" :cells="markOf(card.a.key, card.a.pattern)" :color="card.a.color" />
             <span class="font-medium text-(--aom-fg)">{{ personMap.get(card.a.personId)!.name }}</span>
             <span class="min-w-0 truncate text-(--aom-muted)">· {{ card.a.agentName }}</span>
           </div>
@@ -492,7 +498,7 @@ function harness(a: Agent) {
     </div>
 
     <p v-if="model.conflicts.length && inSync.length" class="m-0 mt-1 flex items-center gap-2 border-t border-(--aom-line) pt-2.5 text-xs leading-4 text-(--aom-muted)">
-      <PixelMark seed="sync" full color="var(--aom-fg)" class="opacity-40" />
+      <PixelMark v-bind="MARK" color="var(--aom-fg)" class="opacity-40" />
       <span>{{ inSync.map(p => firstName(p.name)).join(', ') }} {{ inSync.length === 1 ? 'is' : 'are' }} in sync</span>
     </p>
   </section>

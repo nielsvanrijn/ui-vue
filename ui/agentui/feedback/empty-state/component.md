@@ -17,5 +17,4 @@ Empty State is now frame-identical to the original in dark mode. The average dif
 
 ## Open points
 
-- Iconify Hugeicons are 1.5 stroke against the original's 1.9, so ours look slightly lighter.
 - The small-screen padding (under 560px) was not compared.

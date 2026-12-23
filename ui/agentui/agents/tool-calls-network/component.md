@@ -59,9 +59,10 @@ Tool Calls Network now looks frame-identical to the original in dark mode, and t
 
 - **Icons:** search, the sort chevrons, the calls icon in the footer, the close button and the copy button are Hugeicons, as in the original. The footer's failed, tokens and time icons are the original's own drawings and stay inline SVG.
 
+**Icon strokes:** icons at 1.8 and the sort chevrons at 2.4, as measured on the original.
+
 ## Open points
 
-- The original draws its Hugeicons at 1.8 (2.4 for the sort chevrons); the Iconify set is 1.5, so ours are thinner.
 - The details panel keeps our own simpler layout and generated JSON; the original's has a start offset, size and tok/s in the Total row, hand-written bodies and retry waits.
 - The original hides the waterfall now line for about one frame when a row is added; ours doesn't.
 - The sweep and glow opacities, the busy-mark curve and the breathing low point come from sampled computed values.

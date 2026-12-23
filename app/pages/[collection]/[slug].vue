@@ -23,7 +23,8 @@ useHead({ title: () => entry.value?.name })
 </script>
 
 <template>
-  <UPageBody v-if="entry">
+  <!-- The original's doc column: 894px, or the viewport minus its 256px sidebar and gutters -->
+  <UPageBody v-if="entry" class="lg:mx-auto lg:w-full lg:max-w-[min(894px,calc(100vw-322px))]">
     <UPageHeader :title="entry.name" :description="entry.description" :headline="entry.category">
       <template #links>
         <UBadge v-if="entry.tier === 'pro'" label="Own build from the public docs" color="neutral" variant="subtle" />
@@ -35,7 +36,7 @@ useHead({ title: () => entry.value?.name })
         <ScreenStage v-if="entry.category === 'Screens'">
           <component :is="demo" v-if="demo" />
         </ScreenStage>
-        <DemoStage v-else>
+        <DemoStage v-else v-bind="entry.stage">
           <component :is="demo" v-if="demo" />
         </DemoStage>
       </template>

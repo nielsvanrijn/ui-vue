@@ -518,6 +518,7 @@ defineExpose({ send, reset })
   cursor: pointer;
   animation: wac-pop 280ms var(--wac-ease);
   transition: transform 160ms, opacity 160ms;
+  --icon-stroke: 1.8;
 }
 .wac-send:hover { opacity: 0.88; }
 .wac-send[aria-disabled='true'] { opacity: 0.4; cursor: default; }

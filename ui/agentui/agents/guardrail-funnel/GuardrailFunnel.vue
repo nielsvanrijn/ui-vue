@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
         >
           <span class="flex min-w-0 flex-col pr-3">
             <span class="flex h-4 min-w-0 items-center gap-1.5">
-              <UIcon :name="ICONS[r.icon]" class="size-3.5 shrink-0 text-(--gdf-tone)" />
+              <UIcon :name="ICONS[r.icon]" class="gdf-glyph size-3.5 shrink-0 text-(--gdf-tone)" />
               <span class="truncate text-xs leading-4 text-default" :title="r.stage.label">{{ r.stage.label }}</span>
             </span>
             <span class="truncate pl-5 text-[11px] leading-[15px] text-dimmed tabular-nums">{{ r.sub }}</span>
@@ -526,7 +526,8 @@ onBeforeUnmount(() => {
 .dark .gdf-panel { border-top-color: rgb(255 255 255 / 0.08); }
 .gdf-card { background: var(--ui-bg); box-shadow: var(--gdf-lift); }
 .dark .gdf-card { background: rgb(255 255 255 / 0.03); }
-.gdf-logo { background: #fff; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.1); }
+.gdf-logo { background: #fff; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.1); --icon-stroke: 1.8; }
+.gdf-glyph { --icon-stroke: 1.6; }
 .dark .gdf-logo { box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.2); }
 .gdf-btn { background: var(--ui-bg); box-shadow: var(--gdf-lift); }
 .gdf-btn:hover { background: color-mix(in srgb, var(--ui-text) 4%, var(--ui-bg)); }

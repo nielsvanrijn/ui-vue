@@ -28,11 +28,10 @@ Every 3.2 seconds the agent recalls a memory, in a fixed order: a purple sheen r
 
 ## Checked
 
-Compared at 1440×900 with the original in dark and light (Saved, To review, loading, empty), plus J/K, Delete with Undo, Keep, Remember and the Applies to menu. Motion was compared frame by frame (recall, tabs, forget, keep, toasts) in dark and light.
+Compared at 1440×900 with the original in dark and light (Saved, To review, loading, empty), plus J/K, Delete with Undo, Keep, Remember and the Applies to menu. Motion was compared frame by frame (recall, tabs, forget, keep, toasts) in dark and light. Applies to is the shared `navigation/dropdown-menu` (title, globe and folder icons, a line under Everywhere, focus on the checked item), checked against the original's menu in dark and light: box, rows, colours and the 220ms entrance match.
 
 ## Open points
 
-- Applies to is an inline listbox from when portalled menus didn't scale in the docs stage; it could now become a Nuxt UI dropdown (owner's call).
 - Remember always adds to About you; the project is changed in the panel, not on the line.
 - The narrow layouts (two-line rows below 560px, the sheet, folded search below 400px) aren't built (narrow-layout round).
 - The list isn't virtualised or memoised per row.

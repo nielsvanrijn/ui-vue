@@ -5,4 +5,5 @@ export default {
   description: 'The frame around any control – label with a required mark or Optional, a hint, an error in its place and a count, all wired up with ids and aria.',
   category: 'Inputs',
   tier: 'free',
+  stage: { padding: '40px 24px' },
 } satisfies ComponentMeta

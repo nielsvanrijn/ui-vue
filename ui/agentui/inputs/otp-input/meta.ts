@@ -5,4 +5,5 @@ export default {
   description: 'The verification code field done right – a gliding focus ring, paste and SMS autofill, a calm shake on errors and a morph into Verified.',
   category: 'Inputs',
   tier: 'free',
+  stage: { height: 480, padding: '48px 32px' },
 } satisfies ComponentMeta

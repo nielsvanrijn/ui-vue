@@ -77,7 +77,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="fbc-stage -m-6 flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:-m-10 sm:px-10">
+  <div class="fbc-stage -m-6 flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
     <FallbackChain
       class="mx-auto w-full max-w-[740px]"
       title="Summarize support ticket"
@@ -103,6 +103,6 @@ onBeforeUnmount(() => clearInterval(timer))
 
 <style>
 /* The original's stage: Inter on a slightly cooler grey */
-.fbc-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #f9f9f9; }
+.fbc-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #fafafa; }
 .dark .fbc-stage { background: #1f1f21; }
 </style>

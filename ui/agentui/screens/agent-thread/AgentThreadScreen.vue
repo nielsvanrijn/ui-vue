@@ -61,7 +61,7 @@ import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
 import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
-import PixelMark from '../ai-chat-agents/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import TaskRing from '../agent-tasks/TaskRing.vue'
 import DecisionDock from './DecisionDock.vue'
 import ThreadTaskPanel from './ThreadTaskPanel.vue'
@@ -983,7 +983,7 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
               <!-- The orchestrator -->
               <div v-else class="ath-agent" :data-msg="m.id">
                 <span v-if="!isContinuation(i)" class="ath-who">
-                  <span class="grid size-4 place-items-center"><PixelMark :dots="[1, 0, 1, 0, 1, 0, 1, 0, 1]" color="var(--ath-purple)" :busy="m.streaming" :stagger="90" :dim="0.35" :off-opacity="0.16" /></span>
+                  <span class="grid size-4 place-items-center"><PixelMark cells="101010101" color="var(--ath-purple)" :twinkle="m.streaming" :stagger="90" :dim="0.35" :off-opacity="0.16" off-twinkle /></span>
                   {{ L.orchestrator }}
                   <time class="ath-num text-xs font-normal text-(--as-faint)" :datetime="ready ? new Date(m.at).toISOString() : undefined">{{ ready ? clock(m.at) : '' }}</time>
                 </span>

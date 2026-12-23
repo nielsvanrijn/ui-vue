@@ -51,7 +51,8 @@ const CORNER = 1.6232
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { rolledPattern } from '../_shared/pixel-patterns'
 
 export interface AgentOrgChartProps {
   nodes: OrgNode[]
@@ -68,6 +69,14 @@ const props = withDefaults(defineProps<AgentOrgChartProps>(), {
   escalations: () => [],
   title: 'Org chart',
 })
+const colorOf = (id: string) => agentColor.value.get(id) ?? 'var(--ui-primary)'
+const MARK = { size: 16, transition: 'opacity 240ms ease' } as const
+// All nine cells for people, else the node's own pattern or one from its id
+function markOf(seed: string, pattern?: number[], full?: boolean) {
+  if (full) return undefined
+  return pattern?.length === 9 ? pattern : rolledPattern(seed)
+}
+
 const uid = useId()
 
 /* ---------- Tree ---------- */
@@ -588,7 +597,7 @@ const detailStyle = computed(() => {
                   <span class="aoc-face block size-[30px] overflow-hidden rounded-full">
                     <img v-if="f.node.avatar" :src="f.node.avatar" :alt="f.node.name" class="size-full object-cover">
                     <span v-else class="grid size-full place-items-center">
-                      <PixelMark :seed="f.node.id" full color="var(--aoc-muted)" :size="16" />
+                      <PixelMark v-bind="MARK" color="var(--aoc-muted)" :size="16" />
                     </span>
                   </span>
                   <span
@@ -599,13 +608,7 @@ const detailStyle = computed(() => {
                 </template>
                 <template v-else>
                   <span class="grid size-[30px] place-items-center rounded-lg" :style="tint(f.node.id)">
-                    <PixelMark
-                      :seed="f.node.id"
-                      :pattern="f.node.pattern"
-                      :color="agentColor.get(f.node.id)"
-                      :working="statusOf(f.node) === 'working'"
-                      :class="statusOf(f.node) === 'idle' && 'opacity-40'"
-                    />
+                    <PixelMark v-bind="MARK" :cells="markOf(f.node.id, f.node.pattern)" :twinkle="statusOf(f.node) === 'working'" :color="colorOf(f.node.id)" :class="statusOf(f.node) === 'idle' && 'opacity-40'" />
                   </span>
                   <span
                     v-if="statusOf(f.node) === 'waiting'"
@@ -633,7 +636,7 @@ const detailStyle = computed(() => {
             <div class="flex h-7 items-center gap-1.5 px-2.5 text-[11.5px] leading-4 font-medium">
               <span v-if="f.node.kind === 'person' && requestsFor(f.node.id).length" :key="requestsFor(f.node.id)[0]!.id" class="aoc-fade flex min-w-0 flex-1 items-center gap-1.5">
                 <span class="grid size-[18px] shrink-0 place-items-center rounded-[5px]" :style="tint(requestsFor(f.node.id)[0]!.from)">
-                  <PixelMark :seed="requestsFor(f.node.id)[0]!.from" :pattern="nodeMap.get(requestsFor(f.node.id)[0]!.from)?.pattern" :color="agentColor.get(requestsFor(f.node.id)[0]!.from)" :size="10.88" />
+                  <PixelMark v-bind="MARK" :cells="markOf(requestsFor(f.node.id)[0]!.from, nodeMap.get(requestsFor(f.node.id)[0]!.from)?.pattern)" :color="colorOf(requestsFor(f.node.id)[0]!.from)" :size="10.88" />
                 </span>
                 <span class="min-w-0 flex-1 truncate text-(--aoc-warn-text)">
                   {{ nodeMap.get(requestsFor(f.node.id)[0]!.from)?.name }} asks<template v-if="requestsFor(f.node.id).length > 1"> · +{{ requestsFor(f.node.id).length - 1 }}</template>
@@ -647,7 +650,7 @@ const detailStyle = computed(() => {
                       <img v-if="k.avatar" :src="k.avatar" :alt="k.name" class="size-full object-cover">
                     </span>
                     <span v-else class="grid size-3.5 place-items-center rounded-[3.5px]" :style="tint(k.id)">
-                      <PixelMark :seed="k.id" :pattern="k.pattern" :color="agentColor.get(k.id)" :size="9.28" :working="statusOf(k) === 'working'" :class="statusOf(k) === 'idle' && 'opacity-40'" />
+                      <PixelMark v-bind="MARK" :cells="markOf(k.id, k.pattern)" :twinkle="statusOf(k) === 'working'" :color="colorOf(k.id)" :size="9.28" :class="statusOf(k) === 'idle' && 'opacity-40'" />
                     </span>
                   </template>
                 </span>
@@ -715,7 +718,7 @@ const detailStyle = computed(() => {
         <div class="flex items-center gap-2.5">
           <UAvatar v-if="detailNode.kind === 'person' && detailNode.avatar" :src="detailNode.avatar" :alt="detailNode.name" size="md" />
           <span v-else class="grid size-8 place-items-center rounded-lg bg-elevated">
-            <PixelMark :seed="detailNode.id" :pattern="detailNode.pattern" :full="detailNode.kind === 'person'" :color="detailNode.kind === 'agent' ? agentColor.get(detailNode.id) : 'var(--ui-text-muted)'" :size="16" />
+            <PixelMark v-bind="MARK" :cells="markOf(detailNode.id, detailNode.pattern, detailNode.kind === 'person')" :color="detailNode.kind === 'agent' ? colorOf(detailNode.id) : 'var(--ui-text-muted)'" :size="16" />
           </span>
           <span class="grid min-w-0 flex-1 leading-tight">
             <span class="truncate text-[13px] font-medium text-highlighted">{{ detailNode.name }}</span>
@@ -726,7 +729,7 @@ const detailStyle = computed(() => {
         <template v-if="detailNode.kind === 'person'">
           <div v-for="r in requestsFor(detailNode.id)" :key="r.id" class="mt-3 rounded-lg bg-(--aoc-warn)/8 p-3 ring ring-(--aoc-warn)/25">
             <div class="flex items-center gap-2 font-medium text-(--aoc-warn-text)">
-              <PixelMark :seed="r.from" :pattern="nodeMap.get(r.from)?.pattern" :color="agentColor.get(r.from)" :size="12" />
+              <PixelMark v-bind="MARK" :cells="markOf(r.from, nodeMap.get(r.from)?.pattern)" :color="colorOf(r.from)" :size="12" />
               {{ nodeMap.get(r.from)?.name }} asks
             </div>
             <p v-if="r.label" class="m-0 mt-1.5 text-[13.5px] text-highlighted">

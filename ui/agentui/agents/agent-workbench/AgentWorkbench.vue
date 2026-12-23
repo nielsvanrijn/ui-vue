@@ -54,7 +54,7 @@ export interface WorkbenchAgent {
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import FolderIcon from './FolderIcon.vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
 
 export interface AgentWorkbenchProps {
   user: WorkbenchUser
@@ -76,6 +76,9 @@ const props = withDefaults(defineProps<AgentWorkbenchProps>(), {
   done: false,
 })
 defineSlots<{ avatar?: () => unknown }>()
+
+// At rest the agent's mark is a small figure; at work every cell blinks in turn
+const AGENT_MARK = [0, 1, 0, 1, 1, 1, 1, 0, 1]
 
 const uid = useId()
 const running = computed(() => (props.done ? undefined : [...props.steps].reverse().find(s => s.running)))
@@ -229,7 +232,7 @@ const toolsUsed = computed(() => props.tools.filter(t => props.steps.some(s => s
               class="awb-avatar size-6.5 shrink-0 rounded-full object-cover"
               @error="photoBroken = true"
             >
-            <span v-else class="awb-avatar grid size-6.5 shrink-0 place-items-center rounded-full text-(--awb-hi)"><PixelMark full :size="12" /></span>
+            <span v-else class="awb-avatar grid size-6.5 shrink-0 place-items-center rounded-full text-(--awb-hi)"><PixelMark :size="12" :radius="0.75" /></span>
           </slot>
           <span class="truncate font-medium text-(--awb-hi)" :title="user.name">{{ user.name }}</span>
         </div>
@@ -241,7 +244,7 @@ const toolsUsed = computed(() => props.tools.filter(t => props.steps.some(s => s
         <UPopover :open="info === 'agent'" :content="{ align: 'start', sideOffset: 8 }" @update:open="(o: boolean) => setInfo('agent', o)">
           <button type="button" class="mb-2.5 flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-primary" :aria-label="`${agent.name} details`">
             <span class="awb-card grid size-6.5 shrink-0 place-items-center rounded-[7px]! text-(--awb-mark)" aria-hidden="true">
-              <PixelMark :twinkle="!done && !!running" />
+              <PixelMark :cells="AGENT_MARK" :size="16" :twinkle="!done && !!running" twinkle-all order="reading" />
             </span>
             <span class="min-w-0 flex-1">
               <span class="block truncate leading-4 font-medium text-(--awb-hi)">{{ agent.name }}</span>

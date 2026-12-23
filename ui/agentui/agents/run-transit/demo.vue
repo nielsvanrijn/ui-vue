@@ -39,7 +39,7 @@ const eta = computed(() => (1 - progress.value) * TOTAL)
 </script>
 
 <template>
-  <div class="rtx-stage -m-6 grid min-h-[518px] place-items-center rounded-lg px-6 py-12 sm:-m-10 sm:px-10">
+  <div class="rtx-stage -m-6 grid min-h-[520px] place-items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
     <div class="w-full max-w-[500px]">
       <RunTransit
         title="Customer migration"

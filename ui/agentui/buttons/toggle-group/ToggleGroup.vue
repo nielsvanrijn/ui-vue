@@ -246,7 +246,7 @@ const labelOf = (it: ToggleGroupItem) => it.label ?? (it.icon ? null : String(it
 }
 
 .tglc__icon, .tglc__label { position: relative; z-index: 1; }
-.tglc__icon { display: grid; flex: none; place-items: center; width: var(--tglc-icon-size); height: var(--tglc-icon-size); overflow: hidden; color: var(--tglc-icon); transition: color 90ms ease; }
+.tglc__icon { display: grid; flex: none; place-items: center; width: var(--tglc-icon-size); height: var(--tglc-icon-size); overflow: hidden; color: var(--tglc-icon); transition: color 90ms ease; --icon-stroke: 1.8; }
 .tglc__icon > * { display: block; width: 100%; height: 100%; object-fit: contain; }
 .tglc__item[aria-pressed="true"] .tglc__icon { color: var(--tglc-ink); }
 @media (hover: hover) {

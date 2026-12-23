@@ -57,7 +57,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="rsm-stage -m-6 flex min-h-[720px] justify-center rounded-lg px-6 pt-[119px] pb-12 sm:-m-10 sm:px-10">
+  <div class="rsm-stage -m-6 flex min-h-[720px] justify-center rounded-lg px-6 pt-[119px] pb-12 sm:-m-[45px] sm:px-[45px]">
     <div class="w-full max-w-[420px]" :style="{ opacity: faded ? 0 : 1, transition: 'opacity 400ms ease' }">
       <ReasoningSummary
         :key="round"

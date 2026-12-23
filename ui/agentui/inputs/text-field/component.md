@@ -18,6 +18,5 @@ Layout, colours, borders, shadows, the error and hint swap, and the copied tick 
 
 ## Open points
 
-- The eye and copy icons are drawn at 1.5; the original's are 1.6. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
 - The "3" in "9/32" is flat-topped on the original: its Inter build's tabular figures differ from the site font's (outside this folder).
 - Not compared (the demo doesn't show them): disabled, the focus-visible ring, touch sizes and `lg`.

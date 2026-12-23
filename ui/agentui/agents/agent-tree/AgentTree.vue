@@ -302,7 +302,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
         @click="openWindow(totals.waiting[0]!)"
       >
         {{ totals.waiting.length }} needs you
-        <UIcon name="i-hugeicons-arrow-down-01" class="size-3" />
+        <UIcon name="i-hugeicons-arrow-down-01" class="agt-chev size-3" />
       </button>
       <button
         v-if="totals.failed.length"
@@ -311,7 +311,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
         @click="openWindow(totals.failed[0]!)"
       >
         {{ totals.failed.length }} failed
-        <UIcon name="i-hugeicons-arrow-down-01" class="size-3" />
+        <UIcon name="i-hugeicons-arrow-down-01" class="agt-chev size-3" />
       </button>
       <span class="agt-cost min-w-11 text-right text-[12px] leading-4 font-medium tabular-nums"><span :class="root && climbing(root) && 'agt-shine'">{{ formatCost(totals.cost) }}</span></span>
       <span class="sr-only" aria-live="polite">{{ announce }}</span>
@@ -379,7 +379,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
                   @click.stop
                   @keydown.enter.stop
                 >
-                  <UIcon :name="STATUS[p.a.status].icon" class="size-3" />{{ STATUS[p.a.status].label }}
+                  <UIcon :name="STATUS[p.a.status].icon" class="agt-status size-3" />{{ STATUS[p.a.status].label }}
                 </button>
                 <template #content>
                   <div class="w-64 p-3 text-[12px]" role="dialog" :aria-label="`${p.a.name} – ${STATUS[p.a.status].label}`">
@@ -398,7 +398,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
               </UPopover>
               <span v-else class="flex h-4.5 shrink-0 items-center gap-1 rounded-[4px] pr-1.5 pl-1 text-[11px] leading-4 font-medium whitespace-nowrap" :class="STATUS[p.a.status].cls">
                 <svg v-if="p.a.status === 'running'" class="size-3 animate-[spin_.9s_linear_infinite]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity=".25" stroke-width="2.5" /><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
-                <UIcon v-else :name="STATUS[p.a.status].icon" class="size-3" />{{ STATUS[p.a.status].label }}
+                <UIcon v-else :name="STATUS[p.a.status].icon" class="agt-status size-3" :class="p.a.status === 'done' && 'agt-status-done'" />{{ STATUS[p.a.status].label }}
               </span>
             </div>
 
@@ -424,7 +424,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
                 @keydown.enter.stop
               >
                 {{ folded.has(p.a.id) ? '+' : '' }}{{ p.a.children.length }}
-                <UIcon name="i-hugeicons-arrow-down-01" class="size-3 transition-transform duration-300" :class="folded.has(p.a.id) && '-rotate-90'" />
+                <UIcon name="i-hugeicons-arrow-down-01" class="agt-chev size-3 transition-transform duration-300" :class="folded.has(p.a.id) && '-rotate-90'" />
               </button>
             </div>
           </div>
@@ -446,6 +446,9 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
 </template>
 
 <style>
+.agt-chev { --icon-stroke: 1.8; }
+.agt-status { --icon-stroke: 2; }
+.agt-status-done { --icon-stroke: 2.4; }
 .agt {
   --ui-agt-link: #83c7fe;
   --ui-agt-accent: rgb(0 96 226 / .765);

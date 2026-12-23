@@ -13,6 +13,8 @@ import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea } from '../app-shell/shell'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
+import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
+import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
 import {
   DEFAULT_LABELS, SAMPLE_TASKS, SOURCE_ICON, compact, learnedLabel, long, sampleMemories, short, sourceLabel,
   type AgentMemory, type MemoryLabels,
@@ -267,41 +269,16 @@ function onDraftKey(e: KeyboardEvent) {
   }
 }
 
-const appliesOpen = ref(false)
-const appliesActive = ref(0)
-const appliesEl = useTemplateRef<HTMLElement>('applies')
-const appliesOptions = computed(() => [{ label: L.value.everywhere, project: undefined as string | undefined }, ...projectOrder.value.map(p => ({ label: p, project: p as string | undefined }))])
-function openApplies() {
-  appliesOpen.value = true
-  appliesActive.value = Math.max(0, appliesOptions.value.findIndex(o => o.project === current.value?.project))
-  nextTick(() => appliesEl.value?.querySelector<HTMLElement>('[role="listbox"]')?.focus())
-}
+const appliesItems = computed<DropdownMenuItem[]>(() => [
+  { label: L.value.everywhere, icon: 'i-hugeicons-globe', checked: !current.value?.project, onSelect: () => setProject(undefined) },
+  ...projectOrder.value.map((p, i) => ({ label: p, icon: 'i-hugeicons-folder-01', checked: current.value?.project === p, divider: i === 0, onSelect: () => setProject(p) })),
+])
 function setProject(p: string | undefined) {
   const m = current.value
-  appliesOpen.value = false
-  nextTick(() => appliesEl.value?.querySelector<HTMLElement>('button')?.focus())
   if (!m || m.project === p) return
   m.project = p
   emit('change', { ...m })
   status.value = `Applies to ${p ?? L.value.everywhere}`
-}
-function onAppliesKey(e: KeyboardEvent) {
-  const n = appliesOptions.value.length
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault()
-    appliesActive.value = (appliesActive.value + (e.key === 'ArrowDown' ? 1 : n - 1)) % n
-  }
-  else if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault()
-    setProject(appliesOptions.value[appliesActive.value]?.project)
-  }
-  else if (e.key === 'Escape' || e.key === 'Tab') {
-    if (e.key === 'Escape') e.stopPropagation()
-    appliesOpen.value = false
-  }
-}
-function onDocPointer(e: PointerEvent) {
-  if (appliesOpen.value && !appliesEl.value?.contains(e.target as Node)) appliesOpen.value = false
 }
 
 function openSource(m: AgentMemory) {
@@ -427,7 +404,6 @@ onMounted(() => {
   }, 15_000)
   if (sample.value && !props.empty) recaller = setInterval(sampleRecall, 3200)
   window.addEventListener('keydown', onGlobalKey)
-  document.addEventListener('pointerdown', onDocPointer)
   placeFill()
   tabsObserver = new ResizeObserver(placeFill)
   tabsEl.value?.querySelectorAll('[role="tab"]').forEach(t => tabsObserver!.observe(t))
@@ -438,7 +414,6 @@ onBeforeUnmount(() => {
   clearTimeout(undoTimer)
   recallTimers.forEach(t => clearTimeout(t))
   window.removeEventListener('keydown', onGlobalKey)
-  document.removeEventListener('pointerdown', onDocPointer)
   tabsObserver?.disconnect()
 })
 
@@ -645,37 +620,16 @@ function cameFromLine(m: AgentMemory) {
 
         <dl class="m-0 grid grid-cols-[84px_minmax(0,1fr)] items-center gap-y-2.5">
           <dt class="text-xs text-(--as-muted)">{{ L.appliesTo }}</dt>
-          <dd ref="applies" class="relative m-0">
-            <button type="button" class="amm-ring -ml-1.5 flex h-6 items-center gap-1.5 rounded-md px-1.5 text-(--as-ink) hover:bg-(--as-chip)" aria-haspopup="listbox" :aria-expanded="appliesOpen" @click="appliesOpen ? (appliesOpen = false) : openApplies()">
-              <UIcon :name="current.project ? 'i-hugeicons-folder-01' : 'i-hugeicons-ai-brain-01'" class="size-3.5" :style="current.project ? { color: toneOf(current.project) } : undefined" />
-              {{ current.project ?? L.everywhere }}
-              <UIcon name="i-hugeicons-arrow-down-01" class="size-3 text-(--as-muted)" />
-            </button>
-            <div
-              v-if="appliesOpen"
-              role="listbox"
-              tabindex="-1"
-              class="amm-menu absolute top-7 left-0 z-20 grid min-w-[180px] gap-px rounded-[10px] p-1 outline-none"
-              :aria-label="L.appliesTo"
-              :aria-activedescendant="`amm-opt-${appliesActive}`"
-              @keydown="onAppliesKey"
-            >
-              <div
-                v-for="(o, i) in appliesOptions"
-                :id="`amm-opt-${i}`"
-                :key="o.label"
-                role="option"
-                class="flex h-7 cursor-default items-center gap-2 rounded-md px-2 text-(--as-ink)"
-                :data-active="appliesActive === i || undefined"
-                :aria-selected="current.project === o.project"
-                @pointerenter="appliesActive = i"
-                @click="setProject(o.project)"
-              >
-                <UIcon :name="o.project ? 'i-hugeicons-folder-01' : 'i-hugeicons-ai-brain-01'" class="size-3.5" :style="o.project ? { color: toneOf(o.project) } : { color: 'var(--as-muted)' }" />
-                <span class="flex-1 truncate">{{ o.label }}</span>
-                <UIcon v-if="current.project === o.project" name="i-hugeicons-tick-02" class="size-3.5 text-(--as-muted)" />
-              </div>
-            </div>
+          <dd class="m-0">
+            <DropdownMenu click-focus="item" :items="appliesItems" align="end" :title="L.appliesTo">
+              <template #trigger="{ triggerProps }">
+                <button type="button" class="amm-ring -my-0.5 -ml-2 flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-(--as-ink) hover:bg-(--as-chip)" v-bind="triggerProps">
+                  <UIcon :name="current.project ? 'i-hugeicons-folder-01' : 'i-hugeicons-globe'" class="size-3.5" :style="current.project ? { color: toneOf(current.project) } : undefined" />
+                  {{ current.project ?? L.everywhere }}
+                  <UIcon name="i-hugeicons-arrow-down-01" class="size-3 text-(--as-muted)" />
+                </button>
+              </template>
+            </DropdownMenu>
           </dd>
           <dt class="text-xs text-(--as-muted)">{{ L.learned }}</dt>
           <dd class="m-0 flex min-w-0 items-center gap-1.5 text-(--as-ink)">
@@ -805,10 +759,6 @@ function cameFromLine(m: AgentMemory) {
 .amm-quote { border-color: var(--as-line-strong); }
 .amm-used { background: var(--as-main); box-shadow: inset 0 0 0 1px var(--as-line); }
 .amm-used li + li { box-shadow: inset 0 0.5px 0 var(--as-line); }
-.amm-menu { background: var(--as-card); box-shadow: var(--as-shadow-card), 0 8px 24px rgba(0, 0, 0, 0.14); }
-.amm-menu [data-active] { background: var(--as-chip); }
-/* The menu shows focus with its active row */
-.amm-menu:focus-visible { outline: none; }
 @keyframes amm-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes amm-out { from { height: 40px; } to { opacity: 0; transform: translateX(8px); height: 0; } }
 @keyframes amm-rise { from { opacity: 0; transform: translateY(8px); } }

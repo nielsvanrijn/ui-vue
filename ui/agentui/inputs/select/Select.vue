@@ -432,8 +432,8 @@ defineExpose({ trigger })
 .selc-value[data-empty] { color: var(--selc-faint); }
 .selc-icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--selc-icon-color); }
 .selc-icon > * { display: block; width: 16px; height: 16px; }
-/* Lucide draws larger and bolder than the original's icons: 14px matches their size and stroke */
-.selc-icon > .selc-glyph { width: 14px; height: 14px; }
+/* Lucide draws larger than the original's icons: 14px matches their size, 1.8 their 1.6 stroke at 16px */
+.selc-icon > .selc-glyph { width: 14px; height: 14px; --icon-stroke: 1.8; }
 .selc-chevron { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--selc-icon-color); transition: transform 240ms var(--selc-ease); }
 .selc[data-open] .selc-chevron { transform: rotate(180deg); }
 

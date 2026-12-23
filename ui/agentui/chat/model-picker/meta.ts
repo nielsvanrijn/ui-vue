@@ -5,4 +5,5 @@ export default {
   description: 'The model menu of an AI chat – point at a model and its speed, quality and cost bars fill, switch on extended thinking and its effort unfolds, with first-token time and price.',
   category: 'Chat',
   tier: 'pro',
+  stage: { height: 600 },
 } satisfies ComponentMeta

@@ -5,4 +5,5 @@ export default {
   description: 'A swatch button that opens a color card – saturation, brightness, hue and optional opacity, a hex field that also reads rgb(), and named presets.',
   category: 'Inputs',
   tier: 'free',
+  stage: { padding: '56px 24px 40px', align: 'start' },
 } satisfies ComponentMeta

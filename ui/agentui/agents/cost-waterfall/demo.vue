@@ -14,8 +14,8 @@ const plan: Planned[] = [
   { id: 'research', t: 1.47, name: 'Researcher', kind: 'agent', model: 'Gemini 3.8 Flash', ...GEMINI, duration: 8500,
     input: 'Collect current list prices and cache discounts for the big LLM APIs.', output: 'A table of 12 models with input, output and cached prices.',
     children: [
-      { id: 's1', t: 1.47, name: 'web_search', kind: 'tool', detail: 'API prices 2026', icon: 'i-lucide-search', iconClass: 'text-[#13b3a0]', cost: 0.01, duration: 1300, input: '{ "query": "LLM API pricing 2026" }', output: '10 results' },
-      { id: 's2', t: 2, name: 'web_search', kind: 'tool', detail: 'cache discounts', icon: 'i-lucide-search', iconClass: 'text-[#13b3a0]', cost: 0.01, duration: 1100, input: '{ "query": "prompt cache discount per provider" }', output: '8 results' },
+      { id: 's1', t: 1.47, name: 'web_search', kind: 'tool', detail: 'API prices 2026', icon: 'i-lucide-search', iconClass: 'cwf-demo-search text-[#13b3a0]', cost: 0.01, duration: 1300, input: '{ "query": "LLM API pricing 2026" }', output: '10 results' },
+      { id: 's2', t: 2, name: 'web_search', kind: 'tool', detail: 'cache discounts', icon: 'i-lucide-search', iconClass: 'cwf-demo-search text-[#13b3a0]', cost: 0.01, duration: 1100, input: '{ "query": "prompt cache discount per provider" }', output: '8 results' },
       { id: 's3', t: 2.5, name: 'fetch_pages', kind: 'tool', detail: '9 pages', icon: 'i-lucide-globe', iconClass: 'text-[#4fb0fe]', duration: 2100, input: '9 URLs from the searches', output: '9 pages, 212 KB of text' },
       { id: 's4', t: 3.41, name: 'Summarize sources', kind: 'llm', model: 'Gemini 3.8 Flash', ...GEMINI, tokensIn: 38_400, tokensOut: 1260, cost: 0.0135, duration: 3600,
         input: 'Turn these 9 pages into one price table.', output: '| Model | In | Out | Cached |\n| … 12 rows … |' },
@@ -114,3 +114,7 @@ onBeforeUnmount(() => clearInterval(timer))
     />
   </div>
 </template>
+
+<style>
+.cwf-demo-search { --icon-stroke: 2.2; }
+</style>

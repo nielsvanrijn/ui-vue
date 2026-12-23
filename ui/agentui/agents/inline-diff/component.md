@@ -27,10 +27,10 @@ Inline Diff now looks frame-identical to the original in dark mode, and the ligh
   - The popover's check is 12.75px and its x is 14px, both centred in a 16px slot.
   - The sparkle's large star is redrawn larger (8.5px) and moved down to match.
 - **Demo timing:** each change is shown for 1.2s and the next comes 450ms after a decision. The finished state holds 3.26s, then the text resets and the first change returns 0.9s later. One loop takes about 10.3s, the same as the original.
+- **Numbers:** a number keeps its decimals and a leading currency sign as one word ("1.8", "$4.3M"), so a changed figure is marked whole.
 
 ## Open points
 
 - The Lucide chevrons, check and x can be a hair heavier than the original's, and the left chevron sits about 1 px to the right.
 - Owner decision: the original may move to the next change on its own after a decision (~446 ms); ours leaves that to the demo.
-- The docs stage is 882 px wide against the original's 804 px; only empty stage differs (outside this folder).
 - Not compared with the original: hover and focus-visible styles, touch sizing, reduced motion and the undo flow by hand.

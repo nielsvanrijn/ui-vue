@@ -514,7 +514,7 @@ function hover(i: number) {
   -webkit-tap-highlight-color: transparent;
   transition: background-color 120ms ease, color 120ms ease;
 }
-.tpkc__chevron { display: block; transition: transform 240ms var(--tpkc-ease); }
+.tpkc__chevron { --icon-stroke: 1.8; display: block; transition: transform 240ms var(--tpkc-ease); }
 .tpkc__toggle:hover:not(:disabled) { background: var(--tpkc-glow); color: var(--tpkc-ink); }
 .tpkc__toggle:focus-visible { outline: 2px solid var(--tpkc-focus); outline-offset: -2px; }
 .tpkc__toggle:disabled { cursor: not-allowed; }

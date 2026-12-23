@@ -565,7 +565,9 @@ const count = computed(() => value.value.length)
   position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px;
   border-radius: 6px; color: var(--cbx-glyph); cursor: pointer;
 }
-.cbx-chev { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.cbx-chev { transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1); --icon-stroke: 2.4; }
+/* The original's glyphs are drawn larger; these give the same line width in px */
+.cbx-x, .cbx-plus { --icon-stroke: 2.3; }
 .cbx-slot { display: grid; grid-template-columns: 1fr; flex-shrink: 0; min-width: 0; }
 .cbx-chip {
   display: inline-flex; height: 24px; max-width: 160px; flex-shrink: 0; align-items: center; gap: 6px; overflow: hidden;

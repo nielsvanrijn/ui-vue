@@ -27,8 +27,8 @@ Remaining = not started (⬜). Progress = (done + partial) / (total − not plan
 | Blocks | high | 17 | 17 | 0 | 0 | 0 | 100% | 2 | 15 |
 | Illustrations | medium | 31 | 31 | 0 | 0 | 0 | 100% | 18 | 13 |
 | Motion | medium | 11 | 11 | 0 | 0 | 0 | 100% | 4 | 7 |
-| Screens | low | 64 | 63 | 1 | 0 | 0 | 100% | 0 | 64 |
-| **All** | | **317** | **313** | **1** | **3** | **0** | **100%** | **75** | **242** |
+| Screens | low | 64 | 64 | 0 | 0 | 0 | 100% | 0 | 64 |
+| **All** | | **317** | **314** | **0** | **3** | **0** | **100%** | **75** | **242** |
 
 ## Components
 
@@ -313,11 +313,11 @@ Priority **medium**. Nothing left to build.
 
 ## Screens
 
-Priority **low**. Nothing left to build; App Shell Inset is partial.
+Priority **low**. Nothing left to build.
 
 | Done | Priority | Name | Tier | Group | Difficulty | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 🟡 | low | App Shell Inset | pro | App screens | XL: ours ~1729 lines: collapsible sidebar, resizable work area, 29 props; base of every screen | `app-shell` (ours: `screens/`); partial: artifacts are read-only; chats have no ⋯ menu, pin or reorder (see its `component.md`) |
+| ✅ | low | App Shell Inset | pro | App screens | XL: ours ~6300 lines: collapsible sidebar with chat menus, pin and drag, apps rail, resizable work area with editable document, sheet and folder, 34 props; base of every screen | `app-shell` (ours: `screens/`) |
 | ✅ | low | Accounts / Database | pro | App screens | L: ours ~634 lines: airy table with Filter Menu | `accounts-database` (ours: `screens/`) |
 | ✅ | low | Agent / Activity | pro | App screens | L: ours ~676 lines: day-grouped step log with undo | `agent-activity` (ours: `screens/`) |
 | ✅ | low | Agent / Agents | pro | App screens | L: ours ~833 lines: agent cards, side panel, mark drawn as you type | `agents` (ours: `screens/`) |

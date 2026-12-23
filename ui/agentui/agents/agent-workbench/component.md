@@ -24,4 +24,3 @@ Our crop runs past the bottom of our preview box, onto the page background, so I
 ## Open points
 
 - The avatar is a local portrait from `ui/agentui/portraits/`; the original's own photo can't be reused (deliberate).
-- Our docs stage is 965 px wide against the original's 894, so the card fills a wider box and its texts truncate less; needs a stage-width change outside this folder.

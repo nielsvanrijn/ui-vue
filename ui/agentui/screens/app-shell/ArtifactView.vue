@@ -1,16 +1,32 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import ArtifactDoc from './ArtifactDoc.vue'
+import ArtifactFolder from './ArtifactFolder.vue'
+import ArtifactSheet from './ArtifactSheet.vue'
 import { FILE_ICON, fileKind, type ShellArtifact, type ShellFile } from './shell'
 
 const props = defineProps<{
   name: string
   artifact?: ShellArtifact
+  /** The document, sheet and folder viewers you can work in, under a header with the file's name */
+  editable?: boolean
+  /** Line under the name in the editable header, e.g. where it came from */
+  from?: string
 }>()
 
 const emit = defineEmits<{
   /** A file in a folder artifact was opened */
   openFile: [name: string]
+  /** The artifact was edited (editable viewers) */
+  change: [artifact: ShellArtifact]
 }>()
+
+const kind = computed(() => fileKind(props.name))
+const count = computed(() => {
+  const n = props.artifact?.files?.length
+  return n == null || props.artifact?.preview ? undefined : `${n} ${n === 1 ? 'item' : 'items'}`
+})
+const sub = computed(() => [props.from, props.artifact?.updated, count.value].filter(Boolean) as string[])
 
 // Folder navigation: the path of subfolder names below the artifact's root
 const path = ref<string[]>([])
@@ -54,7 +70,25 @@ const table = computed(() => {
 
 <!-- What an artifact shows in its work area tab, by kind -->
 <template>
-  <div class="flex min-h-full flex-col gap-3 text-[13px]/5">
+  <div v-if="editable" class="asa flex min-h-full flex-col px-1 pt-0.5 pb-4">
+    <header class="flex h-[34px] shrink-0 items-center gap-2.5">
+      <span class="grid size-7 shrink-0 place-items-center rounded-[7px] bg-(--as-chip)">
+        <UIcon :name="FILE_ICON[kind]" class="size-3.5" :style="{ color: `var(--as-file-${kind}, var(--as-muted))` }" />
+      </span>
+      <span class="flex min-w-0 flex-col">
+        <b class="truncate text-[13px]/[18px] font-medium text-(--as-ink)">{{ name }}</b>
+        <span v-if="sub.length" class="truncate text-xs/4 text-(--as-muted)">
+          <template v-for="(t, i) in sub" :key="i"><i v-if="i" class="text-(--as-faint) not-italic"> · </i>{{ t }}</template>
+        </span>
+      </span>
+    </header>
+    <ArtifactDoc v-if="artifact?.doc && !artifact.preview" class="mt-3" :name="name" :artifact="artifact" @change="emit('change', $event)" />
+    <ArtifactSheet v-else-if="artifact?.table && !artifact.preview" class="mt-4" :name="name" :artifact="artifact" @change="emit('change', $event)" />
+    <ArtifactFolder v-else-if="artifact?.files && !artifact.preview" class="mt-3" :name="name" :artifact="artifact" @change="emit('change', $event)" @open-file="emit('openFile', $event)" />
+    <ArtifactView v-else class="mt-4" :name="name" :artifact="artifact" @open-file="emit('openFile', $event)" />
+  </div>
+
+  <div v-else class="flex min-h-full flex-col gap-3 text-[13px]/5">
     <component :is="artifact.preview" v-if="artifact?.preview" />
 
     <article v-else-if="artifact?.doc" class="px-1">

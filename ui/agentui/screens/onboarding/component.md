@@ -4,7 +4,7 @@ First-run flow of an AI workspace inside the App Shell: workspace name, URL and 
 
 ## Files
 
-- `Onboarding.vue`: the screen (App Shell, breadcrumb bar, checklist, steps).
+- `Onboarding.vue`: the screen (App Shell with its breadcrumb `header`, checklist, steps).
 - `onboarding.ts`: types, tools, templates, team sizes, `slugify`.
 
 Uses `../app-shell/AppShell.vue`, `../../buttons/button/Button.vue`, `../../inputs/switch/Switch.vue` and `../../navigation/segmented-control/SegmentedControl.vue`.
@@ -32,5 +32,4 @@ The checklist's position per step was measured against the original: it is stick
 
 ## Open points
 
-- The breadcrumb bar is our own, not the shell's `header`: the shell's bar has 18px left padding and a title button, ours 20px and a breadcrumb `nav` (needs an App Shell option).
 - The role picker is a styled native select; the original's menu wasn't inspected.

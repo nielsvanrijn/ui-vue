@@ -7,6 +7,7 @@ A collection of Vue components on Nuxt UI v4, with a Nuxt docs site in `app/`. S
 - They must run in plain Vue too: import everything from `vue` explicitly, never rely on Nuxt auto-imports or Nuxt-only APIs (`useFetch`, `NuxtLink`, `useState`, …). Nuxt UI components (`UButton`, `UIcon`, …) are fine: they resolve in both.
 - Style with Tailwind and Nuxt UI's semantic tokens (`text-muted`, `bg-elevated`, `border-default`, `text-error`, …) so light/dark and the app's theme follow. Keyframes and pseudo-elements go in a plain `<style>` block with a short component-specific class prefix.
 - Icons are Iconify names (`i-lucide-*`), as an `icon` prop with a slot to override.
+- Icon stroke widths: set `--icon-stroke` in the component's style (see `ui/icons.css`), not hand-written SVGs.
 - Timers, observers and DOM measuring start in `onMounted` (SSR-safe) and stop on unmount.
 - Prop defaults that need helpers: put the helpers in a separate `<script lang="ts">` block.
 - Controlled state follows Vue: `defaultOpen` plus `v-model:open` (`open` defaults to `undefined`).

@@ -5,4 +5,5 @@ export default {
   description: 'The approval requests of an agent run as a stack of cards – the one to decide now on top with the diff or arguments, approve, reject or change it, then the next rises.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 720, padding: '45px 45px 32px' },
 } satisfies ComponentMeta

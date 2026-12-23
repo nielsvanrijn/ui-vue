@@ -392,6 +392,7 @@ onBeforeUnmount(() => ro?.disconnect())
 
 <style>
 .rpm {
+  --icon-stroke: 1.8;
   --rpm-focus: rgb(0 96 226 / 0.7);
   --rpm-height: var(--ui-rpmc-height, 340px);
   --rpm-map: #fff;

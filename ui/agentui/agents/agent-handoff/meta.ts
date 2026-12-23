@@ -5,4 +5,5 @@ export default {
   description: 'A task passed from agent to agent like a relay – at every handoff what went along to the next one, and what got lost on the way.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 700 },
 } satisfies ComponentMeta

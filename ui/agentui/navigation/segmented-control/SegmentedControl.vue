@@ -468,7 +468,7 @@ function onPointerup(e: PointerEvent) {
 
 .segc-content { display: inline-flex; flex: none; align-items: center; gap: 6px; }
 .segc[data-size="sm"] .segc-content { gap: 5px; }
-.segc-icon { display: grid; place-items: center; width: var(--segc-icon); height: var(--segc-icon); overflow: hidden; color: var(--segc-icon-color); transition: color 90ms ease; }
+.segc-icon { display: grid; place-items: center; width: var(--segc-icon); height: var(--segc-icon); overflow: hidden; color: var(--segc-icon-color); transition: color 90ms ease; --icon-stroke: 1.6; }
 .segc-opt[data-active] .segc-icon { color: var(--segc-ink); }
 .segc-icon > * { width: 100%; height: 100%; }
 .segc-label { display: block; }

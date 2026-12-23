@@ -32,5 +32,4 @@ Ported from the original's MIT source. Compared with dark and light screenshots 
 
 ## Differences
 
-- The docs stage is wider, so one more side cover shows at the edges.
 - The stage is 593 px tall, against the original's 580 px.

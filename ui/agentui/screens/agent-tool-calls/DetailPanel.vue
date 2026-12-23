@@ -10,7 +10,8 @@ const MODES: { value: ToolMode, label: string }[] = [
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import PixelMark from '../../agents/agent-org-chart/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
+import { rolledPattern } from '../../agents/_shared/pixel-patterns'
 import SegmentedControl from '../../navigation/segmented-control/SegmentedControl.vue'
 import StatusChip, { type ChipTone } from './StatusChip.vue'
 import ToolLogo from './ToolLogo.vue'
@@ -143,7 +144,7 @@ const mode = computed({
     <!-- Head -->
     <header class="flex shrink-0 items-center gap-2.5 py-3 pr-2.5 pl-3">
       <span class="atc-mark size-[30px]">
-        <PixelMark v-if="selection.kind === 'agent'" :seed="agent.id" :pattern="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : undefined" color="var(--atc-pixel)" />
+        <PixelMark v-if="selection.kind === 'agent'" :cells="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : rolledPattern(agent.id)" color="var(--atc-pixel)" :size="16" transition="opacity 240ms ease" />
         <ToolLogo v-else :logo="tool?.logo" :color="tool?.color" :icon="tool?.icon" />
       </span>
       <span class="grid min-w-0 flex-1">

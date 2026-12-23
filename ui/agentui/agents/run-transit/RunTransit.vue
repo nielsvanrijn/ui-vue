@@ -18,7 +18,8 @@ const safeMs = (n: number | undefined) => (Number.isFinite(n) && n! > 0 ? n! : u
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { rolledPattern } from '../_shared/pixel-patterns'
 
 export interface RunTransitProps {
   from: TransitPlace
@@ -133,7 +134,7 @@ const label = computed(() => {
           :style="{ width: `max(22px, ${p * 100}%)`, backgroundSize: `${100 / Math.max(p, 0.05)}% 100%` }"
         >
           <span class="rtx-head absolute inset-y-0 end-0 grid w-[22px] place-items-center text-white">
-            <PixelMark :id="agent?.id ?? 'agent'" :twinkle="status === 'running'" class="relative" />
+            <PixelMark :cells="rolledPattern(agent?.id || 'agent', true)" :size="12" :cell="2.5" :gap="1" :radius="0.6" :twinkle="status === 'running'" :dim="0.25" transition="opacity 240ms ease" class="relative" />
           </span>
         </span>
       </div>

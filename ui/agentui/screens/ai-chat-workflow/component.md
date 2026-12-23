@@ -43,7 +43,7 @@ Events:
   - The list's edge can be resized.
 - `SheetDialog.vue`: the sheet as a dialog over the work area. Changed rows are tinted. Focus goes to Close, Esc closes and focus returns to whatever opened it.
 - `StreamRich.vue`: rich text that streams in word by word. It is used for the numbered fix list, which the pane's single paragraph can't hold.
-- Reused, read-only: `ai-chat-agents/` (AssistantPane, ChatSplit, pane.ts, PixelMark) and `assistant-home/` (ChatSidebar, chat.ts).
+- Reused, read-only: `ai-chat-agents/` (AssistantPane, ChatSplit, pane.ts) and `agents/_shared/PixelMark.vue` and `assistant-home/` (ChatSidebar, chat.ts).
 
 ## Behaviour
 

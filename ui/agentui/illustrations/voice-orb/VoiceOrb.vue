@@ -58,7 +58,9 @@ const props = withDefaults(defineProps<VoiceOrbProps>(), {
 const canvas = ref<HTMLCanvasElement>()
 const accentProbe = ref<HTMLSpanElement>()
 
-const text = computed(() => (typeof props.label === 'object' ? { ...TEXTS, ...props.label } : TEXTS)[props.state])
+// "Tap to speak" only invites a tap when there is something to tap: without @press idle shows no line
+const texts = computed(() => ({ ...TEXTS, ...(props.onPress ? {} : { idle: '' }), ...(typeof props.label === 'object' ? props.label : {}) }))
+const text = computed(() => texts.value[props.state])
 const busy = computed(() => props.state !== 'idle')
 
 // --- Geometry -------------------------------------------------------------
@@ -349,7 +351,7 @@ function press() {
     class="ui-vo"
     :data-state="state"
     :role="onPress ? undefined : 'img'"
-    :aria-label="onPress && label !== false ? undefined : text"
+    :aria-label="onPress && label !== false ? undefined : text || 'Idle'"
     :style="{ '--ui-vo-size': `${size}px` }"
     @click="press"
     @pointermove="onMove"

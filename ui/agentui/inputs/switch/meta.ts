@@ -5,4 +5,5 @@ export default {
   description: 'On or off for things that apply right away – label and second line, at the start or across a settings row, a thumb that stretches as you press it.',
   category: 'Inputs',
   tier: 'free',
+  stage: { height: 480, padding: '40px 24px' },
 } satisfies ComponentMeta

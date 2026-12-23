@@ -245,19 +245,33 @@ const xLabels = computed(() => {
   return idx.map((i, k) => ({ i, text: props.labels[i]!, mid: k > 0 && k < idx.length - 1, align: k === 0 ? 'start' : k === idx.length - 1 ? 'end' : 'center' }))
 })
 
-const pointRows = computed(() => {
-  const i = shown.value
-  if (i == null) return []
-  return styled.value.map((s, si) => ({ ...s, value: s.values[i] ?? null, y: drawn.value[si]?.[i] ?? 100 }))
+const rowsAt = (i: number | null) =>
+  i == null ? [] : styled.value.map((s, si) => ({ ...s, value: s.values[i] ?? null, y: drawn.value[si]?.[i] ?? 100 }))
+const pointRows = computed(() => rowsAt(shown.value))
+
+// The tooltip keeps its last point while it fades out, also when the tooltip prop turns off
+const tipAt = ref<number | null>(null)
+watch(shown, (i) => {
+  if (i != null) tipAt.value = i
+}, { immediate: true })
+const tipIndex = computed(() => (tipAt.value != null && tipAt.value < n.value ? tipAt.value : null))
+const tipRows = computed(() => rowsAt(tipIndex.value))
+const flip = computed(() => tipIndex.value != null && xCenter(tipIndex.value) > 55)
+const tipFading = ref(false)
+let fadeTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.tooltip, (on, was) => {
+  clearTimeout(fadeTimer)
+  tipFading.value = !on && was
+  if (tipFading.value) fadeTimer = setTimeout(() => (tipFading.value = false), 200)
 })
-const flip = computed(() => shown.value != null && xCenter(shown.value) > 55)
+const showTip = computed(() => props.tooltip || tipFading.value)
 
 // The tag stays inside the plot: measured once its text is rendered
 const tag = ref<HTMLElement>()
 const tagX = ref<number | null>(null)
 watchPostEffect(() => {
-  const i = shown.value
-  void pointRows.value
+  const i = tipIndex.value
+  void tipRows.value
   if (i == null || !tag.value || !plot.value) return
   // Layout width, unaffected by the tag's scale-in
   const w = Number.parseFloat(getComputedStyle(tag.value).width)
@@ -269,7 +283,10 @@ watchPostEffect(() => {
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 })
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  clearTimeout(fadeTimer)
+})
 </script>
 
 <template>
@@ -367,20 +384,20 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 
         <!-- Tooltip, or a small tag without axes -->
         <div
-          v-if="!tagMode && tooltip"
+          v-if="!tagMode && showTip"
           class="trc-tip"
           role="status"
           aria-live="polite"
           :data-on="tipOpen || undefined"
           :data-flip="flip || undefined"
-          :style="shown == null ? undefined : { left: `${xCenter(shown)}%` }"
+          :style="tipIndex == null ? undefined : { left: `${xCenter(tipIndex)}%` }"
         >
-          <template v-if="shown != null">
+          <template v-if="tipIndex != null">
             <p class="m-0 text-[13px] leading-5 font-medium text-(--trc-strong)">
-              {{ tooltipLabels?.[shown] ?? labels[shown] }}
+              {{ tooltipLabels?.[tipIndex] ?? labels[tipIndex] }}
             </p>
             <ul class="m-0 mt-1 list-none border-t border-(--trc-line) p-0 pt-1">
-              <li v-for="p in pointRows" :key="p.label" class="trc-tip-row">
+              <li v-for="p in tipRows" :key="p.label" class="trc-tip-row">
                 <span v-if="p.previous" class="trc-swatch-line" :style="{ borderColor: p.stroke }" />
                 <span v-else class="size-[7.8px] shrink-0 rounded-[2px]" :style="{ background: p.stroke, opacity: p.previous ? 0.4 : 1 }" />
                 <span class="min-w-0 flex-1 truncate text-(--trc-soft)">{{ p.label }}</span>
@@ -390,20 +407,20 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
           </template>
         </div>
         <div
-          v-else-if="tagMode && tooltip"
+          v-else-if="tagMode && showTip"
           ref="tag"
           class="trc-tag"
           role="status"
           aria-live="polite"
           :data-on="tipOpen || undefined"
-          :style="shown == null ? undefined : {
-            top: `${bars ? 0 : (pointRows.find(p => !p.previous)?.y ?? 50)}%`,
-            ...(tagX != null ? { left: `${tagX}px` } : flip ? { right: `calc(${100 - xCenter(shown)}% + 8px)` } : { left: `calc(${xCenter(shown)}% + 8px)` }),
+          :style="tipIndex == null ? undefined : {
+            top: `${bars ? 0 : (tipRows.find(p => !p.previous)?.y ?? 50)}%`,
+            ...(tagX != null ? { left: `${tagX}px` } : flip ? { right: `calc(${100 - xCenter(tipIndex)}% + 8px)` } : { left: `calc(${xCenter(tipIndex)}% + 8px)` }),
           }"
         >
-          <template v-if="shown != null">
-            <b class="font-medium">{{ pointRows.find(p => !p.previous)?.value == null ? '–' : format(pointRows.find(p => !p.previous)!.value!) }}</b>
-            <span class="opacity-66">{{ tooltipLabels?.[shown] ?? labels[shown] }}</span>
+          <template v-if="tipIndex != null">
+            <b class="font-medium">{{ tipRows.find(p => !p.previous)?.value == null ? '–' : format(tipRows.find(p => !p.previous)!.value!) }}</b>
+            <span class="opacity-66">{{ tooltipLabels?.[tipIndex] ?? labels[tipIndex] }}</span>
           </template>
         </div>
       </div>

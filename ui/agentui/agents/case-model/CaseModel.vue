@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { rolledPattern } from '../_shared/pixel-patterns'
 import {
   type Box,
   type CaseFile,
@@ -455,7 +456,7 @@ reset()
                   </span>
                   <span class="csmc-head absolute top-2 left-1.5 flex h-9 w-[196px] items-center gap-2.5 pl-1.5">
                     <span class="csmc-tile grid size-7 shrink-0 place-items-center overflow-hidden rounded-lg" aria-hidden="true">
-                      <PixelMark v-if="task.kind === 'agent'" :seed="task.agentId ?? task.id" :color="agentColor(task, ti)" :size="12" :working="stateOf(task) === 'working'" />
+                      <PixelMark v-if="task.kind === 'agent'" :cells="rolledPattern(task.agentId ?? task.id)" :color="stateOf(task) === 'working' ? `color-mix(in srgb, ${agentColor(task, ti)} 85%, transparent)` : agentColor(task, ti)" :cell="3" :gap="1.5" :twinkle="stateOf(task) === 'working'" twinkle-all :dim="0.25" transition="opacity 240ms ease" />
                       <img v-else-if="task.photo" :src="task.photo" alt="" class="size-full object-cover">
                       <UIcon v-else-if="typeof task.logo === 'string'" :name="task.logo" class="size-4" :style="{ color: task.color }" />
                       <component :is="task.logo" v-else-if="task.logo" class="size-4" />

@@ -350,7 +350,7 @@ const searchId = useId()
               @click="setZoom(i === 0 ? null : n.id)"
             >
               <span class="afg-dim grid size-3.5 shrink-0 place-items-center">
-                <UIcon v-if="i === 0" name="i-hugeicons-play" class="size-3" />
+                <UIcon v-if="i === 0" name="i-hugeicons-play" class="afg-play size-3" />
                 <FlamePixelMark v-else-if="n.kind === 'agent'" :seed="n.id" :pattern="n.mark" />
                 <slot v-else-if="n.icon || $slots.icon" name="icon" :node="n">
                   <UIcon :name="n.icon!" class="size-3" />
@@ -595,6 +595,7 @@ const searchId = useId()
 .ui-afg .afg-crumb-btn:hover { background: var(--afg-field); }
 .ui-afg .afg-search { color: var(--afg-dim); background: var(--afg-field); box-shadow: inset 0 0 0 0.5px transparent; }
 .ui-afg .afg-search:focus-within { box-shadow: inset 0 0 0 0.5px var(--afg-agent-ring); }
+.ui-afg .afg-search, .ui-afg .afg-play { --icon-stroke: 2; }
 .ui-afg .afg-search input { color: var(--afg-title); }
 .ui-afg .afg-search input::placeholder { color: var(--afg-dim); }
 .ui-afg .afg-search input::-webkit-search-cancel-button { display: none; }

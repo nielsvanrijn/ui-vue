@@ -486,7 +486,7 @@ function rowLeave(el: Element, done: () => void) {
   >
     <header class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 border-b border-(--rvc-line) py-2.5 pr-3 pl-4">
       <span class="flex items-center gap-2">
-        <UIcon name="i-hugeicons-checkmark-badge-01" class="size-4 text-(--rvc-accent)" aria-hidden="true" />
+        <UIcon name="i-hugeicons-checkmark-badge-01" class="rvc-thin size-4 text-(--rvc-accent)" aria-hidden="true" />
         <span class="text-[13px]/5 font-medium text-(--rvc-strong)">{{ title }}</span>
       </span>
       <span class="flex items-center gap-2">
@@ -750,7 +750,7 @@ function rowLeave(el: Element, done: () => void) {
               <UIcon name="i-hugeicons-tick-02" class="rvc-icon size-4" aria-hidden="true" />Approve<kbd class="rvc-kbd">A</kbd>
             </button>
             <button type="button" class="rvc-btn rvc-act" :disabled="!editable" aria-keyshortcuts="E" @click="edit()">
-              <UIcon name="i-hugeicons-pencil-edit-02" class="rvc-icon size-4" aria-hidden="true" />Edit<kbd class="rvc-kbd">E</kbd>
+              <UIcon name="i-hugeicons-pencil-edit-02" class="rvc-icon rvc-thin size-4" aria-hidden="true" />Edit<kbd class="rvc-kbd">E</kbd>
             </button>
             <button type="button" class="rvc-btn rvc-act" :data-flash="flash === 'rejected' ? 'rejected' : undefined" :disabled="!current" aria-keyshortcuts="R" @click="reject()">
               <UIcon name="i-hugeicons-multiplication-sign" class="rvc-icon size-4" aria-hidden="true" />Reject<kbd class="rvc-kbd">R</kbd>
@@ -771,6 +771,7 @@ function rowLeave(el: Element, done: () => void) {
 
 <style>
 .rvc {
+  --icon-stroke: 1.8;
   --rvc-focus: rgb(0 96 226 / 0.7);
   --rvc-height: 552px;
   --rvc-bg: #fff;
@@ -904,6 +905,7 @@ function rowLeave(el: Element, done: () => void) {
 .rvc-act:hover:not(:disabled) { background: color-mix(in oklab, var(--rvc-act), var(--rvc-strong) 3%); }
 .rvc-act:disabled { opacity: 0.45; cursor: default; }
 .rvc-act[data-primary] { background: var(--rvc-primary); color: var(--rvc-on-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.16); }
+.rvc-thin { --icon-stroke: 1.6; }
 .rvc-act[data-primary] .rvc-icon { color: currentColor; }
 .rvc-act[data-primary] .rvc-kbd { background: var(--rvc-primary-kbd-bg); color: var(--rvc-primary-kbd); }
 .rvc-act[data-primary]:hover:not(:disabled) { background: color-mix(in oklab, var(--rvc-primary), var(--rvc-on-primary) 12%); }

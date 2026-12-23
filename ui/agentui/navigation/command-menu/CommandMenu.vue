@@ -384,8 +384,8 @@ onBeforeUnmount(() => {
 .cmk-head { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px 0 14px; border-bottom: 1px solid var(--cmk-line); }
 .cmk-input { min-width: 0; flex: 1; height: 20px; background: transparent; color: var(--cmk-text); caret-color: var(--cmk-caret); font: inherit; outline: none; }
 .cmk-input::placeholder { color: var(--cmk-ph); }
-.cmk-glyph { color: var(--cmk-icon); }
-.cmk-glyph * { stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+.cmk-glyph { color: var(--cmk-icon); --icon-stroke: 1.1; }
+.cmk-glyph * { vector-effect: non-scaling-stroke; }
 /* Lucide draws a little larger than the original's glyphs */
 .cmk-search { scale: 0.917; }
 .cmk-icon { scale: 0.875; }

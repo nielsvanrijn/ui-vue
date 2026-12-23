@@ -18,7 +18,7 @@ function parseSkillFile(text: string) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import PixelMark from '../../agents/agent-roadmap/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import type { Skill } from './skills'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -144,7 +144,7 @@ function onKey(e: KeyboardEvent) {
             <div class="flex items-center gap-2">
               <UButton label="Draft it" color="neutral" variant="outline" size="sm" :disabled="!brief.trim() || drafting" @click="draft" />
               <span v-if="drafting" class="flex items-center gap-1.5 text-xs text-muted" role="status">
-                <PixelMark id="drafting" color="#4fb0fe" twinkle :size="14" />Writing the skill…
+                <PixelMark color="#4fb0fe" twinkle twinkle-all :size="14" />Writing the skill…
               </span>
             </div>
           </template>

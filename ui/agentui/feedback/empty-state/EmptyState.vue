@@ -39,6 +39,7 @@ defineSlots<{
 
 <style>
 .est {
+  --icon-stroke: 1.9;
   --est-title: #000;
   --est-text: rgba(0, 0, 0, 0.45);
   --est-icon: rgba(0, 0, 0, 0.45);
@@ -86,7 +87,7 @@ defineSlots<{
 .est__title { max-width: 100%; margin: 0; font-weight: 500; color: var(--est-title); overflow-wrap: anywhere; }
 .est__icon + .est__title { margin-top: 16px; }
 .est__text { max-width: 430px; margin: 4px 0 0; color: var(--est-text); text-wrap: balance; overflow-wrap: anywhere; }
-.est__action { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+.est__action { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; --icon-stroke-force: 1.9; }
 
 @media (max-width: 560px) {
   .est:not([data-bare]) { padding: 36px 18px 40px; }

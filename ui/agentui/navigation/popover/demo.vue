@@ -164,7 +164,7 @@ function save() {
 .popd__button--primary:hover { box-shadow: none; opacity: 0.9; }
 .popd__button:focus-visible, .popd__info:focus-visible, .popd__option:has(input:focus-visible) { outline: 2px solid var(--popd-focus); outline-offset: 2px; }
 .popd__foot { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 16px; box-shadow: inset 0 0.5px 0 var(--popd-line); font-size: 12px; color: var(--popd-muted); }
-.popd__info { display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--popd-faint); cursor: pointer; }
+.popd__info { display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--popd-faint); cursor: pointer; --icon-stroke: 1.6; }
 .popd__info:hover, .popd__info[aria-expanded="true"] { color: var(--popd-ink); }
 /* In dark mode the original keeps the icon muted while its tip is open */
 .dark .popd__info:is(:hover, [aria-expanded="true"]) { color: var(--popd-faint); }

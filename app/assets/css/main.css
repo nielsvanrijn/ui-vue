@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+@import "../../../ui/icons.css";
 
 /* The components are designed in Inter; @nuxt/fonts serves it */
 @theme {

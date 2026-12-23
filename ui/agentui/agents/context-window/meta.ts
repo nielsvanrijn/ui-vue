@@ -5,4 +5,5 @@ export default {
   description: 'What fills the model\'s context, as a field of cells – hover a part to light it up, remove files, and compact the conversation while its cells shimmer and clear.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 560 },
 } satisfies ComponentMeta

@@ -30,6 +30,5 @@ All of them match, at a mean of 0.000. The only exception is a frame captured mi
 
 ## Open points
 
-- The Hugeicons − and + are drawn at 1.5; the original's are 1.8. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
 - The demo card uses fixed colours like the original's demo, so it doesn't follow a custom app theme (deliberate).
 - Not compared (the demo doesn't show them): sm/lg sizes, the error, read-only, disabled and touch states, and hold-to-repeat frame timing (delays match the source).

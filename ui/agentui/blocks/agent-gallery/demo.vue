@@ -21,7 +21,7 @@ onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div ref="frame" class="-mx-6 w-[calc(100%+3rem)] sm:-mx-10 sm:w-[calc(100%+5rem)]">
+  <div ref="frame" class="-mx-6 w-[calc(100%+3rem)] sm:-mx-[45px] sm:w-[calc(100%+90px)]">
     <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
       <AgentGallery />
     </div>

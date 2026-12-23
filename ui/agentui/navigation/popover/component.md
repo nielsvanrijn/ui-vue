@@ -18,7 +18,7 @@ The two versions are now frame-identical in dark mode; the icon shapes, the last
 - **Open trigger:** the original keeps the light-mode ring (black at 14%, with a faint lift) on the open trigger, in dark mode too. Ours now does the same.
 - **Button padding:** the row trigger's 8px left padding was also reaching Cancel and Save, because the popover sits inside that row in the DOM. They were 2px narrower as a result. The rule now targets only the trigger.
 - **Icons:**
-  - The original draws Hugeicons; ours are the same glyphs, rendered normally: trigger `calendar-days`, options `sun-01`, `briefcase-01` and `calendar-01` (with the "17"), info `information-circle`.
+  - The original draws Hugeicons; ours are the same glyphs, rendered normally: trigger `calendar-days`, options `sun-01`, `briefcase-01` and `calendar-01` (with the "17"), info `information-circle` (at the original's 1.6 stroke; the others keep 1.5).
   - Icon colour is 46% white in dark mode.
 - **Selected option and info icon:** the selected option's wash is 7% white in dark mode, and the info icon is 46% white.
 - **Info tip:** padding is now 10px 12px and line height 17px, which was 11/12/12px and 16px. In dark mode the info icon stays muted while its tip is open, as on the original (in light mode it darkens).

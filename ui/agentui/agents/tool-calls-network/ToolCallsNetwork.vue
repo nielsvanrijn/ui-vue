@@ -782,6 +782,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .tcn {
+  --icon-stroke: 1.8;
   --tcn-focus: rgb(0 96 226 / 0.7);
   --tcn-bg: #fff;
   --tcn-fg: rgba(0, 0, 0, 0.88);
@@ -930,7 +931,7 @@ onBeforeUnmount(() => {
 }
 .tcn-hbtn:hover { color: var(--tcn-fg); background: var(--tcn-fill); }
 .tcn-hbtn[data-on] { color: var(--tcn-fg); }
-.tcn-hbtn .tcn-sort { width: 10px; height: 10px; opacity: 0; transition: opacity .15s, transform .2s; }
+.tcn-hbtn .tcn-sort { --icon-stroke: 2.4; width: 10px; height: 10px; opacity: 0; transition: opacity .15s, transform .2s; }
 .tcn-hbtn:hover .tcn-sort { opacity: .4; }
 .tcn-hbtn[data-on] .tcn-sort { opacity: .7; }
 .tcn-hbtn .tcn-sort.is-up { transform: rotate(180deg); }

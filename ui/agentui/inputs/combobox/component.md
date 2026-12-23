@@ -53,6 +53,6 @@ The only frames above ~0.4 are mid-transition ones, where the two runs caught di
 
 ## Open points
 
-- The chevron, × and + are Lucide glyphs with slightly thinner strokes than the original's own paths; visible only in an amplified diff.
+- The chevron, × and + are Lucide glyphs instead of the original's own paths. Their strokes are set (2.4, 2.3) so the rendered line is as thick as the original's (16px glyph at 1.65, 12px at 1.9); the shapes still differ slightly.
 - The original briefly shows an empty "+" chip on the first pick; we don't copy that artefact (deliberate).
 - Not compared (the original's demo doesn't show them): single-choice mode, `icon`/`color` options and touch sizes.

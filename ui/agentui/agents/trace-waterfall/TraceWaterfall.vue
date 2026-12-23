@@ -659,6 +659,7 @@ onBeforeUnmount(() => {
 .trwc-row-leave-to { height: 0; opacity: 0; }
 .trwc-guides { background: repeating-linear-gradient(90deg, transparent 0 7.75px, var(--trwc-guide) 7.75px 8.25px, transparent 8.25px 14px); }
 .trwc-chev {
+  --icon-stroke: 1.8;
   display: grid;
   place-items: center;
   width: 16px;

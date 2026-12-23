@@ -5,7 +5,7 @@ Method: 15 s of dark-mode frames from both versions (a screenshot loop, because 
 
 ## Comparison report
 
-Tooltip now looks frame-identical to the original in dark mode; the icons are the same glyphs, only drawn with a lighter stroke. The final average diff over 150 matched frames is **0.06** (max 0.06) at comparison scale. At full resolution it is 0.09 for the whole stage and 0.41 for the card area. All of that came from the earlier Lucide icons, since replaced by the original's Hugeicons glyphs. The card, its text and the "Search runs ⌘K" label match to the pixel. The light-mode pair matches the same way (0.10 for the stage). `pnpm typecheck` passes with 0 errors.
+Tooltip now looks frame-identical to the original in dark mode; the icons are the same glyphs at the same 1.9 stroke. The final average diff over 150 matched frames is **0.06** (max 0.06) at comparison scale. At full resolution it is 0.09 for the whole stage and 0.41 for the card area. All of that came from the earlier Lucide icons, since replaced by the original's Hugeicons glyphs. The card, its text and the "Search runs ⌘K" label match to the pixel. The light-mode pair matches the same way (0.10 for the stage). `pnpm typecheck` passes with 0 errors.
 
 The component itself (`Tooltip.vue`, `place.ts`) already matched the original's sizes, colours, shadow, placement and motion, so I left it unchanged. All the fixes were in `demo.vue`:
 
@@ -21,8 +21,9 @@ The component itself (`Tooltip.vue`, `place.ts`) already matched the original's 
 
 `--tipc-duration` (default 140ms) joins the colour and easing variables on `.tipc`, so a screen can tune the entrance through `class`. Agent Inbox Board uses it for its Board/List labels (120ms `ease` after 400ms, measured on the original screen).
 
+`skipDelay` (default true) can be turned off so a label always waits its full delay, also right after a neighbour's; Agent Inbox Board's Board/List switch does this, as the original waits 400ms for each label there.
+
 ## Open points
 
-- Iconify Hugeicons are 1.5 stroke against the original's 1.9.
 - Moving onto a neighbour and clicking it at once keeps the original's auto-shown label open; ours closes it (deliberate: a normal hover behaves the same).
 - Not compared: touch sizes, RTL, the edge flip and keyboard focus; they follow the MIT source.

@@ -19,4 +19,3 @@ Card now looks frame-identical to the original in dark mode, and the light-mode 
 ## Open points
 
 - Hover colours of the "more" button and the demo buttons' focus rings are not measured from the original.
-- The docs stage is 36px wider than the original's (docs layout, outside this folder).

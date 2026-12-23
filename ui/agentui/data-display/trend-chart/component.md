@@ -43,7 +43,7 @@ Read from the original's `getAnimations()` and compared as paused frames in dark
 
 - **Line draw:** the lines are revealed left to right over 1.1s with `cubic-bezier(0.22, 1, 0.36, 1)`, clipping from `inset(-10% 100% -10% 0)` to `inset(-10% -2% -10% 0)`, so the stroke's ends and peaks aren't cut.
 - **Bar grow:** 700ms on the same curve, each bar 18ms after the one before.
-- **Hover:** the guide, dots and tooltip glide 90ms ease-out. The tooltip flips past the middle through `translate` (180ms), so it slides across instead of jumping.
+- **Hover:** the guide, dots and tooltip glide 90ms ease-out. The tooltip flips past the middle through `translate` (180ms), so it slides across instead of jumping. It fades out with its last point still in it, also when the `tooltip` prop turns false while it shows (Revenue Chat while dragging).
 
 ## Open points
 

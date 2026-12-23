@@ -14,6 +14,8 @@ export interface TooltipProps {
   offset?: number
   /** How long the pointer rests on the trigger before it shows, in ms – keyboard focus shows it at once */
   delay?: number
+  /** false: it always waits the full delay, also right after a neighbour's label (no skip-delay window) */
+  skipDelay?: boolean
   /** Never shows it, e.g. when a label is not cut off */
   disabled?: boolean
   /** Controls it from outside, for v-model:open; leave it out and it opens on its own */
@@ -40,6 +42,7 @@ const props = withDefaults(defineProps<TooltipProps>(), {
   align: 'center',
   offset: 6,
   delay: 500,
+  skipDelay: true,
   disabled: false,
   open: undefined,
 })
@@ -77,7 +80,7 @@ function show(now: boolean) {
   const el = trigger()
   if (props.disabled || empty.value || blocked || !el || el.getAttribute('aria-expanded') === 'true') return
   // A neighbour is open, or one just closed: no wait and no fade
-  const warm = (group.current && group.current !== me) || Date.now() < group.warmUntil
+  const warm = props.skipDelay && ((group.current && group.current !== me) || Date.now() < group.warmUntil)
   if (now || warm) {
     instant.value = !!warm
     change(true)

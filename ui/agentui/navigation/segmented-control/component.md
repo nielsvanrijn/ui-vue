@@ -19,5 +19,5 @@ The port already matched the original closely. Final average diff over 150 match
 
 ## Open points
 
-- Lucide icons are stroke 2 against the original's 1.6, and `pause` has two equal columns where the original's Board icon has uneven ones (deliberate: the port sticks to Lucide).
+- `pause` has two equal columns where the original's Board icon has uneven ones (deliberate: the port sticks to Lucide).
 - Not compared: hover, press scale, dragging, the `lg` size, `fullWidth`, overflow scrolling and the disabled state.

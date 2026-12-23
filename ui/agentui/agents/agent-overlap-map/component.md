@@ -33,7 +33,7 @@ Agent Overlap Map now matches the original frame for frame in dark mode. The fin
 To compare, I recorded our page at a 1401px-wide window. At 1400 our component sits half a pixel off the pixel grid, which on its own raised the diff to 0.65.
 
 - `AgentOverlapMap.vue`
-- `PixelMark.vue`
+- `PixelMark.vue` (since replaced by the shared `agents/_shared/PixelMark.vue`)
 - `demo.vue`
 
 ## Open points

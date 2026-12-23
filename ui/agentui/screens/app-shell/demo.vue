@@ -6,19 +6,24 @@ import type { WorkAreaOptions } from './shell'
 
 const active = ref('New chat')
 const workArea: WorkAreaOptions = {
+  editable: true,
   newTab: {
     sources: [
       { id: 'geo', title: 'GEO: Generative Engine Optimization', source: 'arxiv.org' },
-      { id: 'tokens', title: 'Design tokens – naming guide', source: 'notion.so', artifact: 'naming-guide.md' },
-      { id: 'checklist', title: 'Q3 launch checklist', source: 'linear.app', artifact: 'launch-checklist.md' },
-      { id: 'budget', title: 'Q3 launch budget', source: 'sheets.google.com', artifact: 'q3-budget.xlsx' },
+      { id: 'tokens', title: 'Design tokens – naming guide', source: 'notion.so', artifact: 'design-tokens-naming.md' },
+      { id: 'checklist', title: 'Q3 launch checklist', source: 'linear.app', artifact: 'q3-launch-checklist.md' },
+      { id: 'budget', title: 'Q3 launch budget', source: 'sheets.google.com', artifact: 'q3-launch-budget.csv' },
     ],
   },
   // A suggestion with an artifact opens it in its New tab
   artifacts: {
-    'naming-guide.md': { doc: { title: 'Design tokens – naming guide', paragraphs: ['Name a token after its role, not its value: text-muted, not grey-500.', 'Keep one scale per property and reuse it across components.'] } },
-    'launch-checklist.md': { doc: { title: 'Q3 launch checklist', bullets: ['[x] Freeze the feature list', '[x] Brief the support team', '[ ] Record the demo video', '[ ] Send the launch email'] } },
-    'q3-budget.xlsx': { table: [['Item', 'Owner', 'Budget'], ['Paid social', 'Mara', '12000'], ['Events', 'Jonas', '8500'], ['Content', 'Lea', '4200'], ['Total', '', '=SUM(C2:C4)']] },
+    'design-tokens-naming.md': { updated: 'Updated Mon', doc: { title: 'Design tokens – naming guide', paragraphs: ['Tokens are named for what they do, not for how they look: color-text-muted, not gray-500. A name reads from the general to the specific.'], bullets: ['Category first: color, space, radius, shadow', 'Then the role: text, surface, line', 'State last: hover, pressed, disabled'] } },
+    'q3-launch-checklist.md': { updated: 'Updated 2h ago', doc: { title: 'Q3 launch checklist', paragraphs: ['Everything that has to be true before the launch on Sep 30. Tick it off as it lands.'], bullets: ['[x] Pricing page copy final', '[x] Changelog drafted', '[ ] Onboarding emails scheduled', '[ ] Support macros updated', '[ ] Launch post reviewed'] } },
+    'q3-launch-budget.csv': {
+      updated: 'Updated yesterday',
+      table: [['Channel', 'Weekly', 'Weeks', 'Total'], ['Search', '1,200', '6', '=B2*C2'], ['Social', '800', '6', '=B3*C3'], ['Newsletter', '300', '4', '=B4*C4'], ['Events', '2,500', '1', '=B5*C5'], ['Total', '=SUM(B2:B5)', '', '=SUM(D2:D5)']],
+      sheet: { styles: { '0:0': { bold: true }, '0:1': { bold: true }, '0:2': { bold: true }, '0:3': { bold: true }, '5:0': { bold: true }, '5:3': { bold: true }, ...Object.fromEntries([1, 2, 3, 4, 5].map(r => [`${r}:3`, { format: 'currency' as const }])) } },
+    },
   },
 }
 </script>

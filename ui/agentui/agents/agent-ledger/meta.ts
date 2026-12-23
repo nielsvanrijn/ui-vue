@@ -5,4 +5,5 @@ export default {
   description: 'Everything an agent changed in your systems, each change with an undo – pointing at Undo shows what builds on it and what can\'t be taken back.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 660 },
 } satisfies ComponentMeta

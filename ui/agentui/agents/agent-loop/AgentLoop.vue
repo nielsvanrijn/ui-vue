@@ -79,7 +79,8 @@ function defaultTime(ms: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { sparsePattern } from '../_shared/pixel-patterns'
 
 export interface AgentLoopProps {
   steps: LoopStep[]
@@ -471,7 +472,7 @@ function stepAria(s: LoopStep, i: number) {
             @blur="hover = null"
           >
             <span class="flex min-w-0 items-center">
-              <PixelMark :id="s.agent?.id ?? s.id" class="alp-dim me-[7px]" :color="agentColor(s, i)" :working="s.status === 'running'" />
+              <PixelMark :cells="sparsePattern(s.agent?.id ?? s.id)" class="alp-dim me-[7px]" :color="agentColor(s, i)" :size="14" :cell="3" :gap="1" :twinkle="s.status === 'running'" twinkle-all />
               <span class="alp-label truncate text-[13px] leading-[18px] font-medium">{{ s.label }}</span>
               <span v-if="s.logo" class="alp-tile alp-dim ms-[7px]" :title="s.model">
                 <UIcon :name="s.logo" class="size-2.5" :style="s.logoColor ? { color: s.logoColor } : undefined" />

@@ -8,11 +8,17 @@ export interface ShellHeader {
   title?: string
   /** The line under the bar in the inset layout; true by default */
   border?: boolean
+  /** A breadcrumb trail in place of the title, the last one the current page; the others emit navigate */
+  breadcrumb?: string[]
+  /** Share and More on the right (slot header-actions); true by default */
+  actions?: boolean
 }
+
+export type ShellRail = 'default' | 'apps'
 
 const SIDE: Required<ShellSize> = { default: 272, min: 220, max: 380 }
 const PANEL: Required<ShellSize> = { default: 360, min: 280, max: 560 }
-const RAIL = 48
+const RAIL = { default: 48, apps: 52 }
 const NARROW = 900
 
 function userMenu(user: ShellUser, pick: (label: string) => void): DropdownMenuItem[][] {
@@ -101,6 +107,16 @@ const props = withDefaults(defineProps<{
   workspaceMenu?: DropdownMenuItem[][]
   /** A "‹ label" back button in place of the workspace menu, e.g. "Settings"; it emits back */
   back?: string
+  /** Folders (projects holding chats) open at the start */
+  defaultOpenFolders?: string[]
+  /** Chats and folders get a ⋯ menu and a pin on hover, and drag to reorder or into a folder */
+  chatActions?: boolean
+  /** The folded sidebar: the 48px rail, or "apps" – a 52px column of app icons under the workspace logo, without search */
+  rail?: ShellRail
+  /** Items at the bottom of the apps rail, above the account */
+  railFoot?: ShellNavItem[]
+  /** The apps rail item marked as the current page; active by default */
+  railActive?: string
 }>(), {
   workspace: 'Acme',
   user: () => ({ name: 'Alex Morgan' }),
@@ -113,6 +129,9 @@ const props = withDefaults(defineProps<{
   defaultCollapsed: false,
   collapsed: undefined,
   layout: undefined,
+  defaultOpenFolders: () => [],
+  chatActions: true,
+  rail: 'default',
 })
 
 const emit = defineEmits<{
@@ -127,6 +146,14 @@ const emit = defineEmits<{
   'update:collapsed': [collapsed: boolean]
   /** The back button (prop back) was clicked */
   'back': []
+  /** Chats were renamed, pinned, marked, moved, reordered or archived */
+  'update:chats': [chats: ShellChat[]]
+  /** Folders were renamed, reordered or removed */
+  'update:projects': [projects: string[]]
+  /** A chat's menu item: rename, pin, unpin, unread, read, move, share, copy-link, copy-markdown, copy-id, new-window, archive */
+  'chatAction': [action: string, chat: ShellChat]
+  /** A folder's menu item: pin, unpin, rename, open, archive-chats, remove */
+  'projectAction': [action: string, project: string]
 }>()
 
 defineSlots<{
@@ -220,7 +247,8 @@ watch([collapsed, panelOpen], () => {
   animTimer = setTimeout(() => (animating.value = false), 480)
 }, { flush: 'sync' })
 
-const sideCol = computed(() => (narrow.value ? 0 : collapsed.value ? RAIL : sideWidth.value))
+const railW = computed(() => RAIL[props.rail])
+const sideCol = computed(() => (narrow.value ? 0 : collapsed.value ? railW.value : sideWidth.value))
 const panelCol = computed(() => (narrow.value || !wa || !panelOpen.value ? 0 : panelWidth.value))
 const rootStyle = computed(() => ({
   '--as-side-w': `${sideWidth.value}px`,
@@ -276,7 +304,7 @@ const chatsOf = (project: string) => props.chats?.filter(c => c.project === proj
 const looseChats = computed(() => props.chats?.filter(c => !c.project || !props.projects?.includes(c.project)) ?? [])
 const pinned = computed(() => looseChats.value.filter(c => c.pinned))
 const unpinned = computed(() => looseChats.value.filter(c => !c.pinned))
-const openFolders = ref(new Set<string>())
+const openFolders = ref(new Set<string>(props.defaultOpenFolders))
 function toggleFolder(name: string) {
   const s = new Set(openFolders.value)
   if (s.has(name)) s.delete(name)
@@ -291,6 +319,237 @@ function go(label: string) {
   emit('navigate', label)
   if (narrow.value) sideDrawer.value = false
 }
+
+// Chats and folders as the user rearranges them; props reset them
+const chatList = ref<ShellChat[]>([])
+watch(() => props.chats, (v) => {
+  chatList.value = (v ?? []).map(c => ({ ...c }))
+}, { immediate: true })
+const folders = ref<{ name: string, pinned?: boolean }[]>([])
+watch(() => props.projects, (v) => {
+  folders.value = (v ?? []).map(name => ({ name }))
+}, { immediate: true })
+const folderNames = computed(() => folders.value.map(f => f.name))
+const inFolder = (name: string) => chatList.value.filter(c => c.project === name && !c.pinned)
+const pinnedChats = computed(() => chatList.value.filter(c => c.pinned))
+const looseList = computed(() => chatList.value.filter(c => !c.pinned && (!c.project || !folderNames.value.includes(c.project))))
+const isActiveChat = (c: ShellChat) => props.active === c.id || props.active === c.title
+
+type ChatRow = { key: string, type: 'folder', name: string }
+  | { key: string, type: 'chat', chat: ShellChat, nested?: boolean }
+  | { key: string, type: 'empty' }
+  | { key: string, type: 'item', item: ShellNavItem }
+// The original's order: Pinned, Projects as folders holding their chats, your groups, then loose Chats
+const chatSections = computed(() => {
+  const folderRows = (list: typeof folders.value) => list.flatMap((f): ChatRow[] => [
+    { key: `f:${f.name}`, type: 'folder', name: f.name },
+    ...(openFolders.value.has(f.name)
+      ? inFolder(f.name).length
+        ? inFolder(f.name).map((c): ChatRow => ({ key: `c:${c.id}`, type: 'chat', chat: c, nested: true }))
+        : [{ key: `e:${f.name}`, type: 'empty' } as ChatRow]
+      : []),
+  ])
+  const chatRows = (list: ShellChat[]) => list.map((c): ChatRow => ({ key: `c:${c.id}`, type: 'chat', chat: c }))
+  return [
+    { label: 'Pinned', rows: [...folderRows(folders.value.filter(f => f.pinned)), ...chatRows(pinnedChats.value)] },
+    { label: 'Projects', rows: folderRows(folders.value.filter(f => !f.pinned)) },
+    ...groupsShown.value.map(g => ({ label: g.label, rows: g.items.map((item): ChatRow => ({ key: `i:${item.label}`, type: 'item', item })) })),
+    { label: 'Chats', rows: chatRows(looseList.value) },
+  ].filter(sec => sec.rows.length)
+})
+
+function commitChats(next: ShellChat[]) {
+  chatList.value = next
+  emit('update:chats', next.map(c => ({ ...c })))
+}
+function patchChat(c: ShellChat, patch: Partial<ShellChat>, action?: string) {
+  const next = chatList.value.map(x => (x.id === c.id ? { ...x, ...patch } : x))
+  commitChats(next)
+  if (action) emit('chatAction', action, next.find(x => x.id === c.id)!)
+}
+function commitFolders(next: { name: string, pinned?: boolean }[]) {
+  folders.value = next
+  emit('update:projects', next.map(f => f.name))
+}
+function archiveChat(c: ShellChat) {
+  commitChats(chatList.value.filter(x => x.id !== c.id))
+  emit('chatAction', 'archive', c)
+}
+function toggleFolderPin(name: string) {
+  const f = folders.value.find(x => x.name === name)
+  commitFolders(folders.value.map(x => (x.name === name ? { ...x, pinned: !x.pinned } : x)))
+  emit('projectAction', f?.pinned ? 'unpin' : 'pin', name)
+}
+
+// Rename in place: Enter or leaving the field keeps it, Esc drops it
+const renaming = ref<{ kind: 'chat' | 'folder', id: string }>()
+const draft = ref('')
+function startRename(kind: 'chat' | 'folder', id: string, title: string) {
+  renaming.value = { kind, id }
+  draft.value = title
+  nextTick(() => {
+    const el = root.value?.querySelector<HTMLInputElement>('.as-crename')
+    el?.focus()
+    el?.select()
+  })
+}
+function endRename(keep: boolean) {
+  const r = renaming.value
+  renaming.value = undefined
+  const name = draft.value.trim()
+  if (!r || !keep || !name) return
+  if (r.kind === 'chat') {
+    const c = chatList.value.find(x => x.id === r.id)
+    if (c && c.title !== name) patchChat(c, { title: name }, 'rename')
+    return
+  }
+  if (r.id === name || folderNames.value.includes(name)) return
+  commitFolders(folders.value.map(f => (f.name === r.id ? { ...f, name } : f)))
+  if (openFolders.value.has(r.id)) openFolders.value = new Set([...openFolders.value].map(n => (n === r.id ? name : n)))
+  if (chatList.value.some(c => c.project === r.id)) commitChats(chatList.value.map(c => (c.project === r.id ? { ...c, project: name } : c)))
+  emit('projectAction', 'rename', name)
+}
+
+// Menus in the original's order; shortcuts work on the focused row
+const kbd = (shortcut: string) => ({ slot: 'kbd' as const, shortcut })
+function chatMenu(c: ShellChat): DropdownMenuItem[][] {
+  const act = (action: string) => () => emit('chatAction', action, c)
+  return [
+    [
+      { label: 'Rename', icon: 'i-hugeicons-pencil-edit-02', ...kbd('⌥⌘R'), onSelect: () => startRename('chat', c.id, c.title) },
+      { label: c.pinned ? 'Unpin' : 'Pin', icon: c.pinned ? 'i-hugeicons-pin-off' : 'i-hugeicons-pin', ...kbd('⌥⌘P'), onSelect: () => patchChat(c, { pinned: !c.pinned }, c.pinned ? 'unpin' : 'pin') },
+      { label: c.unread ? 'Mark as read' : 'Mark as unread', icon: 'i-hugeicons-view', ...kbd('⇧⌘U'), onSelect: () => patchChat(c, { unread: !c.unread }, c.unread ? 'read' : 'unread') },
+      {
+        label: 'Project',
+        icon: 'i-hugeicons-folder-01',
+        ui: { content: 'as-menu-sub w-[180px]' },
+        content: { sideOffset: 4 },
+        children: [
+          folderNames.value.map(p => ({ label: p, icon: PROJECT_ICON, type: 'checkbox' as const, checked: c.project === p, onSelect: () => patchChat(c, { project: p, pinned: false }, 'move') })),
+          [{ label: 'No project', type: 'checkbox' as const, checked: !c.project || !folderNames.value.includes(c.project), onSelect: () => patchChat(c, { project: undefined }, 'move') }],
+        ],
+      },
+      {
+        label: 'Section',
+        icon: 'i-hugeicons-server-stack-01',
+        ui: { content: 'as-menu-sub w-[180px]' },
+        content: { sideOffset: 4 },
+        children: [[
+          { label: 'Pinned', icon: 'i-hugeicons-pin', type: 'checkbox' as const, checked: !!c.pinned, onSelect: () => patchChat(c, { pinned: true }, 'pin') },
+          { label: 'Chats', icon: 'i-hugeicons-bubble-chat', type: 'checkbox' as const, checked: !c.pinned, onSelect: () => patchChat(c, { pinned: false, project: undefined }, 'move') },
+        ]],
+      },
+    ],
+    [
+      { label: 'Share', icon: 'i-hugeicons-share-08', onSelect: act('share') },
+      {
+        label: 'Copy',
+        icon: 'i-hugeicons-copy-01',
+        ui: { content: 'as-menu-sub w-[180px]' },
+        content: { sideOffset: 4 },
+        children: [[
+          { label: 'Copy link', icon: 'i-hugeicons-link-01', onSelect: act('copy-link') },
+          { label: 'Copy as Markdown', icon: 'i-hugeicons-file-02', onSelect: act('copy-markdown') },
+          { label: 'Copy chat ID', icon: 'i-hugeicons-copy-01', onSelect: () => { navigator.clipboard?.writeText(c.id).catch(() => {}); emit('chatAction', 'copy-id', c) } },
+        ]],
+      },
+    ],
+    [{ label: 'Open in new window', icon: 'i-hugeicons-square-arrow-up-right', onSelect: act('new-window') }],
+    [{ label: 'Archive', icon: 'i-hugeicons-archive', ...kbd('⇧⌘A'), onSelect: () => archiveChat(c) }],
+  ]
+}
+function folderMenu(name: string): DropdownMenuItem[][] {
+  const f = folders.value.find(x => x.name === name)
+  return [
+    [
+      { label: f?.pinned ? 'Unpin' : 'Pin', icon: f?.pinned ? 'i-hugeicons-pin-off' : 'i-hugeicons-pin', onSelect: () => toggleFolderPin(name) },
+      { label: 'Rename', icon: 'i-hugeicons-pencil-edit-02', onSelect: () => startRename('folder', name, name) },
+    ],
+    [
+      {
+        label: 'Section',
+        icon: 'i-hugeicons-server-stack-01',
+        ui: { content: 'as-menu-sub w-[180px]' },
+        content: { sideOffset: 4 },
+        children: [[
+          { label: 'Pinned', icon: 'i-hugeicons-pin', type: 'checkbox' as const, checked: !!f?.pinned, onSelect: () => !f?.pinned && toggleFolderPin(name) },
+          { label: 'Projects', icon: PROJECT_ICON, type: 'checkbox' as const, checked: !f?.pinned, onSelect: () => f?.pinned && toggleFolderPin(name) },
+        ]],
+      },
+      { label: 'Open project page', icon: PROJECT_ICON, onSelect: () => { emit('projectAction', 'open', name); go(name) } },
+    ],
+    [{ label: 'Archive chats', icon: 'i-hugeicons-archive', onSelect: () => { commitChats(chatList.value.filter(c => c.project !== name)); emit('projectAction', 'archive-chats', name) } }],
+    [{ label: 'Remove project', icon: 'i-hugeicons-multiplication-sign', onSelect: () => {
+      commitFolders(folders.value.filter(x => x.name !== name))
+      commitChats(chatList.value.map(c => (c.project === name ? { ...c, project: undefined } : c)))
+      emit('projectAction', 'remove', name)
+    } }],
+  ]
+}
+function onChatKey(e: KeyboardEvent, c: ShellChat) {
+  if (!props.chatActions || !e.metaKey) return
+  const k = e.code
+  if (e.altKey && k === 'KeyR') startRename('chat', c.id, c.title)
+  else if (e.altKey && k === 'KeyP') patchChat(c, { pinned: !c.pinned }, c.pinned ? 'unpin' : 'pin')
+  else if (e.shiftKey && k === 'KeyU') patchChat(c, { unread: !c.unread }, c.unread ? 'read' : 'unread')
+  else if (e.shiftKey && k === 'KeyA') archiveChat(c)
+  else return
+  e.preventDefault()
+}
+
+// Drag a chat onto a chat (before or after it, joining its list) or onto a folder; folders onto folders
+const dragging = ref<{ kind: 'chat' | 'folder', id: string }>()
+const dropAt = ref<{ key: string, where: 'before' | 'after' | 'into' }>()
+function onDragStart(e: DragEvent, kind: 'chat' | 'folder', id: string) {
+  if (!props.chatActions || renaming.value) return e.preventDefault()
+  dragging.value = { kind, id }
+  e.dataTransfer?.setData('text/plain', id)
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+function onDragOver(e: DragEvent, kind: 'chat' | 'folder', id: string) {
+  const d = dragging.value
+  if (!d || (d.kind === kind && d.id === id) || (d.kind === 'folder' && kind === 'chat')) return
+  e.preventDefault()
+  const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const after = e.clientY > box.top + box.height / 2
+  dropAt.value = { key: `${kind}:${id}`, where: d.kind === 'chat' && kind === 'folder' ? 'into' : after ? 'after' : 'before' }
+}
+function onDrop(e: DragEvent, kind: 'chat' | 'folder', id: string) {
+  const d = dragging.value
+  const at = dropAt.value
+  onDragEnd()
+  if (!d || !at || at.key !== `${kind}:${id}`) return
+  e.preventDefault()
+  if (d.kind === 'folder') {
+    const moved = folders.value.find(f => f.name === d.id)
+    const target = folders.value.find(f => f.name === id)
+    if (!moved || !target) return
+    const rest = folders.value.filter(f => f !== moved)
+    rest.splice(rest.indexOf(target) + (at.where === 'after' ? 1 : 0), 0, { ...moved, pinned: target.pinned })
+    commitFolders(rest)
+    return
+  }
+  const moved = chatList.value.find(c => c.id === d.id)
+  if (!moved) return
+  if (at.where === 'into') {
+    const rest = chatList.value.filter(c => c !== moved)
+    commitChats([...rest, { ...moved, project: id, pinned: false }])
+    if (!openFolders.value.has(id)) toggleFolder(id)
+    emit('chatAction', 'move', { ...moved, project: id, pinned: false })
+    return
+  }
+  const target = chatList.value.find(c => c.id === id)
+  if (!target) return
+  const rest = chatList.value.filter(c => c !== moved)
+  const placed = { ...moved, project: target.project, pinned: target.pinned }
+  rest.splice(rest.indexOf(target) + (at.where === 'after' ? 1 : 0), 0, placed)
+  commitChats(rest)
+}
+function onDragEnd() {
+  dragging.value = undefined
+  dropAt.value = undefined
+}
+const dropFor = (kind: 'chat' | 'folder', id: string) => (dropAt.value?.key === `${kind}:${id}` ? dropAt.value.where : undefined)
 
 const userItems = computed(() => props.userMenu ?? userMenu(props.user, l => emit('menu', l)))
 const workspaceItems = computed(() => props.workspaceMenu ?? workspaceMenu(props.workspace, l => emit('menu', l)))
@@ -387,9 +646,12 @@ function ownContent(id: string) {
 }
 const headerTitle = computed(() => (typeof props.header === 'object' && props.header.title) || props.active)
 const headerBorder = computed(() => !flat.value && !(typeof props.header === 'object' && props.header.border === false))
+const headerOpts = computed<ShellHeader>(() => (typeof props.header === 'object' ? props.header : {}))
 
 let observer: ResizeObserver | undefined
 function onKey(e: KeyboardEvent) {
+  // An editor's own ⌘K (e.g. a link in a document) wins
+  if (e.defaultPrevented || (e.target as HTMLElement | null)?.isContentEditable) return
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && root.value?.offsetParent) {
     e.preventDefault()
     searchOpen.value = true
@@ -425,15 +687,53 @@ onBeforeUnmount(() => {
     <aside
       class="as-side flex min-h-0 min-w-0 flex-col"
       :class="[
-        narrow ? 'absolute inset-y-0 left-0 z-40 w-(--as-side-w) max-w-[calc(100%-40px)] bg-(--as-page) shadow-xl transition-transform duration-300 ease-(--as-ease)' : ['relative', collapsed ? 'w-12' : 'w-(--as-side-w)'],
+        narrow ? 'absolute inset-y-0 left-0 z-40 w-(--as-side-w) max-w-[calc(100%-40px)] bg-(--as-page) shadow-xl transition-transform duration-300 ease-(--as-ease)' : ['relative', collapsed ? (rail === 'apps' ? 'w-[52px]' : 'w-12') : 'w-(--as-side-w)'],
         narrow && !sideDrawer && '-translate-x-full',
-        collapsed && !narrow ? 'items-center px-0 pt-2.5 pb-2' : flat ? 'p-2.5' : 'pt-2.5 pr-2 pb-2 pl-2.5',
+        collapsed && !narrow ? (rail === 'apps' ? 'items-center gap-0.5 px-0 pt-3 pb-2.5' : 'items-center px-0 pt-2.5 pb-2') : flat ? 'p-2.5' : 'pt-2.5 pr-2 pb-2 pl-2.5',
       ]"
       :inert="narrow && !sideDrawer ? true : undefined"
       aria-label="Sidebar"
     >
+      <!-- Apps rail: the workspace logo opens its menu, app icons below, a few at the bottom -->
+      <template v-if="collapsed && !narrow && rail === 'apps'">
+        <UDropdownMenu :items="workspaceItems" :content="{ align: 'start' }" :ui="{ content: 'as-vars as-menu min-w-[180px]' }">
+          <button type="button" class="as-logo as-logo-lg" :aria-label="workspace">
+            <slot name="logo">{{ workspace[0] }}</slot>
+          </button>
+        </UDropdownMenu>
+        <span class="mt-2.5 mb-1.5 h-px w-[18px] shrink-0 bg-(--as-line)" aria-hidden="true" />
+        <nav class="flex min-h-0 flex-1 flex-col items-center gap-0.5" aria-label="Main menu">
+          <UTooltip v-for="item in nav" :key="item.label" :text="item.label" :content="{ side: 'right' }">
+            <button type="button" class="as-rail-item" :aria-current="(railActive ?? active) === item.label ? 'page' : undefined" :aria-label="item.dot ? `${item.label}, unread` : item.label" @click="go(item.label)">
+              <UIcon :name="item.icon ?? 'i-hugeicons-circle'" class="size-[18px]" />
+              <span v-if="item.dot" class="as-rail-dot" aria-hidden="true" />
+            </button>
+          </UTooltip>
+          <span class="flex-1" aria-hidden="true" />
+          <UTooltip v-for="item in railFoot" :key="item.label" :text="item.label" :content="{ side: 'right' }">
+            <button type="button" class="as-rail-item" :aria-current="(railActive ?? active) === item.label ? 'page' : undefined" :aria-label="item.dot ? `${item.label}, unread` : item.label" @click="go(item.label)">
+              <UIcon :name="item.icon ?? 'i-hugeicons-circle'" class="size-[18px]" />
+              <span v-if="item.dot" class="as-rail-dot" aria-hidden="true" />
+            </button>
+          </UTooltip>
+        </nav>
+        <UDropdownMenu :items="userItems" :content="{ side: 'top', align: 'start' }" :ui="{ content: 'as-vars as-menu w-[236px]' }">
+          <button type="button" class="grid size-[34px] shrink-0 place-items-center rounded-lg hover:bg-(--as-chip)" :aria-label="`Account: ${user.name}`">
+            <img v-if="user.avatar" :src="user.avatar" alt="" class="size-6 rounded-full object-cover">
+            <span v-else class="as-initials size-6!">{{ initials(user.name) }}</span>
+          </button>
+          <template #account>
+            <span class="flex items-center gap-2.5 py-0.5">
+              <img v-if="user.avatar" :src="user.avatar" alt="" class="size-7 rounded-full object-cover">
+              <span v-else class="as-initials size-7! text-[11px]!">{{ initials(user.name) }}</span>
+              <span class="flex min-w-0 flex-col"><span class="truncate text-[13px] font-medium text-(--as-ink)">{{ user.name }}</span><span v-if="user.email" class="truncate text-xs font-normal text-(--as-muted)">{{ user.email }}</span></span>
+            </span>
+          </template>
+        </UDropdownMenu>
+      </template>
+
       <!-- Rail: logo that turns into the expand button on hover -->
-      <template v-if="collapsed && !narrow">
+      <template v-else-if="collapsed && !narrow">
         <UTooltip text="Expand sidebar" :content="{ side: 'right' }">
           <button type="button" class="as-rail-logo as-icon-btn grid size-7 place-items-center rounded-lg" aria-label="Expand sidebar" @click="setCollapsed(false)">
             <span class="as-rail-mark col-start-1 row-start-1 grid place-items-center">
@@ -459,7 +759,7 @@ onBeforeUnmount(() => {
               <span class="my-4 h-px w-6 bg-(--as-line)" aria-hidden="true" />
               <UTooltip v-for="item in g.items" :key="item.label" :text="item.label" :content="{ side: 'right' }">
                 <button type="button" class="as-item grid size-[30px] place-items-center" :aria-current="active === item.label ? 'page' : undefined" :aria-label="item.label" @click="go(item.label)">
-                  <UIcon :name="item.icon ?? PROJECT_ICON" class="size-4" />
+                  <UIcon :name="chats && g.label === 'Projects' && !openFolders.has(item.label) ? 'i-hugeicons-folder-01' : (item.icon ?? PROJECT_ICON)" class="size-4" />
                 </button>
               </UTooltip>
             </template>
@@ -513,53 +813,117 @@ onBeforeUnmount(() => {
           <slot name="sidebar" :collapsed="false">
             <div class="flex flex-col">
               <button v-for="item in nav" :key="item.label" type="button" class="as-item" :aria-current="active === item.label ? 'page' : undefined" @click="go(item.label)">
-                <UIcon :name="item.icon ?? 'i-hugeicons-circle'" class="size-4 shrink-0" />
+                <UIcon :name="item.icon ?? 'i-hugeicons-circle'" class="size-4 shrink-0" :class="chats && 'as-cicon'" />
                 <span class="truncate" :title="item.label">{{ item.label }}</span>
                 <span v-if="item.count != null" class="ml-auto text-xs text-(--as-muted) tabular-nums">{{ item.count }}</span>
               </button>
             </div>
 
-            <template v-if="projects?.length">
-              <span class="as-label">Projects</span>
-              <template v-for="p in projects" :key="p">
-                <button
-                  type="button"
-                  class="as-item"
-                  :aria-current="active === p ? 'page' : undefined"
-                  :aria-expanded="chats ? openFolders.has(p) : undefined"
-                  @click="chats ? toggleFolder(p) : go(p)"
-                >
-                  <UIcon :name="chats && openFolders.has(p) ? 'i-hugeicons-folder-01' : PROJECT_ICON" class="size-4 shrink-0" />
-                  <span class="truncate" :title="p">{{ p }}</span>
-                  <span v-if="chats" class="ml-auto text-xs text-(--as-faint) tabular-nums">{{ chatsOf(p).length || '' }}</span>
-                </button>
-                <div v-if="chats && openFolders.has(p)" class="flex flex-col pl-6">
-                  <button v-for="c in chatsOf(p)" :key="c.id" type="button" class="as-item" :aria-current="active === c.title || active === c.id ? 'page' : undefined" @click="openChat(c)">
-                    <span class="truncate" :title="c.title">{{ c.title }}</span>
-                    <span v-if="c.unread" class="ml-auto size-1.5 shrink-0 rounded-full bg-(--as-accent)" aria-label="Unread" />
+            <template v-if="chats">
+              <div v-for="sec in chatSections" :key="sec.label" class="flex flex-col" role="group" :aria-label="sec.label">
+                <span class="as-label">{{ sec.label }}</span>
+                <template v-for="row in sec.rows" :key="row.key">
+                  <button v-if="row.type === 'item'" type="button" class="as-item" :aria-current="active === row.item.label ? 'page' : undefined" @click="go(row.item.label)">
+                    <UIcon :name="row.item.icon ?? PROJECT_ICON" class="size-4 shrink-0" />
+                    <span class="truncate" :title="row.item.label">{{ row.item.label }}</span>
+                    <span v-if="row.item.count != null" class="ml-auto text-xs text-(--as-muted) tabular-nums">{{ row.item.count }}</span>
                   </button>
-                  <span v-if="!chatsOf(p).length" class="px-1.5 py-1.5 text-xs text-(--as-faint)">No chats yet</span>
-                </div>
+                  <span v-else-if="row.type === 'empty'" class="py-1.5 pr-1.5 pl-[30px] text-xs text-(--as-faint)">No chats yet</span>
+                  <div
+                    v-else
+                    class="as-crow relative flex"
+                    :draggable="chatActions && !renaming ? 'true' : undefined"
+                    :data-drop="row.type === 'folder' ? dropFor('folder', row.name) : dropFor('chat', row.chat.id)"
+                    :data-dragging="(row.type === 'folder' ? dragging?.kind === 'folder' && dragging.id === row.name : dragging?.kind === 'chat' && dragging.id === row.chat.id) || undefined"
+                    @dragstart="row.type === 'folder' ? onDragStart($event, 'folder', row.name) : onDragStart($event, 'chat', row.chat.id)"
+                    @dragover="row.type === 'folder' ? onDragOver($event, 'folder', row.name) : onDragOver($event, 'chat', row.chat.id)"
+                    @dragleave="dropAt = undefined"
+                    @drop="row.type === 'folder' ? onDrop($event, 'folder', row.name) : onDrop($event, 'chat', row.chat.id)"
+                    @dragend="onDragEnd"
+                  >
+                    <!-- Folder -->
+                    <template v-if="row.type === 'folder'">
+                      <input v-if="renaming?.kind === 'folder' && renaming.id === row.name" v-model="draft" class="as-crename" :aria-label="`Rename ${row.name}`" @keydown.enter.prevent="endRename(true)" @keydown.esc.prevent="endRename(false)" @blur="endRename(true)">
+                      <button v-else type="button" class="as-item as-clink w-full" :aria-current="active === row.name ? 'page' : undefined" :aria-expanded="openFolders.has(row.name)" @click="toggleFolder(row.name)">
+                        <UIcon :name="openFolders.has(row.name) ? PROJECT_ICON : 'i-hugeicons-folder-01'" class="as-cicon size-4 shrink-0" />
+                        <span class="truncate" :title="row.name">{{ row.name }}</span>
+                        <UIcon name="i-hugeicons-arrow-right-01" class="as-carrow -ml-1 size-[13px] shrink-0 transition-transform" :class="openFolders.has(row.name) && 'rotate-90'" />
+                      </button>
+                      <span v-if="chatActions && renaming?.id !== row.name" class="as-ctools">
+                        <UDropdownMenu :items="folderMenu(row.name)" :content="{ side: 'bottom', align: 'end', alignOffset: -30, sideOffset: 4, collisionBoundary: root }" :ui="{ content: 'as-vars as-menu as-cmenu w-[232px]' }">
+                          <button type="button" class="as-ctool" :aria-label="`Options for ${row.name}`"><UIcon name="i-hugeicons-more-horizontal" class="size-3.5" /></button>
+                          <template #kbd-trailing="{ item }"><kbd class="as-ckbd">{{ (item as { shortcut?: string }).shortcut }}</kbd></template>
+                        </UDropdownMenu>
+                        <button type="button" class="as-ctool" :aria-label="`${folders.find(f => f.name === row.name)?.pinned ? 'Unpin' : 'Pin'} ${row.name}`" :aria-pressed="!!folders.find(f => f.name === row.name)?.pinned" tabindex="-1" @click="toggleFolderPin(row.name)">
+                          <UIcon :name="folders.find(f => f.name === row.name)?.pinned ? 'i-hugeicons-pin-off' : 'i-hugeicons-pin'" class="size-3.5" />
+                        </button>
+                      </span>
+                    </template>
+                    <!-- Chat -->
+                    <template v-else>
+                      <input v-if="renaming?.kind === 'chat' && renaming.id === row.chat.id" v-model="draft" class="as-crename" :class="row.nested && 'pl-[30px]!'" :aria-label="`Rename ${row.chat.title}`" @keydown.enter.prevent="endRename(true)" @keydown.esc.prevent="endRename(false)" @blur="endRename(true)">
+                      <button v-else type="button" class="as-item as-clink w-full" :class="row.nested && 'pl-[30px]!'" :aria-current="isActiveChat(row.chat) ? 'page' : undefined" :aria-keyshortcuts="chatActions ? 'Alt+Meta+R Alt+Meta+P Shift+Meta+U Shift+Meta+A' : undefined" @click="openChat(row.chat)" @keydown="onChatKey($event, row.chat)">
+                        <span class="truncate" :title="row.chat.title" dir="auto">{{ row.chat.title }}</span>
+                        <span v-if="row.chat.unread" class="as-cdot ml-auto size-1.5 shrink-0 rounded-full bg-(--as-accent)" aria-label="Unread" />
+                      </button>
+                      <span v-if="chatActions && renaming?.id !== row.chat.id" class="as-ctools">
+                        <UDropdownMenu :items="chatMenu(row.chat)" :content="{ side: 'bottom', align: 'end', alignOffset: -30, sideOffset: 4, collisionBoundary: root }" :ui="{ content: 'as-vars as-menu as-cmenu w-[232px]' }">
+                          <button type="button" class="as-ctool" :aria-label="`Options for ${row.chat.title}`"><UIcon name="i-hugeicons-more-horizontal" class="size-3.5" /></button>
+                          <template #kbd-trailing="{ item }"><kbd class="as-ckbd">{{ (item as { shortcut?: string }).shortcut }}</kbd></template>
+                        </UDropdownMenu>
+                        <button type="button" class="as-ctool" :aria-label="`${row.chat.pinned ? 'Unpin' : 'Pin'} ${row.chat.title}`" :aria-pressed="!!row.chat.pinned" tabindex="-1" @click="patchChat(row.chat, { pinned: !row.chat.pinned }, row.chat.pinned ? 'unpin' : 'pin')">
+                          <UIcon :name="row.chat.pinned ? 'i-hugeicons-pin-off' : 'i-hugeicons-pin'" class="size-3.5" />
+                        </button>
+                      </span>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </template>
+
+            <template v-else>
+              <template v-if="projects?.length">
+                <span class="as-label">Projects</span>
+                <template v-for="p in projects" :key="p">
+                  <button
+                    type="button"
+                    class="as-item"
+                    :aria-current="active === p ? 'page' : undefined"
+                    :aria-expanded="chats ? openFolders.has(p) : undefined"
+                    @click="chats ? toggleFolder(p) : go(p)"
+                  >
+                    <UIcon :name="chats && openFolders.has(p) ? 'i-hugeicons-folder-01' : PROJECT_ICON" class="size-4 shrink-0" />
+                    <span class="truncate" :title="p">{{ p }}</span>
+                    <span v-if="chats" class="ml-auto text-xs text-(--as-faint) tabular-nums">{{ chatsOf(p).length || '' }}</span>
+                  </button>
+                  <div v-if="chats && openFolders.has(p)" class="flex flex-col pl-6">
+                    <button v-for="c in chatsOf(p)" :key="c.id" type="button" class="as-item" :aria-current="active === c.title || active === c.id ? 'page' : undefined" @click="openChat(c)">
+                      <span class="truncate" :title="c.title">{{ c.title }}</span>
+                      <span v-if="c.unread" class="ml-auto size-1.5 shrink-0 rounded-full bg-(--as-accent)" aria-label="Unread" />
+                    </button>
+                    <span v-if="!chatsOf(p).length" class="px-1.5 py-1.5 text-xs text-(--as-faint)">No chats yet</span>
+                  </div>
+                </template>
               </template>
-            </template>
 
-            <template v-for="g in groupsShown" :key="g.label">
-              <span class="as-label">{{ g.label }}</span>
-              <button v-for="item in g.items" :key="item.label" type="button" class="as-item" :aria-current="active === item.label ? 'page' : undefined" @click="go(item.label)">
-                <UIcon :name="item.icon ?? PROJECT_ICON" class="size-4 shrink-0" />
-                <span class="truncate" :title="item.label">{{ item.label }}</span>
-                <span v-if="item.count != null" class="ml-auto text-xs text-(--as-muted) tabular-nums">{{ item.count }}</span>
-              </button>
-            </template>
-
-            <template v-for="list in [{ label: 'Pinned', items: pinned }, { label: 'Chats', items: unpinned }]" :key="list.label">
-              <template v-if="list.items.length">
-                <span class="as-label">{{ list.label }}</span>
-                <button v-for="c in list.items" :key="c.id" type="button" class="as-item" :aria-current="active === c.title || active === c.id ? 'page' : undefined" @click="openChat(c)">
-                  <span class="truncate" :title="c.title">{{ c.title }}</span>
-                  <UIcon v-if="c.pinned" name="i-hugeicons-pin" class="ml-auto size-3.5 shrink-0 text-(--as-faint)" />
-                  <span v-else-if="c.unread" class="ml-auto size-1.5 shrink-0 rounded-full bg-(--as-accent)" aria-label="Unread" />
+              <template v-for="g in groupsShown" :key="g.label">
+                <span class="as-label">{{ g.label }}</span>
+                <button v-for="item in g.items" :key="item.label" type="button" class="as-item" :aria-current="active === item.label ? 'page' : undefined" @click="go(item.label)">
+                  <UIcon :name="item.icon ?? PROJECT_ICON" class="size-4 shrink-0" />
+                  <span class="truncate" :title="item.label">{{ item.label }}</span>
+                  <span v-if="item.count != null" class="ml-auto text-xs text-(--as-muted) tabular-nums">{{ item.count }}</span>
                 </button>
+              </template>
+
+              <template v-for="list in [{ label: 'Pinned', items: pinned }, { label: 'Chats', items: unpinned }]" :key="list.label">
+                <template v-if="list.items.length">
+                  <span class="as-label">{{ list.label }}</span>
+                  <button v-for="c in list.items" :key="c.id" type="button" class="as-item" :aria-current="active === c.title || active === c.id ? 'page' : undefined" @click="openChat(c)">
+                    <span class="truncate" :title="c.title">{{ c.title }}</span>
+                    <UIcon v-if="c.pinned" name="i-hugeicons-pin" class="ml-auto size-3.5 shrink-0 text-(--as-faint)" />
+                    <span v-else-if="c.unread" class="ml-auto size-1.5 shrink-0 rounded-full bg-(--as-accent)" aria-label="Unread" />
+                  </button>
+                </template>
               </template>
             </template>
           </slot>
@@ -609,16 +973,23 @@ onBeforeUnmount(() => {
       :data-edge="flat && wa && !narrow && !panelOpen || undefined"
       :class="flat ? 'border-x border-(--as-line)' : ['my-2 rounded-xl border border-(--as-line)', (!panelCol || narrow) && 'mr-2', narrow && 'ml-2']"
     >
-      <div v-if="header" class="as-head flex h-12 shrink-0 items-center gap-3" :class="[headerBorder && 'border-b border-(--as-line)', wa && (narrow || !panelOpen) ? (flat ? 'pr-[50px]' : 'pr-12') : 'pr-3', narrow ? 'pl-12' : 'pl-[18px]']">
+      <div v-if="header" class="as-head flex h-12 shrink-0 items-center gap-3" :class="[headerBorder && 'border-b border-(--as-line)', wa && (narrow || !panelOpen) ? (flat ? 'pr-[50px]' : 'pr-12') : 'pr-3', narrow ? 'pl-12' : headerOpts.breadcrumb ? 'pl-5' : 'pl-[18px]']">
         <div class="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-(--as-ink)">
           <slot name="header-title">
-            <button type="button" class="-ml-2 flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg px-2 hover:bg-(--as-chip)" :title="headerTitle">
+            <nav v-if="headerOpts.breadcrumb" aria-label="Breadcrumb" class="flex min-w-0 items-center gap-2 font-normal text-(--as-muted)">
+              <template v-for="(crumb, i) in headerOpts.breadcrumb" :key="i">
+                <span v-if="i" class="text-(--as-faint)" aria-hidden="true">/</span>
+                <span v-if="i === headerOpts.breadcrumb.length - 1" class="truncate font-medium text-(--as-ink)" aria-current="page">{{ crumb }}</span>
+                <button v-else type="button" class="shrink-0 hover:text-(--as-ink)" @click="go(crumb)">{{ crumb }}</button>
+              </template>
+            </nav>
+            <button v-else type="button" class="-ml-2 flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg px-2 hover:bg-(--as-chip)" :title="headerTitle">
               <span class="truncate">{{ headerTitle }}</span>
               <UIcon name="i-hugeicons-arrow-down-01" class="size-3.5 shrink-0 text-(--as-muted)" />
             </button>
           </slot>
         </div>
-        <div class="flex shrink-0 items-center gap-0.5">
+        <div v-if="headerOpts.actions !== false || $slots['header-actions']" class="flex shrink-0 items-center gap-0.5">
           <slot name="header-actions">
             <button type="button" class="as-icon-btn" aria-label="Share">
               <UIcon name="i-hugeicons-share-08" class="size-4" />
@@ -692,7 +1063,8 @@ onBeforeUnmount(() => {
                     @keydown="onTabKey($event, tab.key)"
                   >
                     <slot name="panel-tab-icon" :tab="tab">
-                      <UIcon :name="tab.kind === 'artifact' ? FILE_ICON[fileKind(tab.title)] : (tab.icon ?? 'i-hugeicons-globe-02')" class="size-3.5 shrink-0" :class="tab.iconClass" />
+                      <component :is="tab.icon" v-if="tab.kind !== 'artifact' && tab.icon && typeof tab.icon !== 'string'" :class="tab.iconClass" />
+                      <UIcon v-else :name="tab.kind === 'artifact' ? FILE_ICON[fileKind(tab.title)] : ((tab.icon as string | undefined) ?? 'i-hugeicons-globe-02')" class="size-3.5 shrink-0" :class="tab.iconClass" />
                     </slot>
                     <span class="as-tab-name min-w-0 flex-1 overflow-hidden pr-2 whitespace-nowrap">
                       <template v-if="tab.id === 'panel' && (panelHeading)">{{ panelHeading }}</template>
@@ -736,6 +1108,15 @@ onBeforeUnmount(() => {
               :sources="newTab ? newTab.sources : undefined"
               @open="(id, s) => onPick(tab, id, s)"
             />
+            <ArtifactView
+              v-else-if="tab.kind === 'artifact' && wa.options.editable"
+              editable
+              :name="tab.id"
+              :from="tab.from"
+              :artifact="wa.artifact(tab.id)"
+              @change="a => wa?.setArtifact(tab.id, a)"
+              @open-file="name => wa?.open(name, tab.title)"
+            />
             <template v-else-if="tab.kind === 'artifact'">
               <div class="mb-3 px-1">
                 <p class="truncate text-[13px] font-medium text-(--as-ink)">
@@ -766,6 +1147,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
+/* The original draws every screen's icons at 1.9 */
+.as-root { --icon-stroke-force: 1.9; }
+
 .as-root,
 .as-vars {
   --as-page: #f8f8f8;
@@ -959,6 +1343,205 @@ onBeforeUnmount(() => {
   background: var(--as-select);
   color: var(--as-ink);
   font-weight: 500;
+}
+
+.as-logo-lg {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Apps rail: 34px items with 18px icons */
+.as-rail-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: var(--as-muted);
+  transition: background-color 0.14s, color 0.14s;
+}
+.as-rail-item:hover {
+  background: var(--as-hover);
+  color: var(--as-ink);
+}
+.as-rail-item[aria-current="page"] {
+  background: var(--as-select);
+  color: var(--as-ink);
+}
+.as-rail-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--as-accent);
+  box-shadow: 0 0 0 2px var(--as-page);
+}
+
+/* Chat and folder rows: quieter selection, ⋯ and pin on hover, drop marks while dragging */
+.as-cicon {
+  color: var(--as-muted);
+}
+.as-item[aria-current="page"] .as-cicon,
+.as-item:hover .as-cicon {
+  color: inherit;
+}
+.as-clink[aria-current="page"] {
+  background: var(--as-hover);
+  font-weight: 400;
+}
+.as-carrow {
+  color: var(--as-faint);
+  opacity: 0;
+}
+.as-item:hover .as-carrow,
+.as-item:focus-visible .as-carrow {
+  opacity: 1;
+}
+.as-ctools {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.as-crow:hover .as-ctools,
+.as-ctools:focus-within,
+.as-ctools:has([data-state="open"]) {
+  opacity: 1;
+}
+.as-crow:hover .as-cdot {
+  opacity: 0;
+}
+.as-crow:hover .as-clink {
+  padding-right: 58px;
+}
+.as-ctool {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--as-muted);
+}
+.as-ctool:hover,
+.as-ctool[data-state="open"] {
+  background: var(--as-chip-hover);
+  color: var(--as-ink);
+}
+.as-ckbd {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--as-faint);
+}
+/* The chat menus as the original draws them */
+.as-cmenu {
+  /* Natural height, so the menu flips above the row when the shell has no room below */
+  max-height: none;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--as-card);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 12px 32px -8px rgba(0, 0, 0, 0.16);
+  --tw-ring-shadow: 0 0 #0000;
+}
+:where(.dark, [data-theme="dark"]) .as-cmenu {
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+}
+.as-cmenu [data-slot="group"] {
+  flex-shrink: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0;
+}
+.as-cmenu [data-slot="item"] {
+  height: 32px;
+  padding: 0 10px;
+  gap: 9px;
+  border-radius: 8px;
+  color: var(--as-text);
+  font-size: 13px;
+}
+.as-cmenu [data-slot="item"]::before {
+  display: none;
+}
+.as-cmenu [data-slot="item"]:is([data-highlighted], [data-state="open"]) {
+  background: var(--as-hover);
+  color: var(--as-ink);
+}
+.as-cmenu [data-slot="item"][data-state="checked"] {
+  color: var(--as-ink);
+  font-weight: 500;
+}
+.as-cmenu [data-slot="itemLeadingIcon"] {
+  width: 15px;
+  height: 15px;
+  color: var(--as-muted);
+}
+.as-cmenu [data-slot="itemTrailingIcon"] {
+  width: 14px;
+  height: 14px;
+  color: var(--as-faint);
+}
+.as-cmenu [data-slot="group"] + [data-slot="group"] {
+  position: relative;
+  margin-top: 5px;
+  padding-top: 6px;
+  border-top: 0;
+}
+.as-cmenu [data-slot="group"] + [data-slot="group"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  background: var(--as-line);
+}
+.as-cmenu .as-ckbd {
+  padding-left: 16px;
+}
+.as-crename {
+  width: 100%;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--as-card);
+  box-shadow: var(--as-shadow-field);
+  color: var(--as-ink);
+  outline: none;
+}
+.as-crow[data-dragging] {
+  opacity: 0.5;
+}
+.as-crow[data-drop="before"]::before,
+.as-crow[data-drop="after"]::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--as-accent);
+  pointer-events: none;
+}
+.as-crow[data-drop="before"]::before {
+  top: -1px;
+}
+.as-crow[data-drop="after"]::after {
+  bottom: -1px;
+}
+.as-crow[data-drop="into"] > .as-item {
+  background: var(--as-accent-soft);
 }
 
 .as-label {

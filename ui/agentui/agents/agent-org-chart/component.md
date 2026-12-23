@@ -18,7 +18,7 @@ Agent Org Chart now looks frame-identical to the original in dark mode. The aver
   - Waiting dots: 7px on people, 9px on agents.
   - Agent footer: tool chips that overlap with the first one on top, a "Waiting" badge pushed 4px past the edge as in the original, and a "Working" text shine.
   - Person footer: small avatars and agent chips, and a fade-in "X asks →" row once a request lands.
-- **PixelMark:** it now sizes its own box (16px with 3px squares and 1.5px gaps), twinkles from 1 down to 0.2, and dims to 40% when idle.
+- **PixelMark** (now the shared `agents/_shared/PixelMark.vue`): it sizes its own box (16px with 3px squares and 1.5px gaps), twinkles from 1 down to 0.2, and dims to 40% when idle.
 - **Two small API additions:** an optional `pattern` on a node (nine 0/1 cells for its pixel mark) and an optional `color` on a tool.
 - **Demo:** it now follows the original's 18.65s cycle: the first request at 1.65s, Docs writer starts working at 5s, the second request at 7.85s, the first is resolved at 12s, everything clears and Triage and Docs go idle at 15.3s, then it repeats. I also took over the original's pixel patterns, the Docs writer tools (Notion, Figma, GitHub), the Linear logo colour and the second request's label.
 

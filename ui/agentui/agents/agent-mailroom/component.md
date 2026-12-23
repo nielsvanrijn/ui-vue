@@ -29,7 +29,7 @@ Our recordings ran at viewport width 1401 rather than 1400. At 1400 the componen
 
 **Files changed** (all in the component folder):
 - AgentMailroom.vue
-- PixelMark.vue
+- PixelMark.vue (since replaced by the shared `agents/_shared/PixelMark.vue`)
 - demo.vue
 
 ## Open points

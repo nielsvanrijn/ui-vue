@@ -318,7 +318,7 @@ const layerStyle = computed(() => (props.scrim ? ({ '--dlg-scrim': props.scrim }
   -webkit-tap-highlight-color: transparent;
   transition: background-color 140ms ease, color 140ms ease, transform 160ms var(--dlg-ease);
 }
-.dlg-close__icon { display: block; width: 15px; height: 15px; }
+.dlg-close__icon { display: block; width: 15px; height: 15px; --icon-stroke: 1.9; }
 .dlg-close:hover { background: var(--dlg-wash); color: var(--dlg-ink); }
 .dlg-close:active { transform: scale(0.94); }
 

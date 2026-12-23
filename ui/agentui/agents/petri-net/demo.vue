@@ -26,7 +26,7 @@ const transitions: PetriTransition[] = [
 </script>
 
 <template>
-  <div class="pnc-stage -m-6 flex min-h-[620px] items-center rounded-lg px-6 py-12 sm:-m-10 sm:px-10">
+  <div class="pnc-stage -m-6 flex min-h-[620px] items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
     <PetriNet
       class="mx-auto w-full max-w-[756px]"
       name="Ship v2.4"
@@ -40,6 +40,6 @@ const transitions: PetriTransition[] = [
 
 <style>
 /* The original's stage: Inter on a slightly cooler grey */
-.pnc-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #f9f9f9; }
+.pnc-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #fafafa; }
 .dark .pnc-stage { background: #1f1f21; }
 </style>

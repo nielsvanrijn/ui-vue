@@ -5,4 +5,5 @@ export default {
   description: 'Several agents side by side – each card sums up its sub-agents, and a click opens its tree to the right while the last one folds back into its card.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 680 },
 } satisfies ComponentMeta

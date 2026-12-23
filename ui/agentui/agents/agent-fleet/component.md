@@ -43,6 +43,4 @@ The agent-fleet demo now matches the original frame for frame in dark mode, and 
 
 **Icons (Hugeicons):** the done, needs-you and failed badge icons are `i-hugeicons-tick-02`, `i-hugeicons-clock-01` and `i-hugeicons-alert-02` (they used to be inline SVG copies).
 
-## Open points
-
-- The original draws its Hugeicons glyphs with a heavier stroke (2–2.4); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).
+**Icon strokes:** badge icons at 2, the done tick at 2.4, as measured on the original. The original's failed triangle mixes 2, 2.2 and 2.6 inside one glyph; ours uses 2 throughout.

@@ -14,7 +14,7 @@ const PAD = 24
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
-import PixelMark from '../ai-chat-agents/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 
 // The workflow on a dot grid: steps in coloured groups, joined by lines that light up as items flow.
 // The view follows the run; zoom, fit and dragging take over.
@@ -346,7 +346,7 @@ defineExpose({ fit })
           <template v-else>
             <span class="caw-node__top">
               <span class="caw-tile">
-                <PixelMark v-if="s.mark" :dots="s.mark" :size="3" />
+                <PixelMark v-if="s.mark" :cells="s.mark" color="rgba(77, 141, 255, 0.85)" />
                 <UIcon v-else :name="s.icon!" class="size-[13px]" />
               </span>
               <span class="caw-node__who">

@@ -40,6 +40,4 @@ Trace Waterfall now looks frame-identical to the original in dark mode, and the 
 
 - **Chevron:** the row chevron is `i-hugeicons-arrow-down-01`, as in the original.
 
-## Open points
-
-- The chevron is drawn at 1.8 in the original; the Iconify glyph is 1.5, so ours is a little thinner.
+**Icon strokes:** the row chevron at 1.8 and the demo's search icon at 2.2, as measured on the original.

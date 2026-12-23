@@ -5,4 +5,5 @@ export default {
   description: 'An agent\'s question in its own card above the chat composer – numbered options, tiles with previews, Approve / Decline and a row for your own words.',
   category: 'Agents',
   tier: 'pro',
+  stage: { height: 620 },
 } satisfies ComponentMeta

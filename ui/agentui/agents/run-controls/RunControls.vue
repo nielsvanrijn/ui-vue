@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { rolledPattern } from '../_shared/pixel-patterns'
 import { PERMISSIONS, clock, countWords, type RunAgent, type RunMode, type RunPermission, type RunQueued, type RunStatus, type RunSteer } from './run-controls'
 
 export interface RunControlsProps {
@@ -261,7 +262,7 @@ const fieldHint = computed(() => (running.value
     >
       <div v-if="!prompt" class="flex h-full flex-col items-center justify-center gap-2.5 px-6 text-center">
         <slot name="empty">
-          <PixelMark :id="agent.id" :size="16" class="rcl-mark" />
+          <PixelMark :cells="rolledPattern(agent.id || 'agent', true)" :size="16" transition="opacity 240ms ease" class="rcl-mark" />
           <p class="rcl-dim m-0 text-[12.5px] leading-5">{{ `${agent.name} is ready – ask it anything.` }}</p>
         </slot>
       </div>
@@ -269,7 +270,7 @@ const fieldHint = computed(() => (running.value
         <p class="rcl-bubble m-0 ms-auto mb-3.5 max-w-[400px] px-3 py-[7px] text-[13px] leading-5 break-words whitespace-pre-wrap" dir="auto">{{ prompt }}</p>
 
         <div class="flex h-5 min-w-0 items-center gap-2 text-[12px] leading-4">
-          <PixelMark :id="agent.id" :size="16" :twinkle="running" class="rcl-mark" />
+          <PixelMark :cells="rolledPattern(agent.id || 'agent', true)" :size="16" :twinkle="running" twinkle-all :stagger="125" transition="opacity 240ms ease" class="rcl-mark" />
           <span class="rcl-strong min-w-0 truncate font-medium" :title="agent.name">{{ agent.name }}</span>
           <span class="rcl-dim shrink-0 whitespace-nowrap" :class="status === 'error' && 'rcl-err'">{{ statusWord }}</span>
         </div>

@@ -23,10 +23,8 @@ The list is a `role="tree"` with one Tab stop: ↑/↓/Home/End move, ←/→ fo
 
 ## Checked
 
-Compared at 1440×900 with the original's full page in dark and light, plus Loading, Empty, a new task and an artifact tab. Rows, rings, badges, columns and the panel match. Motion was compared as frame sequences in dark and light: the Active / Done fill slides (380 ms), the New task line drops in (240 ms), a new row glides open (420 ms), project heads fold with the chevron (200 ms), rows and buttons fade their hover (140 ms) and buttons press to 0.97.
+Compared at 1440×900 with the original's full page in dark and light, plus Loading, Empty, a new task and an artifact tab. Rows, rings, badges, columns and the panel match. Motion was compared as frame sequences in dark and light: the Active / Done fill slides (380 ms), the New task line drops in (240 ms), a new row glides open (420 ms), project heads fold with the chevron (200 ms), rows and buttons fade their hover (140 ms) and buttons press to 0.97. The New task project picker is the shared `navigation/dropdown-menu` (title Project, focus on the checked item, back to the field after a pick), checked against the original's menu in dark and light; the picker and project heads use the original's plain folder (`folder-01`) and the picker's 13px text.
 
 ## Open points
 
-- The project picker is an inline menu from when portalled menus didn't scale in the docs stage; it could now become a Nuxt UI dropdown (owner's call).
-- Artifact chips use the shell's `ArtifactChips` (28px, 12.5px) where the original's are 26px / 12px; needs a size option in the shell.
 - Below 560px a row opens in the shell's drawer, not a sheet from the right (narrow-layout round).

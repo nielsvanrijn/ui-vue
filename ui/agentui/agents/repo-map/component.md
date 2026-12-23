@@ -46,9 +46,11 @@ In dark mode the Repo Map now looks frame-identical to the original. The light-m
   - **Marks:** they glide in 0.56 s.
   - **Agent glyph:** only its own squares twinkle (fully on, dipping to 0.2) in a faster diagonal wave.
 
+**Icon strokes:** the folder and branch icons at 1.8, as measured on the original.
+
 ## Open points
 
-- The folder and branch icons are the original's Hugeicons, but drawn at 1.8 there (and an older folder glyph), so ours are a little thinner.
+- The original's folder icon is an older Hugeicons glyph than ours.
 - The easing of the label fade and the marks' glide at beat changes is inferred from sampled frames.
 - The rule for hiding a label line under a mark (mark top = tile height − 26 px) is inferred and unverified for other sizes.
 - The hover card, watching one agent and the narrow layout were not compared.

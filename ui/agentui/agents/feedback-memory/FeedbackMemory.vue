@@ -33,7 +33,8 @@ const colHeight = (n: number) => (n > 0 ? n * CARD + (n - 1) * GAP : 0)
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { slidingPattern } from '../_shared/pixel-patterns'
 import { formatUses, PALETTE, type MemoryAgent, type MemoryFeedback, type MemoryRule, type MemoryRuleState } from './memory'
 
 export interface FeedbackMemoryProps {
@@ -61,6 +62,8 @@ defineSlots<{
   /** Replaces a source's Iconify icon */
   'source-icon'?: (props: { feedback: MemoryFeedback }) => unknown
 }>()
+
+const MARK = { cell: 3, radius: 0.5, dim: 0.25, duration: 1300, stagger: 140, transition: 'opacity 240ms ease' } as const
 
 const uid = useId()
 
@@ -189,7 +192,7 @@ function srOf(f: MemoryFeedback) {
         <span v-if="earlier" class="fbm-earlier">+{{ earlier }} earlier</span>
       </div>
       <div class="fbm-label fbm-label--rules">
-        <PixelMark :id="agent.id" :color="agent.color ?? 'var(--fbm-agent)'" :square="3" :gap="1.5" class="fbm-agent" :working="learning > 0" />
+        <PixelMark :cells="slidingPattern(agent.id)" :color="agent.color ?? 'var(--fbm-agent)'" v-bind="MARK" :gap="1.5" class="fbm-agent" :twinkle="learning > 0" />
         <span :id="`${uid}-rules`" class="fbm-say" :data-learning="learning > 0 || undefined">
           {{ learning ? `${agent.name} is learning` : `What ${agent.name} learned` }}
         </span>
@@ -213,7 +216,7 @@ function srOf(f: MemoryFeedback) {
           :style="{ top: `${fbPad + top(i)}px`, '--fbm-tone': toneOf(f) }"
         >
           <div class="fbm-who">
-            <PixelMark full :square="3" :gap="1" class="fbm-person" />
+            <PixelMark v-bind="MARK" :gap="1" class="fbm-person" />
             <span v-if="f.author" class="fbm-author">{{ f.author }}</span>
             <span v-if="f.source" class="fbm-where">
               <span class="fbm-icon">

@@ -535,7 +535,7 @@ defineExpose({ focus: () => trigger.value?.focus(), trigger })
 .dpk-trigger:disabled { background: var(--dpk-readonly); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06); cursor: not-allowed; }
 .dpk[data-disabled] { opacity: 0.55; }
 .dpk-icon, .dpk-chevron { color: var(--dpk-icon); }
-.dpk-chevron { margin: 0 1px; transition: transform 240ms var(--dpk-ease); }
+.dpk-chevron { --icon-stroke: 1.8; margin: 0 1px; transition: transform 240ms var(--dpk-ease); }
 .dpk[data-open] .dpk-chevron { transform: rotate(180deg); }
 .dpk-value { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; animation: dpk-value 240ms var(--dpk-ease) backwards; }
 .dpk-value[data-empty] { color: var(--dpk-faint); animation: none; }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import PixelMark from '../../agents/agent-timing/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import { formatMs, type TraceRow } from './inspector'
 
 const props = defineProps<{
@@ -28,7 +28,7 @@ const kindWord = (r: TraceRow) => (r.fix ? 'needs a fix' : r.kind === 'think' ? 
     >
       <span class="relative z-[1] flex h-5 w-4 items-center justify-center" aria-hidden="true">
         <span v-if="at === i" class="ibs-spin size-2.5 rounded-full" />
-        <PixelMark v-else-if="r.mark" id="agent" full color="#3e7bfa" class="ibs-mark" />
+        <PixelMark v-else-if="r.mark" color="#3e7bfa" :size="16" class="ibs-mark" />
         <UIcon v-else-if="r.icon" :name="r.icon" class="size-3.5" />
         <span v-else class="ibs-node size-[5px] rounded-full" />
       </span>

@@ -224,7 +224,7 @@ onBeforeUnmount(() => ghosts.forEach(g => g.remove()))
             </div>
             <div class="h-[18px] pt-0.5">
               <span v-if="footer(inst)" class="flex min-w-0 items-center gap-1 text-[11px]/3.5 text-(--crl-t46)" :title="footer(inst)">
-                <UIcon name="i-lucide-corner-down-right" class="size-[11px] shrink-0" />
+                <UIcon name="i-lucide-corner-down-right" class="crl-last size-[11px] shrink-0" />
                 <span class="truncate">{{ footer(inst) }}</span>
               </span>
             </div>
@@ -239,7 +239,7 @@ onBeforeUnmount(() => ghosts.forEach(g => g.remove()))
           <!-- Task queue -->
           <div class="crl-queue flex h-[450px] flex-col rounded-[14px] bg-(--crl-tray) p-1 @max-[520px]:h-auto @max-[520px]:max-h-[320px]">
             <div class="grid h-7 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 pr-[5px] pl-[9px] text-[11.5px]/5 font-medium text-(--crl-t46)">
-              <UIcon name="i-hugeicons-left-to-right-list-bullet" class="size-3" />
+              <UIcon name="i-hugeicons-left-to-right-list-bullet" class="crl-qicon size-3" />
               <span>Task queue</span>
               <span class="grid h-[18px] min-w-[18px] place-items-center justify-self-end rounded-md bg-(--crl-t7) px-[5px] text-[11px]/[11px] font-medium text-(--crl-t62) tabular-nums">{{ inst ? openCount(inst.id) : 0 }}</span>
             </div>
@@ -274,7 +274,7 @@ onBeforeUnmount(() => ghosts.forEach(g => g.remove()))
               >
                 <span class="truncate text-[12px]/4 font-[450] text-(--crl-t9)" :title="t.title">{{ t.title }}</span>
                 <span v-if="t.source" class="flex h-[15px] min-w-0 items-center gap-[5px] text-[11px]/[15px] text-(--crl-t46)" :title="t.source">
-                  <UIcon :name="t.icon ?? KIND_ICON[t.kind ?? 'web']" class="size-3 shrink-0" :class="t.iconClass" />
+                  <UIcon :name="t.icon ?? KIND_ICON[t.kind ?? 'web']" class="crl-ticon size-3 shrink-0" :class="t.iconClass" />
                   <span class="truncate">{{ t.source }}</span>
                 </span>
                 <span class="mt-[3px] flex h-[18px] items-center gap-1">
@@ -407,7 +407,9 @@ section > .crl-card[data-retired] { opacity: 0.62; }
 .crl-badge[data-tone='warn'] { color: var(--crl-warn); background: var(--crl-warn-bg); }
 .crl-badge[data-tone='green'] { color: var(--crl-green); background: var(--crl-green-bg); }
 .crl-badge[data-tone='gray'] { color: var(--crl-t62); background: var(--crl-t7); }
-.crl-spin { animation: crl-spin 0.9s linear infinite; }
+.crl-spin { --icon-stroke: 2.5; animation: crl-spin 0.9s linear infinite; }
+.crl-last, .crl-qicon { --icon-stroke: 1.8; }
+.crl-ticon { --icon-stroke: 1.6; }
 @keyframes crl-spin { to { transform: rotate(360deg); } }
 
 .crl-activity { --crl-c: var(--crl-t62); --crl-s: var(--crl-shine); color: var(--crl-c); }

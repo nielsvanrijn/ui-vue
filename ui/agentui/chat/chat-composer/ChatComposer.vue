@@ -502,7 +502,7 @@ const origin = computed(() => {
               <UIcon name="i-hugeicons-multiplication-sign" class="size-4" />
             </button>
             <button type="button" class="chc-send chc-ready ml-1.5" aria-label="Use transcript" @click="stopRecording(true)">
-              <UIcon name="i-hugeicons-tick-02" class="size-4" />
+              <UIcon name="i-hugeicons-tick-02" class="chc-tick size-4" />
             </button>
           </template>
         </div>
@@ -610,7 +610,7 @@ const origin = computed(() => {
                 </span>
                 <span v-if="r.desc" class="chc-dim block text-xs">{{ r.desc }}</span>
               </span>
-              <UIcon v-if="r.checked" name="i-hugeicons-tick-02" class="chc-strong size-4 shrink-0" :class="r.desc && 'mt-0.5'" />
+              <UIcon v-if="r.checked" name="i-hugeicons-tick-02" class="chc-tick chc-strong size-4 shrink-0" :class="r.desc && 'mt-0.5'" />
             </div>
           </template>
         </div>
@@ -634,6 +634,7 @@ const origin = computed(() => {
   --ui-chc-red: #c4320a;
   --ui-chc-trace: #0060e2;
   --ui-chc-caret: rgb(0 96 226 / 0.765);
+  --icon-stroke: 1.6;
   color: rgb(0 0 0 / 0.61);
 }
 .dark .chc {
@@ -691,7 +692,9 @@ const origin = computed(() => {
   color: rgb(var(--ui-chc-fg) / 0.27);
   cursor: default;
   transition: background-color 200ms, color 200ms, transform 160ms;
+  --icon-stroke: 1.8;
 }
+.chc-tick { --icon-stroke: 2; }
 .dark .chc-send { background: rgb(255 255 255 / 0.08); color: rgb(255 255 255 / 0.3); }
 .chc-send.chc-ready { background: rgb(0 0 0 / 0.88); color: #fcfcfc; cursor: pointer; }
 .dark .chc-send.chc-ready { background: rgb(255 255 255 / 0.92); color: #161618; }

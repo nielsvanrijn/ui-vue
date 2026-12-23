@@ -33,5 +33,4 @@ The layout, sizes, type, ring, avatars and the open/close motion already matched
 
 - The close may run about one frame (≈30 ms) faster than the original's; the screencast can't resolve it finer.
 - The separator's dark and light values are fitted from pixels, as the original draws it with a transparent border.
-- The docs stage padding (40px) differs from the original's 45px preview box (docs layout, outside this folder).
 - Hover states, the status picker opening and toggling tasks were checked only through computed styles.

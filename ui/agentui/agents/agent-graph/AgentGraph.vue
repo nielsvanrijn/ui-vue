@@ -650,7 +650,7 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
   animation: agg-sheen 700ms ease-in-out 350ms both;
   pointer-events: none;
 }
-.ui-agg .agg-icon { width: 16px; height: 16px; }
+.ui-agg .agg-icon { width: 16px; height: 16px; --icon-stroke: 2; }
 .ui-agg [data-kind="agent"] .agg-icon { width: calc(var(--s) * 0.44); height: calc(var(--s) * 0.44); }
 .ui-agg .agg-halo { animation: agg-breathe 1.3s ease-in-out infinite alternate; }
 .ui-agg .agg-halo-enter-active,
@@ -667,6 +667,7 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
 .ui-agg [data-status="waiting"] .agg-sweep { --agg-c: var(--agg-ask); }
 .ui-agg [data-status="error"] .agg-sweep { --agg-c: var(--agg-error); }
 .ui-agg .agg-badge {
+  --icon-stroke: 3;
   top: calc(var(--s) / -2 - 6px);
   left: calc(var(--s) / 2 - 9px);
   width: 14px;

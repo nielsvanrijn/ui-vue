@@ -324,6 +324,7 @@ defineExpose({
 
 /* Time on rest, the button on hover or focus */
 .ldg-btn {
+  --icon-stroke: 1.8;
   position: absolute;
   top: 0;
   right: -6px;

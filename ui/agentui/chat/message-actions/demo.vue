@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="amac-stage -m-6 grid min-h-[577px] place-items-center rounded-lg p-6 sm:-m-10 sm:p-10">
+  <div class="amac-stage -m-6 grid min-h-[577px] place-items-center rounded-lg p-6 sm:-m-[45px] sm:p-[45px]">
     <div class="h-[330px] w-full max-w-[400px]">
       <div ref="card" class="amac-card" data-ui-message @pointerdown="stop" @keydown="stop">
         <div class="px-4 pt-4 pb-[14px]">

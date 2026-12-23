@@ -37,7 +37,7 @@ function elbow(x0: number, y0: number, x1: number, y1: number) {
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import { ORCHESTRATOR_ID } from './crew'
 
 // The agents of a run on a dot grid: the orchestrator on top, its sub-agents below with lines to
@@ -275,7 +275,7 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
           </template>
           <template v-else>
             <span class="acc-head">
-              <span class="acc-tile"><PixelMark :dots="a.dots" :color="a.color" :busy="a.state === 'running'" /></span>
+              <span class="acc-tile"><PixelMark :cells="a.dots" :color="a.color" :twinkle="a.state === 'running'" /></span>
               <b class="min-w-0 flex-1 truncate font-medium text-(--as-strong)">{{ a.name }}</b>
               <span class="acc-chip" :data-state="empty ? 'idle' : a.state">
                 <Spinner v-if="!empty && a.state === 'running'" :size="11" />
@@ -326,7 +326,7 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
     <Transition name="acc-slide">
       <aside v-if="opened && !loading" class="acc-detail" :aria-label="`${opened.name}'s steps`" @keydown.esc="close">
         <header class="flex items-center gap-2">
-          <span class="acc-tile"><PixelMark :dots="opened.dots" :color="opened.color" :busy="opened.state === 'running'" /></span>
+          <span class="acc-tile"><PixelMark :cells="opened.dots" :color="opened.color" :twinkle="opened.state === 'running'" /></span>
           <b class="min-w-0 flex-1 truncate text-[13px] font-medium text-(--as-strong)">{{ opened.name }}</b>
           <span class="acc-chip" :data-state="opened.state">{{ CHIP[opened.state].label }}</span>
           <button type="button" class="acc-x" aria-label="Close the steps" @click="close">

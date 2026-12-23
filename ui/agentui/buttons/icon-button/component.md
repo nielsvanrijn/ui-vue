@@ -16,5 +16,4 @@ The button itself was already right. Its sizes, radii, colours, shadows, hover a
 
 ## Open points
 
-- The icons are drawn at 1.5; the original's Hugeicons are 1.9, visibly lighter. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
 - Not compared frame by frame: the press scale, the focus ring and the touch hit-area ring.

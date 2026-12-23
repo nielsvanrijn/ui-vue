@@ -57,7 +57,7 @@ function stop() {
 </script>
 
 <template>
-  <div class="-m-6 flex min-h-[400px] justify-center px-4 pt-[61px] sm:-m-10 sm:min-h-[520px] sm:pt-[85px]">
+  <div class="-m-6 flex min-h-[400px] justify-center px-4 pt-[61px] sm:-m-[45px] sm:min-h-[520px] sm:pt-[85px]">
     <AgentIsland
       :agent="{ id: 'lumen', name: 'Lumen' }"
       :steps="steps"

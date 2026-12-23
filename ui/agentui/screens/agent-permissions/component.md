@@ -60,6 +60,5 @@ Checked against the original's full-screen page (1440 × 848) in dark and light,
 
 ## Open points
 
-- The work-area tab shows Stripe's logo as a one-colour icon, not the app's tile; the shell's tab only takes an Iconify name.
 - Below 620px the original opens an app in a sheet; ours uses the shell's drawer below 900px (narrow-layout round).
 - No per-rule Reset menu item; `defaultLevel` is kept on the rules for a host to use.

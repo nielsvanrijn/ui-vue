@@ -36,6 +36,8 @@ Two quirks in the recordings, neither a real difference:
 
 **Icons (Hugeicons pass):** the pager chevrons, the send arrows and, in the demo composer, the Auto chevron and the mic now use the original's Hugeicons (`arrow-left-01`, `arrow-right-01`, `arrow-up-02`, `arrow-down-01`, `mic-01`). The composer's plus and hand are unchanged; the original draws its own glyphs there.
 
+**Icon strokes:** in the demo composer, the plus, Auto chevron and mic at 1.6 and the send arrow at 1.8, as measured on the original.
+
 ## Open points
 
 None known.

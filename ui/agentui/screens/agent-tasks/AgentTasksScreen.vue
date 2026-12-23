@@ -10,10 +10,12 @@ const VIEWS: View[] = ['active', 'done']
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import ArtifactChips from '../app-shell/ArtifactChips.vue'
-import { PROJECT_ICON, useWorkArea, type ShellArtifact, type ShellNavItem, type ShellUser, type WorkspaceSource } from '../app-shell/shell'
+import { useWorkArea, type ShellArtifact, type ShellNavItem, type ShellUser, type WorkspaceSource } from '../app-shell/shell'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Button from '../../buttons/button/Button.vue'
+import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
+import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
 import TaskRing from './TaskRing.vue'
 import {
   DEFAULT_LABELS, ago, agoWords, dayDate, sampleArtifacts, sampleTasks, weekday,
@@ -166,7 +168,6 @@ function openInbox(t: AgentTask) {
 const composing = ref(false)
 const draft = ref('')
 const draftProject = ref('')
-const pickerOpen = ref(false)
 const announce = ref('')
 const fresh = ref<string | null>(null)
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -179,7 +180,6 @@ function openComposer() {
 }
 function closeComposer() {
   composing.value = false
-  pickerOpen.value = false
   draft.value = ''
   nextTick(() => newBtn.value?.focus({ focusVisible: false } as FocusOptions))
 }
@@ -202,15 +202,21 @@ function onComposerKey(e: KeyboardEvent) {
   }
   else if (e.key === 'Escape') {
     e.preventDefault()
-    if (pickerOpen.value) pickerOpen.value = false
-    else closeComposer()
+    closeComposer()
   }
 }
-function pick(p: string) {
-  draftProject.value = p
-  pickerOpen.value = false
-  nextTick(() => input.value?.focus())
-}
+// The original draws a plain folder for projects here, not the shell's open one
+const FOLDER_ICON = 'i-hugeicons-folder-01'
+const projectItems = computed<DropdownMenuItem[]>(() => projectList.value.map(p => ({
+  label: p,
+  icon: FOLDER_ICON,
+  checked: p === draftProject.value,
+  // Back to the field, so the title can be finished
+  onSelect: () => {
+    draftProject.value = p
+    input.value?.focus()
+  },
+})))
 
 /* ---------- Keyboard ---------- */
 
@@ -371,18 +377,14 @@ onBeforeUnmount(() => {
           :aria-label="L.newTask"
           @keydown="onComposerKey"
         >
-        <div class="relative">
-          <button type="button" class="agt-pick" aria-haspopup="menu" :aria-expanded="pickerOpen" @click="pickerOpen = !pickerOpen" @keydown.escape.stop.prevent="pickerOpen = false">
-            <UIcon :name="PROJECT_ICON" class="size-3.5 text-(--as-muted)" />{{ draftProject }}
-            <UIcon name="i-hugeicons-arrow-down-01" class="size-3 text-(--as-faint)" />
-          </button>
-          <div v-if="pickerOpen" class="agt-menu" role="menu" @keydown.escape.stop.prevent="pickerOpen = false; input?.focus()">
-            <button v-for="p in projectList" :key="p" type="button" role="menuitemradio" class="agt-menu__item" :aria-checked="p === draftProject" @click="pick(p)">
-              <UIcon :name="PROJECT_ICON" class="size-3.5 text-(--as-muted)" /><span class="flex-1 truncate">{{ p }}</span>
-              <UIcon v-if="p === draftProject" name="i-hugeicons-tick-02" class="size-3.5" />
+        <DropdownMenu click-focus="item" :items="projectItems" align="end" title="Project">
+          <template #trigger="{ triggerProps }">
+            <button type="button" class="agt-pick" v-bind="triggerProps" :aria-label="`Project: ${draftProject}`">
+              <UIcon :name="FOLDER_ICON" class="size-3.5 text-(--as-muted)" />{{ draftProject }}
+              <UIcon name="i-hugeicons-arrow-down-01" class="size-3 text-(--as-faint)" />
             </button>
-          </div>
-        </div>
+          </template>
+        </DropdownMenu>
         <button type="button" class="agt-btn agt-btn--dark" :disabled="!draft.trim()" @click="create">
           {{ L.create }}
         </button>
@@ -430,7 +432,7 @@ onBeforeUnmount(() => {
               @focus="focusKey = `g:${g.name}`"
             >
               <UIcon name="i-hugeicons-arrow-down-01" class="agt-chev size-3.5 text-(--as-faint)" :data-folded="folded.has(g.name) || undefined" />
-              <UIcon :name="PROJECT_ICON" class="size-3.5 text-(--as-text)" />
+              <UIcon :name="FOLDER_ICON" class="size-3.5 text-(--as-text)" />
               <span class="truncate text-[13px]/5 font-medium text-(--as-ink)" dir="auto" :title="g.name">{{ g.name }}</span>
               <span class="text-xs text-(--as-faint) tabular-nums">{{ g.tasks.length }}</span>
             </div>
@@ -570,7 +572,7 @@ onBeforeUnmount(() => {
             <h3 class="agt-label flex gap-1.5">
               {{ L.artifacts }} <span class="text-(--as-faint) tabular-nums">{{ current.artifacts.length }}</span>
             </h3>
-            <ArtifactChips :names="current.artifacts" @open="wa.open($event, current.title)" />
+            <ArtifactChips size="sm" :names="current.artifacts" @open="wa.open($event, current.title)" />
           </section>
 
           <section v-if="current.decided?.length" class="flex flex-col gap-2" :aria-label="L.decided">
@@ -656,7 +658,7 @@ onBeforeUnmount(() => {
 .agt-seg-tab { transition: color 200ms; }
 .agt-btn--dark, .agt-btn--dark:hover { padding: 0 10px; color: var(--as-card); background: var(--as-ink); box-shadow: none; }
 .agt-btn--dark:disabled { opacity: 0.4; }
-.agt-btn:focus-visible, .agt-item:focus-visible, .agt-link:focus-visible, .agt-pick:focus-visible, .agt-menu__item:focus-visible {
+.agt-btn:focus-visible, .agt-item:focus-visible, .agt-link:focus-visible, .agt-pick:focus-visible {
   outline: 2px solid var(--as-focus);
   outline-offset: -2px;
 }
@@ -685,26 +687,12 @@ button.agt-needs:hover { filter: saturate(1.4) brightness(0.96); }
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 8px;
+  padding: 0 10px 0 8px;
   border-radius: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--as-ink);
 }
 .agt-pick:hover { background: var(--as-chip); }
-.agt-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 20;
-  display: grid;
-  min-width: 180px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--as-card);
-  box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 8px 24px rgba(0, 0, 0, 0.16);
-}
-.agt-menu__item { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 6px; font-size: 13px; color: var(--as-ink); text-align: left; }
-.agt-menu__item:hover { background: var(--as-chip); }
 
 /* Panel */
 .agt-card { border-radius: 10px; background: var(--as-card); box-shadow: var(--as-shadow-card); }

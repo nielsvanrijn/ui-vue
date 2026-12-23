@@ -19,5 +19,4 @@ The chip itself (`Kbd.vue`, `keys.ts`) already matched: sizes, glyphs, gaps, tin
 
 ## Open points
 
-- The docs stage is 882px wide against the original's 846px (docs layout, outside this folder); the card is centred the same.
 - Hover and focus-visible styles of the OS toggle were not compared frame by frame.

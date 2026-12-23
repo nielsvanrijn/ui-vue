@@ -42,7 +42,7 @@ A live multi-agent run as a tree on a pan/zoom canvas: an orchestrator hands wor
 - Opening an agent dims the rest of the tree and of the trace; Esc closes the panel and returns focus to its card.
 - Trace rows are a tree too: → expands a row into its calls, ← folds. The axis, grid and now-line follow the clock; running bars shimmer, waiting bars are striped.
 - Approve sets the agent running and logs it; Reject stops its branch. Stop ends the run (focus goes to Run again); Pause/Resume holds the clock.
-- Project and run menus are inline popovers (no portal), with keyboard and outside-click handling.
+- Project and run menus are the shared `navigation/dropdown-menu` (240px, focus on the checked item), with the original's items: the projects plus New project and Project settings; the runs with their notes (the open one follows Live / Paused / Stopped) plus Compare runs, Copy run ID and Download trace. Picking a project switches it; the other items answer with the original's toasts. Box, rows and colours match the original in dark and light.
 - Reduced motion turns off the flow, sheen and glides.
 
 ## Checked against the original
@@ -54,4 +54,3 @@ The full-screen page at 1440 × 900 in dark and light, compared with probes of t
 - Figures update every 100 ms where the original ticks once a second with 1 s linear transitions; it reads the same.
 - The OpenAI and Gemini marks are the icon-set logos, not the original's own drawings (deliberate); some tool and event icons are picked by eye.
 - No pinch zoom and no phone (sheet) layout yet (narrow-layout round).
-- The project and run menus are inline from when portalled menus didn't scale in the docs stage; they could now become Nuxt UI dropdowns (owner's call).

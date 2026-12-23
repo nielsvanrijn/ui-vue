@@ -181,17 +181,10 @@ onBeforeUnmount(() => {
       { label: 'Integrations', icon: 'i-hugeicons-dashboard-square-02' },
     ]"
     :projects="['Q3 Campaign', 'Brand assets', 'Hiring', 'Research']"
+    :header="{ breadcrumb: ['Home', 'Getting started'], border: false, actions: false }"
     @navigate="navigate"
   >
     <div class="onb-scroll">
-      <header class="sticky top-0 z-10 flex h-12 items-center bg-(--as-main) pr-3 pl-5">
-        <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-(--as-muted)">
-          <button type="button" class="hover:text-(--as-ink)" @click="navigate('Home')">Home</button>
-          <span class="text-(--as-faint)" aria-hidden="true">/</span>
-          <span class="font-medium text-(--as-ink)" aria-current="page">Getting started</span>
-        </nav>
-      </header>
-
       <div class="onb">
         <aside class="onb-aside" aria-label="Setup checklist">
           <div>
@@ -464,7 +457,7 @@ onBeforeUnmount(() => {
 .onb-aside {
   position: sticky;
   /* As in the original: the offset only pushes it down when the step is taller than the checklist */
-  top: 76px;
+  top: 28px;
   display: flex;
   flex-direction: column;
   gap: 20px;

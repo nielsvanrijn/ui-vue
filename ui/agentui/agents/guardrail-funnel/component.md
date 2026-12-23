@@ -35,6 +35,8 @@ In dark mode our Guardrail Funnel now looks frame-identical to the original. The
   - The database call uses the original's Hugeicons glyph, `i-hugeicons-database-01`.
   - Gmail uses `i-logos-google-gmail-2020`, the same multi-colour logo as the original.
 
+**Icon strokes:** stage icons at 1.6 and the example's tool logo at 1.8, as measured on the original.
+
 ## Open points
 
 - The wrench and Output-check bubble are close to, not exactly, the free Hugeicons glyphs (likely a newer version).

@@ -25,7 +25,7 @@ Final averages on the component area:
 
 **What differed and what I changed:**
 
-- **Option icons:** the original draws its own glyphs, which are small (10–12px glyphs in a 16px box) with a thin 1.6/24 stroke. Our Lucide icons filled 16px with a 2/24 stroke, so they looked bigger and bolder. The default `UIcon` now renders at 14px inside the 16px box, which matches the size and the stroke weight (about 1.1px). Icons passed through the `icon` slot keep 16px.
+- **Option icons:** the original draws its own glyphs, which are small (10–12px glyphs in a 16px box) with a thin 1.6/24 stroke. Our Lucide icons filled 16px with a 2/24 stroke, so they looked bigger and bolder. The default `UIcon` now renders at 14px inside the 16px box, which matches the size; a 1.8 stroke there gives the original's line weight (about 1.05px). Icons passed through the `icon` slot keep 16px.
 - **Design icon:** the demo now uses `i-lucide-pencil` instead of `i-lucide-pen`, to get the cap line of the original's pencil.
 
 Nothing else needed changing. The trigger, label, hint, error text, list card, option rows, two-line options, disabled option, keyboard focus ring and the open/close motion already matched.

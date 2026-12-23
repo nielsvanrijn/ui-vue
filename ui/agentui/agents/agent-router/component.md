@@ -27,7 +27,7 @@ Agent Router now matches the original frame for frame in dark mode. Over the 15 
 - In light mode, our side of the pair was rendered about half a pixel off horizontally, which slightly softens the text edges there.
 
 - AgentRouter.vue
-- PixelMark.vue
+- PixelMark.vue (since replaced by the shared `agents/_shared/PixelMark.vue`)
 - router.ts — adds `mark`, uses the new default colours, and documents tag colours.
 - demo.vue
 
@@ -35,7 +35,8 @@ The component also gained an `emptyText` prop for the empty request slot.
 
 **Icons (Hugeicons):** the email, chat and ticket channel icons are `i-hugeicons-mail-01`, `i-hugeicons-message-01` and `i-hugeicons-ticket-01`, as in the original. The dashed idle circle and the call icon stay as they were.
 
+**Icon strokes:** channel icons at 1.6, the idle ring at 2.2 and the last-message arrow at 1.8, as measured on the original.
+
 ## Open points
 
 - The dashed idle circle and the glow (a gradient instead of the original's blurred wavy shape) are our own approximations (pro item).
-- The original draws its Hugeicons glyphs with a heavier stroke (1.6); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

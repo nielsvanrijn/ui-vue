@@ -5,4 +5,5 @@ export default {
   description: 'Weekly token use with where it\'s heading – the line turns pink once a model joined, events marked with their logo, and a fan of the likely and possible forecast.',
   category: 'Data display',
   tier: 'pro',
+  stage: { height: 560 },
 } satisfies ComponentMeta

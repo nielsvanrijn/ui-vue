@@ -33,7 +33,8 @@ Differences:
 
 Motion compared as frame sequences of the whole run and the approval, in dark and light: the step pacing (tool calls about 0.2s apart, 0.25s to finish a step, 0.3s to the next) now matches within a few tens of ms, new activity entries rise in, the thinking label swaps per step, and a finished run shows Run again. After Approve or Deny the card stays with its details and a line in place of the buttons, swapped at once as on the original: "You approved this step" (#1e8a4f) or "You denied this step – the run stopped" (#c4320a) (Approval Card's `resolved="note"`). The orange 3px ring (12%) shows only while it waits.
 
+The draft's diff marks whole figures ("$4.2M" → "$4.3M", "stayed flat at 2.1" → "fell to 1.8"). The original's live page splits them at the dot ("$4.[2M]", "[stayed flat at 2.] 1[.8]"); ours keeps them whole on purpose, since a half-marked number reads as a typo.
+
 ## Open points
 
-- Inline Diff splits "1.8" into separate tokens where the original marks it as one word; needs a tokenizer change in `agents/inline-diff`.
 - The Workflows group icon is the closest Hugeicons (`flow`), not compared glyph by glyph.

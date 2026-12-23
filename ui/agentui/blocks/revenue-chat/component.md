@@ -17,7 +17,7 @@ Exposes `ask(question)`. Answers stream word by word, then their outputs rise in
 
 ## Checked against the original
 
-Compared as frame sequences in dark and light: the entrance, the demo's automatic "Split it by region" question (thinking, streaming, KPI and chart rise, follow-ups), drag-to-ask (W31–W34 · $375K · +17.9%) and the bar question. The demo asks at the original's moment, counted from the server-rendered paint.
+Compared as frame sequences in dark and light: the entrance, the demo's automatic "Split it by region" question (thinking, streaming, KPI and chart rise, follow-ups), drag-to-ask (W31–W34 · $375K · +17.9%) and the bar question. The demo asks at the original's moment, counted from the server-rendered paint. Starting a drag fades the chart's tooltip out with its last week still in it (about 140ms), as on the original.
 
 Differences:
 - The split chart is named by the answer's caption, or by its title without one (`ModelUsage`'s `ariaLabel`).
@@ -26,4 +26,3 @@ Differences:
 ## Open points
 
 - Ours answers more questions and keeps a weekly forecast; the original answers only its samples with a monthly chart and a target (deliberate).
-- While dragging, the original fades its chart tooltip out; ours hides it at once (needs a fade in `TrendChart`).

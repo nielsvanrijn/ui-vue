@@ -60,7 +60,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="fbm-stage -m-6 flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:-m-10 sm:px-10">
+  <div class="fbm-stage -m-6 flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
     <Transition name="fbm-rerun" mode="out-in">
       <FeedbackMemory
         :key="run"
@@ -77,7 +77,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 
 <style>
 /* The original's stage: Inter on a slightly cooler grey */
-.fbm-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #f9f9f9; }
+.fbm-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #fafafa; }
 .dark .fbm-stage { background: #1f1f21; }
 .fbm-rerun-enter-active, .fbm-rerun-leave-active { transition: opacity 120ms ease, filter 120ms ease; }
 .fbm-rerun-enter-from, .fbm-rerun-leave-to { opacity: 0; filter: blur(6px); }

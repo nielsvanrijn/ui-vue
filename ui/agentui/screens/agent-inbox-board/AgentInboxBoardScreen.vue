@@ -274,7 +274,7 @@ onBeforeUnmount(() => {
             </DropdownMenu>
             <span class="relative mr-1 flex gap-0.5" role="radiogroup" aria-label="View" @keydown="onRoving($event, ['board', 'list'] as View[], view, v => (view = v), 'data-view-btn')">
               <span v-if="viewFill.style.value" class="aibd-fill absolute top-0 left-0 size-7 rounded-[7px] bg-(--as-chip-hover)" :style="viewFill.style.value" aria-hidden="true" />
-              <Tooltip v-for="v in (['board', 'list'] as View[])" :key="v" :content="v === 'board' ? 'Board' : 'List'" side="bottom" :delay="400" class="aibd-tip">
+              <Tooltip v-for="v in (['board', 'list'] as View[])" :key="v" :content="v === 'board' ? 'Board' : 'List'" side="bottom" :delay="400" :skip-delay="false" class="aibd-tip">
                 <button
                   type="button"
                   role="radio"

@@ -56,7 +56,7 @@ Added for the screens that reuse the composer; left out, the composer looks and 
 
 ## Open points
 
-- The original's preview clips the plus menu to about three rows; our docs stage doesn't clip, so all nine show. Needs a change outside this folder (docs stage overflow).
-- Hugeicons/Lucide strokes are fixed in Iconify (send arrow 1.5 vs 1.8, ticks, hand and folder icons), so ours read a little thinner or bolder.
+- The original's plus menu opens upwards and its 520px stage clips it to about three rows; the docs stage now has the same size and clipping, but our space check opens the menu downwards, so all nine rows show.
+- Icon strokes follow the original (1.6 for the composer's icons, 1.8 on the send arrow, 2 on the ticks). The plus and the approval hand are Lucide glyphs at 1.6; the original draws its own (filled plus, custom hand), so their shapes differ slightly.
 - Gmail and ClickUp marks come from `i-logos-*` (deliberate).
 - Not measured: the ready send button's hover colours, the light-mode trace colour (`#0060e2` is a guess) and the light folder/apps menu heading colour.

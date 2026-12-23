@@ -21,6 +21,8 @@ const PANEL_W = 388
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
+import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
 import type { ShellUser } from '../app-shell/shell'
 import AgentPanel from './AgentPanel.vue'
 import OrchCanvas from './OrchCanvas.vue'
@@ -257,73 +259,28 @@ function control(action: AoRunAction) {
 const env = computed(() => (props.empty ? 'Not started' : stopped.value ? 'Stopped' : paused.value ? 'Paused' : 'Live'))
 
 // --- Path menus
-type MenuId = 'project' | 'run'
-const menu = ref<MenuId | null>(null)
-const menuEls = ref<HTMLButtonElement[]>([])
-const crumbEls = ref<Record<MenuId, HTMLButtonElement | null>>({ project: null, run: null })
-const copied = ref(false)
-const menuItems = computed(() => menu.value === 'project'
-  ? SAMPLE_PROJECTS.map(p => ({ id: p, label: p, current: p === props.project, icon: 'i-hugeicons-folder-01' }))
-  : [
-      ...SAMPLE_RUNS.map((r, i) => ({ id: r.id, label: i === 0 ? props.runId : r.id, meta: r.when, current: i === 0, icon: 'i-hugeicons-play-circle', mono: true })),
-      { id: 'compare', label: 'Compare runs', icon: 'i-hugeicons-git-compare', sep: true },
-      { id: 'copy', label: copied.value ? 'Copied' : 'Copy run ID', icon: 'i-hugeicons-copy-01' },
-      { id: 'download', label: 'Download trace', icon: 'i-hugeicons-download-04' },
-    ])
-function openMenu(id: MenuId, focusAt: 'first' | 'last' = 'first') {
-  menu.value = id
-  nextTick(() => {
-    const items = menuEls.value.filter(Boolean)
-    ;(focusAt === 'first' ? items[0] : items.at(-1))?.focus()
-  })
+const projectName = ref(props.project)
+watch(() => props.project, (p) => {
+  projectName.value = p
+})
+const projectItems = computed<DropdownMenuItem[]>(() => [
+  ...SAMPLE_PROJECTS.map(p => ({ label: p, icon: 'i-hugeicons-dashboard-square-02', checked: p === projectName.value, onSelect: () => (projectName.value = p) })),
+  { label: 'New project', icon: 'i-hugeicons-add-01', divider: true, onSelect: () => say('Create a project here') },
+  { label: 'Project settings', icon: 'i-hugeicons-settings-01', onSelect: () => say('Open project settings here') },
+])
+const runItems = computed<DropdownMenuItem[]>(() => [
+  ...SAMPLE_RUNS.map((r, i) => i === 0
+    ? { label: props.runId, description: props.empty ? env.value : `${env.value} · ${r.when}`, icon: 'i-hugeicons-play-circle', checked: true }
+    : { label: r.id, description: r.when, icon: 'i-hugeicons-play-circle', onSelect: () => say(`Open ${r.id} here`) }),
+  { label: 'Compare runs', icon: 'i-hugeicons-git-compare', divider: true, onSelect: () => say('Compare two runs here') },
+  { label: 'Copy run ID', icon: 'i-hugeicons-copy-01', onSelect: copyRunId },
+  { label: 'Download trace', icon: 'i-hugeicons-download-01', onSelect: () => say('trace.json downloaded') },
+])
+function copyRunId() {
+  navigator.clipboard?.writeText(props.runId).catch(() => {})
+  say(`${props.runId} copied`)
 }
-function closeMenu(refocus = true) {
-  const id = menu.value
-  menu.value = null
-  if (refocus && id) nextTick(() => crumbEls.value[id]?.focus())
-}
-function onCrumbKey(e: KeyboardEvent, id: MenuId) {
-  if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault()
-    openMenu(id)
-  }
-  else if (e.key === 'ArrowUp') {
-    e.preventDefault()
-    openMenu(id, 'last')
-  }
-}
-function onMenuKey(e: KeyboardEvent) {
-  const items = menuEls.value.filter(Boolean)
-  const i = items.indexOf(document.activeElement as HTMLButtonElement)
-  const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key]
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    e.stopPropagation()
-    closeMenu()
-  }
-  else if (e.key === 'Tab') closeMenu(false)
-  else if (to != null) {
-    e.preventDefault()
-    items[(to + items.length) % items.length]?.focus()
-  }
-}
-async function pick(id: string) {
-  if (id === 'copy') {
-    try {
-      await navigator.clipboard.writeText(props.runId)
-      copied.value = true
-      setTimeout(() => (copied.value = false), 1400)
-      say('Run ID copied')
-    }
-    catch { /* clipboard blocked */ }
-  }
-  closeMenu()
-}
-function onDocPointer(e: PointerEvent) {
-  if (menu.value && !(e.target as HTMLElement).closest('.ao-menu-anchor')) closeMenu(false)
-}
-onMounted(() => document.addEventListener('pointerdown', onDocPointer))
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocPointer))
+const menuOpen = ref<'project' | 'run' | null>(null)
 
 // --- Run panel
 const tab = ref<AoTab>(props.defaultTab)
@@ -331,7 +288,7 @@ const runHeight = ref(256)
 const runFolded = ref(false)
 
 function onRootKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' && selected.value && !menu.value) {
+  if (e.key === 'Escape' && selected.value && !menuOpen.value) {
     e.preventDefault()
     close()
   }
@@ -368,57 +325,24 @@ const flowing = computed(() => ticking.value)
 
         <div class="ao-top" :style="{ right: current ? `${PANEL_W + 20}px` : '10px' }">
           <nav class="ao-path" aria-label="Run path">
-            <span class="ao-menu-anchor">
-              <button
-                :ref="el => (crumbEls.project = el as HTMLButtonElement)"
-                type="button"
-                class="ao-crumb"
-                aria-haspopup="menu"
-                :aria-expanded="menu === 'project'"
-                :aria-label="`Project ${project}`"
-                :title="project"
-                @click="menu === 'project' ? closeMenu() : openMenu('project')"
-                @keydown="onCrumbKey($event, 'project')"
-              >
-                <span class="ao-crumb__text" dir="auto">{{ project }}</span>
-                <UIcon name="i-hugeicons-arrow-down-01" class="ao-crumb__chev" />
-              </button>
-              <div v-if="menu === 'project'" class="ao-menu" role="menu" aria-label="Projects" @keydown="onMenuKey">
-                <button v-for="(it, i) in menuItems" :key="it.id" :ref="el => (menuEls[i] = el as HTMLButtonElement)" type="button" role="menuitem" class="ao-menu__item" tabindex="-1" @click="pick(it.id)">
-                  <UIcon :name="it.icon" class="ao-menu__icon" /><span class="ao-menu__label">{{ it.label }}</span>
-                  <UIcon v-if="'current' in it && it.current" name="i-hugeicons-tick-02" class="ao-menu__check" />
+            <DropdownMenu click-focus="item" :items="projectItems" :width="240" aria-label="Projects" class="ao-menu-anchor" @update:open="o => (menuOpen = o ? 'project' : null)">
+              <template #trigger="{ triggerProps }">
+                <button type="button" class="ao-crumb" v-bind="triggerProps" :aria-label="`Project ${projectName}`" :title="projectName">
+                  <span class="ao-crumb__text" dir="auto">{{ projectName }}</span>
+                  <UIcon name="i-hugeicons-arrow-down-01" class="ao-crumb__chev" />
                 </button>
-              </div>
-            </span>
+              </template>
+            </DropdownMenu>
             <i aria-hidden="true">/</i>
-            <span class="ao-menu-anchor">
-              <button
-                :ref="el => (crumbEls.run = el as HTMLButtonElement)"
-                type="button"
-                class="ao-crumb"
-                aria-haspopup="menu"
-                :aria-expanded="menu === 'run'"
-                :aria-label="`Run ${runId}, ${env}`"
-                :title="runId"
-                @click="menu === 'run' ? closeMenu() : openMenu('run')"
-                @keydown="onCrumbKey($event, 'run')"
-              >
-                <span class="ao-crumb__text ao-crumb__mono">{{ runId }}</span>
-                <span class="ao-env" :data-env="env">{{ env }}</span>
-                <UIcon name="i-hugeicons-arrow-down-01" class="ao-crumb__chev" />
-              </button>
-              <div v-if="menu === 'run'" class="ao-menu" role="menu" aria-label="Runs" @keydown="onMenuKey">
-                <template v-for="(it, i) in menuItems" :key="it.id">
-                  <span v-if="'sep' in it && it.sep" class="ao-menu__sep" role="separator" />
-                  <button :ref="el => (menuEls[i] = el as HTMLButtonElement)" type="button" role="menuitem" class="ao-menu__item" tabindex="-1" @click="pick(it.id)">
-                    <UIcon :name="it.icon" class="ao-menu__icon" />
-                    <span class="ao-menu__label" :class="'mono' in it && it.mono ? 'ao-crumb__mono' : ''">{{ it.label }}</span>
-                    <span v-if="'meta' in it" class="ao-menu__meta">{{ it.meta }}</span>
-                    <UIcon v-if="'current' in it && it.current" name="i-hugeicons-tick-02" class="ao-menu__check" />
-                  </button>
-                </template>
-              </div>
-            </span>
+            <DropdownMenu click-focus="item" :items="runItems" :width="240" aria-label="Runs" class="ao-menu-anchor" @update:open="o => (menuOpen = o ? 'run' : null)">
+              <template #trigger="{ triggerProps }">
+                <button type="button" class="ao-crumb" v-bind="triggerProps" :aria-label="`Run ${runId}, ${env}`" :title="runId">
+                  <span class="ao-crumb__text ao-crumb__mono">{{ runId }}</span>
+                  <span class="ao-env" :data-env="env">{{ env }}</span>
+                  <UIcon name="i-hugeicons-arrow-down-01" class="ao-crumb__chev" />
+                </button>
+              </template>
+            </DropdownMenu>
           </nav>
 
           <div class="ao-controls" role="group" aria-label="Run controls">
@@ -589,16 +513,6 @@ const flowing = computed(() => ticking.value)
 .ao-btn--primary:hover:not(:disabled) { background: var(--as-accent); filter: brightness(1.08); }
 .ao-btn--primary .ao-btn__icon { color: #fff; }
 
-/* Menus */
-.ao-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; min-width: 220px; padding: 4px; border-radius: 10px; background: var(--ao-card); box-shadow: var(--ao-shadow-float); animation: ao-pop 0.14s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.ao-menu__item { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 6px; color: var(--as-ink); text-align: left; white-space: nowrap; }
-.ao-menu__item:hover, .ao-menu__item:focus-visible { background: var(--as-hover); outline: none; }
-.ao-menu__icon { width: 15px; height: 15px; flex: none; color: var(--as-muted); }
-.ao-menu__label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
-.ao-menu__meta { color: var(--as-muted); font-size: 12px; }
-.ao-menu__check { width: 14px; height: 14px; color: var(--as-accent); }
-.ao-menu__sep { height: 0.5px; margin: 4px 6px; background: var(--as-line-strong); }
-@keyframes ao-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 
 /* Canvas */
 .ao-vp { position: absolute; inset: 0; overflow: hidden; background-color: var(--as-main); background-image: radial-gradient(circle at 1px 1px, var(--ao-dots) 0.7px, transparent 1.05px); cursor: grab; touch-action: none; user-select: none; }

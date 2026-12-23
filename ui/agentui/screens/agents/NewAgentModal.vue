@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import PixelMark from '../../agents/agent-roadmap/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
+import { filledPattern } from '../../agents/_shared/pixel-patterns'
 import { COLORS, DEFAULT_MODEL, MODELS, modelIcon, monoLogo, type NewAgent } from './agents'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -60,7 +61,7 @@ function onArrows(e: KeyboardEvent, ids: readonly string[], current: string, set
         <header class="flex items-start gap-3.5 pt-[18px] pr-3 pb-1 pl-5">
           <span class="agn-tile grid size-9 shrink-0 place-items-center rounded-md" aria-hidden="true">
             <!-- The mark follows the name as it is typed -->
-            <PixelMark :id="name.trim().toLowerCase() || 'new'" :color="color" />
+            <PixelMark :cells="filledPattern(name.trim().toLowerCase() || 'new')" :color="color" :size="16" />
           </span>
           <span class="grid min-w-0 flex-1">
             <b class="text-[15px]/[22px] font-medium text-(--as-ink)">New agent</b>

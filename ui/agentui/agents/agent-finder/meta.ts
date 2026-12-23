@@ -6,4 +6,5 @@ export default {
   category: 'Agents',
   tier: 'pro',
   hidden: true,
+  stage: { height: 600 },
 } satisfies ComponentMeta

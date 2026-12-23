@@ -30,7 +30,7 @@ The remaining diff is mostly anti-aliasing at edges. Our card sits at x=465.59 o
 
 The pair at 0:41 in light mode was captured before I lowered the now-line opacity (light 47%, dark 51%, matching their measured values), so in that shot our now line is a little stronger.
 
-Only `ui/agentui/agents/agent-timing/` changed (`AgentTiming.vue`, `PixelMark.vue`, `demo.vue`).
+Only `ui/agentui/agents/agent-timing/` changed (`AgentTiming.vue`, `PixelMark.vue`, `demo.vue`). The pixel mark has since moved to the shared `agents/_shared/PixelMark.vue`.
 
 ## Open points
 

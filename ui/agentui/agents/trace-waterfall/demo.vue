@@ -61,11 +61,11 @@ const run: Plan = {
   ],
 }
 
-const ICONS: Record<string, { name: string, color?: string }> = {
+const ICONS: Record<string, { name: string, color?: string, stroke?: number }> = {
   claude: { name: 'i-logos-claude-icon' },
   openai: { name: 'i-simple-icons-openai' },
   gemini: { name: 'i-logos-google-gemini-icon' },
-  search: { name: 'i-lucide-search', color: '#13b3a0' },
+  search: { name: 'i-lucide-search', color: '#13b3a0', stroke: 2.2 },
   database: { name: 'i-lucide-database', color: '#0070d6' },
   globe: { name: 'i-lucide-globe', color: '#4fb0fe' },
   notion: { name: 'i-simple-icons-notion' },
@@ -144,7 +144,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   <div class="mx-auto min-h-[654px] w-full max-w-[756px] py-6" @pointerdown="scripted = false" @keydown="scripted = false">
     <TraceWaterfall v-model:collapsed="collapsed" v-model:open-id="openId" :root="root" :now="t">
       <template #icon="{ span, size }">
-        <UIcon v-if="span.icon && ICONS[span.icon]" :name="ICONS[span.icon]!.name" :style="{ width: `${size}px`, height: `${size}px`, color: ICONS[span.icon]!.color }" />
+        <UIcon v-if="span.icon && ICONS[span.icon]" :name="ICONS[span.icon]!.name" :style="{ width: `${size}px`, height: `${size}px`, color: ICONS[span.icon]!.color, '--icon-stroke': ICONS[span.icon]!.stroke }" />
       </template>
     </TraceWaterfall>
   </div>

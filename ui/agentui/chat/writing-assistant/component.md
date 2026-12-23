@@ -24,9 +24,9 @@ Writing Assistant now looks frame-identical to the original in dark mode. The av
 - **Replies:** the sample replies (chips and the fallback "Got it. Here's a first draft…") now use the original's text.
 - **Card base:** the text is now 13px/20px in the card's ink colour, so inherited text matches the original.
 - **Light icon colour:** now `rgb(0 0 0 / .447)`.
+- **Send arrow:** stroked at the original's 1.8.
 
 ## Open points
 
-- The Hugeicons send arrow is 1.5 stroke, the original's 1.8 (Iconify stroke is fixed).
 - After dictation the original drops the mic's hover background (probably a remount); ours keeps it (deliberate).
 - Not compared: real browser speech recognition, and hover/focus of chips, mic and New chat beyond single screenshots; light-mode bubble, shimmer and bar colours were checked by eye.

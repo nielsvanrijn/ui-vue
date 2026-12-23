@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { FILE_ICON, fileKind } from './shell'
 
-defineProps<{
+withDefaults(defineProps<{
   names: string[]
-}>()
+  /** md: 28px chips with 12.5px text; sm: 26px with 12px, as in a task's files */
+  size?: 'md' | 'sm'
+}>(), {
+  size: 'md',
+})
 
 const emit = defineEmits<{
   open: [name: string]
@@ -17,10 +21,11 @@ const emit = defineEmits<{
       v-for="name in names"
       :key="name"
       type="button"
-      class="inline-flex h-7 max-w-full items-center gap-1.5 rounded-lg bg-(--as-chip) px-2 text-[12.5px] text-(--as-ink) hover:bg-(--as-chip-hover) focus-visible:outline-2 focus-visible:outline-(--as-focus)"
+      class="inline-flex max-w-full items-center gap-1.5 bg-(--as-chip) text-(--as-ink) hover:bg-(--as-chip-hover) focus-visible:outline-2 focus-visible:outline-(--as-focus)"
+      :class="size === 'sm' ? 'h-[26px] rounded-md pr-[9px] pl-[7px] text-xs' : 'h-7 rounded-lg px-2 text-[12.5px]'"
       @click="emit('open', name)"
     >
-      <UIcon :name="FILE_ICON[fileKind(name)]" class="size-3.5 shrink-0" :style="{ color: `var(--as-file-${fileKind(name)}, var(--as-muted))` }" />
+      <UIcon :name="FILE_ICON[fileKind(name)]" class="shrink-0" :class="size === 'sm' ? 'size-3' : 'size-3.5'" :style="{ color: `var(--as-file-${fileKind(name)}, var(--as-muted))` }" />
       <span class="truncate">{{ name }}</span>
     </button>
   </div>

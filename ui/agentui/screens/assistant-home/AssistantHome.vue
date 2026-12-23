@@ -3,7 +3,6 @@ import { onMounted, ref, useTemplateRef } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea, type ShellChat } from '../app-shell/shell'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
-import ChatSidebar from './ChatSidebar.vue'
 import ChatStart from './ChatStart.vue'
 import { CHAT_CHATS, CHAT_NAV, CHAT_PROJECTS, QUICK_PROMPTS, START_ARTIFACTS, START_SOURCES, greeting, type ScreenUser } from './chat'
 
@@ -24,7 +23,7 @@ const emit = defineEmits<{
 }>()
 
 const active = ref('New chat')
-const wa = useWorkArea({ newTab: { sources: START_SOURCES }, artifacts: START_ARTIFACTS }, false)
+const wa = useWorkArea({ newTab: { sources: START_SOURCES }, artifacts: START_ARTIFACTS, editable: true }, false)
 const start = useTemplateRef<InstanceType<typeof ChatStart>>('start')
 
 // Set on mount so the server and the browser agree on the time of day
@@ -53,22 +52,10 @@ function openChat(c: ShellChat) {
     :projects="CHAT_PROJECTS"
     :chats="CHAT_CHATS"
     :work-area="wa"
+    :default-open-folders="['Q3 Campaign']"
     @navigate="go"
     @open-chat="openChat"
   >
-    <template #sidebar="{ collapsed }">
-      <ChatSidebar
-        :collapsed="collapsed"
-        :nav="CHAT_NAV"
-        :projects="CHAT_PROJECTS"
-        :chats="CHAT_CHATS"
-        :active="active"
-        :open-folders="['Q3 Campaign']"
-        @navigate="go"
-        @open-chat="openChat"
-      />
-    </template>
-
     <ChatStart ref="start" :loading="loading">
       <template #title>
         <span :class="!hello && 'invisible'">{{ hello || 'Hello' }}</span>

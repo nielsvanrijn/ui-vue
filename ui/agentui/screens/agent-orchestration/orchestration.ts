@@ -550,9 +550,10 @@ export const SAMPLE_EVENTS: AoEvent[] = [
   ev(24, 129, 'orch', 'tool', 'Slack · progress posted to #market-research'),
 ]
 
+/** The first is the open run: its note follows the run's state ("Live · started 09:41") */
 export const SAMPLE_RUNS = [
-  { id: 'run_8f3a2c', when: 'Now', live: true },
-  { id: 'run_71d0e9', when: 'Yesterday, 16:20' },
-  { id: 'run_5b2c44', when: 'Mon, 09:12' },
+  { id: 'run_8f3a2c', when: 'started 09:41', live: true },
+  { id: 'run_7d10e4', when: 'Yesterday · Done in 4m 12s' },
+  { id: 'run_6b92a1', when: 'Nov 3 · Failed' },
 ]
-export const SAMPLE_PROJECTS = ['Market research', 'Pricing watch', 'Support triage']
+export const SAMPLE_PROJECTS = ['Market research', 'Support triage', 'Code review']

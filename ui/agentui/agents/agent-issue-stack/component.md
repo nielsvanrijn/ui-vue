@@ -24,7 +24,7 @@ I rebuilt the component and it now looks frame-identical to the original in dark
 - Their credit-card, file and receipt tile icons are filled; I used the outline lucide versions.
 - In light mode their Triage mark is a darker blue (`#0060e2` at 78%); the demo now passes that per theme. Everything else in the light-mode screenshot pair matches.
 
-I only touched `ui/agentui/agents/agent-issue-stack/` (edited `AgentIssueStack.vue`, `PixelMark.vue` and `demo.vue`, added `IssueBody.vue`).
+I only touched `ui/agentui/agents/agent-issue-stack/` (edited `AgentIssueStack.vue`, `PixelMark.vue` and `demo.vue`, added `IssueBody.vue`). The pixel mark has since moved to the shared `agents/_shared/PixelMark.vue`; the owner mark's off cells now stay at a steady 0.16 while it works, as written – before, a clashing `.pxm` class from another item's mark made them pulse too.
 
 ## Open points
 

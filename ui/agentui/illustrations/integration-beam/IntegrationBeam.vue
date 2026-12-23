@@ -569,7 +569,7 @@ const groups = computed(() => [
   height: 28px;
   transition: transform 300ms var(--ui-ibm-ease), filter 300ms var(--ui-ibm-ease), opacity 300ms var(--ui-ibm-ease);
 }
-:where(.ui-ibm__logo > svg) { width: 100%; height: 100%; }
+:where(.ui-ibm__logo > svg:not(.iconify)) { width: 100%; height: 100%; }
 @media (hover: hover) {
   .ui-ibm__tool:hover .ui-ibm__logo { transform: scale(1.08); }
 }
@@ -623,7 +623,7 @@ const groups = computed(() => [
   color: var(--ui-ibm-hub-mark);
 }
 .ui-ibm__mark { display: grid; place-items: center; width: 36px; height: 36px; fill: currentColor; }
-:where(.ui-ibm__mark > svg) { width: 100%; height: 100%; }
+:where(.ui-ibm__mark > svg:not(.iconify)) { width: 100%; height: 100%; }
 .ui-ibm__ring--center { inset: -1px; }
 
 /* Status chip under the hub; absolute, so the hub itself stays centred on the beams */

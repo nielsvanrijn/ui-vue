@@ -10,7 +10,8 @@ const LINE_Y = 25
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { filledPattern } from '../_shared/pixel-patterns'
 import { mss, SEQ_PALETTE, type SeqMessage, type SeqParticipant } from './sequence'
 
 export interface AgentSequenceProps {
@@ -27,6 +28,12 @@ export interface AgentSequenceProps {
 
 const props = withDefaults(defineProps<AgentSequenceProps>(), { running: true, times: undefined, formatTime: mss })
 const emit = defineEmits<{ select: [message: SeqMessage | null] }>()
+
+// People get all nine cells
+function markOf(p: SeqParticipant) {
+  if (p.kind === 'person') return undefined
+  return p.mark && /^[01]{9}$/.test(p.mark) ? p.mark : filledPattern(p.id)
+}
 
 const uid = useId()
 
@@ -380,7 +387,7 @@ function msgLabel(m: SeqMessage) {
           >
             <span class="flex size-4 shrink-0 items-center justify-center">
               <UIcon v-if="p.logo" :name="p.logo" class="size-3.5 text-highlighted" />
-              <PixelMark v-else :id="p.id" :color="p.color" :mark="p.mark" :full="p.kind === 'person'" :twinkle="working.has(p.id)" />
+              <PixelMark v-else :cells="markOf(p)" :color="p.color" :size="16" :twinkle="working.has(p.id)" twinkle-all :dim="0.25" />
             </span>
             <span class="truncate">{{ p.name }}</span>
           </button>

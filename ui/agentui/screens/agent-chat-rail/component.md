@@ -8,7 +8,7 @@ An assistant chat with web search in a double sidebar: an icon column on the gre
 
 ## How it sits in the shell
 
-The App Shell has no rail layout, so the screen keeps the shell folded (`:collapsed="true"`) and fills its `sidebar` slot with the icons; the chats column is part of the page, resizable (drag, ←/→, double-click resets). The rail's expand button shows or hides the chats column. The column's search button opens the shell's ⌘K palette through its `openSearch()`. Under 900px the shell's drawer holds the chats.
+The shell stays folded (`:collapsed="true"`) with its apps rail (`rail="apps"`: 52px, 30px logo that opens the workspace menu, `railFoot` for Notifications and Settings, `railActive` for the open section); the chats column is part of the page, resizable (drag, ←/→, double-click resets). The artifacts open in the shell's editable viewers (`editable: true`). The column's search button opens the shell's ⌘K palette through its `openSearch()`. Under 900px the shell's drawer holds the chats.
 
 ## Checked against the original
 
@@ -18,6 +18,4 @@ Motion compared as frame sequences (load, the tool fold, sending) in dark and li
 
 ## Open points
 
-- The rail is the shell's (48px, letter tile and search, bottom items placed absolutely) instead of the original's 52px rail with a 30px logo; needs an AppShell rail option.
-- The sheet opens in the shell's read-only table, without the original's toolbar, formula bar, row numbers and empty rows; needs a change in the shell's viewers.
 - The sample answers' times are fixed (seeded sample).

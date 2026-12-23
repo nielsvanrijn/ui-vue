@@ -37,8 +37,9 @@ Agent Graph now matches the original frame for frame in dark mode. The final ave
 
 **Icons (Hugeicons):** the Web search and Database tools use `i-hugeicons-search-01` and `i-hugeicons-database-02`, and the done badge `i-hugeicons-tick-02`, as in the original. The needs-you and failed badges stay small custom marks, as the original's are.
 
+**Icon strokes:** tool icons at 2 and the done badge tick at 3, as measured on the original.
+
 ## Open points
 
 - At the loop seam the original's calls/min drops by a few calls; ours keeps counting.
 - The You glyph is our own drawing (two overlapping squares), not the original's (pro item).
-- The original draws its Hugeicons glyphs with a heavier stroke (2–3); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

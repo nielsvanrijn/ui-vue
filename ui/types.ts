@@ -9,6 +9,19 @@ export interface ComponentMeta {
   tier?: 'free' | 'pro'
   /** Kept in the repo but left out of the docs site, e.g. while it is on hold */
   hidden?: boolean
+  /** Docs preview stage from sm up, as set per item on the original */
+  stage?: StageMeta
+}
+
+export interface StageMeta {
+  /** Height in px; the stage still grows when the demo needs more. Default 520 */
+  height?: number
+  /** CSS padding. Default 45px; demos that bleed to the stage edge assume the default */
+  padding?: string
+  /** Top-align the demo instead of centring it */
+  align?: 'start'
+  /** Hold the height and clip the demo, as the original does where its demo overflows */
+  clip?: boolean
 }
 
 /** ui/<collection>/collection.ts: how the docs site presents a collection */

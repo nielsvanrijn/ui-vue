@@ -35,5 +35,5 @@ The menu component itself (`ContextMenu.vue`, `ContextMenuLevel.vue`, `menu.ts`)
 
 ## Open points
 
-- The original's plain folder and stacked-tray Archive are not in the free Hugeicons set (`folder-01`, `archive-04` stand in); its pin is 1.8 stroke, ours 1.5.
+- The original's plain folder and stacked-tray Archive are not in the free Hugeicons set (`folder-01`, `archive-04` stand in).
 - Not compared: the space menu and submenus beyond static pairs, the opening animation frame by frame, Shift F10, long press and the item actions.

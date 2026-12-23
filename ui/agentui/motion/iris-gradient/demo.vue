@@ -4,7 +4,7 @@ import IrisGradient from './IrisGradient.vue'
 
 <template>
   <!-- Fills the whole stage, as on the original's page -->
-  <div class="-m-6 h-[398px] sm:-m-10 sm:h-[518px]">
+  <div class="-m-6 h-[400px] sm:-m-[45px] sm:h-[520px]">
     <IrisGradient class="h-full" />
   </div>
 </template>

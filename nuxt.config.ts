@@ -57,6 +57,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   vite: { plugins: [uiSource(), uiCatalogWatch()] },
   icon: {
+    // Inline SVG, as UIcon renders in plain Vue, so ui/icons.css can set stroke widths
+    mode: 'svg',
     // selfhst isn't in Nuxt Icon's list of known collections, so bundle it explicitly
     serverBundle: { collections: ['lucide', 'logos', 'simple-icons', 'selfhst', 'hugeicons'] },
     // A static build (GitHub Pages) has no icon endpoint, so ship every icon the source names

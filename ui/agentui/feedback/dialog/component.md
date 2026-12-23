@@ -5,7 +5,7 @@ Method: a 15 s dark-mode screenshot-loop recording of both demo frames (Chrome's
 
 ## Comparison report
 
-The Dialog demo now looks frame-identical to the original in dark and light mode. Final average diff over 233 matched frames is **0.05** at reduced scale (max 0.42); a full-resolution pair is **0.10**, the deleted-row state **0.05** and the light pair **0.16**. What's left is anti-aliasing noise and the row icons' stroke weight (they were Lucide when measured; now the original's Hugeicons glyphs). The original demo doesn't animate by itself (the edit dialog just stays open), so every frame matches the same still. `pnpm typecheck` passes with 0 errors.
+The Dialog demo now looks frame-identical to the original in dark and light mode. Final average diff over 233 matched frames is **0.05** at reduced scale (max 0.42); a full-resolution pair is **0.10**, the deleted-row state **0.05** and the light pair **0.16**. What's left is anti-aliasing noise (the row icons were Lucide when measured; now the original's Hugeicons glyphs at its 1.6 and 1.9 strokes). The original demo doesn't animate by itself (the edit dialog just stays open), so every frame matches the same still. `pnpm typecheck` passes with 0 errors.
 
 The dialog components themselves (layer, panel, header, body, footer, AlertDialog buttons) already matched to the pixel: same positions, sizes, colours and shadows. The close button now uses `i-hugeicons-multiplication-sign` instead of an inline copy of that glyph. All other changes are in `demo.vue`:
 
@@ -31,6 +31,5 @@ Three opt-in props, for screens whose original draws its own modal (Kanban's Cre
 
 ## Open points
 
-- Iconify Hugeicons are 1.5 stroke; the original draws 1.6 on rows and 1.9 on the close cross.
 - The modal alert sits higher relative to the frame because our docs page is too short to scroll the frame to mid-viewport. Needs a change outside this folder (docs page).
 - Not compared: saving an edited name on the original, the phone sheet below 520px, and hover/press states.

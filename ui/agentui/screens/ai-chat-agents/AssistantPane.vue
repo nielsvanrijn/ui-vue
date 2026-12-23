@@ -2,7 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import { cutRich, parseRich, type PaneMessage } from './pane'
 
 // The narrow chat of the AI Chat screens that work beside a pane: "Assistant" bar, the thread
@@ -70,7 +70,7 @@ onBeforeUnmount(() => ro?.disconnect())
 <template>
   <section class="aqp flex h-full min-h-0 flex-col" aria-label="Chat">
     <header class="aqp-head">
-      <span class="aqp-tile"><PixelMark :dots="mark" :busy="busy" /></span>
+      <span class="aqp-tile"><PixelMark :cells="mark" color="rgba(77, 141, 255, 0.85)" :twinkle="busy" /></span>
       <b class="min-w-0 flex-1 truncate font-medium text-(--as-strong)">Assistant</b>
       <span class="flex gap-0.5">
         <UTooltip text="History">

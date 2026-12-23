@@ -32,9 +32,10 @@ Review Center now looks frame-identical to the original in dark mode, and the li
 
 - **Icons:** the original's Hugeicons glyphs (`i-hugeicons-*`): checkmark badge, tick, cross, pencil, arrow, alert, undo and link. Bot is still the Lucide fallback.
 
+**Icon strokes:** icons at 1.8, the header badge and Edit pencil at 1.6, as measured on the original.
+
 ## Open points
 
-- The original draws its Hugeicons at a 1.6–1.8 stroke; the Iconify set is 1.5, so ours are a little thinner.
 - The queue row leaving after a decision (dim, check badge, collapse) runs slightly faster than the original.
 - The editor's focused-textarea style can't be seen on the original (its demo never focuses it).
 - Light mode was checked on one static frame (Redline); the edit and code states were not.

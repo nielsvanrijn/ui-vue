@@ -13,4 +13,4 @@ MIT port of the original's clean source. Compared frame sequences of the reveal 
 
 ## Open points
 
-- Our docs stage is wider than the original's, so the panel is too (docs layout, outside this folder).
+None.

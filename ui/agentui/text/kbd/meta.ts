@@ -5,4 +5,5 @@ export default {
   description: 'A key chip for shortcuts – one key or a combo in one chip, ⌘ on a Mac and Ctrl elsewhere from a single mod key, spelled out for screen readers.',
   category: 'Text',
   tier: 'free',
+  stage: { height: 480, padding: '40px 24px' },
 } satisfies ComponentMeta

@@ -52,7 +52,8 @@ const lightMs = (len: number) => Math.round(280 + len * 1.45)
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
-import PixelMark from './PixelMark.vue'
+import PixelMark from '../_shared/PixelMark.vue'
+import { filledPattern } from '../_shared/pixel-patterns'
 import { AGENT_PALETTE, CHANNEL, pct, type RequestStatus, type RouterAgent, type RouterRequest } from './router'
 
 export interface AgentRouterProps {
@@ -74,6 +75,9 @@ export interface AgentRouterProps {
 
 const props = withDefaults(defineProps<AgentRouterProps>(), { layout: 'lanes', max: 4, emptyText: 'Waiting for the next request' })
 const emit = defineEmits<{ select: [request: RouterRequest] }>()
+
+const MARK = { size: 16, twinkleAll: true, duration: 1400, stagger: -160, transition: 'opacity 300ms cubic-bezier(0.4, 0, 0.2, 1)' } as const
+const tint = (c: string) => `color-mix(in srgb, ${c} 85%, transparent)`
 
 const uid = useId()
 const cards = computed(() => props.agents.filter(a => !a.human).map((a, i) => ({ ...a, color: a.color ?? AGENT_PALETTE[i % AGENT_PALETTE.length]! })))
@@ -420,7 +424,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
           >
             <span class="rtr-head">
               <span class="rtr-icon">
-                <UIcon :name="r.icon ?? (r.channel ? CHANNEL[r.channel].icon : 'i-lucide-inbox')" class="size-[13px]" />
+                <UIcon :name="r.icon ?? (r.channel ? CHANNEL[r.channel].icon : 'i-lucide-inbox')" class="rtr-chan size-[13px]" />
               </span>
               <span class="rtr-names">
                 <span class="rtr-name" :title="r.title" dir="auto">{{ r.title }}</span>
@@ -459,7 +463,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
             <span class="rtr-head">
               <span class="rtr-icon">
                 <UIcon v-if="router.logo" :name="router.logo" class="size-[13px]" />
-                <PixelMark v-else :id="router.id" :color="routerColor" :mark="router.mark ?? '111000111'" :busy="!!routing" />
+                <PixelMark v-else v-bind="MARK" :cells="router.mark ?? '111000111'" :color="tint(routerColor)" :twinkle="!!routing" />
               </span>
               <span class="rtr-names">
                 <span class="rtr-name">{{ router.name }}</span>
@@ -470,7 +474,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
               </span>
               <span class="rtr-badge pl-1" :class="routing ? STATUS.routing.cls : 'bg-[var(--rtr-chip)] text-[var(--rtr-tx)]'">
                 <svg v-if="routing" class="rtr-spin size-4" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.15" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 12 12)" /></svg>
-                <UIcon v-else name="i-lucide-circle-dashed" class="size-3" />
+                <UIcon v-else name="i-lucide-circle-dashed" class="rtr-idle size-3" />
                 {{ routing ? 'Routing' : 'Idle' }}
               </span>
             </span>
@@ -484,7 +488,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
               {{ pct(routerFocus?.confidence) }} sure
             </span>
             <span class="rtr-foot">
-              <UIcon name="i-lucide-corner-down-right" class="size-[11px] shrink-0" />
+              <UIcon name="i-lucide-corner-down-right" class="rtr-last size-[11px] shrink-0" />
               <span class="truncate">{{ routerFocus?.title ?? 'Nothing routed yet' }}</span>
             </span>
           </button>
@@ -526,7 +530,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
               <span class="rtr-head">
                 <span class="rtr-icon">
                   <UIcon v-if="a.logo" :name="a.logo" class="size-[13px]" />
-                  <PixelMark v-else :id="a.id" :color="a.color" :mark="a.mark" :busy="a.status === 'active'" />
+                  <PixelMark v-else v-bind="MARK" :cells="a.mark ?? filledPattern(a.id)" :color="tint(a.color)" :twinkle="a.status === 'active'" />
                 </span>
                 <span class="rtr-names">
                   <span class="rtr-name">{{ a.name }}</span>
@@ -540,7 +544,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
                   :class="a.status === 'active' ? 'bg-[var(--rtr-blue-bg)] text-[var(--rtr-blue)]' : 'bg-[var(--rtr-chip)] text-[var(--rtr-tx)]'"
                 >
                   <svg v-if="a.status === 'active'" class="rtr-spin size-[16.8px]" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.15" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 12 12)" /></svg>
-                  <UIcon v-else name="i-lucide-circle-dashed" class="size-3" />
+                  <UIcon v-else name="i-lucide-circle-dashed" class="rtr-idle size-3" />
                 </span>
               </span>
               <span class="rtr-text" :class="a.status === 'active' && 'rtr-shimmer'" dir="auto">{{ a.activity ?? (a.status === 'active' ? 'Working' : 'Waiting for work') }}</span>
@@ -551,7 +555,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
                 {{ a.queue ?? queueOf(a.id).length }} in queue
               </span>
               <span class="rtr-foot">
-                <UIcon name="i-lucide-corner-down-right" class="size-[11px] shrink-0" />
+                <UIcon name="i-lucide-corner-down-right" class="rtr-last size-[11px] shrink-0" />
                 <span class="truncate">{{ latestFor(a.id)?.title ?? 'Nothing yet' }}</span>
               </span>
             </button>
@@ -577,7 +581,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
                   >
                     <span class="block truncate text-xs leading-4 font-[450] text-[var(--rtr-strong)]" dir="auto">{{ q.title }}</span>
                     <span class="flex h-[15px] items-center gap-[5px] text-[11px] leading-[15px] text-[var(--rtr-mute)]">
-                      <UIcon :name="q.icon ?? (q.channel ? CHANNEL[q.channel].icon : 'i-lucide-inbox')" class="size-3 shrink-0" />
+                      <UIcon :name="q.icon ?? (q.channel ? CHANNEL[q.channel].icon : 'i-lucide-inbox')" class="rtr-chan size-3 shrink-0" />
                       <span class="min-w-0 flex-1 truncate">{{ fromLine(q) }}</span>
                       <b class="shrink-0 font-medium text-[var(--rtr-tx)] tabular-nums">{{ pct(q.confidence) }}</b>
                     </span>
@@ -671,6 +675,9 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
 </template>
 
 <style>
+.rtr-chan { --icon-stroke: 1.6; }
+.rtr-idle { --icon-stroke: 2.2; }
+.rtr-last { --icon-stroke: 1.8; }
 .rtr {
   --rtr-card: var(--ui-bg);
   --rtr-tray: #f4f4f5;

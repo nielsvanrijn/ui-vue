@@ -73,7 +73,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="flb-stage -m-6 flex items-center rounded-lg px-6 py-12 sm:-m-10 sm:px-10">
+  <div class="flb-stage -m-6 flex items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
     <FlowBuilder
       v-model:steps="steps"
       class="mx-auto w-full max-w-[620px]"
@@ -87,6 +87,6 @@ onBeforeUnmount(stop)
 
 <style>
 /* The original's stage: Inter on a slightly cooler grey */
-.flb-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #f9f9f9; }
+.flb-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #fafafa; }
 .dark .flb-stage { background: #1f1f21; }
 </style>

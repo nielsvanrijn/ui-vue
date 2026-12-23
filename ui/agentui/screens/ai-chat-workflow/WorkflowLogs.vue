@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
-import PixelMark from '../ai-chat-agents/PixelMark.vue'
+import PixelMark from '../../agents/_shared/PixelMark.vue'
 import { FLOW_SHEET, GROUPS, SHEETS_ICON, STEPS, type FlowTable, type RunMode, type StepRun, type StepState } from './workflow'
 
 // The docked logs: the steps of the last run in the order they started, grouped by their tag, and
@@ -131,7 +131,7 @@ function key(e: KeyboardEvent) {
             <li v-else>
               <button type="button" :aria-pressed="selected === r.id" :data-state="states[r.id]" @click="emit('select', r.id)">
                 <span class="caw-tile">
-                  <PixelMark v-if="step(r.id).mark" :dots="step(r.id).mark" :size="3" />
+                  <PixelMark v-if="step(r.id).mark" :cells="step(r.id).mark" color="rgba(77, 141, 255, 0.85)" />
                   <UIcon v-else :name="step(r.id).icon!" class="size-[13px]" />
                 </span>
                 <span class="min-w-0 flex-1 truncate text-start" dir="auto" :title="step(r.id).name">{{ step(r.id).name }}</span>

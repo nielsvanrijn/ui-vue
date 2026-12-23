@@ -27,7 +27,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="mfit-stage -m-6 grid min-h-[520px] place-items-center rounded-lg px-6 py-12 sm:-m-10 sm:px-10" @pointerdown="stop" @keydown="stop">
+  <div class="mfit-stage -m-6 grid min-h-[520px] place-items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]" @pointerdown="stop" @keydown="stop">
     <div class="w-full max-w-[520px]">
       <ModelFit
         v-model:quant="quant"

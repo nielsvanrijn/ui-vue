@@ -15,6 +15,4 @@ Hover Card is frame-identical to the original in dark mode. Final average diff o
 
 ## Open points
 
-- The Open agent arrow has Iconify's 1.5px stroke; the original's is 1.8px.
-- Our docs stage is wider (882 vs 846px) and has 40px instead of 64px top padding, so the card sits higher (outside this folder: `app/components/DemoStage.vue`).
 - Not compared frame by frame: the close delay, the grace corridor, keyboard focus, and Ledger's own preview (Scout's open card covers its link). They come from the MIT source.

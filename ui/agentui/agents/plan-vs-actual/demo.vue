@@ -61,7 +61,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 </script>
 
 <template>
-  <div class="pvac-stage -m-6 flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:-m-10 sm:px-10">
+  <div class="pvac-stage -m-6 flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
     <PlanVsActual
       class="mx-auto w-full max-w-[756px]"
       :steps="steps"
@@ -74,6 +74,6 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 
 <style>
 /* The original's stage: Inter on a slightly cooler grey */
-.pvac-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #f9f9f9; }
+.pvac-stage { font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #fafafa; }
 .dark .pvac-stage { background: #1f1f21; }
 </style>
