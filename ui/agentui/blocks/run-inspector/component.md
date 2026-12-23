@@ -14,10 +14,11 @@ Cards and call rows are buttons (`aria-pressed` / `aria-expanded`); the sub-agen
 
 ## Checked against the original
 
-Dark frames across the demo loop (start, sub-agents appearing, the failed checkout test with the coder picked and its call open, the finished run) and a light frame compared with the original's 1100px canvas scaled to fit: layout, connectors, bars and the selection phase match closely.
+Compared as frame sequences in dark and light across the demo loop (start, sub-agents appearing, the failed checkout test with the coder picked and its call open, the finished run) against the original's 1100px canvas scaled to fit; loop length, card rise, bar growth, the running bar's sweep and the cost shimmer follow the original. The scale is set in CSS, so the server-rendered frame is already fitted.
 
 ## Differences and open points
 
+- The demo's totals differ from the original's (51k vs 100k tokens, 7 vs 5 model calls, 15 vs 14 tool calls); the cost matches.
 - With a call open on a card of more than five calls, ours keeps "+N more" where the original shows the next row.
 - Below the wide layout the tree becomes an indented stack; the original's narrow layout was not checked.
 - `AgentTree` could not be reused (fixed card height, no per-node slot, no supervisor); see the report.

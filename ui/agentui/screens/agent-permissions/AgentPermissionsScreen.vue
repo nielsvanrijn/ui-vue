@@ -248,7 +248,7 @@ const OUTCOME = { done: 'Done', approved: 'Approved', declined: 'Declined', bloc
             >
               <span class="flex items-center gap-2">
                 <UIcon :name="PRESET_ICON[p]" class="size-4 shrink-0" :class="preset === p ? 'text-(--apm-allow)' : 'text-(--as-faint)'" />
-                <span class="leading-5 font-medium" :class="preset === p ? 'text-(--as-ink)' : 'text-(--as-text)'">{{ L[p] }}</span>
+                <span class="apm-tile-name leading-5 font-medium" :class="preset === p ? 'text-(--as-ink)' : 'text-(--as-text)'">{{ L[p] }}</span>
               </span>
               <span class="pl-6 text-xs/4 text-(--as-muted)">{{ L[`${p}Text` as 'cautiousText'] }}</span>
             </button>
@@ -445,14 +445,17 @@ const OUTCOME = { done: 'Done', approved: 'Approved', declined: 'Declined', bloc
 }
 .apm-card { background: var(--as-card); box-shadow: var(--as-shadow-card); }
 .apm-tiles { background: var(--apm-well); }
-.apm-thumb { background: var(--as-card); box-shadow: var(--as-shadow-card); transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
-.apm-seg { transition: flex-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.apm-thumb { background: var(--as-card); box-shadow: var(--as-shadow-card); transition: transform 0.42s cubic-bezier(0.23, 1, 0.32, 1); }
+.apm-seg { transition: flex-grow 0.64s cubic-bezier(0.23, 1, 0.32, 1); }
+.apm-tile .iconify, .apm-tile-name { transition: color 0.24s; }
+.apm-dot { transition: background-color 0.4s; }
+.apm-app { transition: background-color 0.14s; }
 .apm-seg[data-level="allow"], .apm-dot[data-level="allow"] { background: var(--apm-allow); }
 .apm-seg[data-level="ask"], .apm-dot[data-level="ask"] { background: var(--apm-ask); }
 .apm-seg[data-level="never"] { background: var(--apm-never); }
 .apm-dot[data-level="mixed"] { background: conic-gradient(var(--apm-allow) 0 50%, var(--apm-ask) 50% 100%); }
-.apm-choice { color: var(--as-text); }
-.apm-choice:hover, .apm-choice[data-state="open"] { background: var(--as-chip); color: var(--as-ink); }
+.apm-choice { color: var(--as-text); transition: background-color 0.14s, color 0.14s; }
+.apm-choice:hover, .apm-choice[aria-expanded="true"] { background: var(--as-chip); color: var(--as-ink); }
 .apm-choice:focus { outline: none; }
 .apm-choice:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 .apm-app:hover, .apm-app[aria-current] { background: var(--as-hover); }
@@ -470,6 +473,6 @@ const OUTCOME = { done: 'Done', approved: 'Approved', declined: 'Declined', bloc
 @media (max-width: 620px) { .apm-words { display: none; } }
 @media (pointer: coarse) { .apm button { min-height: 36px; } }
 @media (prefers-reduced-motion: reduce) {
-  .apm-thumb, .apm-seg { transition: none; }
+  .apm-thumb, .apm-seg, .apm-dot, .apm-app { transition: none; }
 }
 </style>

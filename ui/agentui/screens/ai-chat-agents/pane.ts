@@ -90,7 +90,7 @@ export function usePaneThread(initial: PaneMessage[] = []) {
         done?.()
         pump()
       }
-    }, 70)
+    }, 62)
   }
 
   function say(text: string, block?: string, done?: () => void) {

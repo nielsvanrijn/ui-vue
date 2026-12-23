@@ -160,6 +160,23 @@ function setFilter(f: MissionFilter) {
 }
 const counts = computed(() => Object.fromEntries(FILTERS.map(f => [f.kind, flat.value.filter(x => matches(f.kind, x.status)).length])) as Record<MissionFilter, number>)
 const chips = ref<HTMLButtonElement[]>([])
+
+// The fill slides to the picked chip and takes its width; before mount the chip itself is filled
+const seg = ref<HTMLElement>()
+const fill = ref<{ x: number, w: number } | null>(null)
+function placeFill() {
+  const el = chips.value[FILTERS.findIndex(f => f.kind === current.value)]
+  if (el) fill.value = { x: el.offsetLeft, w: el.offsetWidth }
+}
+let segRo: ResizeObserver | undefined
+onMounted(() => {
+  placeFill()
+  segRo = new ResizeObserver(placeFill)
+  if (seg.value) segRo.observe(seg.value)
+  watch([current, counts], () => nextTick(placeFill))
+})
+onBeforeUnmount(() => segRo?.disconnect())
+
 function onFilterKey(e: KeyboardEvent) {
   const i = FILTERS.findIndex(f => f.kind === current.value)
   const n = FILTERS.length
@@ -291,7 +308,8 @@ onBeforeUnmount(() => {
       <h2 class="mtl-fg m-0 min-w-0 flex-1 truncate text-[15px] leading-[22px] font-medium">
         {{ title }}
       </h2>
-      <div role="radiogroup" aria-label="Show agents" class="mtl-seg flex gap-0.5 rounded-[9px] p-0.5" @keydown="onFilterKey">
+      <div ref="seg" role="radiogroup" aria-label="Show agents" class="mtl-seg relative flex gap-0.5 rounded-[9px] p-0.5" :data-fill="fill ? '' : undefined" @keydown="onFilterKey">
+        <span v-if="fill" class="mtl-fill" aria-hidden="true" :style="{ width: `${fill.w}px`, transform: `translateX(${fill.x}px)` }" />
         <button
           v-for="f in FILTERS"
           :key="f.kind"
@@ -300,7 +318,7 @@ onBeforeUnmount(() => {
           role="radio"
           :aria-checked="current === f.kind"
           :tabindex="current === f.kind ? 0 : -1"
-          class="mtl-chip flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] leading-5 font-medium whitespace-nowrap"
+          class="mtl-chip relative flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] leading-5 font-medium whitespace-nowrap"
           @click="setFilter(f.kind)"
         >
           {{ f.label }}<span class="mtl-faint tabular-nums">{{ counts[f.kind] }}</span>
@@ -424,7 +442,7 @@ onBeforeUnmount(() => {
                 {{ x.status === 'waiting' ? x.agent.ask : x.agent.error }}
               </span>
               <span class="mtl-muted mt-0.5 flex items-center gap-2 text-[12.5px] leading-4 tabular-nums">
-                <span class="mtl-tone grid size-3 shrink-0 place-items-center" aria-hidden="true">
+                <span class="mtl-tone mtl-state grid size-3 shrink-0 place-items-center" aria-hidden="true">
                   <svg v-if="x.status === 'failed'" class="size-3" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.8" fill="currentColor" /><path class="mtl-cut" d="M6 3.6v2.8M6 8.3v.1" stroke-width="1.5" stroke-linecap="round" /></svg>
                   <svg v-else class="size-3" viewBox="0 0 12 12" fill="currentColor"><path d="M6 1.6 11 10.2H1Z" /></svg>
                 </span>
@@ -533,17 +551,26 @@ onBeforeUnmount(() => {
 .mtl-seg { background: var(--mtl-seg); }
 .mtl-chip {
   color: var(--mtl-text);
-  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition: color 0.2s;
 }
 .mtl-chip:hover,
 .mtl-chip[aria-checked="true"] { color: var(--mtl-fg); }
-.mtl-chip[aria-checked="true"] { background: var(--mtl-seg-on); box-shadow: var(--mtl-seg-shadow); }
+.mtl-seg:not([data-fill]) .mtl-chip[aria-checked="true"], .mtl-fill { background: var(--mtl-seg-on); box-shadow: var(--mtl-seg-shadow); }
+.mtl-fill {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  height: 28px;
+  border-radius: 7px;
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), width 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+}
 .mtl-chip:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
 
 .mtl-dot {
   background: var(--mtl-done);
   box-shadow: 0 0 0 1.5px var(--mtl-card);
-  transition: scale 0.2s ease, left 0.4s ease, top 0.4s ease;
+  transition: scale 0.36s cubic-bezier(0.32, 0.72, 0.24, 1), background-color 0.24s;
+  animation: mtl-pop 0.36s cubic-bezier(0.32, 0.72, 0.24, 1);
 }
 .mtl-dot[data-kind="needs"] { background: var(--mtl-needs); }
 .mtl-dot[data-kind="failed"] { background: var(--mtl-failed); }
@@ -552,13 +579,15 @@ onBeforeUnmount(() => {
 .mtl-icard {
   background: var(--mtl-icard);
   box-shadow: 0 0 0 1px var(--mtl-iline), 0 1px 2px rgb(166 81 240 / 0.04);
-  transition: box-shadow 0.2s ease, opacity 0.25s ease;
+  transition: box-shadow 0.2s, opacity 0.24s;
 }
 .mtl-icard[data-open] { box-shadow: 0 0 0 1px var(--mtl-iline-open), var(--mtl-lift); }
 .mtl-icard[data-status="waiting"] .mtl-tone { color: var(--mtl-waiting); }
 .mtl-icard[data-status="failed"] .mtl-tone { color: var(--mtl-failed); }
 .mtl-cut { stroke: var(--mtl-icard); }
-.mtl-icard { animation: mtl-in 0.3s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.mtl-tone { transition: color 0.3s; }
+.mtl-tray { animation: mtl-in 0.32s ease; }
+.mtl-state { animation: mtl-state 0.36s cubic-bezier(0.32, 0.72, 0.24, 1); }
 
 .mtl-fold {
   grid-template-rows: 0fr;
@@ -594,7 +623,9 @@ onBeforeUnmount(() => {
 /* Inbox cards of other agents while a dot is pointed at */
 .mtl [data-mtl-faded] { opacity: 0.3; }
 
-@keyframes mtl-in { from { opacity: 0; transform: translateY(2px); } }
+@keyframes mtl-in { from { opacity: 0.4; } }
+@keyframes mtl-pop { from { scale: 0; } }
+@keyframes mtl-state { from { opacity: 0; transform: scale(0.6); } }
 @media (prefers-reduced-motion: reduce) {
   .mtl *, .mtl *::before, .mtl *::after { animation: none !important; transition: none !important; }
 }

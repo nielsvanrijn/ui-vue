@@ -43,6 +43,8 @@ const INTEGRATIONS: Integration[] = [
 
 // How long connecting takes before the check shows
 const CONNECT_MS = 1100
+// The toast's whole life: rise in, wait, fade out
+const TOAST_MS = 2200
 </script>
 
 <script setup lang="ts">
@@ -52,6 +54,7 @@ import Button from '../../buttons/button/Button.vue'
 import TextField from '../../inputs/text-field/TextField.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
+import SkeletonLoading from '../../feedback/skeleton/SkeletonLoading.vue'
 import SectionTabs from '../files/SectionTabs.vue'
 import IntegrationLogo from './IntegrationLogo.vue'
 
@@ -78,11 +81,20 @@ const connected = ref(new Set(INTEGRATIONS.filter(i => i.connected).map(i => i.i
 const pending = ref(new Set<string>())
 const timers = new Set<ReturnType<typeof setTimeout>>()
 
+const toast = ref<{ id: number, text: string }>()
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+function notify(text: string) {
+  toast.value = { id: (toast.value?.id ?? 0) + 1, text }
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = undefined), TOAST_MS)
+}
+
 function toggle(item: Integration) {
   if (pending.value.has(item.id)) return
   if (connected.value.has(item.id)) {
     connected.value.delete(item.id)
     emit('disconnect', item.id)
+    notify(`${item.name} disconnected`)
     return
   }
   pending.value.add(item.id)
@@ -91,6 +103,7 @@ function toggle(item: Integration) {
     pending.value.delete(item.id)
     connected.value.add(item.id)
     emit('connect', item.id)
+    notify(`${item.name} connected`)
   }, CONNECT_MS)
   timers.add(t)
 }
@@ -99,6 +112,8 @@ const tab = ref('all')
 const query = ref('')
 const opened = ref(new Set<string>())
 const filtering = computed(() => tab.value !== 'all' || !!query.value.trim())
+// A new key re-mounts the sections, so a tab or search change plays the rise again
+const listKey = computed(() => `${tab.value}|${query.value}`)
 
 const sections = computed(() => {
   if (props.empty) return []
@@ -152,6 +167,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointer)
   document.removeEventListener('keydown', onKey)
   timers.forEach(clearTimeout)
+  clearTimeout(toastTimer)
 })
 </script>
 
@@ -199,21 +215,21 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="loading" aria-hidden="true">
-        <section v-for="(n, s) in [3, 2]" :key="s" class="int-section" :data-first="s === 0 || undefined">
-          <Skeleton :width="128" :height="10" :radius="5" class="my-[5px]" />
+      <SkeletonLoading v-if="loading" label="Loading integrations">
+        <section v-for="(n, s) in [3, 2]" :key="s" class="int-section" :data-first="s === 0 || undefined" aria-hidden="true">
+          <div class="py-1"><Skeleton :width="[128, 96][s]" :height="12" :radius="5" /></div>
           <div class="int-grid">
             <div v-for="i in n * 2" :key="i" class="int-row">
               <Skeleton :width="30" :height="30" :radius="8" />
-              <span class="grid flex-1 gap-2.5">
-                <Skeleton :width="[88, 112, 72, 96, 120, 80][i - 1]" :height="8" :radius="4" />
-                <Skeleton :width="[200, 168, 216, 152, 184, 192][i - 1]" :height="7" :radius="4" />
+              <span class="grid flex-1 gap-3">
+                <Skeleton :width="[88, 112, 72, 96, 120, 80][i - 1]" :height="10" :radius="4" />
+                <Skeleton :width="[200, 168, 216, 152, 184, 192][i - 1]" :height="8" :radius="4" />
               </span>
               <Skeleton :width="28" :height="28" :radius="8" />
             </div>
           </div>
         </section>
-      </div>
+      </SkeletonLoading>
       <EmptyState
         v-else-if="empty"
         icon="i-hugeicons-plug-01"
@@ -227,16 +243,26 @@ onBeforeUnmount(() => {
           </Button>
         </template>
       </EmptyState>
-      <p v-else-if="!sections.length" class="mt-8 text-(--as-muted)">
-        No integrations match.
-      </p>
-      <template v-else>
+      <EmptyState
+        v-else-if="!sections.length"
+        icon="i-hugeicons-search-01"
+        title="No integrations found"
+        :text="query.trim() ? `Nothing matches “${query.trim()}” – try another name, or ask us to add it.` : 'Nothing here yet – try another tab.'"
+        class="int-rise mt-6"
+      >
+        <template v-if="query.trim()" #action>
+          <Button variant="secondary" size="sm" @click="query = ''">
+            Clear search
+          </Button>
+        </template>
+      </EmptyState>
+      <div v-else :key="listKey">
         <section v-for="(s, si) in sections" :key="s.title" class="int-section int-rise" :data-first="si === 0 || undefined" :style="{ animationDelay: `${si * 0.035}s` }">
           <h2 class="int-section__title">
             {{ s.title }}
           </h2>
           <div class="int-grid">
-            <div v-for="item in s.rows" :key="item.id" class="int-row">
+            <div v-for="item in s.rows" :key="item.id" class="int-row" :class="item.more && 'int-rise'">
               <IntegrationLogo :icon="item.icon" :bg="item.bg" :color="item.color" />
               <span class="int-row__text">
                 <span class="int-row__name">
@@ -259,7 +285,7 @@ onBeforeUnmount(() => {
                 <svg v-if="pending.has(item.id)" class="int-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                   <path d="M12 3a9 9 0 1 1-9 9" />
                 </svg>
-                <UIcon v-else :name="connected.has(item.id) ? 'i-hugeicons-tick-02' : 'i-hugeicons-add-01'" class="size-[15px]" />
+                <UIcon v-else :key="connected.has(item.id) ? 'on' : 'off'" :name="connected.has(item.id) ? 'i-hugeicons-tick-02' : 'i-hugeicons-add-01'" class="int-icon-pop size-[15px]" />
               </button>
             </div>
           </div>
@@ -271,8 +297,15 @@ onBeforeUnmount(() => {
             <UIcon name="i-hugeicons-arrow-right-01" class="size-3.5 text-(--as-faint)" />
           </button>
         </section>
-      </template>
+      </div>
     </div>
+
+    <template #overlay>
+      <div v-if="toast" :key="toast.id" class="int-toast" role="status">
+        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />
+        {{ toast.text }}
+      </div>
+    </template>
   </AppShell>
 </template>
 
@@ -298,6 +331,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
+  transform-origin: top right;
   z-index: 30;
   width: 260px;
   padding: 14px;
@@ -312,14 +346,45 @@ onBeforeUnmount(() => {
 .int-request__field {
   margin: 6px 0 4px;
 }
-.int-pop-enter-active,
-.int-pop-leave-active {
-  transition: opacity 0.16s ease, transform 0.2s var(--as-ease);
+.int-pop-enter-active {
+  transition: opacity 0.22s var(--as-ease), transform 0.22s var(--as-ease);
 }
-.int-pop-enter-from,
-.int-pop-leave-to {
+.int-pop-enter-from {
   opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+  transform: scale(0.96) translateY(-4px);
+}
+.int-icon-pop {
+  animation: int-icon-pop 0.26s var(--as-ease);
+}
+@keyframes int-icon-pop {
+  from { opacity: 0; transform: scale(0.6); }
+}
+.int-toast {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.88);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  white-space: nowrap;
+  translate: -50%;
+  animation: int-toast 2.2s var(--as-ease) both;
+}
+:where(.dark, [data-theme="dark"]) .int-toast {
+  background: rgba(255, 255, 255, 0.9);
+  color: #111113;
+}
+@keyframes int-toast {
+  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+  12%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(6px); }
 }
 @keyframes int-rise {
   from {
@@ -396,7 +461,7 @@ onBeforeUnmount(() => {
   background: var(--as-card);
   box-shadow: var(--as-shadow-card);
   color: var(--as-text);
-  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  transition: box-shadow 0.14s ease, background-color 0.16s ease, color 0.16s ease;
 }
 .int-add[data-state="off"]:hover {
   box-shadow: 0 0 0 1px var(--as-line-strong), 0 1px 2px rgba(0, 0, 0, 0.05);

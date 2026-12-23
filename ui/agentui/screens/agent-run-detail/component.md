@@ -5,14 +5,14 @@ One agent run step by step, inside the App Shell: the run's head (agent mark, ti
 ## Files
 
 - `AgentRunDetailScreen.vue`: the screen.
-- `run-detail.ts`: types (`ArdRun`, `ArdStep`, `ArdAgent`, `ArdKind`), `SAMPLE_RUN` (21 steps, 1m 00s), `usePlayback(run, { from, hold })` (plays a run live for the demo; Stop freezes it, Rerun starts over), `niceAxis()` and the format helpers.
+- `run-detail.ts`: types (`ArdRun`, `ArdStep`, `ArdAgent`, `ArdKind`), `SAMPLE_RUN` (21 steps, 1m 00s), `usePlayback(run, { from, hold })` (plays a run live in half-second ticks for the demo; Stop shows the finished run, Rerun starts over), `niceAxis()` and the format helpers.
 
 ## Props
 
 | Prop | Default | |
 | --- | --- | --- |
 | `run` | required | `{ id, title, agent: { id, name, color, mark? }, model, startedAt, total?, steps }`. Steps: `{ id, label, kind: 'llm' \| 'tool' \| 'agent', start, duration?, depth?, app?, agent?, failed?, error?, tokens?: { in, out }, cost?, input?, output? }`, times in seconds from the start; a step without a duration is still running |
-| `elapsed` | | Seconds since the start while the run is live: steps appear as they begin, running bars grow with a sheen, a blue line marks now, numbers count up. Without it the run shows as finished |
+| `elapsed` | | Seconds since the start while the run is live: steps appear as they begin, running bars grow with a sheen, a blue line marks now, cost and tokens add up as steps finish. Without it the run shows as finished |
 | `defaultOpen` | `'write'` | Step open at the start |
 | `loading`, `empty` | | Gray rows under the real axis and a gray panel / "No steps yet" (an empty run counts as running) |
 | `workspace`, `user`, `active` | `active: 'Agents'` | Passed to the shell |
@@ -32,6 +32,8 @@ Emits: `stop()`, `rerun()`, `navigate(label)`.
 ## Checked
 
 Compared at 1440×900 with the original's full-screen page in dark and light: live at about 43 s in, done (Rerun, 21 steps, €1.00, 66.8K), a failed step's panel (error box), a sub-agent's panel, and the Loading and Empty states. Head, stat cards, legend, axis labels, 260px names column, row pitch, bar colours per kind, the open row's ring, the tree lines of depth-1 steps and the panel layout match closely.
+
+Motion compared as frame sequences (load, live playback, Stop, Rerun) in dark and light: rows drop in and bars wipe open on load, the playback ticks every 0.5s with 1s linear glides, the demo starts at 41s and starts over 6.5s after the end, and Stop / Rerun show a short toast ("Stopping the run", "Run started again").
 
 ## Open points
 

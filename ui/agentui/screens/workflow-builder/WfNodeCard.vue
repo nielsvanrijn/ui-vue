@@ -18,7 +18,7 @@ defineProps<{
   <span class="wfb-node__head">
     <span class="wfb-tile" aria-hidden="true"><UIcon :name="icon" class="size-3.5" /></span>
     <b class="wfb-node__title" :title="title" dir="auto">{{ title }}</b>
-    <span v-if="run === 'running'" :key="'r'" class="wfb-chip wfb-chip--pop" data-tone="accent">
+    <span v-if="run === 'running'" :key="'r'" class="wfb-chip wfb-chip--pop">
       <span class="wfb-spin" aria-hidden="true" />Running
     </span>
     <span v-else-if="run === 'done'" :key="'d'" class="wfb-chip wfb-chip--pop" data-tone="ok">

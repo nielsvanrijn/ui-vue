@@ -22,8 +22,6 @@ function rove(e: KeyboardEvent, pick: (el: HTMLElement) => void) {
   list[to]!.focus()
   pick(list[to]!)
 }
-
-const easeOut = (t: number) => 1 - (1 - t) ** 3
 </script>
 
 <script setup lang="ts">
@@ -31,7 +29,8 @@ import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch
 import AppShell from '../app-shell/AppShell.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
-import BrMenu from './BrMenu.vue'
+import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
+import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
 import Flag from './Flag.vue'
 import { COUNTRIES, VIEWS } from './countries'
 import type { MapCountry } from './countries'
@@ -97,13 +96,29 @@ const picked = ref<Record<BrFilter, string[]>>({ tags: [], topics: [], platforms
 const FILTERS = computed(() => [
   { kind: 'tags' as const, label: 'Tags', icon: 'i-hugeicons-tag-01', options: props.tags },
   { kind: 'topics' as const, label: 'Topics', icon: 'i-hugeicons-hashtag', options: props.topics },
-  { kind: 'platforms' as const, label: 'Platforms', icon: 'i-hugeicons-layers-01', options: props.platforms },
+  { kind: 'platforms' as const, label: 'Platforms', icon: 'i-hugeicons-ai-chat-02', options: props.platforms },
 ])
-function toggleFilter(kind: BrFilter, value: string) {
-  const now = picked.value[kind]
-  picked.value[kind] = now.includes(value) ? now.filter(v => v !== value) : [...now, value]
-  emit('filter', kind, picked.value[kind])
+function setFilter(kind: BrFilter, values: string[]) {
+  picked.value[kind] = values
+  emit('filter', kind, values)
 }
+const filterItems = (kind: BrFilter, icon: string, options: string[]): DropdownMenuItem[] => {
+  const now = picked.value[kind]
+  const items: DropdownMenuItem[] = options.map(o => ({
+    label: o,
+    icon: o === 'Competitors' ? 'i-hugeicons-target-02' : icon,
+    type: 'checkbox',
+    checked: now.includes(o),
+    onSelect: () => setFilter(kind, now.includes(o) ? now.filter(v => v !== o) : [...now, o]),
+  }))
+  if (now.length) items.push({ label: 'Clear', icon: 'i-hugeicons-settings-02', divider: true, onSelect: () => setFilter(kind, []) })
+  return items
+}
+const moreItems: DropdownMenuItem[] = [
+  { label: 'Export CSV', icon: 'i-hugeicons-layers-01', onSelect: () => emit('more', 'export') },
+  { label: 'Copy link', icon: 'i-hugeicons-arrow-up-right-01', onSelect: () => emit('more', 'copy') },
+  { label: 'Report settings', icon: 'i-hugeicons-settings-02', onSelect: () => emit('more', 'settings') },
+]
 
 // Measure and rows
 const measure = ref<BrMeasure>('visibility')
@@ -130,40 +145,21 @@ function onLand(c: MapCountry) {
   else hot.value = null
 }
 
-// The view box tweens between views
+// The view box jumps between views, as on the original
 const view = ref<BrView | 'africa' | 'oceania'>('world')
-const box = ref<number[]>([...VIEWS.world])
-let frame = 0
-watch(view, (v) => {
-  cancelAnimationFrame(frame)
-  const from = [...box.value]
-  const to = [...VIEWS[v]]
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    box.value = to
-    return
-  }
-  const t0 = performance.now()
-  const step = (now: number) => {
-    const t = Math.min(1, (now - t0) / 650)
-    box.value = from.map((f, i) => f + (to[i]! - f) * easeOut(t))
-    if (t < 1) frame = requestAnimationFrame(step)
-  }
-  frame = requestAnimationFrame(step)
-})
-onBeforeUnmount(() => cancelAnimationFrame(frame))
+const box = computed(() => VIEWS[view.value])
 const viewBox = computed(() => box.value.map(n => +n.toFixed(2)).join(' '))
 
-const configItems = computed(() => [
-  { value: 'world', label: 'World', icon: 'i-hugeicons-globe-02', kind: 'radio' as const, checked: view.value === 'world' },
-  { value: 'americas', label: 'Americas', icon: 'i-hugeicons-location-01', kind: 'radio' as const, checked: view.value === 'americas' },
-  { value: 'europe', label: 'Europe', icon: 'i-hugeicons-location-01', kind: 'radio' as const, checked: view.value === 'europe' },
-  { value: 'asia', label: 'Asia', icon: 'i-hugeicons-location-01', kind: 'radio' as const, checked: view.value === 'asia' },
-  { value: 'shading', label: 'Shading on', desc: 'Deeper blue for higher values', icon: 'i-hugeicons-layers-01', kind: 'check' as const, checked: shading.value, sep: true },
+const VIEW_ITEMS: { value: BrView, label: string, icon: string }[] = [
+  { value: 'world', label: 'World', icon: 'i-hugeicons-globe-02' },
+  { value: 'americas', label: 'Americas', icon: 'i-hugeicons-location-01' },
+  { value: 'europe', label: 'Europe', icon: 'i-hugeicons-location-01' },
+  { value: 'asia', label: 'Asia', icon: 'i-hugeicons-location-01' },
+]
+const configItems = computed<DropdownMenuItem[]>(() => [
+  ...VIEW_ITEMS.map(v => ({ label: v.label, icon: v.icon, type: 'radio' as const, checked: view.value === v.value, onSelect: () => { view.value = v.value } })),
+  { label: 'Shading on', description: 'Deeper blue for higher values', icon: 'i-hugeicons-layers-01', type: 'checkbox', checked: shading.value, divider: true, onSelect: () => { shading.value = !shading.value } },
 ])
-function onConfig(v: string) {
-  if (v === 'shading') shading.value = !shading.value
-  else view.value = v as BrView
-}
 function zoomTo(r: BrRegion) {
   const region = COUNTRIES.find(c => c.id === r.id)?.region
   const target = region && region !== 'other' ? region : 'world'
@@ -238,22 +234,13 @@ function onRowFocus(i: number, r: BrRegion) {
             </button>
           </div>
           <div class="br-tabsrow__end">
-            <BrMenu
-              label="More"
-              align="end"
-              :items="[
-                { value: 'export', label: 'Export CSV', icon: 'i-hugeicons-download-04' },
-                { value: 'share', label: 'Share report', icon: 'i-hugeicons-share-08' },
-                { value: 'settings', label: 'Brand settings', icon: 'i-hugeicons-settings-02' },
-              ]"
-              @select="emit('more', $event)"
-            >
-              <template #default="{ toggle, attrs }">
-                <button type="button" class="br-icon" aria-label="More" v-bind="attrs" @click="toggle">
+            <DropdownMenu :items="moreItems" align="end" aria-label="More">
+              <template #trigger="{ triggerProps }">
+                <button type="button" class="br-icon" aria-label="More" v-bind="triggerProps">
                   <UIcon name="i-hugeicons-more-horizontal" class="size-4" />
                 </button>
               </template>
-            </BrMenu>
+            </DropdownMenu>
             <button type="button" class="br-btn" @click="emit('answers')">
               <span class="br-num">{{ short(answers) }}</span> answers
               <UIcon name="i-hugeicons-arrow-up-right-01" class="size-3.5" />
@@ -278,38 +265,36 @@ function onRowFocus(i: number, r: BrRegion) {
           </button>
         </div>
         <div class="br-filters">
-          <BrMenu
+          <DropdownMenu
             v-for="f in FILTERS"
             :key="f.kind"
-            :label="f.label"
-            heading
+            :title="f.label"
             align="end"
-            :items="f.options.map(o => ({ value: o, label: o, kind: 'check' as const, checked: picked[f.kind].includes(o) }))"
-            @select="toggleFilter(f.kind, $event)"
+            :items="filterItems(f.kind, f.icon, f.options)"
           >
-            <template #default="{ toggle, attrs }">
-              <button type="button" class="br-btn" v-bind="attrs" @click="toggle">
+            <template #trigger="{ triggerProps }">
+              <button type="button" class="br-btn" v-bind="triggerProps">
                 <UIcon :name="f.icon" class="size-[15px]" />
                 <span>{{ f.label }}</span>
                 <span v-if="picked[f.kind].length" class="br-count">{{ picked[f.kind].length }}</span>
                 <UIcon name="i-hugeicons-arrow-down-01" class="size-3" />
               </button>
             </template>
-          </BrMenu>
+          </DropdownMenu>
         </div>
       </div>
 
       <section class="br-card" aria-label="Regions">
         <div class="br-map" :data-shade="shading || undefined" :data-state="loading ? 'loading' : empty ? 'empty' : undefined">
           <div class="br-map__bar">
-            <BrMenu label="Chart config" heading :items="configItems" @select="onConfig">
-              <template #default="{ toggle, attrs }">
-                <button type="button" class="br-btn" v-bind="attrs" @click="toggle">
+            <DropdownMenu title="Chart config" :items="configItems">
+              <template #trigger="{ triggerProps }">
+                <button type="button" class="br-btn" v-bind="triggerProps">
                   Chart config
                   <UIcon name="i-hugeicons-arrow-down-01" class="size-3" />
                 </button>
               </template>
-            </BrMenu>
+            </DropdownMenu>
           </div>
           <div ref="stage" class="br-map__stage" :data-zoomed="view !== 'world' || undefined">
             <svg
@@ -505,6 +490,7 @@ function onRowFocus(i: number, r: BrRegion) {
   height: 28px;
   border-radius: 6px;
   color: var(--as-muted);
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 .br-icon:hover,
 .br-icon[aria-expanded="true"] {
@@ -524,13 +510,18 @@ function onRowFocus(i: number, r: BrRegion) {
   color: var(--as-ink);
   font-weight: 500;
   white-space: nowrap;
+  transition: box-shadow 0.14s ease;
 }
 .br-btn .iconify {
   color: var(--as-muted);
 }
 .br-btn:hover,
 .br-btn[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--as-card), var(--as-ink) 3%);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+:where(.dark, [data-theme="dark"]) .br-btn:hover,
+:where(.dark, [data-theme="dark"]) .br-btn[aria-expanded="true"] {
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 .br-count {
   display: grid;
@@ -538,8 +529,8 @@ function onRowFocus(i: number, r: BrRegion) {
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 8px;
-  background: rgb(var(--br-acc) / 0.16);
+  border-radius: 4px;
+  background: rgb(var(--br-acc) / 0.1);
   color: rgb(var(--br-acc));
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -683,7 +674,12 @@ function onRowFocus(i: number, r: BrRegion) {
   box-shadow: 0 0 0 0.5px var(--br-tip-ring), 0 8px 24px -8px rgba(0, 0, 0, 0.18);
   pointer-events: none;
   transform: translate(18px, -50%);
-  transition: left 0.12s ease-out, top 0.12s ease-out;
+  animation: br-in 0.14s ease both;
+}
+@keyframes br-in {
+  from {
+    opacity: 0;
+  }
 }
 .br-tip[data-flip] {
   transform: translate(calc(-100% - 18px), -50%);
@@ -752,7 +748,7 @@ function onRowFocus(i: number, r: BrRegion) {
   border-radius: 6px;
   color: var(--as-ink);
   text-align: left;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.12s ease;
 }
 li + li > .br-row,
 li + li.br-row {
@@ -825,10 +821,13 @@ li:has(> .br-row[data-on]) + li > .br-row {
 }
 @media (prefers-reduced-motion: reduce) {
   .br-land,
-  .br-tip {
+  .br-btn,
+  .br-icon,
+  .br-row {
     transition: none;
   }
-  .br-map[data-state="loading"] .br-svg {
+  .br-map[data-state="loading"] .br-svg,
+  .br-tip {
     animation: none;
   }
 }

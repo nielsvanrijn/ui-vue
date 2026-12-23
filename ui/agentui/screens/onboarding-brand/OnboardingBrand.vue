@@ -46,14 +46,12 @@ function normalize(raw: string) {
 
 const dashboard = computed<DashboardState>(() => {
   const brand = names.value[0] ?? (draft.value.trim() || suggested)
-  const typed = draft.value.trim()
-  const aliases = names.value.slice(1)
   return {
     focus: 'agent',
     brand,
     name: assistantName(brand),
     greeting: greetingFor('neutral', undefined, brand),
-    aliases: typed && names.value.length ? [...aliases, typed] : aliases,
+    aliases: names.value.slice(1),
     sources: props.domain ? [{ domain: cleanDomain(props.domain), state: 'learning' }] : [],
     reply: replyFor(),
     handoverTo: '',
@@ -85,7 +83,7 @@ const dashboard = computed<DashboardState>(() => {
       add-label="Add name"
       list-label="Company names"
       :normalize="normalize"
-      hint="The first name is the one your assistant uses"
+      :hint="names.length > 1 ? 'The first name is the one your assistant uses' : ''"
       empty-error="Add your company's name"
       autocomplete="organization"
       :auto-focus="autoFocus"

@@ -31,8 +31,10 @@ Security settings inside the settings frame. It has email domains to verify, joi
 
 Checked against the original's full-screen page (1440 × 900) in dark and light, scrolled to the end, plus the Loading and Empty states, the add-domain form and the sign-out confirm. Mean grey difference over the first 760px: 0.08 (dark) and 0.09 (light) on a 0–255 scale. The rest is icon shapes.
 
+Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
+
 ## Open points
 
-- The verify flow's failure copy and the toasts are our own.
+- The verify flow's failure copy, the "Two-step verification optional" toast and the add/remove range toasts are our own.
 - IP ranges are IPv4 only.
 - The Loading shapes of the identity provider and IP list are our guess.

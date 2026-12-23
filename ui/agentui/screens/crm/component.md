@@ -24,6 +24,8 @@ Reuses DataTable, DropdownMenu, Button, EmptyState and Skeleton. The DataTable r
 
 - Company CRM: mean grey diff about 1.1 in dark and 1.0 in light, full frame.
 - Contacts, the view menu, loading and empty states were compared side by side in dark.
+- Motion was compared as frame sequences in dark and light: the tab pill slides (380 ms) and each view's table rises in (380 ms); the star shows "Added to favorites" / "Removed from favorites" as a 2.2 s toast.
+- The demo has the Data / Loading / Empty switch under the shell, as on the original's page.
 
 ## Open points
 

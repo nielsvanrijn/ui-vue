@@ -303,8 +303,8 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
           <button type="button" class="mbx-tool" @click="bulk('read')"><UIcon name="i-hugeicons-mail-open-01" class="size-[15px]" />Mark as read</button>
           <button type="button" class="mbx-tool" @click="bulk('unread')"><UIcon name="i-hugeicons-mail-01" class="size-[15px]" />Mark as unread</button>
         </span>
-        <UPopover v-else :content="{ align: 'start', sideOffset: 6 }" :ui="{ content: 'as-vars bg-transparent shadow-none ring-0' }">
-          <button type="button" class="mbx-tool" :class="{ 'mbx-tool-on': picked }">
+        <UPopover v-else :content="{ align: 'start', sideOffset: 6 }" :ui="{ content: 'as-vars bg-transparent shadow-none ring-0 data-[state=open]:animate-[mbx-pop-in_220ms_cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-none' }">
+          <button type="button" class="mbx-tool mbx-tool-label" :class="{ 'mbx-tool-on': picked }">
             <UIcon name="i-hugeicons-filter" class="size-[15px] text-(--as-muted)" />
             {{ picked ? `Filter · ${picked}` : 'Filter' }}
             <UIcon name="i-hugeicons-arrow-down-01" class="size-[13px] text-(--as-muted)" />
@@ -576,7 +576,7 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
                 v-model="replies[mail.id]"
                 dir="auto"
                 class="mbx-reply-box"
-                :class="{ 'mbx-blur-in': landed[mail.id] }"
+                :class="{ 'mbx-blur-in': landed[mail.id] || mail.draft }"
                 :placeholder="`Reply to ${mail.from}…`"
                 :aria-label="`Reply to ${mail.from}`"
                 :rows="replies[mail.id] ? 4 : 3"
@@ -615,12 +615,16 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 .mbx-count { padding: 0 4px; font-weight: 500; color: var(--as-ink); }
 .mbx-tool { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; background: var(--as-chip); font-weight: 500; color: var(--as-ink); }
 .mbx-tool:hover, .mbx-tool-on { background: var(--as-chip-hover); }
+.mbx-tool-label { color: var(--as-text); transition: color 0.14s; }
+.mbx-tool-label[aria-expanded='true'] { color: var(--as-ink); }
+@keyframes mbx-pop-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
 .mbx-tools-end { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; }
 .mbx-smart { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; color: var(--as-ink); }
 .mbx-smart .swc.mbx-switch { --swc-on: #ee3e9e; --swc-on-hover: #e02c8f; }
 .mbx-switch .swc-row { flex-direction: row-reverse; gap: 7px; }
 .mbx-switch .swc-label { font-size: 13px; font-weight: 500; color: var(--as-ink); }
 .mbx-new { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 7px; background: var(--as-strong); color: var(--as-main); font-weight: 500; }
+.mbx-new { transition: opacity 0.14s; }
 .mbx-new:hover { opacity: 0.88; }
 
 .mbx-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 20px; }
@@ -633,7 +637,7 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 .mbx-table .mbx-check { width: 40px; padding: 0 0 0 12px; }
 .mbx-right { text-align: right !important; }
 
-.mbx-cb { appearance: none; display: grid; place-items: center; width: 16px; height: 16px; margin: 0; border-radius: 4px; background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line-strong); cursor: pointer; }
+.mbx-cb { appearance: none; display: grid; place-items: center; width: 16px; height: 16px; margin: 0; border-radius: 4px; background: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line-strong); cursor: pointer; transition: background-color 0.12s, box-shadow 0.12s; }
 .mbx-cb:checked, .mbx-cb:indeterminate { background: var(--as-strong); box-shadow: none; }
 .mbx-cb:checked::after { content: ''; width: 9px; height: 5px; margin-top: -2px; border: solid var(--as-main); border-width: 0 0 1.6px 1.6px; transform: rotate(-45deg); }
 .mbx-cb:indeterminate::after { content: ''; width: 8px; height: 1.6px; border-radius: 1px; background: var(--as-main); }
@@ -642,7 +646,7 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 .mbx-group td { height: 48px; padding: 0 4px; }
 .mbx-group button { display: inline-flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 7px; }
 .mbx-group button:hover { background: var(--as-hover); }
-.mbx-chev { width: 13px; height: 13px; color: var(--as-muted); transform: rotate(-90deg); transition: transform 0.18s ease; }
+.mbx-chev { width: 13px; height: 13px; color: var(--as-muted); transform: rotate(-90deg); transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1); }
 .mbx-chev[data-open] { transform: none; }
 .mbx-group-name { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; color: var(--as-muted); }
 .mbx-group-count { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: var(--as-chip); font-size: 12px; font-weight: 500; color: var(--as-ink); }
@@ -656,12 +660,12 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 .mbx-agent i { opacity: 0; }
 .mbx-agent i[data-on] { opacity: 1; }
 
-.mbx-row { height: 52px; cursor: default; outline: none; }
-.mbx-row td { height: 52px; transition: background-color 0.12s ease; }
-.mbx-row:hover td { background: var(--as-hover); }
-.mbx-row[aria-selected='true'] td { background: var(--as-accent-soft); border-bottom-color: transparent; }
-.mbx-row:hover td:first-child, .mbx-row[aria-selected='true'] td:first-child { border-radius: 8px 0 0 8px; }
-.mbx-row:hover td:last-child, .mbx-row[aria-selected='true'] td:last-child { border-radius: 0 8px 8px 0; }
+.mbx-row { position: relative; z-index: 0; height: 52px; cursor: default; outline: none; }
+.mbx-row td { height: 52px; }
+/* One inset pill behind the whole row, from its first cell */
+.mbx-row > td:first-child::before { content: ''; position: absolute; inset: 3px -8px; z-index: -1; border-radius: 10px; background: var(--as-hover); opacity: 0; transition: opacity 0.14s; pointer-events: none; }
+.mbx-row:hover > td:first-child::before { opacity: 1; }
+.mbx-row[aria-selected='true'] > td:first-child::before { background: rgb(0 112 214 / 0.07); opacity: 1; }
 .mbx-row:focus-visible td { box-shadow: inset 0 2px 0 var(--as-focus), inset 0 -2px 0 var(--as-focus); }
 .mbx-row:focus-visible td:first-child { box-shadow: inset 2px 2px 0 var(--as-focus), inset 0 -2px 0 var(--as-focus); }
 .mbx-row:focus-visible td:last-child { box-shadow: inset -2px 2px 0 var(--as-focus), inset 0 -2px 0 var(--as-focus); }
@@ -697,10 +701,13 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 .mbx-draft .mbx-agent, .mbx-drafted .mbx-agent, .mbx-reply-draft .mbx-agent { --mbx-dot: rgb(0 96 226 / 0.78); }
 .mbx-draft[data-busy] { padding-right: 2px; background: transparent; color: var(--as-muted); }
 [data-busy] .mbx-draft-text { background: linear-gradient(90deg, var(--as-muted) 30%, var(--as-strong) 50%, var(--as-muted) 70%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: mbx-shimmer 1.6s linear infinite; }
-[data-busy] .mbx-agent i { animation: mbx-twinkle 1.2s ease-in-out infinite; }
-[data-busy] .mbx-agent i:nth-child(3n + 2) { animation-delay: 0.2s; }
-[data-busy] .mbx-agent i:nth-child(3n) { animation-delay: 0.4s; }
-@keyframes mbx-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* The twinkle runs diagonally across the lit dots */
+[data-busy] .mbx-agent i[data-on] { animation: mbx-twinkle 1.2s ease-in-out infinite; }
+[data-busy] .mbx-agent i:is(:nth-child(2), :nth-child(4)) { animation-delay: 0.12s; }
+[data-busy] .mbx-agent i:is(:nth-child(3), :nth-child(5), :nth-child(7)) { animation-delay: 0.24s; }
+[data-busy] .mbx-agent i:is(:nth-child(6), :nth-child(8)) { animation-delay: 0.36s; }
+[data-busy] .mbx-agent i:nth-child(9) { animation-delay: 0.48s; }
+@keyframes mbx-shimmer { from { background-position: 100% 0; } to { background-position: -120% 0; } }
 @keyframes mbx-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
 
 /* Work area */
@@ -748,8 +755,8 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 .mbx-reply-box, .mbx-compose-body { width: 100%; padding: 10px 12px 4px; resize: none; background: transparent; line-height: 20px; color: var(--as-ink); outline: none; }
 .mbx-reply-box { field-sizing: content; min-height: 74px; max-height: 220px; }
 .mbx-reply-box::placeholder, .mbx-compose-body::placeholder, .mbx-compose-card input::placeholder { color: var(--as-faint); }
-.mbx-blur-in { animation: mbx-blur-in 0.45s ease backwards; }
-@keyframes mbx-blur-in { from { filter: blur(4px); opacity: 0; } }
+.mbx-blur-in { animation: mbx-blur-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes mbx-blur-in { from { filter: blur(3px); opacity: 0; transform: translateY(3px); } }
 .mbx-reply-foot { display: flex; align-items: center; gap: 4px; padding: 6px 8px 8px; }
 .mbx-reply-draft { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 7px; border-radius: 7px; font-size: 12px; font-weight: 500; color: var(--as-ink); }
 .mbx-reply-draft:hover { background: var(--as-hover); }
@@ -774,7 +781,7 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 :where(.dark, [data-theme='dark']) .mbx-agent-note[data-tone='red'] { color: #ea6c71; background: #311b1e; }
 
 @media (prefers-reduced-motion: reduce) {
-  .mbx-chev, .mbx-row td { transition: none; }
+  .mbx-chev, .mbx-row > td:first-child::before, .mbx-cb { transition: none; }
   [data-busy] .mbx-draft-text, [data-busy] .mbx-agent i, .mbx-blur-in { animation: none; }
   [data-busy] .mbx-draft-text { color: var(--as-muted); }
 }

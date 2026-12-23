@@ -17,6 +17,8 @@ Emits `issue(credits, total)` and `pdf(sheet)`. The sheet switch is a tablist (o
 
 ## Checked against the original
 
+Switching, checking lines and issuing compared as frame sequences and `getAnimations()` timings in dark and light: sheets slide in 620ms, the chip in 380ms, the front sheet fades out in 200ms and in after 200ms, checkmarks draw and undraw in 260ms, buttons fade in when they appear, lift on hover and shrink on press. The preview starts at its full-width zoom, so nothing jumps after hydration.
+
 Screenshots of the live page and ours: invoice in dark, credit note and issued state in light. Layout, totals and badges line up; the demo lays it out at 760px and zooms to the preview.
 
 ## Open points

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import ContextMap from '../../agents/context-map/ContextMap.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
 import AoChip from './AoChip.vue'
@@ -18,6 +18,17 @@ type PTab = 'Overview' | 'Tasks' | 'Context'
 const PTABS: PTab[] = ['Overview', 'Tasks', 'Context']
 const tab = ref<PTab>('Overview')
 const tabEls = ref<HTMLButtonElement[]>([])
+const tabsReady = ref(false)
+const fill = ref({ x: 0, w: 0 })
+function measureFill() {
+  const b = tabEls.value[PTABS.indexOf(tab.value)]
+  if (b) fill.value = { x: b.offsetLeft, w: b.offsetWidth }
+}
+onMounted(() => {
+  measureFill()
+  tabsReady.value = true
+})
+watch(tab, () => nextTick(measureFill))
 function onTabKey(e: KeyboardEvent, i: number) {
   const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: PTABS.length - 1 }[e.key]
   if (to == null) return
@@ -70,7 +81,8 @@ defineExpose({ focusTabs, focusClose, body })
         <UIcon name="i-hugeicons-cancel-01" class="size-[15px]" />
       </button>
     </header>
-    <div class="ao-panel__tabs" role="tablist" :aria-label="`${agent.name} details`">
+    <div class="ao-panel__tabs" role="tablist" :aria-label="`${agent.name} details`" :data-fill="tabsReady || undefined">
+      <span v-if="tabsReady" class="ao-tabs__fill" aria-hidden="true" :style="{ transform: `translateX(${fill.x}px)`, width: `${fill.w}px` }" />
       <button
         v-for="(t, i) in PTABS"
         :id="`ao-ptab-${t}`"

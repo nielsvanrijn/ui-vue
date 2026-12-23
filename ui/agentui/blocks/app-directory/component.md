@@ -16,6 +16,8 @@ Emits `toggle(app, connected)` after an app was connected or disconnected. The s
 
 ## Checked against the original
 
+Load, connect, hover, filter menu and category switch compared as frame sequences and `getAnimations()` timings in dark and light: cards rise in 420ms with a 30ms stagger (Discover more without delay), the results area glides to its new height, cards and buttons lift on hover, the Connect width glides in 320ms and the menu drops in 180ms, all on the original's curves. The preview starts at its full-width zoom, so nothing jumps after hydration.
+
 Screenshots of the live page and ours in dark and light; connect, hover-to-disconnect, filter menu and search tried. Apps, categories, counts and the Discover more card follow the live page; the demo lays it out at 1040px and zooms it to the preview.
 
 Differences:

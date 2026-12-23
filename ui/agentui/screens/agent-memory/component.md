@@ -24,11 +24,11 @@ What an agent remembers about a person and their work, inside the App Shell. Mem
 
 ## Motion
 
-When the agent recalls a memory, a sheen with a bright leading edge runs through its row, the glyph warms, the count ticks up and the time says now. New memories glide in, forgotten ones fold away to the side. Nothing sweeps under reduced motion.
+Every 3.2 seconds the agent recalls a memory, in a fixed order: a purple sheen runs through its row, the glyph warms, the count ticks up and the time says now. New memories glide in. A forgotten one folds away to the side while the Undo toast shows, and the selection moves on. The tabs share a sliding fill. Nothing sweeps under reduced motion.
 
 ## Checked
 
-Compared at 1440×900 with the original in dark and light (Saved, To review, loading, empty), plus J/K, Delete with Undo, Remember and the Applies to menu.
+Compared at 1440×900 with the original in dark and light (Saved, To review, loading, empty), plus J/K, Delete with Undo, Keep, Remember and the Applies to menu. Motion was compared frame by frame (recall, tabs, forget, keep, toasts) in dark and light.
 
 ## Open points
 

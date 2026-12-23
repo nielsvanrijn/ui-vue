@@ -77,6 +77,10 @@ function replay() {
   t.value = 0
   runKey.value++
 }
+// The branches emit in 0.1 s steps, so the clamped end can fall just short of the last step's end
+function onTime(s: number) {
+  t.value = s > duration.value - 0.1 ? duration.value : s
+}
 const stateOf = (s: AivStep) => (t.value >= s.end ? 'done' : t.value >= s.start ? 'running' : 'ahead')
 
 /* ---------- Steps and the work area ---------- */
@@ -192,7 +196,7 @@ const money = (n: number) => `$${n < 0.1 ? n.toFixed(n < 0.01 ? 3 : 2) : n.toFix
             :tasks="branchTasks"
             :duration="duration"
             :start-at="replayed ? 0 : undefined"
-            @time="t = $event"
+            @time="onTime"
           />
 
           <div class="grid gap-3 @[880px]:grid-cols-2">
@@ -412,9 +416,12 @@ const money = (n: number) => `$${n < 0.1 ? n.toFixed(n < 0.01 ? 3 : 2) : n.toFix
 .aiv-badge[data-tone="denied"] { background: var(--as-chip); color: var(--as-muted); }
 .aiv-badge[data-tone="failed"] { background: color-mix(in srgb, #f04c5c 16%, transparent); color: #f0605c; }
 .aiv-badge[data-tone="running"] { background: var(--as-accent-soft); color: var(--as-accent); }
-.aiv-step { transition: opacity 200ms ease; }
-.aiv-step:hover, .aiv-step[aria-selected="true"] { background: var(--as-chip); }
-.aiv-step[data-state="ahead"] { opacity: 0.4; }
+.aiv-step { transition: background-color 120ms; }
+.aiv-step > * { transition: opacity 240ms ease; }
+.aiv-step:hover, .aiv-step[aria-selected="true"] { background: rgba(0, 0, 0, 0.03); }
+.dark .aiv-step:hover, .dark .aiv-step[aria-selected="true"] { background: rgba(255, 255, 255, 0.03); }
+/* Dim the contents, not the row, so the hover fill keeps its strength. */
+.aiv-step[data-state="ahead"] > * { opacity: 0.4; }
 ul:focus-visible > .aiv-step[data-active] { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 .aiv-logo { background: var(--as-tray); box-shadow: 0 0 0 0.5px var(--as-line); }
 .aiv-bulb { background: var(--as-accent-soft); color: var(--as-accent); }
@@ -422,6 +429,6 @@ ul:focus-visible > .aiv-step[data-active] { outline: 2px solid var(--as-focus); 
 .aiv-tray, .aiv-fix, .aiv-code { background: var(--as-tray); }
 .aiv-error { background: color-mix(in srgb, #f04c5c 10%, transparent); color: #e0505c; }
 @media (prefers-reduced-motion: reduce) {
-  .aiv-step { transition: none; }
+  .aiv-step, .aiv-step > * { transition: none; }
 }
 </style>

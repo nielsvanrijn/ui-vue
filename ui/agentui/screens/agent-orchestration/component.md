@@ -47,9 +47,11 @@ A live multi-agent run as a tree on a pan/zoom canvas: an orchestrator hands wor
 
 ## Checked against the original
 
-The full-screen page at 1440 × 900 in dark and light, compared with probes of the DOM and computed styles and with screenshots. States checked: default, an agent open (Writer, needs you), Tasks and Context tabs, Tokens & cost, Events, approved, stopped with the run menu, fit, loading and empty. Card size, indent, row pitch, link and dot geometry, the initial view (70 %), chip and link colours, the trace axis and the panel layout match.
+The full-screen page at 1440 × 900 in dark and light, compared with probes of the DOM and computed styles and with screenshots. States checked: default, an agent open (Writer, needs you), Tasks and Context tabs, Tokens & cost, Events, approved, stopped with the run menu, fit, loading and empty. Card size, indent, row pitch, link and dot geometry, the initial view (70 %), chip and link colours, the trace axis and the panel layout match. Motion was compared frame by frame in dark and light: bar growth, the running sweep and glow, dimming, the panel's entrance, the sliding tab fills and the event rise.
 
 ## Open points
+
+- The original's figures tick once a second with 1 s linear transitions; ours update every 100 ms, which reads the same.
 
 - The OpenAI mark is the simple-icons logo and Gemini is the multicolour logo; the original draws its own marks.
 - Some tool and event icons are picked by eye.

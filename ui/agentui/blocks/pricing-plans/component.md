@@ -17,6 +17,8 @@ The white chip slides to the chosen option and takes its width; after a switch e
 
 Computed styles of every part were read from the original preview in light and dark and copied (sizes, colours, shadows, radii, transitions). Screenshots at the original's 1040px layout scaled to 0.706, side by side in both modes, match closely. The demo scales the block the same way.
 
+The billing switch, price roll and details toggle were compared again through the browser's animation list in dark and light: thumb (380 ms), option colour (240 ms), digit roll (520 ms), chevron (320 ms) and details (460 ms / 280 ms) match the original. There is no entrance animation on either side.
+
 ## Differences and open points
 
 - Icons are Lucide (`eye`, `users`, `folder`, `check`, `minus`, `chevron-up`); the original draws its own 1.6px-stroke glyphs, so ours are a touch heavier.

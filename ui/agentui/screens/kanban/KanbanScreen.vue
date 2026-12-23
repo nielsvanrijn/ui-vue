@@ -33,13 +33,15 @@ export interface KanbanScreenProps {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import { initials } from '../app-shell/shell'
 import Dialog from '../../feedback/dialog/Dialog.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Switch from '../../inputs/switch/Switch.vue'
+import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
+import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
 import { DEFAULT_CARDS, DEFAULT_COLUMNS, LABELS, PEOPLE, PROJECTS, STATUS_LABEL, toIssue } from './data'
 import type { KanbanIssue, KanbanStatus, KanbanTone } from './data'
 
@@ -79,26 +81,39 @@ function inColumn(id: string) {
 }
 const ordered = computed(() => visibleColumns.value.flatMap(c => inColumn(c.id)))
 
-const filterItems = computed(() => [
-  [{ type: 'label' as const, label: 'Show columns' }],
-  props.columns.map(c => ({
-    label: c.label,
-    type: 'checkbox' as const,
-    slot: 'col' as const,
-    tone: c.tone,
-    checked: !hidden.value.includes(c.id),
-    onSelect: (e: Event) => {
-      e.preventDefault()
-      hidden.value = hidden.value.includes(c.id) ? hidden.value.filter(x => x !== c.id) : [...hidden.value, c.id]
-    },
-  })),
-])
-const sortItems = computed(() => [(['manual', 'title', 'comments'] as const).map(s => ({
-  label: { manual: 'Manual', title: 'Title', comments: 'Most comments' }[s],
+const Mark = (tone: KanbanTone) => () => h('svg', { class: 'kbn-mark', 'data-tone': tone, viewBox: '0 0 16 16', 'aria-hidden': 'true' }, tone === 'done'
+  ? [h('path', { 'd': 'M3.5 8.5l3 3 6-7', 'fill': 'none', 'stroke': 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })]
+  : BARS.map((b, bi) => h('rect', { 'x': b.x, 'y': b.y, 'width': 3, 'height': b.h, 'rx': 1, 'data-on': bi < ON[tone] || undefined })))
+const filterItems = computed<DropdownMenuItem[]>(() => props.columns.map(c => ({
+  label: c.label,
+  logo: Mark(c.tone),
   type: 'checkbox' as const,
+  checked: !hidden.value.includes(c.id),
+  keepOpen: true,
+  onSelect: () => { hidden.value = hidden.value.includes(c.id) ? hidden.value.filter(x => x !== c.id) : [...hidden.value, c.id] },
+})))
+const SORT_ICON = { manual: 'i-hugeicons-drag-drop-vertical', title: 'i-hugeicons-sorting-a-z-01', comments: 'i-hugeicons-message-circle-more' }
+const sortItems = computed<DropdownMenuItem[]>(() => (['manual', 'title', 'comments'] as const).map(s => ({
+  label: { manual: 'Manual', title: 'Title', comments: 'Most comments' }[s],
+  icon: SORT_ICON[s],
   checked: sort.value === s,
   onSelect: () => { sort.value = s },
-}))])
+})))
+
+// Fills that slide under the picked scope and view; the button draws its own until measured
+const bar = ref<HTMLElement>()
+const scopeFill = ref<CSSProperties>()
+const segFill = ref<CSSProperties>()
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+function placeFill(target: typeof scopeFill, sel: string, animate = true) {
+  const el = bar.value?.querySelector<HTMLElement>(sel)
+  if (!el) return (target.value = undefined)
+  target.value = { width: `${el.offsetWidth}px`, transform: `translate(${el.offsetLeft}px, ${el.offsetTop}px)`, transition: animate && !reduced() ? undefined : 'none' }
+}
+const placeFills = (animate = true) => {
+  placeFill(scopeFill, '.kbn-scopes [aria-selected="true"]', animate)
+  placeFill(segFill, '.kbn-seg [aria-checked="true"]', animate)
+}
 
 // Drag and drop: the card fades in place, a line shows where it lands
 const dragId = ref<string | null>(null)
@@ -131,6 +146,7 @@ function onDrop(e: DragEvent) {
     moving.activity.push({ who: props.user.name, text: `moved it to ${colLabel(target.column).toLowerCase()}`, when: 'just now' })
     moving.column = target.column
     if (toneOf(target.column) === 'done') moving.status = 'fixed'
+    say(`Moved to ${colLabel(target.column)}`)
   }
   const at = before ? rest.indexOf(before) : rest.length
   rest.splice(at, 0, moving)
@@ -161,6 +177,21 @@ watch(openId, (id, old) => {
   if (old) lastCard = old
   if (!id && lastCard) nextTick(() => document.querySelector<HTMLElement>(`[data-card="${lastCard}"]`)?.focus())
 })
+function onEsc(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || !openId.value || e.defaultPrevented) return
+  const t = e.target instanceof Element ? e.target : null
+  if (t?.closest('input, textarea, [role="menu"], [role="dialog"]') || document.querySelector('[role="menu"], [role="dialog"]')) return
+  e.preventDefault()
+  openId.value = null
+}
+watch([scope, view, () => counts.value[scope.value]], () => nextTick(() => placeFills()))
+// The toolbar comes back with the board: place the fills there without sliding
+watch([openId, () => props.loading, () => props.empty], () => nextTick(() => placeFills(false)))
+onMounted(() => {
+  window.addEventListener('keydown', onEsc, true)
+  placeFills(false)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', onEsc, true))
 function onCardKey(e: KeyboardEvent, id: string) {
   if (e.key === 'Enter') {
     e.preventDefault()
@@ -218,12 +249,18 @@ function addSub() {
   newSub.value = ''
   addingSub.value = false
 }
-const copied = ref(false)
+const toast = ref<{ id: number, text: string }>()
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+function say(text: string) {
+  toast.value = { id: (toast.value?.id ?? 0) + 1, text }
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = undefined), 2200)
+}
+onBeforeUnmount(() => clearTimeout(toastTimer))
 function copyLink() {
   if (!issue.value) return
   navigator.clipboard?.writeText(`#${issue.value.number}`).catch(() => {})
-  copied.value = true
-  setTimeout(() => { copied.value = false }, 1400)
+  say('Link copied')
 }
 
 // The New issue window
@@ -253,6 +290,7 @@ function create() {
   }
   issues.value = [...issues.value, made]
   emit('create', made)
+  say(`#${n} created`)
   if (another.value) draft.value = { ...draft.value, title: '', description: '' }
   else creating.value = false
 }
@@ -279,7 +317,12 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
     :groups="KANBAN_GROUPS"
     @navigate="active = $event; emit('navigate', $event)"
   >
-    <div class="kbn">
+    <template #overlay>
+      <div v-if="toast" :key="toast.id" class="kbn-toast" role="status">
+        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />{{ toast.text }}
+      </div>
+    </template>
+    <div ref="bar" class="kbn">
       <!-- An open issue takes the page -->
       <template v-if="issue">
         <header class="kbn-bar">
@@ -303,7 +346,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
             <textarea v-model="issue.description" class="kbn-desc" aria-label="Description" placeholder="Add a description…" rows="2" dir="auto" />
             <div class="kbn-acts">
               <button type="button" class="kbn-ghost"><UIcon name="i-hugeicons-attachment" class="size-3.5" />Attach</button>
-              <button type="button" class="kbn-ghost" @click="copyLink"><UIcon name="i-hugeicons-link-01" class="size-3.5" />{{ copied ? 'Copied' : 'Copy link' }}</button>
+              <button type="button" class="kbn-ghost" @click="copyLink"><UIcon name="i-hugeicons-link-01" class="size-3.5" />Copy link</button>
             </div>
             <section class="kbn-block" aria-labelledby="kbn-subs">
               <h2 id="kbn-subs">Sub-issues <span class="kbn-pill">{{ issue.subs.filter(s => s.done).length }}/{{ issue.subs.length }}</span></h2>
@@ -325,7 +368,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
               <h2 id="kbn-act">Activity <button type="button" class="kbn-unsub">Unsubscribe</button></h2>
               <ul class="kbn-activity" aria-live="polite">
                 <template v-for="(a, i) in issue.activity" :key="i">
-                  <li v-if="a.comment" class="kbn-comment">
+                  <li v-if="a.comment" class="kbn-comment" :data-new="a.when === 'just now' || undefined">
                     <span class="kbn-who"><span class="kbn-av">{{ initials(a.who) }}</span><b>{{ a.who }}</b><span class="kbn-when">{{ a.when }}</span></span>
                     <p dir="auto">{{ a.text }}</p>
                   </li>
@@ -412,19 +455,18 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
             </button>
           </span>
           <span class="kbn-tools">
-            <UDropdownMenu :items="filterItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars min-w-[200px]' }">
-              <button type="button" class="kbn-tool"><UIcon name="i-hugeicons-filter" class="size-[15px]" />Filter</button>
-              <template #col-leading="{ item }">
-                <svg class="kbn-mark" :data-tone="(item as any).tone" viewBox="0 0 16 16" aria-hidden="true">
-                  <path v-if="(item as any).tone === 'done'" d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                  <rect v-for="(b, bi) in BARS" v-else :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[(item as any).tone as KanbanTone] || undefined" />
-                </svg>
+            <DropdownMenu :items="filterItems" align="end" title="Show columns" :width="205">
+              <template #trigger="{ open: o, triggerProps }">
+                <button type="button" class="kbn-tool" :data-state="o ? 'open' : undefined" v-bind="triggerProps"><UIcon name="i-hugeicons-filter" class="size-[15px]" />Filter</button>
               </template>
-            </UDropdownMenu>
-            <UDropdownMenu :items="sortItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars min-w-[160px]' }">
-              <button type="button" class="kbn-tool"><UIcon name="i-hugeicons-sorting-a-z-01" class="size-[15px]" />Sort by<UIcon name="i-hugeicons-arrow-down-01" class="size-3.5" /></button>
-            </UDropdownMenu>
+            </DropdownMenu>
+            <DropdownMenu :items="sortItems" align="end" title="Sort cards" :width="204">
+              <template #trigger="{ open: o, triggerProps }">
+                <button type="button" class="kbn-tool" :data-state="o ? 'open' : undefined" v-bind="triggerProps"><UIcon name="i-hugeicons-sorting-a-z-01" class="size-[15px]" />Sort by<UIcon name="i-hugeicons-arrow-down-01" class="size-3.5" /></button>
+              </template>
+            </DropdownMenu>
             <span class="kbn-seg" role="radiogroup" aria-label="View">
+              <span v-if="segFill" class="kbn-fill kbn-seg-fill" :style="segFill" aria-hidden="true" />
               <button v-for="v in (['board', 'list'] as const)" :key="v" type="button" role="radio" :aria-checked="view === v" :tabindex="view === v ? 0 : -1" @click="view = v" @keydown.left.right.prevent="view = view === 'board' ? 'list' : 'board'">
                 {{ v === 'board' ? 'Board' : 'List' }}
               </button>
@@ -433,6 +475,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
         </header>
         <div class="kbn-toolbar">
           <span class="kbn-scopes" role="tablist" aria-label="Issues">
+            <span v-if="scopeFill" class="kbn-fill kbn-scope-fill" :style="scopeFill" aria-hidden="true" />
             <button v-for="s in (['all', 'open', 'done'] as const)" :key="s" type="button" role="tab" :aria-selected="scope === s" :tabindex="scope === s ? 0 : -1" @click="scope = s">
               {{ { all: 'All tasks', open: 'Open', done: 'Completed' }[s] }}<span v-if="!loading && !empty">{{ counts[s] }}</span>
             </button>
@@ -455,7 +498,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
             class="kbn-col"
             :aria-label="col.label"
             :data-over="drop?.column === col.id || undefined"
-            :style="{ animationDelay: `${ci * 50}ms` }"
+            :style="{ animationDelay: `${ci * 35}ms` }"
             @dragover="onDragOver($event, col.id)"
             @drop="onDrop"
           >
@@ -463,7 +506,6 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
               <svg v-if="col.tone === 'done'" class="kbn-mark kbn-mark--done" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               <svg v-else class="kbn-mark" :data-tone="col.tone" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[col.tone] || undefined" /></svg>
               <span class="kbn-col-label" :title="col.label">{{ col.label }}</span>
-              <button type="button" class="kbn-col-add" :aria-label="`New task in ${col.label}`" @click="startNew(col.id)"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" /></button>
               <span v-if="!loading" class="kbn-count">{{ inColumn(col.id).length }}</span>
             </header>
             <div class="kbn-cards">
@@ -486,7 +528,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
                     :aria-label="card.title"
                     :data-dragging="dragId === card.id || undefined"
                     draggable="true"
-                    :style="{ animationDelay: `${ci * 50 + i * 40 + 60}ms` }"
+                    :style="{ animationDelay: `${i * 35}ms` }"
                     @click="open(card.id)"
                     @keydown="onCardKey($event, card.id)"
                     @dragstart="onDragStart($event, card.id)"
@@ -515,6 +557,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
                   </article>
                 </template>
                 <span v-if="drop?.column === col.id && drop.index >= inColumn(col.id).filter(x => x.id !== dragId).length" class="kbn-line" aria-hidden="true" />
+                <button type="button" class="kbn-col-add" :aria-label="`New task in ${col.label}`" @click="startNew(col.id)"><UIcon name="i-hugeicons-plus-sign" class="size-[15px]" /></button>
               </template>
             </div>
           </section>
@@ -534,10 +577,11 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
               </div>
             </template>
             <div
-              v-for="card in inColumn(col.id)"
+              v-for="(card, ri) in inColumn(col.id)"
               v-else
               :key="card.id"
               class="kbn-row"
+              :style="{ animationDelay: `${ri * 35}ms` }"
               tabindex="0"
               role="button"
               :data-card="card.id"
@@ -617,6 +661,16 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   min-height: 100%;
   flex-direction: column;
 }
+.kbn-mark {
+  --kbn-blue: #0070d6;
+  --kbn-amber: #e8b000;
+  --kbn-red: #f04438;
+  --kbn-green: #1e8a4f;
+}
+:where(.dark, [data-theme="dark"]) .kbn-mark {
+  --kbn-blue: #4fb0fe;
+  --kbn-green: #5fc88a;
+}
 :where(.dark, [data-theme="dark"]) .kbn {
   --kbn-col: rgba(255, 255, 255, 0.03);
   --kbn-blue: #4fb0fe;
@@ -675,6 +729,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   font-size: 12px;
 }
 .kbn-tool {
+  transition: background-color 140ms ease, color 140ms ease;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -689,6 +744,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   color: var(--as-ink);
 }
 .kbn-seg {
+  position: relative;
   display: flex;
   gap: 2px;
   margin-left: 6px;
@@ -696,7 +752,30 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   border-radius: 10px;
   background: var(--as-chip);
 }
+.kbn-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 8px;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.kbn-fill ~ button {
+  --kbn-sel: transparent;
+  --kbn-sel-shadow: none;
+  position: relative;
+}
+.kbn-scope-fill {
+  height: 28px;
+  background: var(--as-chip);
+}
+.kbn-seg-fill {
+  height: 26px;
+  border-radius: 7px;
+  background: var(--as-card);
+  box-shadow: var(--as-shadow-card);
+}
 .kbn-seg button {
+  transition: color 200ms ease;
   height: 26px;
   padding: 0 12px;
   border-radius: 7px;
@@ -704,8 +783,8 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   font-weight: 500;
 }
 .kbn-seg button[aria-checked="true"] {
-  background: var(--as-card);
-  box-shadow: var(--as-shadow-card);
+  background: var(--kbn-sel, var(--as-card));
+  box-shadow: var(--kbn-sel-shadow, var(--as-shadow-card));
   color: var(--as-ink);
 }
 .kbn-toolbar {
@@ -717,10 +796,12 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   padding: 0 12px 10px 14px;
 }
 .kbn-scopes {
+  position: relative;
   display: flex;
   gap: 4px;
 }
 .kbn-scopes button {
+  transition: color 140ms ease;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -731,7 +812,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   color: var(--as-muted);
 }
 .kbn-scopes button[aria-selected="true"] {
-  background: var(--as-chip);
+  background: var(--kbn-sel, var(--as-chip));
   box-shadow: none;
   color: var(--as-ink);
   font-weight: 500;
@@ -742,6 +823,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   font-weight: 400;
 }
 .kbn-new {
+  transition: opacity 140ms ease;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -753,7 +835,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   font-weight: 500;
 }
 .kbn-new:hover:not(:disabled) {
-  background: var(--as-strong);
+  opacity: 0.88;
 }
 .kbn-new:disabled {
   opacity: 0.45;
@@ -804,12 +886,15 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   white-space: nowrap;
 }
 .kbn-col-add {
-  display: none;
-  width: 24px;
-  height: 24px;
+  display: grid;
+  flex-shrink: 0;
+  width: 100%;
+  height: 26px;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--as-muted);
+  opacity: 0;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 .kbn-col-add:hover {
   background: var(--as-chip);
@@ -817,12 +902,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
 }
 .kbn-col:hover .kbn-col-add,
 .kbn-col-add:focus-visible {
-  display: grid;
-  animation: kbn-fade 160ms ease;
-}
-.kbn-col:hover .kbn-col-head .kbn-count,
-.kbn-col-head:focus-within .kbn-count {
-  display: none;
+  opacity: 1;
 }
 .kbn-count {
   justify-self: end;
@@ -851,8 +931,11 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   box-shadow: var(--as-shadow-card);
   cursor: pointer;
   outline: none;
-  transition: opacity 150ms, box-shadow 150ms;
+  transition: opacity 150ms, box-shadow 160ms ease;
   animation: kbn-rise 420ms var(--as-ease) backwards;
+}
+.kbn-card:not(.kbn-card--sk):hover {
+  box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 2px 6px -2px rgba(0, 0, 0, 0.12);
 }
 .kbn-card:focus-visible {
   box-shadow: 0 0 0 2px var(--as-focus);
@@ -968,6 +1051,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   align-items: center;
   gap: 8px;
   height: 34px;
+  margin-bottom: 4px;
   padding: 0 8px 0 12px;
   border-radius: 10px;
   background: var(--as-card);
@@ -1197,8 +1281,14 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   margin: 6px 0 0 30px;
   color: var(--as-ink);
 }
-.kbn-comment {
+.kbn-comment[data-new] {
   animation: kbn-rise 300ms var(--as-ease) backwards;
+}
+.kbn-main {
+  animation: kbn-rise 420ms var(--as-ease) backwards;
+}
+.kbn-details {
+  animation: kbn-rise 420ms var(--as-ease) 35ms backwards;
 }
 .kbn-composer {
   display: flex;
@@ -1373,13 +1463,48 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   align-items: center;
 }
 
+.kbn-toast {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.88);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  translate: -50% 0;
+  animation: kbn-toast 2200ms both;
+}
+:where(.dark, [data-theme="dark"]) .kbn-toast {
+  background: rgba(255, 255, 255, 0.9);
+  color: #111113;
+}
+@keyframes kbn-toast {
+  0% { opacity: 0; transform: translateY(12px) scale(0.96); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  12% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  85% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  100% { opacity: 0; transform: translateY(6px); }
+}
+@keyframes kbn-toast-fade {
+  0%, 100% { opacity: 0; }
+  12%, 85% { opacity: 1; }
+}
 @keyframes kbn-rise {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
 }
 @keyframes kbn-fade {
   from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kbn-col, .kbn-card, .kbn-row, .kbn-comment, .kbn-col-add { animation: none !important; }
+  .kbn-col, .kbn-card, .kbn-row, .kbn-comment, .kbn-main, .kbn-details { animation: none !important; }
+  .kbn-fill { transition: none; }
+  .kbn-toast { animation-name: kbn-toast-fade; }
 }
 </style>

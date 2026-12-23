@@ -37,6 +37,8 @@ export interface ArlRelease {
   steps?: { share: number, at: number }[]
   /** Why it was rolled back */
   reason?: string
+  /** When it was rolled back, epoch ms */
+  rolledBackAt?: number
 }
 
 export interface ArlMetric {
@@ -98,8 +100,10 @@ export function gateLabel(m: ArlMetric) {
 
 export function ago(ms: number, now: number) {
   const d = Math.max(0, now - ms)
-  const m = Math.floor(d / 60_000)
-  if (m < 1) return 'just now'
+  const s = Math.floor(d / 1000)
+  if (s < 5) return 'now'
+  if (s < 60) return `${s}s ago`
+  const m = Math.floor(s / 60)
   if (m < 60) return `${m}m ago`
   const h = Math.floor(m / 60)
   if (h < 24) return `${h}h ago`
@@ -127,31 +131,31 @@ export function sampleReleases(now: number): ArlRelease[] {
         { type: 'same', text: 'Never promise a delivery date.' },
         { type: 'add', text: 'Look the order up before you answer anything about it.' },
       ],
-      steps: [{ share: 0.05, at: now - 3 * HOUR }],
+      steps: [{ share: 0.05, at: now }],
     },
     {
-      id: 'r14', version: 'v14', summary: 'Clearer refund wording, and a person takes over after two failed answers', author: 'Leo Park', at: now - 2 * DAY, status: 'live',
+      id: 'r14', version: 'v14', summary: 'Clearer refund wording, and a person takes over after two failed answers', author: 'Leo Park', at: now - 2 * DAY - 6 * HOUR, status: 'live',
       changes: [
-        { kind: 'prompt', label: 'Prompt', to: 'Refunds explained in plain words' },
-        { kind: 'setting', label: 'Handover', from: 'After three failed answers', to: 'After two failed answers' },
+        { kind: 'prompt', label: 'Prompt', to: 'Refund policy in plain words' },
+        { kind: 'setting', label: 'Hand over to a person', from: 'never', to: 'after 2 failed answers' },
       ],
       diff: [
         { type: 'same', text: 'You are the support agent for Northwind.' },
-        { type: 'remove', text: 'Explain the refund policy when asked.' },
-        { type: 'add', text: 'Explain refunds in plain words: what, how much and when.' },
-        { type: 'add', text: 'After two failed answers, hand the chat to a person.' },
+        { type: 'remove', text: 'Refunds follow policy RF-2.' },
+        { type: 'add', text: 'Refunds up to $200 are fine – above that, ask a person.' },
       ],
-      steps: [{ share: 0.05, at: now - 2 * DAY }, { share: 0.25, at: now - 2 * DAY + 2 * HOUR }, { share: 0.5, at: now - 2 * DAY + 5 * HOUR }, { share: 1, at: now - 2 * DAY + 9 * HOUR }],
+      steps: [{ share: 0.05, at: now - 2 * DAY - 6 * HOUR }, { share: 0.25, at: now - 2 * DAY - 4 * HOUR }, { share: 0.5, at: now - 2 * DAY - 2 * HOUR }, { share: 1, at: now - 2 * DAY - HOUR }],
     },
     {
-      id: 'r13', version: 'v13', summary: 'Lower temperature for steadier answers', author: 'Maya Chen', at: now - 5 * DAY, status: 'rolled-back',
+      id: 'r13', version: 'v13', summary: 'Lower temperature for steadier answers', author: 'Maya Chen', at: now - 5 * DAY - 6 * HOUR, status: 'rolled-back',
       changes: [{ kind: 'setting', label: 'Temperature', from: '0.7', to: '0.2' }],
-      steps: [{ share: 0.05, at: now - 5 * DAY }, { share: 0.25, at: now - 5 * DAY + 3 * HOUR }],
-      reason: 'Thumbs down rose to 6.1 % at 25 % – past the 5.0 % gate',
+      steps: [{ share: 0.05, at: now - 5 * DAY - 6 * HOUR }, { share: 0.25, at: now - 5 * DAY - 3 * HOUR }],
+      rolledBackAt: now - 5 * DAY - 2 * HOUR,
+      reason: 'Thumbs down rose to 6.1 % at 25 % – above its 5 % gate, so it rolled back by itself',
     },
-    { id: 'r12', version: 'v12', summary: 'Answers in German, French and Spanish', author: 'Sam Rivera', at: now - 9 * DAY, status: 'retired', changes: [{ kind: 'prompt', label: 'Prompt', to: 'Answers in the customer\'s language' }], steps: [{ share: 0.05, at: now - 9 * DAY }, { share: 0.25, at: now - 9 * DAY + 2 * HOUR }, { share: 0.5, at: now - 9 * DAY + 4 * HOUR }, { share: 1, at: now - 9 * DAY + 8 * HOUR }] },
-    { id: 'r11', version: 'v11', summary: 'Order status straight from the shop', author: 'Leo Park', at: now - 14 * DAY, status: 'retired', changes: [{ kind: 'tool', label: 'New tool', to: 'shop.order_status', code: true }], steps: [{ share: 0.05, at: now - 14 * DAY }, { share: 0.5, at: now - 14 * DAY + 3 * HOUR }, { share: 1, at: now - 14 * DAY + 6 * HOUR }] },
-    { id: 'r10', version: 'v10', summary: 'First release – triage and answers from the help center', author: 'Sam Rivera', at: now - 21 * DAY, status: 'retired', changes: [{ kind: 'model', label: 'Model', to: 'Claude Sonnet 5' }], steps: [{ share: 1, at: now - 21 * DAY }] },
+    { id: 'r12', version: 'v12', summary: 'Answers in German, French and Spanish', author: 'Sam Rivera', at: now - 9 * DAY, status: 'retired', changes: [{ kind: 'prompt', label: 'Prompt', to: 'Reply in the customer\'s language' }] },
+    { id: 'r11', version: 'v11', summary: 'Order status straight from the shop', author: 'Leo Park', at: now - 14 * DAY, status: 'retired', changes: [{ kind: 'tool', label: 'New tool', to: 'shop.orderStatus', code: true }] },
+    { id: 'r10', version: 'v10', summary: 'First release – triage and answers from the help center', author: 'Sam Rivera', at: now - 21 * DAY, status: 'retired' },
   ]
 }
 

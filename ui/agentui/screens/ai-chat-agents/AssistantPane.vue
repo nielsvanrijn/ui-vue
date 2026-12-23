@@ -99,16 +99,17 @@ onBeforeUnmount(() => ro?.disconnect())
       </div>
       <div v-else class="aqp-thread" role="log" aria-live="polite" :aria-busy="busy || undefined" aria-label="Conversation">
         <template v-for="m in messages" :key="m.id">
-          <p v-if="m.role === 'user'" class="aqp-user" dir="auto">
+          <p v-if="m.role === 'user'" class="aqp-user aqp-msg" dir="auto">
             <span class="sr-only">You said: </span>{{ m.text }}
           </p>
-          <div v-else class="flex min-w-0 flex-col gap-2.5">
+          <div v-else class="aqp-msg flex min-w-0 flex-col gap-2.5">
             <p v-if="m.text" class="aqp-text" dir="auto">
               <template v-for="(part, i) in cutRich(parseRich(m.text), m.shown)" :key="i">
                 <b v-if="part.kind === 'b'" class="font-semibold text-(--as-strong)">{{ part.text }}</b>
                 <code v-else-if="part.kind === 'code'" class="aqp-code">{{ part.text }}</code>
                 <template v-else>{{ part.text }}</template>
               </template>
+              <span v-if="m.shown !== undefined" class="aqp-caret" aria-hidden="true" />
             </p>
             <slot v-if="m.block && m.shown === undefined" name="block" :message="m" />
           </div>
@@ -193,6 +194,34 @@ onBeforeUnmount(() => ro?.disconnect())
   background: var(--as-chip);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11.5px;
+}
+.aqp-msg {
+  animation: aqp-rise 260ms var(--as-ease) both;
+}
+.aqp-caret {
+  display: inline-block;
+  width: 6px;
+  height: 13px;
+  margin-left: 2px;
+  border-radius: 1px;
+  background: rgb(77, 141, 255);
+  vertical-align: -2px;
+  animation: aqp-blink 900ms steps(2) infinite;
+}
+@keyframes aqp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes aqp-blink {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aqp-msg,
+  .aqp-caret {
+    animation: none;
+  }
 }
 /* Rings for the keyboard only, never on the composer */
 .aqp-composer :focus-visible {

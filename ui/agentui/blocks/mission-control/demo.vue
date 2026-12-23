@@ -17,6 +17,8 @@ const STRIPE = 'i-selfhst-stripe'
 const T0 = Date.UTC(2026, 11, 15, 17, 14, 0)
 const M = 60_000
 const ago = (m: number) => T0 - m * M
+// Five seconds past the minute, as the original's clocks read on load
+const S = 5 / 60
 
 const now = ref(T0)
 let timer: ReturnType<typeof setInterval> | undefined
@@ -35,23 +37,23 @@ const agents = computed<MissionAgent[]>(() => {
   return [
     {
       id: 'launch', name: 'Launch lead', model: 'Opus 5.5', avatar: CLAUDE, tools: [SLACK, NOTION],
-      task: 'Launch the new pricing page by Friday', status: 'running', cost: cost('launch', 1.42), started: ago(26.5),
+      task: 'Launch the new pricing page by Friday', status: 'running', cost: cost('launch', 1.42), started: ago(26 + S),
       children: [
         { id: 'research', name: 'Researcher', model: 'Sonnet 5.5', avatar: CLAUDE, tools: [NOTION], task: 'Compare the pricing of five competitors', status: 'done', cost: 0.18, started: ago(25.5), ended: ago(10.5) },
-        { id: 'writer', name: 'Writer', model: 'Sonnet 5.5', avatar: CLAUDE, tools: [FIGMA], task: 'Write the copy for the three plans', status: 'running', cost: cost('writer', 0.21), started: ago(18.5) },
-        { id: 'release', name: 'Release', model: 'GPT-6 Sol', avatar: OPENAI, tools: [GITHUB], task: 'Merge the checkout fix', status: status('release', 'waiting'), cost: 0.34, started: ago(14.5), ask: 'All 212 tests are green – merge to main?' },
+        { id: 'writer', name: 'Writer', model: 'Sonnet 5.5', avatar: CLAUDE, tools: [FIGMA], task: 'Write the copy for the three plans', status: 'running', cost: cost('writer', 0.21), started: ago(18 + S) },
+        { id: 'release', name: 'Release', model: 'GPT-6 Sol', avatar: OPENAI, tools: [GITHUB], task: 'Merge the checkout fix', status: status('release', 'waiting'), cost: 0.34, started: ago(14 + S), asked: ago(14), ask: 'All 212 tests are green – merge to main?' },
       ],
     },
     {
       id: 'support', name: 'Support lead', model: 'Sonnet 5.5', avatar: CLAUDE, tools: [HUBSPOT, SLACK],
-      task: 'Answer the open tickets in the queue', status: 'running', cost: cost('support', 0.96), started: ago(29.5),
+      task: 'Answer the open tickets in the queue', status: 'running', cost: cost('support', 0.96), started: ago(29 + S),
       children: [
         { id: 'billing', name: 'Billing', model: 'Sonnet 5.5', avatar: CLAUDE, tools: [STRIPE], task: 'Refund $240 to Acme Corp', status: status('billing', 'failed'), cost: 0.06, started: ago(22), ended: ago(18), error: 'Stripe declined the refund – the card on file expired' },
       ],
     },
     {
       id: 'ops', name: 'Ops', model: 'Gemini 3.8 Flash', avatar: GEMINI, tools: [STRIPE],
-      task: 'Rotate the API keys', status: status('ops', 'waiting'), cost: 0.05, started: ago(11.5), ask: 'Rotate the Stripe keys in production now?',
+      task: 'Rotate the API keys', status: status('ops', 'waiting'), cost: 0.05, started: ago(11 + S), asked: ago(11), ask: 'Rotate the Stripe keys in production now?',
     },
   ]
 })

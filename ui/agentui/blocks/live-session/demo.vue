@@ -55,24 +55,38 @@ const SCRIPT: StreamMessage[] = [
   { id: 'm10', from: 'coder', to: 'writer', kind: 'ask', at: '14:09', text: 'The Team line is two lines too long for its card – can you cut it?' },
   { id: 'm11', from: 'writer', to: 'coder', kind: 'reply', at: '14:09', replyTo: 'm10', text: '“Everything, together – for teams of 3 and more.”' },
   { id: 'm12', from: 'coder', to: 'you', kind: 'question', at: '14:11', replyTo: 'm1', text: 'The brief says Team is $12, the table suggests $15. Which one do I ship? Both prices are ready in Stripe.' },
+  {
+    id: 'm13', from: 'orch', to: 'all', kind: 'share', at: '14:12',
+    text: 'The pricing page is up for review on the preview deploy.',
+    attachments: [{ label: 'PR #482', kind: 'link', meta: 'GitHub pull request', preview: 'feat/pricing-page – /pricing with the seat picker, ready for review' }],
+  },
 ]
 
 const M = 60_000
-const PLAN: SessionStep[] = [
+const plan = (): SessionStep[] => [
   { id: 'prices', title: 'Compare per-seat prices', agent: 'research', status: 'done', duration: 84_000 },
-  { id: 'copy', title: 'Draft the copy for the three plans', agent: 'writer', status: 'done', duration: 168_000 },
+  { id: 'copy', title: 'Draft the copy for the three plans', agent: 'writer', status: 'active', startedAt: Date.now() - 7 * M - 36_000 },
   { id: 'build', title: 'Build /pricing with the seat picker', agent: 'coder' },
   { id: 'price', title: 'Pick the Team price', agent: 'you' },
   { id: 'review', title: 'Review the preview deploy', agent: 'orch' },
 ]
 
-const FIRST = 6
-const messages = ref<StreamMessage[]>(SCRIPT.slice(0, FIRST))
-const steps = ref<SessionStep[]>(PLAN)
-const startedAt = ref<number>()
-// Tokens the conversation and the files hold, growing with the session
-const talk = ref(25_200)
-const files = ref(19_200)
+// The loop opens on the Writer typing its question, as the original's demo does
+const FIRST = 4
+const TYPE = 650
+const GAP = 790
+const SPAWN_GAP = 1540
+const HOLD = 5250
+const TALK = 18_000
+const FILES = 12_800
+
+// The first render is the same on server and client; times start on mount
+const opening = () => [...SCRIPT.slice(0, FIRST), { ...SCRIPT[FIRST]!, typing: true }]
+const messages = ref<StreamMessage[]>(opening())
+const steps = ref<SessionStep[]>(plan())
+const startedAt = ref<number>(Date.now() - 9 * M)
+const talk = ref(TALK)
+const files = ref(FILES)
 
 let timers: ReturnType<typeof setTimeout>[] = []
 let n = FIRST
@@ -82,47 +96,58 @@ function setStep(id: string, patch: Partial<SessionStep>) {
   steps.value = steps.value.map(s => (s.id === id ? { ...s, ...patch } : s))
 }
 
-function arrived(m: StreamMessage) {
-  talk.value += 1_400 + m.text.length * 12
-  if (m.id === 'm9') {
-    files.value += 25_600
-    setStep('build', { status: 'active', startedAt: Date.now() - 4 * M })
+// The context grows as soon as an agent starts writing
+function started(m: StreamMessage) {
+  talk.value += 3_600
+  if (m.id === 'm7') {
+    files.value += 6_400
+    setStep('copy', { status: 'done', duration: 2 * M + 48_000, startedAt: undefined })
   }
-  if (m.id === 'm12') {
-    setStep('build', { status: 'done', duration: 4 * M + 52_000, startedAt: undefined })
-    setStep('price', { status: 'active', startedAt: Date.now() })
+  if (m.id === 'm8') setStep('build', { status: 'active', startedAt: Date.now() - 3 * M })
+  if (m.id === 'm9') files.value += 25_600
+  if (m.id === 'm12') setStep('price', { status: 'active', startedAt: Date.now() })
+  if (m.id === 'm13') {
+    files.value += 6_400
+    setStep('build', { status: 'done', duration: 3 * M + 30_000, startedAt: undefined })
+    setStep('price', { status: 'done', duration: 42_000, startedAt: undefined })
+    setStep('review', { status: 'active', startedAt: Date.now() - 48_400 })
   }
+}
+
+function arrive(m: StreamMessage) {
+  messages.value = messages.value.map(x => (x.id === m.id ? m : x))
+  if (n >= SCRIPT.length) later(restart, HOLD)
+  else later(step, GAP)
 }
 
 function step() {
-  if (n >= SCRIPT.length) {
-    later(restart, 6000)
-    return
-  }
   const m = SCRIPT[n++]!
+  started(m)
   if (m.kind === 'spawn') {
     messages.value = [...messages.value, m]
-    later(step, 1500)
+    later(step, SPAWN_GAP)
     return
   }
   messages.value = [...messages.value, { ...m, typing: true }]
-  later(() => {
-    messages.value = messages.value.map(x => (x.id === m.id ? m : x))
-    arrived(m)
-    later(step, 1400)
-  }, 1200)
+  later(() => arrive(m), TYPE)
 }
+function begin() {
+  n = FIRST + 1
+  later(() => arrive(SCRIPT[FIRST]!), TYPE + 170)
+}
+// A new loop starts fresh, as the original's does: no count-down of the context
+const loop = ref(0)
 function restart() {
-  n = FIRST
-  messages.value = SCRIPT.slice(0, FIRST)
-  steps.value = PLAN
-  talk.value = 25_200
-  files.value = 19_200
+  loop.value++
+  messages.value = opening()
+  steps.value = plan()
+  talk.value = TALK
+  files.value = FILES
   startedAt.value = Date.now() - 9 * M
-  step()
+  begin()
 }
 
-let clock = 12
+let clock = 13
 function onSend({ text, to, replyTo }: StreamSend) {
   timers.forEach(clearTimeout)
   timers = []
@@ -156,15 +181,13 @@ const context = computed<SessionContext>(() => ({
   ],
 }))
 
-onMounted(() => {
-  startedAt.value = Date.now() - 9 * M
-  later(step, 1200)
-})
+onMounted(begin)
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
   <LiveSession
+    :key="loop"
     class="lsd"
     :agents="agents"
     :messages="messages"

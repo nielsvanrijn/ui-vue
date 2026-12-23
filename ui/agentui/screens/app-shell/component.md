@@ -64,7 +64,7 @@ The shell fills its parent (`h-full w-full`). On the docs site a screen's demo g
 
 ### Slots
 
-`default` (the page; it sits in a full-height scroll container), `sidebar` (`{ collapsed }`, replaces menu + lists), `sidebar-header` (replaces the workspace menu or back button at the top of the expanded sidebar; the collapse button stays), `sidebar-cards`, `logo`, `header-title`, `header-actions`, `panel` (plain work-area content, one tab), `tab-<id>` and `tab` (`{ tab }`) for your own tabs without a `content` component, `panel-tab-icon` (`{ tab }`) to replace a tab's icon.
+`default` (the page; it sits in a full-height scroll container), `sidebar` (`{ collapsed }`, replaces menu + lists), `sidebar-header` (replaces the workspace menu or back button at the top of the expanded sidebar; the collapse button stays), `sidebar-cards`, `logo`, `header-title`, `header-actions`, `panel` (plain work-area content, one tab), `tab-<id>` and `tab` (`{ tab }`) for your own tabs without a `content` component, `panel-tab-icon` (`{ tab }`) to replace a tab's icon, `overlay` (laid over the page panel outside its scroll container, for toasts and floating bars).
 
 ### Shell API
 
@@ -97,6 +97,8 @@ The shell fills its parent (`h-full w-full`). On the docs site a screen's demo g
 
 Checked against the original's full-screen page (1440 × 900) in dark and light, plus the collapsed rail, account menu, workspace menu, tab context menu, three tabs and the expanded Getting started card. Default state: mean grey difference 0.29 (dark) and 0.26 (light) on a 0–255 scale. What remains is the logo and name (the original shows its own mark; ours is a letter tile and "Acme") and small icon shape differences.
 
+Motion was compared frame by frame against the original in dark and light (recorded frame sequences plus the running CSS animations and transitions): folding the sidebar and the work area (columns slide over 420ms while the work area fades and drifts 16px; the open button fades in after 160ms), the rail's logo / expand crossfade, hover on items, icon buttons, search and work-area rows, tab hover and close, and the Getting started card growing into the setup guide and back. Timings and easings match the measured ones.
+
 ## Open points
 
 - The project icon is `folder-open`; the original draws a folder with a curved arrow that has no exact Hugeicons match.
@@ -104,4 +106,6 @@ Checked against the original's full-screen page (1440 × 900) in dark and light,
 - Chats: no ⋯ menu, pin on hover or drag to reorder / into a folder.
 - The New tab's address field only emits on Enter (no browser view); a tool's ⋯ button has no menu.
 - Inset with `header`: the original's layout for this combination wasn't visible; ours puts the bar at the top of the page panel with a line under it.
+- The account, workspace and tab menus and the search palette use Nuxt UI's own open and close animations; the original's menus scale in from 0.96 with a 4px drift over 220ms, its palette fades and drops 6px over 200–260ms.
+- The expanded setup guide has no minimize button, like the original; it is our own markup with the Setup Guide's metrics because Setup Guide has no prop to hide that button.
 - Menus, popovers, tooltips and modals teleport to Nuxt UI's portal target. On the docs site the screen stage provides one inside its scaled canvas, so they scale with the screen (and stay inside the stage); elsewhere they go to `body`.

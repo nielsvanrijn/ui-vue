@@ -16,21 +16,21 @@ What people ask AI assistants. A soft gradient hero with one field: type a promp
 
 ## Behaviour, keyboard and accessibility
 
+- The two mode groups have a fill that slides between their buttons (380 ms) and a small dark tooltip on hover or focus.
 - The field is a `combobox` with its searches as a `listbox` (`aria-activedescendant`). ↓/↑ move through them, Enter picks the highlighted one or analyses what was typed, Esc closes the list. The typed part is bright in each suggestion.
 - Bulk analysis (a `switch`): Enter starts a new line, ⌘/Ctrl+Enter analyses every line; a counter shows the number of prompts. The page mode (link icon) turns bulk off and changes the placeholder.
 - The two mode buttons and Rising / Falling are radio groups with ←/→/Home/End.
 - Keywords are buttons named with volume and change. The field never shows a focus ring; its card gets a firmer edge instead.
-- The hero's light drifts: three layers on 9, 11 and 13 s loops. The list drops open under the field, joined to it as one card; results rise in above the keywords. With reduced motion the light holds still and nothing slides.
+- The hero's light drifts: three layers on 9, 11 and 13 s loops. The list opens under the field at once, joined to it as one card; results rise in above the keywords (320 ms). With reduced motion the light holds still and nothing slides.
 - Below 760px of page width the keyword lists stack and the result rows drop the year and the share.
 
 ## Check against the original
 
-Compared at 1440 × 900 in dark and light with the original's full-screen page, plus typing with the list open, a single and a bulk analysis, the Loading and Empty states. Mean grey diff over the page panel: 2.4 (dark) and 1.9 (light); the hero drifts, so part of that is timing. Layout, sizes, colours and type match.
+Motion was compared in dark and light: the hero's drift loops, the field's focus edge, the list, the results and the switches. Compared at 1440 × 900 in dark and light with the original's full-screen page, plus typing with the list open, a single and a bulk analysis, the Loading and Empty states. Mean grey diff over the page panel: 2.4 (dark) and 1.9 (light); the hero drifts, so part of that is timing. Layout, sizes, colours and type match.
 
 - The original's hero has a photographic light layer (diagonal beams). Ours is CSS gradients only, with the same colours and drift loops, so the beams are softer.
 - Sample data uses "acme" where the original names its own brand; sparklines and made-up analysis numbers are our own.
 
 ## Open points
 
-- The mode buttons' tooltips are plain `title` attributes.
 - What a real page analysis returns is up to `analyse`; the made-up one picks four sample prompts.

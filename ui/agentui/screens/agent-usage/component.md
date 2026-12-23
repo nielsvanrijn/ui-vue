@@ -24,12 +24,14 @@ The curve is one `role="img"` named with the sum, budget and forecast; focused, 
 
 ## Motion
 
-On load the curve draws in, its fill fades up, today's point breathes and the bars grow from the left. A finished run rolls the changed digits of the sum, share, forecast, runs and the group's amount, and shows "+€0.42 · task" for a few seconds. Reduced motion turns all of it off.
+On load the curve draws in (1.1 s), its fill fades up (from 0.3 s), the dashed forecast fades in (from 0.9 s), today's point starts pulsing (from 1.1 s, every 2.2 s) and the bars grow from the left. A finished run rolls the changed digits in from below (out above; the other way when a number drops) in 600 ms, moves today's point and the bars, and shows "+€0.42 · task" for 2.6 s. The Projects / Models pill slides. Reduced motion turns all of it off.
+
+The demo plays a run every 3.4 s, cycling through five sample runs (`SAMPLE_RUNS`), as the original's preview does; each run's `tokens` add to the month's tokens.
 
 ## Checked
 
-Compared at 1440×900 with the original's full page in dark and light, plus Loading, Empty, Models and the day reading on the curve.
+Compared at 1440×900 with the original's full page in dark and light, plus Loading, Empty, Models and the day reading on the curve. Motion was compared as frame sequences in dark and light: the load, a run's moment (paused and seeked) and switching to Models.
 
 ## Open points
 
-- The models sample (names and amounts) is ours; the original's Models view wasn't compared in detail.
+- Which model each sample run belongs to is a guess; the Models view's amounts and colours match the original's at rest.

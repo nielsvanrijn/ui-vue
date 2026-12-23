@@ -29,7 +29,7 @@ const STATUS_LABEL = { working: 'Working', idle: 'Idle', paused: 'Paused' } as c
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea, type WorkAreaTab } from '../app-shell/shell'
 import PixelMark from '../../agents/agent-roadmap/PixelMark.vue'
@@ -130,14 +130,71 @@ const creating = ref(false)
 const landed = ref<string | null>(null)
 function create(n: NewAgent) {
   const id = `${n.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`
-  const agent: Agent = { id, name: n.name, role: n.role, color: n.color, model: n.model, status: 'idle', lastRun: 'never', runs: 0, cost: 0, daily: Array.from({ length: 14 }, () => 0), owner: 'Alex Morgan', skills: [], apps: [], recent: [] }
+  const agent: Agent = { id, name: n.name, role: n.role, color: n.color, model: n.model, status: 'idle', runs: 0, cost: 0, instructions: `You are ${n.name}. ${n.role.replace(/\.$/, '')}.`, skills: [], apps: [], recent: [] }
   list.value = [...list.value, agent]
   scope.value = 'all'
   landed.value = id
   open(agent)
   emit('create', n)
+  showToast(`${n.name} joined the team`)
+  setTimeout(() => (landed.value = landed.value === id ? null : landed.value), 1400)
   nextTick(() => els.get(id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
 }
+
+// Working agents move through their steps, one agent per tick
+const STEP_MS = 2600
+let stepTimer: ReturnType<typeof setInterval> | undefined
+let turn = 0
+function nextStep() {
+  const live = list.value.filter(a => a.status === 'working' && (a.steps?.length ?? 0) > 1)
+  const a = live[turn++ % Math.max(1, live.length)]
+  if (!a) return
+  const steps = a.steps!
+  const doing = steps[(steps.indexOf(a.doing ?? '') + 1) % steps.length]
+  list.value = list.value.map(x => (x.id === a.id ? { ...x, doing } : x))
+}
+
+// Cards rise in on the first render only, not when the view or scope changes
+const intro = ref(true)
+let introTimer: ReturnType<typeof setTimeout> | undefined
+
+// The selected tab and view sit on a fill that slides between them
+const mounted = ref(false)
+const scopeFill = ref({ x: 0, w: 0 })
+const viewFill = ref({ x: 0, w: 0 })
+function measureFills() {
+  const at = (root: HTMLElement | null) => {
+    const b = root?.querySelector<HTMLElement>('[aria-selected="true"], [aria-checked="true"]')
+    return b ? { x: b.offsetLeft, w: b.offsetWidth } : { x: 0, w: 0 }
+  }
+  scopeFill.value = at(scopesEl.value)
+  viewFill.value = at(viewsEl.value)
+}
+watch([scope, view, () => count('all')], () => nextTick(measureFills))
+
+const toast = ref('')
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+function showToast(text: string) {
+  toast.value = ''
+  clearTimeout(toastTimer)
+  nextTick(() => {
+    toast.value = text
+    toastTimer = setTimeout(() => (toast.value = ''), 2200)
+  })
+}
+
+onMounted(() => {
+  mounted.value = true
+  measureFills()
+  document.fonts?.ready.then(measureFills)
+  introTimer = setTimeout(() => (intro.value = false), 1200)
+  stepTimer = setInterval(nextStep, STEP_MS)
+})
+onBeforeUnmount(() => {
+  clearInterval(stepTimer)
+  clearTimeout(introTimer)
+  clearTimeout(toastTimer)
+})
 
 const showAll = ref(false)
 watch(openId, () => (showAll.value = false))
@@ -158,14 +215,15 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
   >
     <div class="agn flex h-full min-h-0 flex-col">
       <div class="flex h-12 shrink-0 items-center justify-between gap-3 py-2.5 pr-3 pl-3.5">
-        <span ref="scopesEl" class="-m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Agents">
+        <span ref="scopesEl" class="relative -m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Agents">
+          <span v-if="mounted" class="agn-fill rounded-lg" aria-hidden="true" :style="{ transform: `translateX(${scopeFill.x}px)`, width: `${scopeFill.w}px` }" />
           <button
             v-for="s in SCOPES"
             :key="s.id"
             type="button"
             role="tab"
-            class="agn-ring flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5"
-            :class="scope === s.id ? 'bg-(--as-chip) font-medium text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
+            class="agn-ring agn-seg relative flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5"
+            :class="[scope === s.id ? 'font-medium text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', scope === s.id && !mounted && 'bg-(--as-chip)']"
             :aria-selected="scope === s.id"
             :tabindex="scope === s.id ? 0 : -1"
             @click="scope = s.id"
@@ -175,13 +233,14 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
           </button>
         </span>
         <span class="flex shrink-0 items-center gap-1">
-          <span ref="viewsEl" class="mr-1 flex gap-0.5" role="radiogroup" aria-label="View">
+          <span ref="viewsEl" class="relative mr-1 flex gap-0.5" role="radiogroup" aria-label="View">
+            <span v-if="mounted" class="agn-fill rounded-[7px]" aria-hidden="true" :style="{ transform: `translateX(${viewFill.x}px)`, width: `${viewFill.w}px` }" />
             <UTooltip v-for="v in (['grid', 'list'] as const)" :key="v" :text="v === 'grid' ? 'Grid' : 'List'">
               <button
                 type="button"
                 role="radio"
-                class="agn-ring grid size-7 place-items-center rounded-[7px]"
-                :class="view === v ? 'bg-(--as-chip) text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
+                class="agn-ring agn-seg relative grid size-7 place-items-center rounded-[7px]"
+                :class="[view === v ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', view === v && !mounted && 'bg-(--as-chip)']"
                 :aria-checked="view === v"
                 :aria-label="v === 'grid' ? 'Grid' : 'List'"
                 :tabindex="view === v ? 0 : -1"
@@ -226,10 +285,10 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
           <li
             v-for="(a, i) in visible"
             :key="a.id"
-            class="agn-card agn-rise relative rounded-xl"
-            :class="landed === a.id && 'agn-landed'"
+            class="agn-card relative rounded-xl"
+            :class="landed === a.id ? 'agn-landed' : intro && 'agn-rise'"
             :data-status="a.status"
-            :style="{ animationDelay: `${i * 40}ms` }"
+            :style="{ animationDelay: `${i * 35}ms` }"
           >
             <button
               :ref="el => setEl(a.id, el)"
@@ -256,7 +315,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
                 <span v-if="a.apps?.length" class="flex p-px" aria-hidden="true">
                   <span v-for="(app, j) in a.apps" :key="app.name" class="agn-app grid size-[18px] place-items-center rounded-[5px]" :class="j > 0 && '-ml-1'"><UIcon :name="app.icon" class="size-[11px]" :style="{ color: app.color }" /></span>
                 </span>
-                <span class="truncate text-(--as-muted)">{{ a.apps?.length ? `Access to ${a.apps.length} ${a.apps.length === 1 ? 'app' : 'apps'}` : 'No apps yet' }}</span>
+                <span class="truncate text-(--as-muted)">{{ a.apps?.length ? `Access to ${a.apps.length} ${a.apps.length === 1 ? 'app' : 'apps'}` : 'No app access yet' }}</span>
               </span>
               <span class="flex items-center justify-between gap-2">
                 <span class="flex h-[18px] min-w-0 items-center gap-[5px] rounded-[5px] bg-(--as-chip) pr-1.5 pl-[5px] text-[11.5px]/[18px] text-(--as-muted)">
@@ -274,7 +333,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 
         <!-- List -->
         <ul v-else class="agn-list mx-auto grid max-w-[720px] overflow-hidden rounded-xl">
-          <li v-for="(a, i) in visible" :key="a.id" class="agn-rise" :class="landed === a.id && 'agn-landed'" :data-status="a.status" :style="{ animationDelay: `${i * 30}ms` }">
+          <li v-for="(a, i) in visible" :key="a.id" :class="landed === a.id ? 'agn-landed' : intro && 'agn-rise'" :data-status="a.status" :style="{ animationDelay: `${i * 35}ms` }">
             <button
               :ref="el => setEl(a.id, el)"
               type="button"
@@ -301,6 +360,14 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
       </div>
       <span class="sr-only" aria-live="polite">{{ loading ? '' : summary }}</span>
     </div>
+
+    <template #overlay>
+      <div class="agn-toast-at" role="status" aria-live="polite">
+        <span v-if="toast" class="agn-toast flex h-9 items-center gap-2 rounded-full pr-3.5 pl-3">
+          <UIcon name="i-hugeicons-tick-02" class="size-4" />{{ toast }}
+        </span>
+      </div>
+    </template>
 
     <template #tab-agent>
       <div v-if="loading" class="grid gap-8 px-2 pt-2 pb-7" aria-busy="true">
@@ -359,7 +426,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
           </template>
         </dl>
 
-        <section class="grid gap-2.5" aria-label="Runs">
+        <section v-if="current.daily" class="grid gap-2.5" aria-label="Runs">
           <h3 class="flex items-center justify-between text-xs/4 font-medium text-(--as-muted)">
             Runs<span class="font-normal text-(--as-faint) tabular-nums">{{ current.runs }} this week · {{ euro(current.cost, true) }}</span>
           </h3>
@@ -374,7 +441,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
                   :key="i"
                   class="agn-bar w-[9px] rounded-[3px_3px_1px_1px]"
                   :data-now="i >= (current.daily?.length ?? 0) - 7 || undefined"
-                  :style="{ height: `${Math.max(v ? 4 : 2, (v / chartMax) * 72)}px`, animationDelay: `${i * 35}ms` }"
+                  :style="{ height: `${Math.max(v ? 4 : 2, (v / chartMax) * 72)}px`, animationDelay: `${i * 24}ms` }"
                 />
               </div>
             </div>
@@ -393,13 +460,13 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
             <p class="leading-5" :class="!showAll && 'line-clamp-4'" dir="auto">
               {{ current.instructions }}
             </p>
-            <button type="button" class="agn-ring -mb-1 -ml-1.5 flex h-[22px] w-fit items-center rounded-md px-1.5 text-xs text-(--as-muted) hover:text-(--as-ink)" :aria-expanded="showAll" @click="showAll = !showAll">
+            <button v-if="current.instructions.length > 160" type="button" class="agn-ring -mb-1 -ml-1.5 flex h-[22px] w-fit items-center rounded-md px-1.5 text-xs text-(--as-muted) hover:text-(--as-ink)" :aria-expanded="showAll" @click="showAll = !showAll">
               {{ showAll ? 'Show less' : 'Show all' }}
             </button>
           </div>
         </section>
 
-        <section class="grid gap-2.5" aria-label="Skills and apps">
+        <section v-if="current.skills?.length || current.apps?.length" class="grid gap-2.5" aria-label="Skills and apps">
           <h3 class="flex items-center justify-between text-xs/4 font-medium text-(--as-muted)">
             Skills
             <button type="button" class="agn-ring -my-[3px] -mr-1.5 flex h-[22px] items-center gap-0.5 rounded-md px-1.5 font-normal hover:text-(--as-ink)" @click="emit('navigate', 'Skills')">
@@ -426,11 +493,14 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
           </div>
         </section>
 
-        <section v-if="current.recent?.length" class="grid gap-2.5" aria-label="Recent tasks">
+        <section v-if="current.recent" class="grid gap-2.5" aria-label="Recent tasks">
           <h3 class="text-xs/4 font-medium text-(--as-muted)">
             Recent tasks
           </h3>
-          <ul class="grid gap-2">
+          <p v-if="!current.recent.length" class="text-(--as-faint)">
+            Nothing yet – give it a first task in the Thread.
+          </p>
+          <ul v-else class="grid gap-2">
             <li v-for="r in current.recent" :key="r.title" class="flex items-center gap-2.5 leading-5">
               <span class="agn-state size-2 shrink-0 rounded-full" :data-state="r.state" aria-hidden="true" />
               <span class="min-w-0 flex-1 truncate" dir="auto">{{ r.title }}</span>
@@ -456,7 +526,9 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
   --agn-well: #f6f6f6;
   --agn-ring: rgba(0, 0, 0, 0.08);
   --agn-green: #5fc88a;
-  --agn-wave: rgba(1, 144, 254, 0.14);
+  --agn-wave: rgba(1, 144, 254, 0.12);
+  --agn-card-hover: #fbfbfb;
+  --agn-ring-soft: rgba(0, 0, 0, 0.05);
 }
 :where(.dark, [data-theme="dark"]) .agn {
   --agn-badge-blue: #7cc3fe;
@@ -467,11 +539,16 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
   --agn-bar-now: #096dbb;
   --agn-well: #222225;
   --agn-ring: rgba(255, 255, 255, 0.09);
-  --agn-wave: rgba(79, 176, 254, 0.16);
+  --agn-wave: rgba(79, 176, 254, 0.13);
+  --agn-card-hover: #1f1f22;
+  --agn-ring-soft: rgba(255, 255, 255, 0.06);
 }
-.agn-card { background: var(--as-card); box-shadow: inset 0 0 0 0.5px var(--agn-ring); transition: box-shadow 0.2s; }
-.agn-card:hover { box-shadow: inset 0 0 0 0.5px var(--as-line-strong), 0 2px 8px -2px rgba(0, 0, 0, 0.08); }
-.agn-card:has([aria-current]) { box-shadow: inset 0 0 0 0.5px var(--as-line-strong); }
+.agn-card { background: var(--as-card); box-shadow: inset 0 0 0 0.5px var(--agn-ring); transition: box-shadow 0.16s, background-color 0.16s; }
+.agn-card:hover { background: var(--agn-card-hover); box-shadow: inset 0 0 0 0.5px var(--agn-ring-soft), 0 1px 2px rgba(0, 0, 0, 0.04), 0 3px 8px -4px rgba(0, 0, 0, 0.08); }
+.agn-fill { position: absolute; top: 2px; left: 0; height: 28px; background: var(--as-chip); transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), width 0.38s cubic-bezier(0.32, 0.72, 0, 1); }
+.agn-seg { transition: color 0.2s; }
+.agn-toast-at { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 5; }
+.agn-toast { background: var(--as-ink); color: var(--as-card); white-space: nowrap; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35); animation: agn-toast 2.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .agn-tile, .agn-app { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--agn-ring), 0 1px 2px rgba(0, 0, 0, 0.06); color: var(--as-ink); }
 .agn-tag { box-shadow: inset 0 0 0 0.5px var(--agn-ring); color: var(--as-text); }
 .agn-well { background: var(--agn-well); }
@@ -479,8 +556,8 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 .agn-list li + li .agn-row { box-shadow: inset 0 0.5px 0 var(--as-line); }
 .agn-row[aria-current] { background: var(--as-hover); }
 :where(.dark, [data-theme="dark"]) .agn-mono { filter: invert(1); }
-.agn-primary { background: var(--as-ink); color: var(--as-card); }
-.agn-primary:hover { background: var(--as-strong); }
+.agn-primary { background: var(--as-ink); color: var(--as-card); transition: opacity 0.14s; }
+.agn-primary:hover:not(:disabled) { opacity: 0.88; }
 .agn-ring:focus { outline: none; }
 .agn-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 .agn-status { color: var(--as-muted); background: var(--as-chip); }
@@ -488,35 +565,41 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 .agn-status[data-status="paused"] { color: var(--agn-badge-amber); background: var(--agn-badge-amber-bg); }
 [data-status="paused"] .agn-dim { opacity: 0.55; }
 .agn-dot { background: var(--as-faint); }
-.agn-dot[data-status="working"] { background: var(--agn-green); animation: agn-breathe 2.4s ease-in-out infinite; }
+.agn-dot[data-status="working"] { background: var(--agn-green); animation: agn-breathe 2s ease-in-out infinite; }
 .agn-dot[data-status="paused"] { background: var(--agn-badge-amber); }
 .agn-state[data-state="running"] { box-shadow: inset 0 0 0 1.5px #4fb0fe; }
 .agn-state[data-state="done"] { background: var(--agn-green); }
 .agn-state[data-state="failed"] { background: #f04438; }
 .agn-plot { background: repeating-linear-gradient(90deg, var(--as-line-strong) 0 2px, transparent 2px 5px) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--as-line-strong) 0 2px, transparent 2px 5px) 0 50% / 100% 1px no-repeat, linear-gradient(var(--as-line-strong), var(--as-line-strong)) 0 100% / 100% 1px no-repeat; }
-.agn-bar { background: var(--agn-bar); transform-origin: bottom; animation: agn-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.agn-bar { background: var(--agn-bar); transform-origin: bottom; animation: agn-grow 0.52s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 .agn-bar[data-now] { background: var(--agn-bar-now); }
-.agn-rise { animation: agn-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.agn-landed { animation: agn-land 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.agn-rise { animation: agn-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.agn-landed { animation: agn-land 0.56s cubic-bezier(0.23, 1, 0.32, 1) backwards; animation-delay: 0s !important; }
 .agn-landed::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(100deg, transparent 30%, var(--agn-wave) 50%, transparent 70%) no-repeat -100% 0 / 60% 100%;
-  animation: agn-wave 1.1s ease-out 0.3s forwards;
+  background: linear-gradient(105deg, transparent 35%, var(--agn-wave) 50%, transparent 65%) no-repeat 120% 0 / 250% 100%;
+  opacity: 0;
+  animation: agn-wave 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.22s;
 }
 @media (max-width: 720px) { .agn-wide { display: none; } }
 @media (max-width: 560px) { .agn-nums { display: none; } }
 @media (pointer: coarse) { .agn button { min-height: 36px; } }
-@keyframes agn-rise { from { opacity: 0; transform: translateY(4px); } }
-@keyframes agn-land { from { opacity: 0; filter: blur(6px); transform: scale(0.98); } }
-@keyframes agn-wave { to { background-position: 220% 0; } }
+@keyframes agn-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes agn-land { from { opacity: 0; filter: blur(4px); transform: translateY(10px) scale(0.97); } }
+@keyframes agn-wave { 0%, 85% { opacity: 1; } from { background-position: 120% 0; } to { background-position: -20% 0; opacity: 0; } }
+@keyframes agn-toast { from { opacity: 0; transform: translateY(12px) scale(0.96); } 12%, 85% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px); } }
 @keyframes agn-grow { from { transform: scaleY(0); } }
-@keyframes agn-breathe { 50% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--agn-green) 22%, transparent); } }
+@keyframes agn-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--agn-green) 22%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--agn-green) 8%, transparent); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .agn-bar, .agn-rise, .agn-landed, .agn-landed::after, .agn-dot { animation: none !important; }
+  .agn-bar, .agn-rise, .agn-landed, .agn-landed::after, .agn-dot, .agn-toast { animation: none !important; }
+  .agn-fill { transition: none; }
   .agn .rmpx-twinkle rect { animation: none; }
 }
 </style>

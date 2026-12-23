@@ -117,7 +117,7 @@ async function install(s: Skill) {
   live.value = `${L.value.installing} ${s.name}`
   await Promise.allSettled([wait(MIN_INSTALL), Promise.resolve(props.onInstall?.(s.id))])
   installing.value = { ...installing.value, [s.id]: 'done' }
-  await wait(450)
+  await wait(800)
   const { [s.id]: _, ...rest } = installing.value
   installing.value = rest
   update(s.id, { installed: true, enabled: true, uses: 0 })
@@ -258,7 +258,7 @@ function cardLabel(s: Skill) {
             :key="c"
             type="button"
             role="tab"
-            class="agk-ring h-7 shrink-0 rounded-md px-2"
+            class="agk-ring agk-chip h-7 shrink-0 rounded-md px-2"
             :class="category === c ? 'bg-(--as-chip) text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
             :aria-selected="category === c"
             :tabindex="category === c ? 0 : -1"
@@ -316,7 +316,7 @@ function cardLabel(s: Skill) {
 
         <section :aria-label="L.discover">
           <h2 class="flex items-center gap-2 leading-5 font-medium text-(--as-ink)">
-            {{ L.discover }}<span class="text-xs font-normal text-(--as-faint) tabular-nums">{{ list.filter(s => !s.installed).length }}</span>
+            {{ L.discover }}<span class="agk-tick text-xs font-normal text-(--as-faint) tabular-nums">{{ list.filter(s => !s.installed).length }}</span>
           </h2>
           <p class="mb-2.5 text-[12.5px]/[18px] text-(--as-muted)">
             {{ L.discoverSub }}
@@ -416,7 +416,8 @@ function cardLabel(s: Skill) {
                   class="agk-bar w-[9px] rounded-[3px_3px_1px_1px]"
                   :data-tone="current.tone ?? 'blue'"
                   :data-now="i >= current.daily.length - 7 || undefined"
-                  :style="{ height: `${Math.max(2, (v / chartMax) * 72)}px`, animationDelay: `${i * 35}ms` }"
+                  :data-off="(current.installed && !current.enabled) || undefined"
+                  :style="{ height: `${Math.max(2, (v / chartMax) * 72)}px`, animationDelay: `${i * 24}ms` }"
                 />
               </div>
             </div>
@@ -488,14 +489,20 @@ function cardLabel(s: Skill) {
 .agk {
   --agk-ring: rgba(0, 0, 0, 0.08);
   --agk-well: #f6f6f6;
-  --agk-off: rgba(0, 0, 0, 0.1);
+  --agk-off: #dadada;
+  --agk-card-hover: #fbfbfb;
+  --agk-ring-hover: rgba(0, 0, 0, 0.05);
+  --agk-done: #e0f2ff;
   --agk-glow: rgba(1, 144, 254, 0.18);
   --agk-on: #0190fe;
 }
 :where(.dark, [data-theme="dark"]) .agk {
   --agk-ring: rgba(255, 255, 255, 0.09);
   --agk-well: #222225;
-  --agk-off: rgba(255, 255, 255, 0.12);
+  --agk-off: #3c3c3f;
+  --agk-card-hover: #1f1f22;
+  --agk-ring-hover: rgba(255, 255, 255, 0.06);
+  --agk-done: #212d39;
   --agk-glow: rgba(79, 176, 254, 0.2);
   --agk-on: #4fb0fe;
 }
@@ -516,27 +523,43 @@ function cardLabel(s: Skill) {
 :where(.dark, [data-theme="dark"]) .agk [data-tone="amber"] { --agk-tone: #e6c24d; }
 :where(.dark, [data-theme="dark"]) .agk [data-tone="indigo"] { --agk-tone: #9d9dff; }
 .agk-mark { color: var(--agk-tone); background: color-mix(in oklab, var(--agk-tone) 14%, var(--as-card)); }
-.agk-card { background: var(--as-card); box-shadow: inset 0 0 0 0.5px var(--agk-ring); transition: box-shadow 0.2s, opacity 0.3s, transform 0.3s; }
-.agk-card:hover { box-shadow: inset 0 0 0 0.5px var(--as-line-strong), 0 2px 8px -2px rgba(0, 0, 0, 0.08); }
+.agk-card { background: var(--as-card); box-shadow: inset 0 0 0 0.5px var(--agk-ring); transition: background-color 0.16s, box-shadow 0.16s; }
+.agk-card:hover { background: var(--agk-card-hover); box-shadow: inset 0 0 0 0.5px var(--agk-ring-hover), 0 1px 2px rgba(0, 0, 0, 0.04), 0 3px 8px -4px rgba(0, 0, 0, 0.08); }
 .agk-card:has([aria-current]) { box-shadow: inset 0 0 0 0.5px var(--as-line-strong); }
-.agk-card[data-off] .agk-mark { opacity: 0.55; }
+.agk-mark { transition: filter 0.2s, opacity 0.2s; }
+.agk-card[data-off] .agk-mark { opacity: 0.55; filter: grayscale(1); }
+.agk-name, .agk-desc { transition: color 0.2s; }
 .agk-card[data-off] :is(.agk-name, .agk-desc) { color: var(--as-faint); }
 .agk-switch { background: var(--agk-off); transition: background-color 0.2s; }
 .agk-switch[aria-checked="true"] { background: var(--agk-on); }
-.agk-knob { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.agk-chip { transition: background-color 0.14s, color 0.14s; }
+.agk-knob { transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1); }
 .agk-switch[aria-checked="true"] .agk-knob { transform: translateX(10px); }
-.agk-install { background: var(--as-card); box-shadow: inset 0 0 0 0.5px var(--as-line-strong); }
+.agk-install { background: var(--as-card); box-shadow: inset 0 0 0 0.5px var(--as-line-strong); transition: background-color 0.14s, box-shadow 0.14s, color 0.14s; }
+.agk-install[data-state="ring"] { color: var(--agk-on); }
+.agk-install[data-state="done"] { background: var(--agk-done); box-shadow: none; color: var(--agk-on); }
 .agk-install:not(:disabled):hover { background: var(--as-chip); }
 .agk-ring-fill { stroke-dasharray: 1; stroke-dashoffset: 1; animation: agk-fill 1.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-.agk-pop { animation: agk-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.agk-leaving { opacity: 0; transform: scale(0.97); }
-.agk-landed { animation: agk-land 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards, agk-glow 1.4s ease-out 0.2s; }
-.agk-tick { animation: agk-tick 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.agk-pop { animation: agk-pop 0.36s cubic-bezier(0.23, 1, 0.32, 1); }
+.agk-leaving { animation: agk-leave 0.9s ease 0.4s both; }
+.agk-landed { animation: agk-land 0.56s cubic-bezier(0.23, 1, 0.32, 1) backwards, agk-glow 1.2s ease; }
+.agk-landed::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--agk-on) 13%, transparent) 50%, transparent 65%) 0 0 / 250% 100% no-repeat;
+  animation: agk-wave 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.22s both;
+}
+.agk-bar { transition: background-color 0.2s; }
+.agk-bar[data-off] { background: var(--agk-off); }
+.agk-tick { animation: agk-tick 0.42s cubic-bezier(0.23, 1, 0.32, 1); }
 .agk-well { background: var(--agk-well); }
 .agk-n { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--agk-ring); }
 .agk-need { box-shadow: inset 0 0 0 0.5px var(--agk-ring); }
 .agk-plot { background: repeating-linear-gradient(90deg, var(--as-line-strong) 0 2px, transparent 2px 5px) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--as-line-strong) 0 2px, transparent 2px 5px) 0 50% / 100% 1px no-repeat, linear-gradient(var(--as-line-strong), var(--as-line-strong)) 0 100% / 100% 1px no-repeat; }
-.agk-bar { background: color-mix(in oklab, var(--agk-tone) 30%, var(--as-card)); transform-origin: bottom; animation: agk-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.agk-bar { background: color-mix(in oklab, var(--agk-tone) 30%, var(--as-card)); transform-origin: bottom; animation: agk-grow 0.52s cubic-bezier(0.23, 1, 0.32, 1) both; }
 .agk-bar[data-now] { background: color-mix(in oklab, var(--agk-tone) 75%, var(--as-card)); }
 .agk-primary { background: var(--as-ink); color: var(--as-card); }
 .agk-ring:focus { outline: none; }
@@ -548,13 +571,15 @@ function cardLabel(s: Skill) {
 }
 @keyframes agk-fill { to { stroke-dashoffset: 0; } }
 @keyframes agk-pop { from { transform: scale(0.4); opacity: 0; } }
-@keyframes agk-land { from { opacity: 0; filter: blur(6px); transform: scale(0.98); } }
-@keyframes agk-glow { 0% { box-shadow: inset 0 0 0 0.5px var(--agk-ring), 0 0 0 0 var(--agk-glow); } 30% { box-shadow: inset 0 0 0 1px #4fb0fe, 0 0 16px 2px var(--agk-glow); } }
-@keyframes agk-tick { from { transform: translateY(4px); opacity: 0; } }
+@keyframes agk-leave { to { opacity: 0.45; } }
+@keyframes agk-land { from { opacity: 0; filter: blur(4px); transform: translateY(10px) scale(0.97); } }
+@keyframes agk-glow { 0%, 40% { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--agk-on) 35%, transparent), 0 4px 14px -6px color-mix(in srgb, var(--agk-on) 22%, transparent); } }
+@keyframes agk-wave { from { background-position: 120% 0; } 85% { opacity: 1; } to { background-position: -20% 0; opacity: 0; } }
+@keyframes agk-tick { from { transform: translateY(3px); opacity: 0.3; } }
 @keyframes agk-grow { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) {
   .agk-ring-fill { animation: none; stroke-dashoffset: 0; }
-  .agk-pop, .agk-landed, .agk-tick, .agk-bar { animation: none !important; }
+  .agk-pop, .agk-landed, .agk-landed::after, .agk-leaving, .agk-tick, .agk-bar { animation: none !important; }
   .agk-card, .agk-knob, .agk-switch { transition: none; }
 }
 </style>

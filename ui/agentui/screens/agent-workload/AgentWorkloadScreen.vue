@@ -48,7 +48,6 @@ const hourNow = computed(() => {
   return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600
 })
 const nowSlot = computed(() => Math.min(SLOTS - 1, Math.floor(hourNow.value * 2)))
-const nowFrac = computed(() => hourNow.value * 2 - nowSlot.value)
 const nowLabel = computed(() => {
   const h = Math.floor(hourNow.value)
   return `${String(h).padStart(2, '0')}:${String(Math.floor((hourNow.value - h) * 60)).padStart(2, '0')}`
@@ -72,8 +71,15 @@ const longest = computed(() => {
   return best
 })
 
-function stats(a: AwlAgent) {
-  const now = a.load[nowSlot.value] ?? a.load.at(-1) ?? 0
+// Before mounting the load stays put; after that it drifts a little every second
+function drift(i: number) {
+  if (!mounted.value || props.now != null) return 0
+  const t = clock.value / 1000
+  return 0.03 * Math.sin(t / 2.3 + i * 1.7) + 0.015 * Math.sin(t / 0.9 + i)
+}
+function stats(a: AwlAgent, i: number) {
+  const base = a.load[nowSlot.value] ?? a.load.at(-1) ?? 0
+  const now = base > 0.02 && base < 0.98 ? Math.min(0.97, Math.max(0.03, base + drift(i))) : base
   const atLimit = a.load.filter(v => v >= 0.98).length / 2
   // Ties at the top (at its limit) count from the middle of the stretch
   const top = Math.max(...a.load, 0)
@@ -88,7 +94,7 @@ function stats(a: AwlAgent) {
   })
   return { now, atLimit, peak: slotTime(Math.floor(peakAt / 2) * 2), runs: sum(a.runs), stretches }
 }
-const rows = computed(() => list.value.map(a => ({ agent: a, ...stats(a) })))
+const rows = computed(() => list.value.map((a, i) => ({ agent: a, ...stats(a, i) })))
 const hours = (h: number) => (h % 1 ? `${Math.floor(h)}h 30m` : `${h}h`)
 
 /* ---------- Map ---------- */
@@ -177,7 +183,7 @@ let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   clock.value = Date.now()
   mounted.value = true
-  timer = setInterval(() => (clock.value = Date.now()), 30_000)
+  timer = setInterval(() => (clock.value = Date.now()), 1000)
 })
 onBeforeUnmount(() => clearInterval(timer))
 </script>
@@ -192,13 +198,13 @@ onBeforeUnmount(() => clearInterval(timer))
     @navigate="emit('navigate', $event)"
   >
     <div class="awl @container flex h-full min-h-0 flex-col">
-      <header class="flex h-12 shrink-0 items-center gap-3 pr-12 pl-5">
+      <header class="awl-head relative z-[3] flex h-12 shrink-0 items-center gap-3 pr-12 pl-5">
         <h1 class="m-0 truncate text-[13px]/5 font-medium text-(--as-ink)">
           {{ title }}
         </h1>
       </header>
 
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="awl-scroll min-h-0 flex-1 overflow-auto">
         <div v-if="empty && !loading" class="grid h-full place-items-center px-6 pb-12">
           <EmptyState title="No runs today" text="Once an agent runs, its load shows up here hour by hour – with its limit, the busiest hour and the longest wait." icon="i-hugeicons-chart-line-data-01" class="max-w-[420px]" />
         </div>
@@ -276,7 +282,7 @@ onBeforeUnmount(() => clearInterval(timer))
                       :data-ahead="cell(a, i).ahead || undefined"
                       :data-now="cell(a, i).now || undefined"
                       :data-focus="(tip && tip.row === r && tip.col === i) || undefined"
-                      :style="{ animationDelay: `${(r * 3 + i) * 9}ms`, '--awl-fill': cell(a, i).now ? `${Math.round(nowFrac * 100)}%` : undefined }"
+                      :style="{ animationDelay: `${(r * 2 + i) * 8}ms` }"
                       @pointerenter="showTip(r, i, $event.currentTarget as HTMLElement)"
                     />
                   </span>
@@ -331,12 +337,12 @@ onBeforeUnmount(() => clearInterval(timer))
                     :aria-label="rowLabel(r)"
                     @click="toggle(r.agent.id)"
                   >
-                    <AgentMark :id="r.agent.id" :size="12" :color="r.agent.color" :working="r.now > 0.02" />
+                    <AgentMark :id="r.agent.id" :size="12" :color="r.agent.color" />
                     <span class="flex min-w-0 items-center gap-2 text-left">
                       <span class="truncate text-(--as-ink)">{{ r.agent.name }}</span>
                       <span v-if="r.atLimit >= 1" class="awl-badge shrink-0 rounded-[5px] px-1.5 text-[11px]/[18px]" :title="`At its limit for ${hours(r.atLimit)} today`">{{ hours(r.atLimit) }} at limit</span>
                     </span>
-                    <span class="awl-meter-col awl-track block h-1 overflow-hidden rounded-full" aria-hidden="true"><span class="block h-full rounded-full bg-[#0190fe]" :style="{ width: `${Math.round(r.now * 100)}%` }" /></span>
+                    <span class="awl-meter-col awl-track block h-1 overflow-hidden rounded-full" aria-hidden="true"><span class="awl-bar block h-full rounded-full bg-[#0190fe]" :style="{ width: `${Math.round(r.now * 100)}%` }" /></span>
                     <span class="text-xs text-(--as-ink) tabular-nums">{{ Math.round(r.now * 100) }} %</span>
                     <span class="text-xs text-(--as-muted) tabular-nums">{{ r.peak }}</span>
                     <span class="awl-runs-col text-xs text-(--as-muted) tabular-nums">{{ r.runs.toLocaleString('en-US') }}</span>
@@ -352,7 +358,7 @@ onBeforeUnmount(() => clearInterval(timer))
     <template #tab-agent>
       <div v-if="current" class="grid gap-5 px-1 pt-1 pb-4 text-[13px]">
         <div class="flex items-center gap-2.5">
-          <AgentMark :id="current.agent.id" :size="14" :color="current.agent.color" :working="current.now > 0.02" />
+          <AgentMark :id="current.agent.id" :size="14" :color="current.agent.color" />
           <span class="grid">
             <h2 class="m-0 text-[15px]/[22px] font-medium text-(--as-ink)">{{ current.agent.name }}</h2>
             <span class="text-xs text-(--as-muted)">Up to {{ current.agent.limit }} runs at once</span>
@@ -406,22 +412,47 @@ onBeforeUnmount(() => clearInterval(timer))
 </template>
 
 <style>
+/* The header fades the content out under it once the page scrolls */
+.awl { timeline-scope: --awl-scroll; }
+.awl-scroll { scroll-timeline: --awl-scroll y; }
+.awl-head::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 20px;
+  pointer-events: none;
+  background: linear-gradient(var(--as-main), transparent);
+  opacity: 0;
+  animation: awl-head-fade linear both;
+  animation-timeline: --awl-scroll;
+  animation-range: 0 24px;
+}
+@keyframes awl-head-fade { from { opacity: 0; } to { opacity: 1; } }
 .awl-card { background: var(--as-main); box-shadow: inset 0 0 0 1px var(--as-line); }
 .awl-cells { grid-template-columns: repeat(48, minmax(0, 1fr)); }
 .awl-sq {
   --awl-c: #0190fe;
   display: block;
   background: color-mix(in srgb, var(--as-strong) 6%, transparent);
-  animation: awl-in 420ms var(--as-ease) backwards;
+  position: relative;
+  transition: background-color 0.5s;
+  animation: awl-in 0.48s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .awl-sq[data-l="1"] { background: color-mix(in srgb, var(--awl-c) 22%, var(--as-main)); }
 .awl-sq[data-l="2"] { background: color-mix(in srgb, var(--awl-c) 40%, var(--as-main)); }
 .awl-sq[data-l="3"] { background: color-mix(in srgb, var(--awl-c) 65%, var(--as-main)); }
 .awl-sq[data-l="4"] { background: var(--awl-c); }
 .awl-sq[data-ahead] { opacity: 0.4; }
-.awl-sq[data-now] {
-  background: linear-gradient(90deg, var(--awl-c) var(--awl-fill), color-mix(in srgb, var(--awl-c) 22%, var(--as-main)) var(--awl-fill));
-  animation: awl-in 420ms var(--as-ease) backwards, awl-breathe 2.4s ease-in-out 600ms infinite;
+/* The cell for now breathes under a veil */
+.awl-sq[data-now]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--as-main) 55%, transparent);
+  animation: awl-breathe 2.4s ease-in-out infinite;
 }
 .awl-sq[data-focus] { outline: 1.5px solid var(--as-ink); outline-offset: 1px; }
 .awl-map:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 4px; border-radius: 6px; }
@@ -435,10 +466,12 @@ onBeforeUnmount(() => clearInterval(timer))
 .awl-badge { background: rgba(255, 178, 36, 0.14); color: #c77d00; }
 :where(.dark) .awl-badge { color: #ffb84d; }
 .awl-tray { background: var(--as-tray); }
-@keyframes awl-in { from { opacity: 0; transform: scale(0.6); } }
-@keyframes awl-breathe { 50% { filter: brightness(1.25); } }
+.awl-bar { transition: width 0.6s cubic-bezier(0.32, 0.72, 0.24, 1); }
+@keyframes awl-in { from { opacity: 0; transform: scale(0.5); } }
+@keyframes awl-breathe { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .awl-sq, .awl-sq[data-now] { animation: none; }
+  .awl-sq, .awl-sq[data-now]::after { animation: none; }
+  .awl-bar { transition: none; }
 }
 @container (max-width: 640px) {
   .awl-cols { grid-template-columns: 16px minmax(0, 1fr) 40px 48px; }

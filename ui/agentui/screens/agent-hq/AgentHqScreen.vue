@@ -18,7 +18,7 @@ const GROUPS: ShellGroup[] = [{
 }]
 const HOURS = 12
 const whole = (n: number) => Math.round(n).toLocaleString('en-US')
-const STEP_MS = 6000
+const STEP_MS = 2600
 </script>
 
 <script setup lang="ts">
@@ -108,7 +108,6 @@ function startLive() {
   if (props.live && !props.updates && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(tick, STEP_MS)
 }
 onMounted(() => {
-  setTimeout(tick, 1200)
   startLive()
   clock = setInterval(() => (now.value = Date.now()), 30_000)
 })
@@ -229,8 +228,8 @@ function decide(p: HqProject, approved: boolean) {
     :side-cards="false"
     @navigate="current = $event; emit('navigate', $event)"
   >
-    <div class="ahq @container flex h-full min-h-0 flex-col">
-      <header class="flex h-12 shrink-0 items-center justify-between gap-3 pr-3 pl-5">
+    <div class="ahq @container relative flex h-full min-h-0 flex-col">
+      <header class="ahq-head relative z-[3] flex h-12 shrink-0 items-center justify-between gap-3 pr-3 pl-5">
         <h1 class="m-0 truncate text-[13px]/5 font-medium text-(--as-ink)">
           Agent HQ
         </h1>
@@ -240,7 +239,7 @@ function decide(p: HqProject, approved: boolean) {
       </header>
       <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
 
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="ahq-scroll min-h-0 flex-1 overflow-auto">
         <div v-if="empty && !loading" class="grid h-full place-items-center px-6 pb-12">
           <EmptyState title="No agents yet" text="Add an agent and its work shows up here – where it works and what comes out of it." icon="i-hugeicons-ai-user" class="max-w-[420px]">
             <template #action>
@@ -329,8 +328,8 @@ function decide(p: HqProject, approved: boolean) {
               <li v-else-if="!feed.length" class="px-3.5 py-3 text-(--as-muted)">
                 No updates match “{{ query }}”
               </li>
-              <TransitionGroup v-else name="ahq-in">
-                <li v-for="u in feed" :key="u.id" class="ahq-row relative flex h-10 items-center gap-2.5 px-3.5">
+              <template v-else>
+                <li v-for="u in feed" :key="u.id" class="ahq-row ahq-in relative flex h-10 items-center gap-2.5 px-3.5">
                   <button type="button" class="ahq-open absolute inset-0" aria-haspopup="dialog" :aria-label="`${agentOf(u.agent)?.name}: ${u.text}, in ${projectOf(u.project)?.name}, ${ago(u.at, now) === 'now' ? 'just now' : `${ago(u.at, now)} ago`}`" @click="openCard({ kind: 'update', id: u.id })" />
                   <span class="pointer-events-none grid size-5 shrink-0 place-items-center" aria-hidden="true">
                     <UIcon v-if="agentOf(u.agent)?.logo" :name="agentOf(u.agent)!.logo!" class="size-5 text-(--as-strong)" />
@@ -346,7 +345,7 @@ function decide(p: HqProject, approved: boolean) {
                   <span v-if="u.ref" class="pointer-events-none max-w-24 shrink-0 truncate rounded-[5px] bg-(--as-chip) px-1.5 text-[11.5px]/5 font-medium text-(--as-muted)">{{ u.ref }}</span>
                   <span class="pointer-events-none w-11 shrink-0 text-right text-xs text-(--as-faint) tabular-nums">{{ ago(u.at, now) }}</span>
                 </li>
-              </TransitionGroup>
+              </template>
             </ul>
           </section>
         </div>
@@ -418,9 +417,27 @@ function decide(p: HqProject, approved: boolean) {
 .ahq-row:hover { background: var(--as-hover); }
 .ahq-open:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; border-radius: 8px; }
 .ahq-needs { background: color-mix(in srgb, var(--ui-error) 10%, transparent); color: var(--ui-error); }
-.ahq-in-enter-active { transition: opacity 300ms ease, transform 300ms var(--as-ease); }
-.ahq-in-enter-from { opacity: 0; transform: translateY(-8px); }
+.ahq-in { animation: ahq-in 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+@keyframes ahq-in { from { opacity: 0; filter: blur(4px); transform: translateY(-6px); } }
+/* The header fades the content out under it once the page scrolls */
+.ahq { timeline-scope: --ahq-scroll; }
+.ahq-scroll { scroll-timeline: --ahq-scroll y; }
+.ahq-head::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 20px;
+  pointer-events: none;
+  background: linear-gradient(var(--as-main), transparent);
+  opacity: 0;
+  animation: ahq-head-fade linear both;
+  animation-timeline: --ahq-scroll;
+  animation-range: 0 24px;
+}
+@keyframes ahq-head-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .ahq-in-enter-active { transition: none; }
+  .ahq-in { animation: none; }
 }
 </style>

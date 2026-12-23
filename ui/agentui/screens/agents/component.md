@@ -15,7 +15,7 @@ Props: `agents: Agent[]`, `defaultView` (`'grid' | 'list'`), `defaultOpen` (agen
 
 Emits: `pause(agent, paused)`, `create(newAgent)`, `navigate(label)` (sidebar items, plus "Skills" and "Permissions" from the panel).
 
-`Agent`: `{ id, name, role, color, model, status: 'working' | 'idle' | 'paused', doing?, lastRun?, runs, cost, daily?, owner?, instructions?, skills?, apps?: { name, icon, color? }[], recent?: { title, state, at }[], mark?: number[] }`. The screen keeps a local copy, so Pause and New agent show at once. Passing a new `agents` array replaces it.
+`Agent`: `{ id, name, role, color, model, status: 'working' | 'idle' | 'paused', doing?, steps?, lastRun?, runs, cost, daily?, owner?, instructions?, skills?, apps?: { name, icon, color? }[], recent?: { title, state, at }[], mark?: number[] }`. `steps` are the lines a working agent's `doing` cycles through every 2.6 s. The screen keeps a local copy, so Pause and New agent show at once. Passing a new `agents` array replaces it.
 
 ## Keyboard and accessibility
 
@@ -24,10 +24,10 @@ Emits: `pause(agent, paused)`, `create(newAgent)`, `navigate(label)` (sidebar it
 
 ## Comparison with the original
 
-Checked against the original's full-screen page at 1440 × 848, dark and light. Toolbar, card geometry (355 × 127, 14px padding, 22px mark tile, 18px app tiles), status badges, model chip, stats, the panel's sections and the chart all line up to within a pixel or two.
+Checked against the original's full-screen page at 1440 × 848, dark and light. Toolbar, card geometry (355 × 127, 14px padding, 22px mark tile, 18px app tiles), status badges, model chip, stats, the panel's sections and the chart all line up to within a pixel or two. Motion was compared frame by frame in dark and light: card rise, the sliding scope and view fills, the step ticker, the New agent window (no close animation, as in the original), the landing card with its wave and the toast.
 
 ## Open points
 
 - The Grok logo is the self-hosted mark, inverted on dark. The Researcher's web tool uses the OpenAI mark.
 - Below 560px the original moves the tools above the tabs and turns New agent into a +. We keep one toolbar row that scrolls.
-- New agent's model list is fixed (Claude, GPT, Gemini, Grok).
+- New agent's model list is fixed (`MODELS` in `agents.ts`).

@@ -20,9 +20,8 @@ Enter or a comma adds a name; Enter on the empty field continues. Backspace in t
 
 ## Comparison with the original
 
-Dark and light at 1440 × 900 after the auto-type demo ("Northwind Co."): mean grey difference 0.77 and 0.76. Same window offset (−138px), card, chips and hint.
+Dark and light at 1440 × 900 after the auto-type demo ("Northwind Co."): mean grey difference 0.77 and 0.76. Same window offset (−138px), card, chips and hint. The auto-type demo was compared as a frame sequence in dark and light: a short form shows on the card only once it is a chip, the chips beside it glide aside, and the hint appears with the second name.
 
 ## Open points
 
-- While a short form is typed it already shows as a tag on the card; whether the original does this mid-typing wasn't verified.
 - Same frame open points as Onboarding / Website (logo, approximated entrance motion).

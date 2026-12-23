@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AgentTaskQueue, { type TaskQueueJob } from './AgentTaskQueue.vue'
 
 const POOL: TaskQueueJob[] = [
@@ -12,40 +12,42 @@ const POOL: TaskQueueJob[] = [
   { id: 'invoice', title: 'Resend invoice #1093', text: 'Tomás never got his invoice. Find it, check the email on file and send it again as a PDF.', icon: 'i-lucide-send', eta: 15, tools: 2 },
   { id: 'pickup', title: 'Book a return pickup', text: 'Ines is sending back two pairs of shoes. Book a courier for Thursday and print the label.', icon: 'i-lucide-truck', eta: 30, tools: 3 },
 ]
-// Simulated seconds per real second, so a job takes a few seconds to watch
-const SPEED = 7.5
+// Every job takes the same few seconds to watch; its clock shows the job's own eta
+const JOB = 3600
 const TICK = 100
 // How long the check stays before the job leaves, in ms
-const BEAT = 1000
+const BEAT = 900
+// Refills cycle through the jobs after the first three
+const REFILL = 3
 
 const jobs = ref<TaskQueueJob[]>(POOL.slice(0, 3))
-const elapsed = ref(0)
+// Ticks into the front job
+const ticks = ref(0)
+const progress = computed(() => Math.min(1, (ticks.value * TICK) / JOB))
 const done = ref(7)
 const held = ref(false)
-let next = 3
-let finishedAt = 0
+let next = 0
+let beat = 0
 let timer: ReturnType<typeof setInterval> | undefined
 
 function tick() {
-  const front = jobs.value[0]
-  if (!front) return
-  if (elapsed.value < (front.eta ?? 20)) {
-    if (!held.value) elapsed.value = Math.min(front.eta ?? 20, elapsed.value + (SPEED * TICK) / 1000)
-    finishedAt = 0
+  if (!jobs.value[0]) return
+  if (progress.value < 1) {
+    if (!held.value) ticks.value++
+    beat = 0
     return
   }
-  finishedAt ||= Date.now()
-  if (Date.now() - finishedAt < BEAT || held.value) return
+  if (held.value || ++beat < BEAT / TICK) return
   // Done: the front job leaves, the next one starts and new ones join at the back
   const list = jobs.value.slice(1)
   while (list.length < 3) {
-    const job = POOL[next % POOL.length]!
+    const job = POOL[REFILL + (next % (POOL.length - REFILL))]!
     list.push({ ...job, id: `${job.id}-${next++}` })
   }
   jobs.value = list
   done.value++
-  elapsed.value = 0
-  finishedAt = 0
+  ticks.value = 0
+  beat = 0
 }
 
 onMounted(() => {
@@ -60,8 +62,8 @@ onBeforeUnmount(() => clearInterval(timer))
       label="Support queue"
       :agent="{ id: 'lumen', name: 'Lumen' }"
       :jobs="jobs"
-      :progress="jobs[0] ? elapsed / (jobs[0].eta ?? 20) : 0"
-      :elapsed="elapsed"
+      :progress="progress"
+      :elapsed="progress * (jobs[0]?.eta ?? 20)"
       :done="done"
       @jobs-change="list => (jobs = list)"
       @hold-change="h => (held = h)"

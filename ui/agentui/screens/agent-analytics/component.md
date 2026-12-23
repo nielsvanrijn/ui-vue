@@ -29,6 +29,8 @@ The key figures are worked out from the models: runs and tokens are sums, succes
 
 ## Check against the original
 
+Motion was compared as frame sequences in dark and light: the period pill slides (380 ms), meters ease to a new period (600 ms), legend items fade to 40% when off, the project menu pops in (220 ms) with a drawn tick, and buttons that would leave the screen (other tabs, Settings, Export, Runs, View all) show a short toast as in the original's preview.
+
 Compared at 1440 × 900 in dark and light with the original's full-screen page, plus its Loading and Empty states, the project menu and a row picked. Mean grey diff over the page panel: 2.9 (dark) and 3.5 (light). Layout, sizes, colours and type match; what remains:
 
 - The runs change reads +6%: we compute it from the models' run changes, the original shows +8% for the same row numbers.

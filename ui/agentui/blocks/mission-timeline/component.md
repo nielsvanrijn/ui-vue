@@ -16,7 +16,11 @@ The filter is a radio group with one tab stop (arrows, Home, End). Curve points 
 
 Screenshots of the original's 1100px canvas (scaled to fit, as our demo does) compared in dark and light. Hover fade, opening an inbox card, approving (counts and lanes update) and the Failed filter (the row keeps its height) were run in a headless browser and behave like the original.
 
+Frame sequences from the first frame and the browser's animation list compared in dark and light: the demo now runs on a fixed clock passed as `now`, so the curve, chips and inbox are there in the server render (no draw-in, no dots flying in after hydration), and it zooms instead of scaling so the frame's height is right from the start. The filter has the original's sliding fill (380 ms), curve dots pop in (360 ms), and the tray fades in from 40% with its status icons popping.
+
 ## Differences and open points
+
+- `AgentLanes` draws its task blocks only after mount, so the lanes are empty for a moment on load; the original shows them on the first frame. That needs a change in the shared component.
 
 - `AgentLanes` truncates a name next to its "Needs you" tag ("Rele…") and draws its own lane separators.
 - The curve's shape is an approximation (a smooth max of per-event peaks).

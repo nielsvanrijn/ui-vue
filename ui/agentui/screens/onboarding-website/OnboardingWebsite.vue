@@ -51,12 +51,12 @@ const typed = computed(() => {
 const dashboard = computed<DashboardState>(() => {
   const brand = brandFromDomain(domains.value[0] ?? typed.value)
   return {
-    focus: domains.value.length || draft.value ? 'table' : 'top',
+    focus: 'table',
     brand,
     name: brand ? assistantName(brand) : undefined,
     greeting: brand ? greetingFor('neutral', undefined, brand) : undefined,
-    reply: brand ? replyFor() : undefined,
-    handoverTo: brand ? '' : undefined,
+    reply: replyFor(),
+    handoverTo: '',
     sources: [
       ...domains.value.map(domain => ({ domain, state: 'learning' as const })),
       ...(typed.value ? [{ domain: typed.value, state: 'queued' as const }] : []),

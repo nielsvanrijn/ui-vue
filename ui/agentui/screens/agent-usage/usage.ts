@@ -1,4 +1,4 @@
-export type UsageTone = 'orange' | 'purple' | 'teal' | 'blue' | 'gray'
+export type UsageTone = 'orange' | 'purple' | 'teal' | 'blue' | 'yellow' | 'gray'
 
 export interface UsageGroup {
   id: string
@@ -37,6 +37,8 @@ export interface UsageRun {
   cost: number
   project?: string
   model?: string
+  /** Tokens it used; they add to the month's tokens */
+  tokens?: number
 }
 
 export interface UsageLabels {
@@ -122,7 +124,7 @@ export const SAMPLE_PROJECTS: UsageGroup[] = [
     id: 'northwind',
     name: 'Northwind',
     amount: 118.4,
-    last: 95.6,
+    last: 96,
     tone: 'orange',
     days: scaleTo([29, 22, 7, 16, 31, 11, 5, 32, 37, 19, 14, 26, 10, 2, 16, 33, 27, 72, 30], 118.4),
     tasks: [
@@ -173,10 +175,10 @@ export const SAMPLE_PROJECTS: UsageGroup[] = [
 ]
 
 export const SAMPLE_MODELS: UsageGroup[] = [
-  { id: 'opus', name: 'Claude Opus 5.5', amount: 121.4, last: 64.2, tone: 'orange', days: spread(121.4, 19, 4), tasks: [{ title: 'Nightly evals', runs: 12, cost: 30.6 }, { title: 'Competitor scan', runs: 6, cost: 31.2 }] },
-  { id: 'sonnet', name: 'Claude Sonnet 5', amount: 97.78, last: 104.6, tone: 'purple', days: spread(97.78, 19, 5), tasks: [{ title: 'Ingest pipeline', runs: 41, cost: 27.8 }, { title: 'Billing webhooks', runs: 64, cost: 28.4 }] },
-  { id: 'haiku', name: 'Claude Haiku 5', amount: 31.62, last: 33.1, tone: 'teal', days: spread(31.62, 19, 6), tasks: [{ title: 'Support triage', runs: 212, cost: 24.9 }, { title: 'Inbox triage', runs: 118, cost: 6.7 }] },
-  { id: 'embed', name: 'Embeddings', amount: 19.6, last: 21.4, tone: 'gray', days: spread(19.6, 19, 7), tasks: [{ title: 'Memory index', runs: 420, cost: 19.6 }] },
+  { id: 'opus', name: 'Claude Opus 5.5', amount: 141.2, last: 112.1, tone: 'purple', days: spread(141.2, 19, 4), tasks: [{ title: 'Nightly evals', runs: 12, cost: 30.6 }, { title: 'Competitor scan', runs: 6, cost: 31.2 }] },
+  { id: 'sonnet', name: 'Claude Sonnet 5.5', amount: 96.8, last: 98.8, tone: 'blue', days: spread(96.8, 19, 5), tasks: [{ title: 'Ingest pipeline', runs: 41, cost: 27.8 }, { title: 'Billing webhooks', runs: 64, cost: 28.4 }] },
+  { id: 'haiku', name: 'Claude Haiku 5.5', amount: 18.9, last: 17.2, tone: 'teal', days: spread(18.9, 19, 6), tasks: [{ title: 'Support triage', runs: 212, cost: 14.7 }, { title: 'Inbox triage', runs: 118, cost: 4.2 }] },
+  { id: 'embed', name: 'Embeddings', amount: 13.5, last: 8.9, tone: 'yellow', days: spread(13.5, 19, 7), tasks: [{ title: 'Memory index', runs: 420, cost: 13.5 }] },
 ]
 
 export const SAMPLE_NOTES: UsageNote[] = [
@@ -185,6 +187,15 @@ export const SAMPLE_NOTES: UsageNote[] = [
   { id: 'n3', kind: 'budget', text: 'Northwind has used 85% of its €140', detail: 'At this pace it reaches it around Nov 23', badge: '85%' },
 ]
 
-export const SAMPLE_STATS: UsageStats = { tasks: 186, runs: 1284, tokens: 48_320_000 }
+export const SAMPLE_STATS: UsageStats = { tasks: 186, runs: 1284, tokens: 48_240_000 }
 
-export const SAMPLE_RUN: UsageRun = { id: 'run-1', task: 'Ingest pipeline', cost: 0.42, project: 'northwind', model: 'sonnet' }
+export const SAMPLE_RUN: UsageRun = { id: 'run-1', task: 'Ingest pipeline', cost: 0.42, project: 'northwind', model: 'sonnet', tokens: 69_000 }
+
+/** Runs the demo plays in turn, one every few seconds */
+export const SAMPLE_RUNS: Omit<UsageRun, 'id'>[] = [
+  { task: 'Ingest pipeline', cost: 0.42, project: 'northwind', model: 'sonnet', tokens: 69_000 },
+  { task: 'Support triage', cost: 0.06, project: 'platform', model: 'haiku', tokens: 10_000 },
+  { task: 'Benchmark suite', cost: 1.84, project: 'evalkit', model: 'opus', tokens: 304_000 },
+  { task: 'Client dashboard', cost: 0.67, project: 'northwind', model: 'opus', tokens: 111_000 },
+  { task: 'Billing webhooks', cost: 0.35, project: 'platform', model: 'sonnet', tokens: 58_000 },
+]

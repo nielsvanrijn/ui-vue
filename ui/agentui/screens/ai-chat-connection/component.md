@@ -17,7 +17,10 @@ Events: `prompt(text)`, `test()`, `apply(field, value)` (a fix was taken but not
 
 ## Checked against the original
 
-Full-screen page at 1440 × 900 in dark at 8 s (nearly identical), light, the whole flow (apply, retest, all pass, save, Connected), Loading and Empty. The field rows, the struck-through fix, the check badges and the shimmer, the chip states and the chat cards all match. The only difference is the stage height: ours is 900, the original's is 848.
+Full-screen page at 1440 × 900 in dark at 8 s (nearly identical), light, the whole flow (apply, retest, all pass, save, Connected), Loading and Empty. The field rows, the struck-through fix, the check badges and the shimmer, the chip states and the chat cards all match. The only difference is the stage height: ours is 900, the original's is 848. Motion was compared as frame sequences and text timelines in dark and light:
+- The check timings (about 0.55 s each), the delays before each assistant reply and before the retest.
+- The field glow and the badge pop.
+- The follow-up prompts after Not now, Not yet and Save.
 
 ## Open points
 

@@ -3,5 +3,5 @@ import AgentInboxBoardScreen from './AgentInboxBoardScreen.vue'
 </script>
 
 <template>
-  <AgentInboxBoardScreen />
+  <AgentInboxBoardScreen :on-open="() => {}" />
 </template>

@@ -129,7 +129,7 @@ async function runFlow(v: FlowVersion, m: RunMode, g: number) {
   runs.value = Object.fromEntries(STEPS.map(s => [s.id, stepRun(s.id, v)]))
   states.value = {}
   entries.value = []
-  selected.value = undefined
+  selected.value = STEPS[0]!.id
   picked.value = false
   status.value = { kind: 'running', text: 'Running…' }
   emit('run', m)

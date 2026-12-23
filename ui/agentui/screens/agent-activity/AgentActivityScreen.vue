@@ -182,12 +182,29 @@ const previewOpen = ref(false)
 watch(selected, () => (previewOpen.value = false))
 const longPreview = computed(() => (current.value?.preview?.length ?? 0) > PREVIEW_LINES * 48)
 
+/* ---------- Tab fill: slides to the picked filter once measured ---------- */
+
+const tabs = useTemplateRef<HTMLElement>('tabs')
+const fill = ref<{ x: number, w: number } | null>(null)
+function measureFill() {
+  const b = tabs.value?.querySelector<HTMLElement>(`[data-filter="${filter.value}"]`)
+  if (b) fill.value = { x: b.offsetLeft, w: b.offsetWidth }
+}
+watch([filter, counts, () => props.loading], () => nextTick(measureFill))
+
 let clock: ReturnType<typeof setInterval> | undefined
+let ro: ResizeObserver | undefined
 onMounted(() => {
   mounted.value = true
   clock = setInterval(() => (now.value = Date.now()), 30_000)
+  measureFill()
+  ro = new ResizeObserver(measureFill)
+  if (tabs.value) ro.observe(tabs.value)
 })
-onBeforeUnmount(() => clearInterval(clock))
+onBeforeUnmount(() => {
+  clearInterval(clock)
+  ro?.disconnect()
+})
 </script>
 
 <template>
@@ -206,14 +223,15 @@ onBeforeUnmount(() => clearInterval(clock))
         <h1 class="m-0 shrink-0 text-[13px]/5 font-medium text-(--as-ink)">
           {{ L.activity }}
         </h1>
-        <div class="flex min-w-0 gap-0.5" role="tablist" aria-label="Show" @keydown="onTabKey">
+        <div ref="tabs" class="relative flex min-w-0 gap-0.5" role="tablist" aria-label="Show" @keydown="onTabKey">
+          <span v-if="fill" class="aga-fill absolute top-0 left-0 h-7 rounded-md bg-(--as-chip)" :style="{ transform: `translateX(${fill.x}px)`, width: `${fill.w}px` }" aria-hidden="true" />
           <button
             v-for="f in FILTERS"
             :key="f"
             type="button"
             role="tab"
-            class="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2"
-            :class="filter === f ? 'bg-(--as-chip) text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
+            class="aga-tab relative flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2"
+            :class="[filter === f ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', filter === f && !fill && 'bg-(--as-chip)']"
             :data-filter="f"
             :aria-selected="filter === f"
             aria-controls="aga-list"
@@ -224,7 +242,7 @@ onBeforeUnmount(() => clearInterval(clock))
             <span class="text-xs text-(--as-faint) tabular-nums">{{ loading ? '' : counts[f] }}</span>
           </button>
         </div>
-        <label class="ml-auto flex h-7 w-[220px] shrink items-center gap-1.5 rounded-md bg-(--as-chip) px-2 text-(--as-faint) focus-within:shadow-[inset_0_0_0_0.5px_var(--as-line-strong)]">
+        <label class="aga-search ml-auto flex h-7 w-[220px] shrink items-center gap-1.5 rounded-md px-2 text-(--as-faint)">
           <UIcon name="i-hugeicons-search-01" class="size-3.5 shrink-0" />
           <input
             ref="search"
@@ -310,7 +328,7 @@ onBeforeUnmount(() => clearInterval(clock))
                   </span>
                 </button>
                 <span class="flex w-[84px] shrink-0 justify-end">
-                  <span v-if="i.undone" class="aga-undone rounded-[5px] px-1.5 text-[11.5px]/[18px] text-(--as-muted)">{{ L.undone }}</span>
+                  <span v-if="i.undone" class="aga-undone rounded px-1.5 text-[11px]/[14px] text-(--as-muted)">{{ L.undone }}</span>
                   <button v-else-if="canUndo(i)" type="button" class="aga-btn flex h-[26px] items-center gap-1.5 rounded-[7px] pr-2.5 pl-2 text-[12.5px] font-medium text-(--as-ink)" aria-keyshortcuts="U" :aria-label="`${L.undo}: ${i.text}`" :title="i.undo!.how" @click="undo(i)">
                     <UIcon name="i-hugeicons-arrow-turn-backward" class="size-3.5 text-(--as-muted)" />{{ L.undo }}
                   </button>
@@ -460,6 +478,12 @@ onBeforeUnmount(() => clearInterval(clock))
 .aga-head { box-shadow: inset 0 -0.5px 0 0 var(--as-line); }
 .aga-day { background: color-mix(in srgb, var(--as-strong) 3%, var(--as-main)); }
 .aga-count { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--as-line); }
+.aga-fill { transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1); }
+.aga-tab { transition: color 200ms ease; }
+.aga-search { background: var(--as-chip); transition: box-shadow 140ms ease, background-color 140ms ease; }
+.aga-search:focus-within { background: var(--as-card); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05); }
+.dark .aga-search:focus-within { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.4); }
+.aga-row { transition: background-color 140ms ease; }
 .aga-row:hover, .aga-row[data-selected] { background: var(--as-chip); }
 .aga-row[data-selected] { background: var(--as-select); }
 .aga-main:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
@@ -475,36 +499,30 @@ onBeforeUnmount(() => clearInterval(clock))
 .aga-dot { width: 6px; height: 6px; border-radius: 50%; background: #4fb0fe; }
 .aga-dot[data-by="approved"] { background: #e6c24d; }
 .aga-row[data-undone] .aga-dot { background: var(--as-faint); }
-.aga-btn { background: var(--as-card); box-shadow: var(--as-shadow-card); }
-.aga-btn:hover { background: var(--as-chip-hover); }
-.aga-btn-dark { background: var(--as-ink); color: var(--as-card); }
-.aga-btn-dark:hover { background: var(--as-strong); }
+.aga-btn { background: var(--as-card); box-shadow: var(--as-shadow-card); transition: box-shadow 140ms ease, filter 140ms ease; }
+.aga-btn:hover { box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06); }
+.aga-btn-dark { background: var(--as-ink); color: var(--as-card); transition: box-shadow 140ms ease, filter 140ms ease; }
+.aga-btn-dark:hover { filter: brightness(1.15); }
 .aga-undone { background: var(--as-chip); }
 .aga-card { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--as-line), 0 1px 2px rgba(0, 0, 0, 0.04); }
 .aga-preview { box-shadow: inset 2px 0 0 0 var(--as-line-strong); }
 .aga-rule { box-shadow: inset 0 0.5px 0 0 var(--as-line); }
-.aga-link { color: var(--as-faint); }
+.aga-link { color: var(--as-faint); transition: background-color 140ms ease, color 140ms ease; }
 .aga-link:hover { background: var(--as-chip); color: var(--as-ink); }
 
-/* Undone: a line through the sentence, the words fade */
-.aga-row[data-undone] .aga-sentence { color: var(--as-muted); text-decoration: line-through; text-decoration-color: var(--as-faint); }
-.aga-row[data-undoing] .aga-sentence { text-decoration: none; animation: aga-fade 600ms ease 150ms backwards; }
-.aga-row[data-undoing] .aga-sentence::after {
-  content: "";
-  position: absolute;
-  inset: 52% 0 auto;
-  height: 1px;
-  background: var(--as-faint);
-  transform-origin: left;
-  animation: aga-strike 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+/* Undone: a line draws through the sentence, then the words fade */
+.aga-sentence { background: linear-gradient(var(--as-faint), var(--as-faint)) 0 55% / 0 1px no-repeat; transition: color 400ms 300ms; }
+.aga-row[data-undone] .aga-sentence { color: var(--as-faint); background-size: 100% 1px; }
+.aga-row[data-undoing] .aga-sentence { animation: aga-strike 520ms backwards; }
+.aga-row[data-undoing] .aga-undone { animation: aga-pop 360ms cubic-bezier(0.23, 1, 0.32, 1) 360ms backwards; }
+@keyframes aga-strike {
+  0% { color: var(--as-ink); background-size: 0 1px; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  60% { color: var(--as-ink); background-size: 100% 1px; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
 }
-.aga-row[data-undoing] .aga-undone { animation: aga-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms backwards; }
-@keyframes aga-strike { from { transform: scaleX(0); } }
-@keyframes aga-fade { from { color: var(--as-ink); } }
-@keyframes aga-pop { from { opacity: 0; transform: scale(0.7); } }
+@keyframes aga-pop { from { opacity: 0; transform: scale(0.8); } }
 @media (prefers-reduced-motion: reduce) {
-  .aga-row[data-undoing] .aga-sentence, .aga-row[data-undoing] .aga-sentence::after, .aga-row[data-undoing] .aga-undone { animation: none; }
-  .aga-row[data-undoing] .aga-sentence { text-decoration: line-through; }
+  .aga-row[data-undoing] .aga-sentence, .aga-row[data-undoing] .aga-undone { animation: none; }
+  .aga-fill, .aga-tab, .aga-sentence { transition: none; }
 }
 @container (max-width: 560px) {
   .aga-main > span:first-child { display: none; }

@@ -1,4 +1,4 @@
-import { toast } from '../../feedback/toaster/toast'
+import { shallowRef } from 'vue'
 import type { ShellGroup, ShellUser } from '../app-shell/shell'
 
 export type { ShellUser as SettingsUser }
@@ -26,14 +26,26 @@ export const SETTINGS_GROUPS: ShellGroup[] = [
   },
 ]
 
-/** The toaster every settings screen announces its saves in */
-export const SETTINGS_TOASTER = 'settings'
+export interface SettingsToast {
+  id: number
+  title: string
+  type: 'success' | 'default' | 'error'
+}
 
-export function announce(title: string, type: 'success' | 'default' | 'error' = 'success') {
-  const options = { toaster: SETTINGS_TOASTER, duration: 2400 }
-  if (type === 'success') toast.success(title, options)
-  else if (type === 'error') toast.error(title, options)
-  else toast(title, options)
+/** How long a status pill stays, its rise and fade included */
+export const TOAST_MS = 2200
+
+/** The status pill at the bottom of the settings page; one at a time */
+export const settingsToast = shallowRef<SettingsToast | null>(null)
+let toastId = 0
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+export function announce(title: string, type: SettingsToast['type'] = 'success') {
+  clearTimeout(toastTimer)
+  settingsToast.value = { id: ++toastId, title, type }
+  toastTimer = setTimeout(() => {
+    settingsToast.value = null
+  }, TOAST_MS)
 }
 
 /** Writes text to the clipboard; false when the browser refuses */
@@ -43,7 +55,15 @@ export async function copyText(text: string) {
     return true
   }
   catch {
-    return false
+    // Without clipboard permission (or on plain http) a selected textarea still copies
+    const area = document.createElement('textarea')
+    area.value = text
+    area.style.cssText = 'position:fixed;opacity:0'
+    document.body.append(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    area.remove()
+    return ok
   }
 }
 

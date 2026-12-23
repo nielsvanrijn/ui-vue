@@ -6,7 +6,8 @@ Every background task your agents work on, as a board inside the App Shell. The 
 
 - `AgentInboxBoardScreen.vue`: the screen.
 - `inbox.ts`: types (`BoardTask`, `BoardTaskAgent`, `TaskStatus`, `TaskColumn`), `COLUMNS`, `columnOf`, `sampleTasks(now)`, helpers.
-- Reuses `agents/agent-board` (AgentMark), `feedback/dialog`, `feedback/empty-state`, `feedback/skeleton`, `buttons/button`.
+- `motion.ts`: `useFill` (the sliding tab and view fills) and `useFlip` (cards glide to their new place).
+- Reuses `agents/agent-board` (AgentMark), `navigation/dropdown-menu`, `feedback/dialog`, `feedback/empty-state`, `feedback/skeleton`, `buttons/button`.
 
 ## Props
 
@@ -22,4 +23,14 @@ J/K move between cards and Enter opens one. In New task, ⌘/Ctrl+Enter creates 
 
 ## Checked
 
-Compared at 1440×900 with the original in dark and light, board and list, and the approve flow.
+Compared at 1440×900 with the original in dark and light, board and list, and the approve flow. Motion was compared frame by frame (screenshot sequences and the page's running animations) in dark and light: entrance, tab and view fills, the Agents menu, hover, approve / stop / start, and the toasts.
+
+- Columns, cards and list rows rise in 35ms apart; scope tabs and Board/List have a sliding fill; after Approve the card settles in place and then glides to its column.
+- Approve, Reject and a new task show a short toast at the bottom ("Approved “…”"); Retry shows none, as on the original.
+- The sample has the original's four agents (Builder, Reviewer, Ops, Writer); the list view has the original's group headers and row layout.
+
+## Open points
+
+- The New task window uses the shared Dialog: it opens inside the panel and animates out, where the original fades a page-wide overlay in 180ms and closes at once.
+- The toast is drawn by this screen; the original takes it from its shell.
+- The Board/List tooltip is Nuxt UI's, not the original's (fade after 400ms).

@@ -129,7 +129,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside, true)
             <span class="truncate text-[13px]/[18px] text-(--as-ink)">{{ it.label }}</span>
             <span v-if="it.sub" class="truncate text-xs/4 text-(--as-muted)">{{ it.sub }}</span>
           </span>
-          <UIcon v-if="it.checked" name="i-hugeicons-tick-02" class="size-3.5 shrink-0 text-(--as-ink)" />
+          <UIcon v-if="it.checked" name="i-hugeicons-tick-02" class="atc-menu__tick size-3.5 shrink-0 text-(--as-ink)" />
         </button>
       </template>
     </div>
@@ -141,9 +141,19 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', outside, true)
 .atc-crumb[aria-expanded='true'] { background: var(--as-chip-hover); }
 .atc-crumb:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 .atc-menu {
+  transform-origin: top left;
+  animation: atc-menu-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
   border-radius: 10px;
   background: var(--as-card);
   box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+@keyframes atc-menu-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+/* The icon is a mask, so a wipe stands in for drawing the stroke */
+.atc-menu__tick { animation: atc-menu-tick 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes atc-menu-tick { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.atc-crumb { transition: background-color 120ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .atc-menu, .atc-menu__tick { animation: none; }
 }
 .atc-menu__item { outline: none; }
 .atc-menu__item:hover,

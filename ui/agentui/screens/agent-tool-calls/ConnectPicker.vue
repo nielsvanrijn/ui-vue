@@ -74,100 +74,105 @@ onMounted(() => input.value?.focus())
 </script>
 
 <template>
-  <div class="atc-picker absolute top-1/2 left-1/2 z-30 flex h-[444px] w-[660px] max-w-[calc(100%-24px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden" role="dialog" aria-label="Connect a tool" @keydown="onKey">
-    <header class="flex h-12 shrink-0 items-center gap-2 px-3">
-      <button type="button" class="as-icon-btn size-6!" aria-label="Close" @click="emit('close')">
-        <UIcon name="i-hugeicons-arrow-left-01" class="size-4" />
-      </button>
-      <span class="rounded-[5px] bg-(--as-chip) px-1.5 text-[12.5px]/5 font-medium text-(--as-text)">Tools</span>
-      <input
-        ref="input"
-        v-model="query"
-        type="text"
-        role="combobox"
-        aria-expanded="true"
-        :aria-controls="`${uid}-list`"
-        :aria-activedescendant="current ? `${uid}-${current.id}` : undefined"
-        aria-autocomplete="list"
-        aria-label="Search tools"
-        placeholder="Search tools"
-        class="h-full min-w-0 flex-1 bg-transparent text-[13px] text-(--as-ink) outline-none placeholder:text-(--as-muted)"
-      >
-      <kbd class="atc-kbd">⌘/</kbd>
-    </header>
-    <div class="grid min-h-0 flex-1 grid-cols-[280px_1fr]">
-      <div :id="`${uid}-list`" ref="list" class="atc-picker__list min-h-0 overflow-auto px-1.5 pb-2" role="listbox" aria-label="Tools">
-        <p v-if="!groups.length" class="px-2 py-3 text-(--as-muted)">
-          No tool matches “{{ query }}”
-        </p>
-        <div v-for="g in groups" :key="g.label" role="group" :aria-label="g.label">
-          <p class="m-0 px-2 pt-2.5 pb-1 text-[10.5px]/4 font-medium tracking-[0.5px] text-(--as-muted) uppercase">
-            {{ g.label }}
+  <div class="atc-overlay absolute inset-0 z-50 grid place-items-center" @click.self="emit('close')">
+    <div class="atc-picker flex h-[444px] w-[660px] max-w-[calc(100%-24px)] flex-col overflow-hidden" role="dialog" aria-label="Connect a tool" @keydown="onKey">
+      <header class="flex h-12 shrink-0 items-center gap-2 px-3">
+        <button type="button" class="as-icon-btn size-6!" aria-label="Close" @click="emit('close')">
+          <UIcon name="i-hugeicons-arrow-left-01" class="size-4" />
+        </button>
+        <span class="rounded-[5px] bg-(--as-chip) px-1.5 text-[12.5px]/5 font-medium text-(--as-text)">Tools</span>
+        <input
+          ref="input"
+          v-model="query"
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          :aria-controls="`${uid}-list`"
+          :aria-activedescendant="current ? `${uid}-${current.id}` : undefined"
+          aria-autocomplete="list"
+          aria-label="Search tools"
+          placeholder="Search tools"
+          class="h-full min-w-0 flex-1 bg-transparent text-[13px] text-(--as-ink) outline-none placeholder:text-(--as-muted)"
+        >
+        <kbd class="atc-kbd">⌘/</kbd>
+      </header>
+      <div class="grid min-h-0 flex-1 grid-cols-[280px_1fr]">
+        <div :id="`${uid}-list`" ref="list" class="atc-picker__list min-h-0 overflow-auto px-1.5 pb-2" role="listbox" aria-label="Tools">
+          <p v-if="!groups.length" class="px-2 py-3 text-(--as-muted)">
+            No tool matches “{{ query }}”
           </p>
-          <div
-            v-for="e in g.items"
-            :id="`${uid}-${e.id}`"
-            :key="e.id"
-            role="option"
-            :aria-selected="current?.id === e.id"
-            class="atc-opt flex h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2"
-            @mousemove="active = e.id"
-            @click="choose(e)"
-          >
-            <span class="atc-mark size-6 rounded-md!"><ToolLogo :logo="e.logo" :color="e.color" :icon="e.icon" :size="13" /></span>
-            <span class="grid min-w-0">
-              <span class="truncate text-[13px]/[18px] text-(--as-ink)">{{ e.name }}</span>
-              <span class="truncate text-xs/4 text-(--as-muted)">{{ kind(e.source) }}</span>
+          <div v-for="g in groups" :key="g.label" role="group" :aria-label="g.label">
+            <p class="m-0 px-2 pt-2.5 pb-1 text-[10.5px]/4 font-medium tracking-[0.5px] text-(--as-muted) uppercase">
+              {{ g.label }}
+            </p>
+            <div
+              v-for="e in g.items"
+              :id="`${uid}-${e.id}`"
+              :key="e.id"
+              role="option"
+              :aria-selected="current?.id === e.id"
+              class="atc-opt flex h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2"
+              @mousemove="active = e.id"
+              @click="choose(e)"
+            >
+              <span class="atc-mark size-6 rounded-md!"><ToolLogo :logo="e.logo" :color="e.color" :icon="e.icon" :size="13" /></span>
+              <span class="grid min-w-0">
+                <span class="truncate text-[13px]/[18px] text-(--as-ink)">{{ e.name }}</span>
+                <span class="truncate text-xs/4 text-(--as-muted)">{{ kind(e.source) }}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div v-if="current" class="min-h-0 overflow-auto p-2">
+          <div class="atc-art relative grid h-[104px] place-items-center overflow-hidden rounded-lg" aria-hidden="true">
+            <span class="atc-art__rings" />
+            <span class="relative flex items-center gap-5">
+              <span class="atc-mark size-10 rounded-[10px]!"><PixelMark :seed="agent.id" :pattern="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : undefined" color="var(--atc-pixel)" :size="18" /></span>
+              <UIcon name="i-hugeicons-arrow-data-transfer-horizontal" class="size-3.5 text-(--as-faint)" />
+              <Transition name="atc-swap" mode="out-in">
+                <span :key="current.id" class="atc-mark size-10 rounded-[10px]!"><ToolLogo :logo="current.logo" :color="current.color" :icon="current.icon" :size="20" /></span>
+              </Transition>
             </span>
+          </div>
+          <div class="px-2 pt-4">
+            <p class="m-0 text-sm/5 font-medium text-(--as-strong)">
+              {{ agent.name }} + {{ current.name }}
+            </p>
+            <p class="m-0 text-xs/4 text-(--as-muted)">
+              {{ current.source }}
+            </p>
+            <p class="mt-3 mb-0 text-[13px]/5 text-(--as-ink)">
+              {{ current.description }}
+            </p>
+            <ul v-if="current.features?.length" class="m-0 mt-2 grid list-none gap-1 p-0">
+              <li v-for="f in current.features" :key="f" class="flex items-center gap-2 text-[13px]/5 text-(--as-text)">
+                <UIcon name="i-hugeicons-tick-02" class="size-3.5 text-(--as-muted)" /> {{ f }}
+              </li>
+            </ul>
+            <button v-if="!current.connected" type="button" class="atc-connect mt-5" @click="choose(current)">
+              Connect
+            </button>
+            <button v-else type="button" class="atc-btn mt-5" @click="choose(current)">
+              <UIcon name="i-hugeicons-tick-02" class="size-3.5" /> Connected · open
+            </button>
           </div>
         </div>
       </div>
-      <div v-if="current" class="min-h-0 overflow-auto p-2">
-        <div class="atc-art relative grid h-[104px] place-items-center overflow-hidden rounded-lg" aria-hidden="true">
-          <span class="atc-art__rings" />
-          <span class="relative flex items-center gap-5">
-            <span class="atc-mark size-10 rounded-[10px]!"><PixelMark :seed="agent.id" :pattern="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : undefined" color="var(--atc-pixel)" :size="18" /></span>
-            <UIcon name="i-hugeicons-arrow-data-transfer-horizontal" class="size-3.5 text-(--as-faint)" />
-            <Transition name="atc-swap" mode="out-in">
-              <span :key="current.id" class="atc-mark size-10 rounded-[10px]!"><ToolLogo :logo="current.logo" :color="current.color" :icon="current.icon" :size="20" /></span>
-            </Transition>
-          </span>
-        </div>
-        <div class="px-2 pt-4">
-          <p class="m-0 text-sm/5 font-medium text-(--as-strong)">
-            {{ agent.name }} + {{ current.name }}
-          </p>
-          <p class="m-0 text-xs/4 text-(--as-muted)">
-            {{ current.source }}
-          </p>
-          <p class="mt-3 mb-0 text-[13px]/5 text-(--as-ink)">
-            {{ current.description }}
-          </p>
-          <ul v-if="current.features?.length" class="m-0 mt-2 grid list-none gap-1 p-0">
-            <li v-for="f in current.features" :key="f" class="flex items-center gap-2 text-[13px]/5 text-(--as-text)">
-              <UIcon name="i-hugeicons-tick-02" class="size-3.5 text-(--as-muted)" /> {{ f }}
-            </li>
-          </ul>
-          <button v-if="!current.connected" type="button" class="atc-connect mt-5" @click="choose(current)">
-            Connect
-          </button>
-          <button v-else type="button" class="atc-btn mt-5" @click="choose(current)">
-            <UIcon name="i-hugeicons-tick-02" class="size-3.5" /> Connected · open
-          </button>
-        </div>
-      </div>
+      <footer class="flex h-10 shrink-0 items-center gap-2 px-3 text-xs text-(--as-muted)">
+        <span class="size-1.5 rounded-full bg-[#34c759]" aria-hidden="true" />
+        {{ connected.length }} of {{ connected.length + available.length }} connected
+        <span class="ml-auto flex items-center gap-1"><kbd class="atc-kbd">↑</kbd><kbd class="atc-kbd">↓</kbd> to move</span>
+        <span class="ml-2 flex items-center gap-1"><kbd class="atc-kbd">↵</kbd> to {{ current?.connected ? 'open' : 'connect' }}</span>
+      </footer>
     </div>
-    <footer class="flex h-10 shrink-0 items-center gap-2 px-3 text-xs text-(--as-muted)">
-      <span class="size-1.5 rounded-full bg-[#34c759]" aria-hidden="true" />
-      {{ connected.length }} of {{ connected.length + available.length }} connected
-      <span class="ml-auto flex items-center gap-1"><kbd class="atc-kbd">↑</kbd><kbd class="atc-kbd">↓</kbd> to move</span>
-      <span class="ml-2 flex items-center gap-1"><kbd class="atc-kbd">↵</kbd> to {{ current?.connected ? 'open' : 'connect' }}</span>
-    </footer>
   </div>
 </template>
 
 <style>
+.atc-overlay { background: rgba(0, 0, 0, 0.16); animation: atc-fade 200ms ease; }
+:where(.dark, [data-theme='dark']) .atc-overlay { background: rgba(0, 0, 0, 0.5); }
 .atc-picker {
+  animation: atc-pop 240ms cubic-bezier(0.22, 1, 0.36, 1);
   border-radius: 12px;
   background: var(--as-card);
   box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 16px 48px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
@@ -209,7 +214,10 @@ onMounted(() => input.value?.focus())
 .atc-swap-leave-active { transition: opacity 140ms ease, transform 140ms ease; }
 .atc-swap-enter-from { opacity: 0; transform: translateY(4px); }
 .atc-swap-leave-to { opacity: 0; transform: translateY(-4px); }
+@keyframes atc-fade { from { opacity: 0; } }
+@keyframes atc-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) {
+  .atc-overlay, .atc-picker { animation: none; }
   .atc-swap-enter-active,
   .atc-swap-leave-active { transition: none; }
 }

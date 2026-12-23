@@ -301,7 +301,7 @@ function key(e: KeyboardEvent) {
   padding: 0 8px 0 6px;
   border-radius: 6px;
   color: var(--as-ink);
-  animation: caw-pop 300ms var(--as-ease) backwards;
+  animation: cwl-rise 220ms var(--as-ease) backwards;
 }
 .caw-logs__steps button:hover {
   background: var(--as-hover);
@@ -446,6 +446,12 @@ function key(e: KeyboardEvent) {
 }
 .caw-split:focus-visible {
   outline: none;
+}
+@keyframes cwl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .caw-logs__steps button,

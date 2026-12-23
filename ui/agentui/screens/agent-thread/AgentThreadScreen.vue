@@ -119,7 +119,7 @@ function preset(): { messages: ThreadMessage[], decisions: string[], play?: Thre
   const ask: ThreadUserMessage = { id: 'm5', role: 'user', at: now - MIN, text: ASK_TEXT }
   const full: ThreadAgentMessage = { id: 'm6', role: 'agent', at: now - MIN + 4000, parts: latestParts() }
   switch (props.simulate) {
-    case 'live': return { messages: [...base, ask], decisions: [], play: latestParts() }
+    case 'live': return { messages: base, decisions: [], play: latestParts() }
     case 'scrolled': return { messages: [...base, ...awayMessages(now), ask], decisions: ['empty', 'weekly'], play: latestParts() }
     case 'away': return { messages: [...base, ...awayMessages(now)], decisions: ['empty', 'weekly'] }
     case 'uploading':
@@ -177,11 +177,13 @@ const paused = computed(() => props.loading || conn.value !== 'online')
 function agent(id: string) {
   return list.value.find((m): m is ThreadAgentMessage => m.id === id && m.role === 'agent')
 }
-function streamParts(id: string, parts: ThreadPart[]) {
-  for (const part of parts) {
+function streamParts(id: string, parts: ThreadPart[], lead = false) {
+  for (const [n, part] of parts.entries()) {
+    const prev = parts[n - 1]?.kind
     if (part.kind === 'tools') {
       const pid = part.id || newId('t')
-      steps.push({ wait: 300, run: () => agent(id)?.parts.push({ kind: 'tools', id: pid, tools: part.tools.map((t, i) => ({ ...t, id: t.id || `${pid}-${i}`, status: 'running', startedAt: Date.now() })) }) })
+      // Tools that open an answer arrive with it
+      steps.push({ wait: lead && n === 0 ? 0 : 300, run: () => agent(id)?.parts.push({ kind: 'tools', id: pid, tools: part.tools.map((t, i) => ({ ...t, id: t.id || `${pid}-${i}`, status: 'running', startedAt: Date.now() })) }) })
       let at = 0
       for (const [i, t] of [...part.tools.entries()].sort((a, b) => (a[1].ms ?? 0) - (b[1].ms ?? 0))) {
         steps.push({
@@ -193,13 +195,13 @@ function streamParts(id: string, parts: ThreadPart[]) {
         })
         at = t.ms ?? 0
       }
-      steps.push({ wait: 900, run: () => {} })
+      steps.push({ wait: 750, run: () => {} })
     }
     else if (part.kind === 'text') {
       const words = part.text.split(/(?<=\s)/)
       const continues = part.text.startsWith(' ')
       steps.push({
-        wait: continues ? 0 : 200,
+        wait: continues ? 0 : prev === 'decision' ? 530 : 200,
         run: () => {
           if (!continues) agent(id)?.parts.push({ kind: 'text', text: '' })
         },
@@ -207,7 +209,7 @@ function streamParts(id: string, parts: ThreadPart[]) {
       for (let i = 0; i < words.length; i += 2) {
         const chunk = words.slice(i, i + 2).join('')
         steps.push({
-          wait: 70,
+          wait: 100,
           run: () => {
             const m = agent(id)
             const last = m && m.parts[lastTextIndex(m)]
@@ -215,6 +217,13 @@ function streamParts(id: string, parts: ThreadPart[]) {
           },
         })
       }
+    }
+    else if (part.kind === 'decision') {
+      // The question docks as it is asked
+      steps.push({ wait: 530, run: () => {
+        agent(id)?.parts.push(structuredClone(part))
+        if (sample) dockSample(part.ask.id)
+      } })
     }
     else {
       steps.push({ wait: 260, run: () => agent(id)?.parts.push(structuredClone(part)) })
@@ -226,7 +235,7 @@ function play(parts: ThreadPart[], opts: { id?: string, then?: () => void, delay
   if (!opts.id) {
     steps.push({ wait: opts.delay ?? 600, run: () => list.value.push({ id, role: 'agent', at: Date.now(), parts: [], streaming: true }) })
   }
-  streamParts(id, parts)
+  streamParts(id, parts, !opts.id)
   steps.push({
     wait: 0,
     run: () => {
@@ -527,6 +536,15 @@ function later() {
   emit('later', d.id)
   nextTick(() => composer.value?.focus())
 }
+// The answered queue moves the ingest task on, in the card where it was asked
+function moveIngest() {
+  for (const m of list.value) {
+    if (m.role !== 'agent') continue
+    for (const p of m.parts) {
+      if (p.kind === 'task' && p.task.id === 'ingest') p.task = { ...p.task, status: 'Deploying to staging', steps: { done: 3, total: 4 } }
+    }
+  }
+}
 function decide(answer: ThreadAnswer, label: string, keyboard: boolean) {
   const d = docked.value
   if (!d) return
@@ -539,7 +557,7 @@ function decide(answer: ThreadAnswer, label: string, keyboard: boolean) {
   announce.value = `${L.value.answered} ${label}`
   follow()
   if (keyboard) nextTick(() => composer.value?.focus())
-  if (sample) play(decidedReply(d, label), { delay: 500 })
+  if (sample) play(decidedReply(d, label), { delay: 500, then: () => d.id === 'queue' && moveIngest() })
 }
 function page(delta: number) {
   const n = open.value.length
@@ -732,6 +750,11 @@ onMounted(() => {
     const s = props.simulate
     if (start?.play) {
       if (s === 'offline') play(start.play, { id: 'm6', then: () => dockSample('queue') })
+      else if (s === 'live') {
+        // Like the original: your message lands a beat after the thread, the answer after that
+        steps.push({ wait: 950, run: () => list.value.push({ id: 'm5', role: 'user', at: Date.now(), text: ASK_TEXT }) })
+        play(start.play, { delay: 750, then: () => dockSample('queue') })
+      }
       else play(start.play, { delay: 900, then: () => dockSample('queue') })
     }
     if (s === 'offline') {
@@ -1021,6 +1044,8 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
       <!-- Foot: decision dock, chips, composer -->
       <div class="ath-foot">
         <div class="ath-foot-col">
+          <div class="ath-dockwrap" :data-open="docked ? true : undefined">
+          <div class="min-h-0">
           <Transition name="ath-dock" mode="out-in">
             <DecisionDock
               v-if="docked && !folded"
@@ -1041,6 +1066,8 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
               <button type="button" class="ath-link" @click="showDock()">{{ L.show }}</button>
             </div>
           </Transition>
+          </div>
+          </div>
 
           <div v-if="dictating" class="ath-dictate" role="group" aria-label="Dictating">
             <button type="button" class="ath-icon" aria-label="Discard recording" aria-keyshortcuts="Escape" @click="stopDictation(false)">
@@ -1228,7 +1255,7 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
-  animation: ath-in 320ms var(--as-ease) backwards;
+  animation: ath-in 420ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 .ath-bubble {
   max-width: 80%;
@@ -1264,7 +1291,7 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: ath-in 320ms var(--as-ease) backwards;
+  animation: ath-in 420ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 .ath-who {
   display: flex;
@@ -1282,13 +1309,13 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
 }
 .ath-caret {
   display: inline-block;
-  width: 1.5px;
+  width: 2px;
   height: 1.05em;
-  margin-left: 2px;
-  vertical-align: -0.15em;
+  margin-left: 3px;
+  vertical-align: -0.16em;
   border-radius: 1px;
   background: var(--as-ink);
-  animation: ath-breathe 1.1s ease-in-out infinite;
+  animation: ath-caret 1.1s ease-in-out infinite;
 }
 .ath-card {
   border-radius: 10px;
@@ -1301,7 +1328,7 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
   gap: 12px;
   height: 52px;
   padding: 8px 8px 8px 12px;
-  animation: ath-in 320ms var(--as-ease) backwards;
+  animation: ath-in 380ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 .ath-task[data-follow] { margin-top: -4px; }
 .ath-quiet {
@@ -1472,7 +1499,8 @@ button.ath-file:hover { background: var(--as-chip-hover); }
   background: var(--as-card);
   box-shadow: var(--as-shadow-card);
   color: var(--as-ink);
-  font-size: 12px;
+  font-size: 12.5px;
+  animation: ath-stop-in 200ms ease backwards;
   font-weight: 500;
 }
 .ath-chip {
@@ -1571,8 +1599,12 @@ button.ath-file:hover { background: var(--as-chip-hover); }
 }
 .ath-pulse { animation: ath-pulse 700ms ease-out; }
 
-.ath-dock-enter-active, .ath-dock-leave-active { transition: opacity 220ms, transform 260ms var(--as-ease); }
-.ath-dock-enter-from, .ath-dock-leave-to { opacity: 0; transform: translateY(8px); }
+.ath-dock-enter-active, .ath-dock-leave-active { transition: opacity 260ms ease; }
+.ath-dock-enter-from, .ath-dock-leave-to { opacity: 0; }
+/* The dock's room opens with it, so the thread above slides instead of jumping */
+.ath-dockwrap { display: grid; grid-template-rows: 0fr; margin-bottom: -8px; opacity: 0; transition: grid-template-rows 420ms cubic-bezier(0.23, 1, 0.32, 1), margin-bottom 420ms cubic-bezier(0.23, 1, 0.32, 1), opacity 260ms ease; }
+.ath-dockwrap[data-open] { grid-template-rows: 1fr; margin-bottom: 0; opacity: 1; }
+.ath-dockwrap > div { overflow: clip; overflow-clip-margin: 12px; }
 .ath-drop-enter-active, .ath-drop-leave-active { transition: opacity 200ms, transform 260ms var(--as-ease); }
 .ath-drop-enter-from, .ath-drop-leave-to { opacity: 0; transform: translateY(-8px); }
 .ath-rise-enter-active, .ath-rise-leave-active { transition: opacity 200ms, translate 260ms var(--as-ease); }
@@ -1580,6 +1612,13 @@ button.ath-file:hover { background: var(--as-chip-hover); }
 
 @keyframes ath-in {
   from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes ath-stop-in {
+  from { opacity: 0; }
+}
+@keyframes ath-caret {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.12; }
 }
 @keyframes ath-breathe {
   0%, 100% { opacity: 1; }
@@ -1596,7 +1635,7 @@ button.ath-file:hover { background: var(--as-chip-hover); }
   .ath-bubble { max-width: 88%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ath-user, .ath-agent, .ath-task, .ath-caret, .ath-rec, .ath-pulse { animation: none; }
-  .ath-dock-enter-active, .ath-dock-leave-active, .ath-drop-enter-active, .ath-drop-leave-active, .ath-rise-enter-active, .ath-rise-leave-active { transition: none; }
+  .ath-user, .ath-agent, .ath-task, .ath-caret, .ath-rec, .ath-pulse, .ath-stop { animation: none; }
+  .ath-dockwrap, .ath-dock-enter-active, .ath-dock-leave-active, .ath-drop-enter-active, .ath-drop-leave-active, .ath-rise-enter-active, .ath-rise-leave-active { transition: none; }
 }
 </style>

@@ -127,7 +127,7 @@ const chartSeries = computed(() => visible.value.map(m => ({
   values: m.daily,
   color: m.color,
 })))
-const highlight = computed(() => (hover.value && isShown(hover.value) ? models.value.find(m => m.id === hover.value)?.name ?? null : null))
+const highlight = computed(() => (hover.value ? models.value.find(m => m.id === hover.value)?.name ?? null : null))
 const chartTotal = computed(() => ({
   tokens: visible.value.reduce((s, m) => s + m.tokens, 0),
   change: visible.value.reduce((s, m) => s + m.change.tokens, 0),
@@ -153,8 +153,28 @@ function onRowKey(e: KeyboardEvent, m: AanModel) {
 // Tabs
 const tab = ref<AanTab>('Models')
 function pickTab(t: AanTab) {
-  tab.value = t
+  if (t !== 'Settings') tab.value = t
   emit('tab', t)
+  if (t !== 'Models') showToast(t === 'Settings' ? 'Project settings open here' : `${t} opens here – this screen shows Models`)
+}
+
+// A short note on what a button would open, as in the original's preview
+const toast = ref<{ n: number, text: string } | null>(null)
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+function showToast(text: string) {
+  toast.value = { n: (toast.value?.n ?? 0) + 1, text }
+  clearTimeout(toastTimer)
+  // Matches the length of the aan-toast animation
+  toastTimer = setTimeout(() => (toast.value = null), 2200)
+}
+onBeforeUnmount(() => clearTimeout(toastTimer))
+
+// The checked period's pill slides; until it is measured the button paints its own
+const segEl = useTemplateRef<HTMLElement>('segEl')
+const segFill = ref<{ x: number, w: number } | null>(null)
+function measureSeg() {
+  const b = segEl.value?.querySelector<HTMLElement>('[aria-checked="true"]')
+  segFill.value = b ? { x: b.offsetLeft, w: b.offsetWidth } : null
 }
 
 // Project switch, drawn in place so it scales with the screen
@@ -194,7 +214,10 @@ function onMenuKey(e: KeyboardEvent) {
 function onPointer(e: PointerEvent) {
   if (menuOpen.value && !menuAnchor.value?.contains(e.target as Node)) closeMenu(false)
 }
-onMounted(() => document.addEventListener('pointerdown', onPointer))
+onMounted(() => {
+  document.addEventListener('pointerdown', onPointer)
+  watch([segEl, range], measureSeg, { flush: 'post', immediate: true })
+})
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 </script>
 
@@ -213,8 +236,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
             <h1 class="truncate" :title="project">{{ project }}</h1>
             <UIcon name="i-hugeicons-arrow-down-01" class="size-3.5 shrink-0" />
           </button>
-          <Transition name="aan-pop">
-            <div v-if="menuOpen" class="aan-menu" role="menu" aria-label="Projects" @keydown="onMenuKey">
+          <div v-if="menuOpen" class="aan-menu" role="menu" aria-label="Projects" @keydown="onMenuKey">
               <button
                 v-for="p in projects"
                 :key="p.name"
@@ -226,11 +248,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
                 @click="pickProject(p.name)"
               >
                 <UIcon name="i-hugeicons-dashboard-square-01" class="aan-menu__icon" />
-                <span class="min-w-0 flex-1">
+                <span class="grid min-w-0 flex-1 gap-px">
                   <span class="block truncate" :title="p.name">{{ p.name }}</span>
-                  <span v-if="p.sub" class="block truncate text-xs text-(--as-muted)">{{ p.sub }}</span>
+                  <span v-if="p.sub" class="block truncate text-xs/4 text-(--as-muted)">{{ p.sub }}</span>
                 </span>
-                <UIcon v-if="p.name === project" name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />
+                <svg v-if="p.name === project" class="aan-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14 8.5 17.5 19 6.5" pathLength="1" /></svg>
               </button>
               <span class="aan-menu__sep" role="separator" />
               <button type="button" role="menuitem" tabindex="-1" class="aan-menu__item" @click="emit('newProject'); closeMenu()">
@@ -238,7 +260,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
                 New project
               </button>
             </div>
-          </Transition>
         </span>
         <div class="aan-tabsrow">
           <div class="aan-tabs" role="tablist" :aria-label="`${project} analytics`" @keydown="rove($event, el => pickTab(el.textContent!.trim() as AanTab))">
@@ -262,7 +283,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
       </header>
 
       <div class="aan-bar">
-        <div class="aan-seg" role="radiogroup" aria-label="Period" @keydown="rove($event, el => pickRange(el.dataset.value as AanRange))">
+        <div ref="segEl" class="aan-seg" role="radiogroup" aria-label="Period" :data-fill="segFill ? '' : undefined" @keydown="rove($event, el => pickRange(el.dataset.value as AanRange))">
           <button
             v-for="r in RANGES"
             :key="r.value"
@@ -275,13 +296,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
           >
             {{ r.label }}
           </button>
+          <span v-if="segFill" class="aan-seg__fill" :style="{ width: `${segFill.w}px`, transform: `translateX(${segFill.x}px)` }" aria-hidden="true" />
         </div>
         <span class="flex-1" />
-        <button type="button" class="aan-btn" @click="emit('export', range)">
+        <button type="button" class="aan-btn" @click="emit('export', range); showToast('model-usage.csv downloaded')">
           <UIcon name="i-hugeicons-download-04" class="size-[15px]" />
           Export
         </button>
-        <button type="button" class="aan-btn" @click="emit('open', 'runs')">
+        <button type="button" class="aan-btn" @click="emit('open', 'runs'); showToast('All runs open here')">
           Runs
           <UIcon name="i-hugeicons-arrow-up-right-01" class="size-3.5" />
         </button>
@@ -335,7 +357,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
               <span class="aan-delta" :data-dir="upDown(chartTotal.change)">{{ signed(chartTotal.change) }}</span>
             </p>
           </div>
-          <button type="button" class="aan-btn" @click="emit('open', 'models')">
+          <button type="button" class="aan-btn" @click="emit('open', 'models'); showToast('Every model\'s usage opens here')">
             View all
             <UIcon name="i-hugeicons-arrow-up-right-01" class="size-3.5" />
           </button>
@@ -441,6 +463,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
           </div>
         </div>
       </section>
+      <div v-if="toast" :key="toast.n" class="aan-toast" role="status">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14 8.5 17.5 19 6.5" /></svg>
+        {{ toast.text }}
+      </div>
     </div>
   </AppShell>
 </template>
@@ -471,6 +497,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   padding: 2px 6px;
   border-radius: 6px;
   color: var(--as-muted);
+  transition: background-color 0.14s ease, color 0.12s ease;
+}
+.aan-project[aria-expanded="true"] {
+  color: var(--as-ink);
 }
 .aan-project:hover,
 .aan-project[aria-expanded="true"] {
@@ -484,8 +514,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 }
 .aan-menu {
   position: absolute;
-  top: calc(100% + 10px);
-  left: 4px;
+  top: calc(100% + 6px);
+  left: 0;
   z-index: 30;
   display: grid;
   min-width: 190px;
@@ -493,20 +523,26 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   border-radius: 12px;
   background: var(--as-card);
   box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 12px 32px -8px rgba(0, 0, 0, 0.18);
+  transform-origin: top left;
+  animation: aan-pop 220ms var(--as-ease) both;
+}
+:where(.dark, [data-theme="dark"]) .aan-menu {
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
 }
 .aan-menu__item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 8px;
+  gap: 9px;
+  min-height: 32px;
+  padding: 6px 10px;
   border-radius: 8px;
+  line-height: 20px;
   color: var(--as-ink);
   text-align: left;
   outline: none;
 }
 .aan-menu__item:hover,
-.aan-menu__item:focus-visible {
+.aan-menu__item:focus {
   background: var(--as-chip);
 }
 .aan-menu__icon {
@@ -516,18 +552,71 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   color: var(--as-muted);
 }
 .aan-menu__sep {
-  height: 0.5px;
-  margin: 4px 6px;
+  height: 1px;
+  margin: 6px;
   background: var(--as-line-strong);
 }
-.aan-pop-enter-active,
-.aan-pop-leave-active {
-  transition: opacity 0.16s ease, transform 0.2s var(--as-ease);
+.aan-tick {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: aan-tick 280ms var(--as-ease) 40ms both;
 }
-.aan-pop-enter-from,
-.aan-pop-leave-to {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+@keyframes aan-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@keyframes aan-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.aan-toast {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.88);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  translate: -50%;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: aan-toast 2.2s var(--as-ease) both;
+}
+:where(.dark, [data-theme="dark"]) .aan-toast {
+  background: rgba(255, 255, 255, 0.9);
+  color: rgb(17 17 19);
+}
+@keyframes aan-toast {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  12%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 .aan-tabsrow {
   display: flex;
@@ -547,7 +636,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   height: 40px;
   color: var(--as-muted);
   outline: none;
-  transition: color 0.15s ease;
+  transition: color 0.14s ease;
 }
 .aan-tabs button:hover {
   color: var(--as-ink);
@@ -586,15 +675,31 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   height: 28px;
 }
 .aan-seg {
+  position: relative;
   display: flex;
   gap: 2px;
 }
 .aan-seg button {
+  position: relative;
+  z-index: 1;
   height: 28px;
   padding: 0 10px;
   border-radius: 6px;
   color: var(--as-muted);
   outline: none;
+  transition: color 0.2s ease;
+}
+.aan-seg[data-fill] button[aria-checked="true"] {
+  background: none;
+}
+.aan-seg__fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--as-chip);
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), width 0.38s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .aan-seg button:hover {
   color: var(--as-ink);
@@ -723,10 +828,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   border-radius: 5px;
   color: var(--as-text);
   font-size: 12px;
-  transition: color 0.15s ease;
+  transition: opacity 0.16s;
 }
 .aan-legend button:hover {
-  color: var(--as-ink);
+  background: var(--as-hover);
 }
 .aan-legend i {
   flex: none;
@@ -734,14 +839,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   height: 8px;
   border-radius: 2px;
   background: var(--c);
-  transition: background-color 0.15s ease;
 }
 .aan-legend button[aria-pressed="false"] {
-  color: var(--as-muted);
+  opacity: 0.4;
 }
 .aan-legend button[aria-pressed="false"] i {
   background: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--c);
 }
 .aan-chart {
   padding: 8px 16px 4px 8px;
@@ -761,7 +865,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   box-shadow: inset 0 0.5px 0 var(--as-line);
   color: var(--as-ink);
   outline: none;
-  transition: background-color 0.15s ease, opacity 0.2s ease;
+  transition: background-color 0.12s ease, opacity 0.2s ease;
 }
 .aan-row--head {
   height: 32px;
@@ -825,7 +929,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   border-radius: 3px;
   background: var(--c);
   opacity: 0.75;
-  transition: width 0.5s var(--as-ease);
+  transition: width 0.6s var(--as-ease);
 }
 .aan-last {
   color: var(--as-muted);
@@ -842,8 +946,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aan-meter i {
+  .aan-meter i,
+  .aan-seg__fill {
     transition: none;
+  }
+  .aan-menu,
+  .aan-tick,
+  .aan-toast {
+    animation: none;
   }
 }
 </style>

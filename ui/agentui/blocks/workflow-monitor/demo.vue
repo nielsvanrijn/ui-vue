@@ -34,10 +34,10 @@ const at = ref(0)
 const status = ref<'running' | 'done'>('running')
 const control = ref<'agent' | 'you'>('agent')
 const cursor = ref<UseCursor>({ ...SPOT.rest, click: 0 })
-const url = ref('app.lumen.ai/setup')
+const url = ref('about:blank')
 
-// The fake page the agent works in
-const shown = ref(true)
+// The fake page the agent works in; it starts as play() resets it, so the first frame doesn't flip
+const shown = ref(false)
 const screen = ref<1 | 2 | 3>(1)
 const field = ref('')
 const focused = ref(false)
@@ -128,45 +128,45 @@ async function play(id: number) {
   url.value = 'app.lumen.ai/setup'
   shown.value = true
   openPage('Company name', 'setup/company', true)
-  await sleep(500, id)
+  await sleep(640, id)
   at.value = 1
 
   move('field')
   scrolled.value = true
-  await sleep(900, id)
+  await sleep(920, id)
   click('Company name field')
   focused.value = true
   field.value = ''
   await type('Lumen Labs', id)
-  await sleep(100, id)
+  await sleep(220, id)
   at.value = 2
   move('add')
-  await sleep(700, id)
+  await sleep(680, id)
   click('Add')
   chips.value = ['Lumen Labs']
   field.value = ''
 
-  await sleep(250, id)
+  await sleep(320, id)
   await type('Lumen', id)
-  await sleep(200, id)
+  await sleep(220, id)
   click('Add')
   if (!chips.value.includes('Lumen')) chips.value = [...chips.value, 'Lumen']
   field.value = ''
-  await sleep(200, id)
+  await sleep(280, id)
   at.value = 3
 
   move('go')
-  await sleep(750, id)
+  await sleep(620, id)
   click('Next')
   await sleep(100, id)
   screen.value = 2
   focused.value = false
   openPage('Tone', 'setup/tone')
-  await sleep(250, id)
+  await sleep(320, id)
   at.value = 4
 
   move('friendly')
-  await sleep(750, id)
+  await sleep(700, id)
   click('Friendly')
   tone.value = 'Friendly'
   await sleep(500, id)
@@ -178,11 +178,11 @@ async function play(id: number) {
   voice.value = tone.value
   scrolled.value = false
   openPage('Ready', 'setup/done')
-  await sleep(300, id)
+  await sleep(310, id)
   at.value = 5
 
   move('dashboard')
-  await sleep(700, id)
+  await sleep(690, id)
   click('Open dashboard')
   closeOpen()
   at.value = 6
@@ -195,7 +195,7 @@ async function play(id: number) {
   await sleep(700, id)
   scrolled.value = false
 
-  await sleep(1800, id)
+  await sleep(2600, id)
   play(id).catch(() => {})
 }
 

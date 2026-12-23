@@ -96,7 +96,11 @@ Differences:
 - The file chips' glyphs are the shell's outline icons, where the original draws small filled ones.
 - The first preview opens on Live like the original. Our demo also offers Empty.
 
+Motion compared as frame sequences of the Live preset, the tool fold and answering the dock, in dark and light. Live now follows the original's beats: your message about 0.95s after the thread, the answer with its tools at 1.7s, the question docking as it is asked, and the dock's room opening (420ms) so the thread slides. Answering the queue gives a short reply and moves the Ingest task to 3/4.
+
 ## Open points
+
+- The orchestrator's pixel mark pulses on the original at 1.2s with a 90ms stagger; ours uses the shared PixelMark's own timing.
 
 - Our chip and Stop row sits in normal flow above the composer, so the thread shrinks with it. The original seems to do the same, but this was not measured.
 - On the original, Scrolled up showed no Jump pill in the frame we captured. Ours shows the pill once new lines arrive below.

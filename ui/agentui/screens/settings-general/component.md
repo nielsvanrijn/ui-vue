@@ -25,6 +25,8 @@ Workspace settings inside the settings frame: icon, name and address as rows, a 
 
 Checked against the original's full-screen page (1440 × 900) in dark and light, the Loading state and the delete confirm. Mean grey difference over the first 760px: 0.07 (dark) and 0.07 (light) on a 0–255 scale. The rest is icon shapes and a 1px offset on the delete button.
 
+Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
+
 ## Open points
 
 - What happens after the deletion (redirect, toast copy) is our own.

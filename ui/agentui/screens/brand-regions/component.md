@@ -22,16 +22,16 @@ Where a brand shows up in AI answers, country by country. A world map shaded by 
   - `period(period)`
   - `filter(kind, values)`
   - `answers()`
-  - `more(action)`
-- `BrMenu.vue` is the screen's in-place menu (radio, check and plain items, with an optional heading). `Flag.vue` draws 16 simple flags at 20 × 14; any other code gets a grey tile.
+  - `more(action)`: `'export'`, `'copy'` or `'settings'`.
+- `Flag.vue` draws 16 simple flags at 20 × 14; any other code gets a grey tile.
 
 ## Behaviour, keyboard and accessibility
 
 - Tabs, period and measure are roving groups: ←/→/Home/End.
 - The list is one Tab stop. ↑/↓/Home/End move through it, and focusing or hovering a row lights the country and shows its card. Enter or a click zooms to the country's continent; Enter again goes back to the world. Rows are named with the value and the change.
 - The map is a single `img` with a label. The card is a `role="status"`, so the hovered country is read out.
-- Menus open in place (no portal) and close on Esc, Tab or an outside click. ↓ on a trigger opens its menu.
-- The view box glides between views in 650 ms. With reduced motion it jumps, and the loading map holds still.
+- The menus are the shared drop-down menus (`navigation/dropdown-menu`). A filter pick closes its menu and adds to the count on the button; Clear appears once something is picked.
+- The view box jumps between views, as on the original. The country card fades in over 140ms; with reduced motion nothing fades and the loading map holds still.
 - Below 900px of page width the list moves under the map.
 
 ## Map data
@@ -40,14 +40,13 @@ Where a brand shows up in AI answers, country by country. A world map shaded by 
 
 ## Check against the original
 
-We compared at 1440 × 900 in dark and light with the original's full-screen page. The mean grey diff over the page panel is 0.39 (dark) and 0.44 (light). The projection and the Americas view box line up with the original's. We also checked hovering a row and a country, Chart config, the Americas zoom by keyboard, the three measures (order and legend maximum match), and Loading and Empty.
+We compared at 1440 × 900 in dark and light with the original's full-screen page. The mean grey diff over the page panel is 0.39 (dark) and 0.44 (light). The projection and the Americas view box line up with the original's. We also checked hovering a row and a country, Chart config, the Americas zoom by keyboard, the three measures (order and legend maximum match), and Loading and Empty. Motion was compared frame by frame (screenshot sequences and the page's running animations) in dark and light: row and country hover, the card, the menus, button hover and the zoom.
 
 - The country card sits at the country's label point. The original anchors it a little higher and further left for large countries, such as the United States with Alaska.
 - The flags are our own simple drawings.
-- The More menu's items and the filter choices are our own, since the docs do not list them.
+- The More menu and the filter choices follow the rendered page; the Platforms icon (`ai-chat-02`) is the closest in the installed set.
 
 ## Open points
 
 - The period buttons and filters only emit; the screen does not refilter the sample data.
 - Countries too small for the 1:110m data (Singapore, for example) have no shape. They can still show in the list.
-- `BrMenu` opens in place, built when portalled menus rendered unscaled in the docs stage. The stage now scales them, so it could become a Nuxt UI dropdown.

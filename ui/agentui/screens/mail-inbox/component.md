@@ -38,6 +38,8 @@ A mailbox a mail agent sorts for you: what needs you, what it already drafted a 
 
 Full-screen page at 1440 × 900 in dark and light: default list, three mails open (needs you, drafted, drafting), Smart inbox off with two rows picked, the Filter menu and New mail. Row heights, column widths, tag and avatar colours, marks, the tab layout and the reply box match.
 
+Motion was compared frame by frame against the original in dark and light (frame sequences plus the running animations): the row hover and picked pill, checkboxes, a group's chevron (the rows fold without animation, as on the original), the Filter popover, Smart inbox, opening a mail (the drafted reply lands with a blur and a 3px rise), the Drafting shimmer and the agent mark's diagonal twinkle, and New mail.
+
 ## Open points
 
 - No row menu (Shift+F10 / right click: read, star, label, move to a group, snooze, archive, delete).

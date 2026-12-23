@@ -54,8 +54,9 @@ const clone = (n: NotificationValues): NotificationValues => JSON.parse(JSON.str
 </script>
 
 <script setup lang="ts">
-import type { DropdownMenuItem } from '@nuxt/ui'
 import { computed, reactive, watch } from 'vue'
+import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
+import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Select from '../../inputs/select/Select.vue'
 import Switch from '../../inputs/switch/Switch.vue'
@@ -99,17 +100,14 @@ function setChannel(t: NotificationType, channel: string) {
 }
 
 // Notify on: one choice for every row
-const everyRow = computed<DropdownMenuItem[][]>(() => [
-  [{ type: 'label', label: 'For every type' }],
-  CHANNELS.map(c => ({
-    label: c.label,
-    icon: c.icon,
-    onSelect: () => {
-      v.types.forEach(t => (t.channel = c.value))
-      save(`Every type: ${c.label.toLowerCase()}`)
-    },
-  })),
-])
+const everyRow = computed<DropdownMenuItem[]>(() => CHANNELS.map(c => ({
+  label: c.label,
+  icon: c.icon,
+  onSelect: () => {
+    v.types.forEach(t => (t.channel = c.value))
+    save(`Every type: ${c.label.toLowerCase()}`)
+  },
+})))
 </script>
 
 <template>
@@ -126,7 +124,7 @@ const everyRow = computed<DropdownMenuItem[][]>(() => [
       </SettingsRow>
       <SettingsRow title="Weekly usage report" description="Credits spent, the busiest agents and the models used, every Monday" inline>
         <Skeleton v-if="loading" :width="32" :height="20" radius="999px" />
-        <Switch v-else v-model="v.weeklyReport" aria-label="Weekly usage report" @update:model-value="save(`Weekly usage report ${$event ? 'on' : 'off'}`)" />
+        <Switch v-else v-model="v.weeklyReport" aria-label="Weekly usage report" @update:model-value="save(`Weekly report ${$event ? 'on' : 'off'}`)" />
       </SettingsRow>
     </section>
 
@@ -134,12 +132,14 @@ const everyRow = computed<DropdownMenuItem[][]>(() => [
     <section class="sl-card" aria-label="Notification types">
       <div class="sn-head">
         <span>Notify me about</span>
-        <UDropdownMenu :items="everyRow" :content="{ align: 'end' }" :ui="{ content: 'as-vars min-w-[200px]' }" :disabled="loading">
-          <button type="button" class="sn-every" aria-label="Notify on – for every type" :disabled="loading">
-            Notify on
-            <UIcon name="i-hugeicons-arrow-down-01" class="size-3" />
-          </button>
-        </UDropdownMenu>
+        <DropdownMenu :items="everyRow" align="end" :width="176" aria-label="Notify on – for every type">
+          <template #trigger="{ triggerProps }">
+            <button type="button" class="sn-every" v-bind="triggerProps" aria-label="Notify on – for every type" :disabled="loading">
+              Notify on
+              <UIcon name="i-hugeicons-arrow-down-01" class="size-3" />
+            </button>
+          </template>
+        </DropdownMenu>
       </div>
       <SettingsRow v-for="t in v.types" :key="t.id" :title="t.title" :description="t.note" size="md">
         <Skeleton v-if="loading" :width="176" :height="32" :radius="7" />
@@ -184,7 +184,7 @@ const everyRow = computed<DropdownMenuItem[][]>(() => [
   color: var(--as-muted);
 }
 .sn-every:hover:not(:disabled),
-.sn-every[data-state="open"] {
+.sn-every[aria-expanded="true"] {
   background: var(--as-chip);
   color: var(--as-ink);
 }

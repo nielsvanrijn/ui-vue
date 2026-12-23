@@ -35,6 +35,7 @@ import TextField from '../../inputs/text-field/TextField.vue'
 import FilterMenu, { type FilterValue } from '../../inputs/filter-menu/FilterMenu.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
+import SkeletonLoading from '../../feedback/skeleton/SkeletonLoading.vue'
 import SectionTabs from './SectionTabs.vue'
 import FileCard, { FILE_KIND } from './FileCard.vue'
 import FolderMark from './FolderMark.vue'
@@ -86,6 +87,9 @@ const shownTemplates = computed(() => {
     .filter(t => t.name.toLowerCase().includes(templateQuery.value.trim().toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name) * (templateAsc.value ? 1 : -1))
 })
+// A new key re-mounts a list, so every filter, sort or view change plays the rise again
+const folderKey = computed(() => [folderTab.value, folderAsc.value, view.value, folderQuery.value].join('|'))
+const templateKey = computed(() => [templateTab.value, templateAsc.value, (types.value.type ?? []).join(), templateQuery.value].join('|'))
 const typeGroups = [{ id: 'type', label: 'Type', options: [{ id: 'DOC', label: 'Document' }, { id: 'PDF', label: 'PDF' }, { id: 'XLS', label: 'Spreadsheet' }] }]
 
 function flipView(e: KeyboardEvent) {
@@ -132,13 +136,13 @@ onBeforeUnmount(() => {
       <!-- Folders -->
       <div class="fls-head">
         <h2 class="fls-head__title">
-          Folders <span v-if="!loading" class="fls-head__count">{{ folders.length }}</span>
+          Folders <span v-if="!loading" class="fls-head__count">{{ shownFolders.length }}</span>
         </h2>
         <div class="fls-toolbar">
           <SectionTabs v-model="folderTab" label="Folders" :tabs="[{ id: 'all', label: 'All' }, { id: 'shared', label: 'Shared' }, { id: 'private', label: 'Private' }]" />
           <div class="fls-toolbar__right">
             <button type="button" class="fls-tool" :aria-label="folderAsc ? 'Sorted A to Z – sort Z to A' : 'Sorted Z to A – sort A to Z'" :title="folderAsc ? 'A–Z' : 'Z–A'" @click="folderAsc = !folderAsc">
-              <UIcon name="i-hugeicons-arrow-up-down" class="size-[15px]" />
+              <UIcon name="i-hugeicons-arrow-up-down" class="fls-sort size-[15px]" :data-desc="!folderAsc || undefined" />
             </button>
             <div class="fls-view" role="radiogroup" aria-label="View">
               <span class="fls-view__pill" aria-hidden="true" :style="{ transform: view === 'list' ? 'translateX(30px)' : undefined }" />
@@ -169,7 +173,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="loading" class="fls-folders" data-view="grid">
+      <SkeletonLoading v-if="loading" label="Loading folders" class="fls-folders" data-view="grid">
         <div v-for="i in 4" :key="i" class="fls-folder" aria-hidden="true">
           <Skeleton :width="26" :height="22" :radius="6" />
           <span class="grid gap-1.5">
@@ -177,18 +181,22 @@ onBeforeUnmount(() => {
             <Skeleton :width="64" :height="7" :radius="4" />
           </span>
         </div>
-      </div>
-      <EmptyState v-else-if="!folders.length" icon="i-hugeicons-folder-01" title="No folders yet" text="Folders keep the files you work on in chats together. Create one to get started." class="fls-empty">
+      </SkeletonLoading>
+      <EmptyState v-else-if="!folders.length" icon="i-hugeicons-folder-01" title="No folders yet" text="Folders keep the files you work on in chats together. Create one to get started." class="fls-empty fls-rise">
         <template #action>
           <Button variant="secondary" size="sm" icon="i-hugeicons-add-01" @click="emit('createFolder')">
             New folder
           </Button>
         </template>
       </EmptyState>
-      <p v-else-if="!shownFolders.length" class="fls-none">
-        No folders match.
-      </p>
-      <div v-else class="fls-folders" :data-view="view">
+      <EmptyState
+        v-else-if="!shownFolders.length"
+        icon="i-hugeicons-folder-01"
+        title="No folders found"
+        :text="folderQuery.trim() ? `Nothing matches “${folderQuery.trim()}”.` : 'Try another tab or search.'"
+        class="fls-empty fls-rise"
+      />
+      <div v-else :key="folderKey" class="fls-folders" :data-view="view">
         <button
           v-for="(f, i) in shownFolders"
           :key="f.name"
@@ -211,7 +219,7 @@ onBeforeUnmount(() => {
       <!-- File templates -->
       <div class="fls-head">
         <h2 class="fls-head__title">
-          File templates <span v-if="!loading" class="fls-head__count">{{ templates.length }}</span>
+          File templates <span v-if="!loading" class="fls-head__count">{{ shownTemplates.length }}</span>
         </h2>
         <div class="fls-toolbar">
           <SectionTabs v-model="templateTab" label="File templates" :tabs="[{ id: 'all', label: 'All' }, { id: 'mine', label: 'Mine' }, { id: 'shared', label: 'Shared with me' }]" />
@@ -219,7 +227,7 @@ onBeforeUnmount(() => {
             <span ref="typeAnchor" class="relative flex">
               <button type="button" class="fls-tool fls-tool--label" :aria-expanded="typeOpen" aria-haspopup="dialog" @click="typeOpen = !typeOpen">
                 <UIcon name="i-hugeicons-filter" class="size-[15px] text-(--as-muted)" />
-                Type<span v-if="types.type?.length" class="text-(--as-muted)">&nbsp;{{ types.type.length }}</span>
+                Type<span v-if="types.type?.length" :key="types.type.length" class="fls-count text-(--as-muted)">&nbsp;{{ types.type.length }}</span>
                 <UIcon name="i-hugeicons-arrow-down-01" class="size-[13px] text-(--as-muted)" />
               </button>
               <Transition name="fls-pop">
@@ -229,7 +237,7 @@ onBeforeUnmount(() => {
               </Transition>
             </span>
             <button type="button" class="fls-tool" :aria-label="templateAsc ? 'Sorted A to Z – sort Z to A' : 'Sorted Z to A – sort A to Z'" :title="templateAsc ? 'A–Z' : 'Z–A'" @click="templateAsc = !templateAsc">
-              <UIcon name="i-hugeicons-arrow-up-down" class="size-[15px]" />
+              <UIcon name="i-hugeicons-arrow-up-down" class="fls-sort size-[15px]" :data-desc="!templateAsc || undefined" />
             </button>
             <TextField v-model="templateQuery" size="sm" type="search" placeholder="Search templates..." class="w-[172px]">
               <template #prefix>
@@ -243,26 +251,24 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div v-if="loading" class="fls-grid" aria-hidden="true">
-        <div v-for="i in 4" :key="i" class="w-[239px]">
+      <SkeletonLoading v-if="loading" label="Loading templates" class="fls-grid">
+        <div v-for="i in 4" :key="i" class="w-[239px]" aria-hidden="true">
           <span class="fls-file__preview">
             <span class="fls-doc" />
           </span>
           <Skeleton class="mt-[14px]" :width="[120, 96, 136, 104][i - 1]" :height="9" :radius="4" />
           <Skeleton class="mt-[9px]" :width="88" :height="7" :radius="4" />
         </div>
-      </div>
-      <EmptyState v-else-if="!templates.length" icon="i-hugeicons-file-02" title="No templates yet" text="Templates are documents your team starts from again and again. Add the first one here." class="fls-empty">
+      </SkeletonLoading>
+      <EmptyState v-else-if="!templates.length" icon="i-hugeicons-file-02" title="No templates yet" text="Templates are documents your team starts from again and again. Add the first one here." class="fls-empty fls-rise">
         <template #action>
           <Button variant="secondary" size="sm" icon="i-hugeicons-add-01" @click="emit('addTemplate')">
             Add template
           </Button>
         </template>
       </EmptyState>
-      <p v-else-if="!shownTemplates.length" class="fls-none">
-        No templates match.
-      </p>
-      <div v-else class="fls-grid">
+      <EmptyState v-else-if="!shownTemplates.length" icon="i-hugeicons-file-02" title="No templates found" text="Try another tab, type or search." class="fls-empty fls-rise" />
+      <div v-else :key="templateKey" class="fls-grid">
         <FileCard v-for="(t, i) in shownTemplates" :key="t.name" :name="t.name" :type="t.type" :delay="i * 0.035" @open="emit('openTemplate', t.name)">
           <template #meta>
             <span class="truncate">{{ FILE_KIND[t.type] }} · {{ t.owner }}</span>
@@ -328,13 +334,25 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: var(--as-card);
   box-shadow: var(--as-shadow-card);
-  color: var(--as-muted);
+  color: var(--as-text);
   transition: box-shadow 0.14s ease, color 0.14s ease;
 }
 .fls-tool--label {
   width: auto;
   padding: 0 10px;
-  color: var(--as-text);
+}
+.fls-sort {
+  transition: transform 0.36s var(--as-ease);
+}
+.fls-sort[data-desc] {
+  transform: rotate(180deg);
+}
+.fls-count {
+  display: inline-block;
+  animation: fls-count-in 0.22s var(--as-ease);
+}
+@keyframes fls-count-in {
+  from { opacity: 0; transform: scale(0.6); }
 }
 .fls-tool:hover,
 .fls-tool[aria-expanded="true"] {
@@ -384,19 +402,18 @@ onBeforeUnmount(() => {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
+  transform-origin: top right;
   z-index: 30;
   width: 300px;
   border-radius: 10px;
   box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.18);
 }
-.fls-pop-enter-active,
-.fls-pop-leave-active {
-  transition: opacity 0.16s ease, transform 0.2s var(--as-ease);
+.fls-pop-enter-active {
+  transition: opacity 0.22s var(--as-ease), transform 0.22s var(--as-ease);
 }
-.fls-pop-enter-from,
-.fls-pop-leave-to {
+.fls-pop-enter-from {
   opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+  transform: scale(0.96) translateY(-4px);
 }
 .fls-folders {
   display: grid;
@@ -446,9 +463,5 @@ onBeforeUnmount(() => {
 }
 .fls-empty {
   margin-top: 16px;
-}
-.fls-none {
-  margin-top: 16px;
-  color: var(--as-muted);
 }
 </style>

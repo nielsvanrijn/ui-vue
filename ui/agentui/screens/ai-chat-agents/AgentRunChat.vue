@@ -99,44 +99,52 @@ async function play(prompt: string) {
   title.value = prompt
   reset([{ id: 'u0', role: 'user', text: prompt }])
   const ok = (v: boolean) => v && g === gen
-  for (const a of agents.value) a.state = a.id === ORCHESTRATOR_ID ? 'running' : 'queued'
-  step(ORCHESTRATOR_ID, 'read', 'Reading the request')
-  say('On it. Research pulls the numbers, Analyst builds the charts, Writer drafts the slides and Publisher checks and sends – I\'ll tell you when something needs you.')
+  const next = (ms: number) => sleep(ms, g).then(ok)
 
-  if (!ok(await sleep(900, g))) return
+  if (!await next(300)) return
+  A(ORCHESTRATOR_ID).state = 'running'
+  step(ORCHESTRATOR_ID, 'read', 'Reading the request')
+  if (!await next(820)) return
   step(ORCHESTRATOR_ID, 'read', 'Reading the request', 'done')
   step(ORCHESTRATOR_ID, 'plan', 'Planning – 4 agents, 1 hand-off')
-  if (!ok(await sleep(1100, g))) return
+  if (!await next(810)) return
   step(ORCHESTRATOR_ID, 'plan', 'Planning – 4 agents, 1 hand-off', 'done')
   step(ORCHESTRATOR_ID, 'watch', 'Watching the agents')
+  if (!await next(60)) return
+  say('On it. Research pulls the numbers, Analyst builds the charts, Writer drafts the slides and Publisher checks and sends – I\'ll tell you when something needs you.')
+  if (!await next(125)) return
+  for (const a of team.value) a.state = 'queued'
 
   A('research').state = 'running'
   step('research', 'stripe', 'Pulling Q4 revenue from Stripe')
-  if (!ok(await sleep(1300, g))) return
+  if (!await next(1190)) return
   step('research', 'stripe', 'Pulling Q4 revenue from Stripe', 'done')
   step('research', 'hubspot', 'Pulling the pipeline from HubSpot')
-  if (!ok(await sleep(1100, g))) return
+  if (!await next(815)) return
   step('research', 'hubspot', 'Pulling the pipeline from HubSpot', 'waiting')
   A('research').state = 'waiting'
   block('research', BLOCKS.hubspot, 'Research is stuck: HubSpot isn\'t connected, and the forecast slide needs the Q4 pipeline.')
   const hub = await wait('hubspot')
   if (g !== gen) return
   A('research').state = 'running'
-  step('research', 'hubspot', hub === 'connect' ? 'Pulling the pipeline from HubSpot' : 'Skipped the pipeline', hub === 'connect' ? 'running' : 'skipped')
   if (hub === 'connect') {
-    if (!ok(await sleep(900, g))) return
+    step('research', 'hubspot', 'Pulling the pipeline from HubSpot', 'running')
+    if (!await next(950)) return
     step('research', 'hubspot', 'Pulling the pipeline from HubSpot', 'done')
+    step('research', 'match', 'Matching 41 deals to accounts')
+    if (!await next(1000)) return
+    step('research', 'match', 'Matching 41 deals to accounts', 'done')
   }
-  A('research').total = 3
-  step('research', 'match', 'Matching 41 deals to accounts')
-  if (!ok(await sleep(1200, g))) return
-  step('research', 'match', 'Matching 41 deals to accounts', 'done')
+  else {
+    step('research', 'hubspot', 'Pulling the pipeline from HubSpot', 'skipped')
+    if (!await next(330)) return
+  }
   A('research').state = 'done'
 
+  if (!await next(190)) return
   A('analyst').state = 'running'
-  A('analyst').total = 2
   step('analyst', 'monthly', 'Revenue by month, against plan')
-  if (!ok(await sleep(1300, g))) return
+  if (!await next(1195)) return
   step('analyst', 'monthly', 'Revenue by month, against plan', 'failed')
   A('analyst').state = 'failed'
   block('analyst', BLOCKS.limit, 'Analyst hit a limit: Stripe rate-limited the revenue export. Retry, or build the deck without the monthly chart?')
@@ -145,43 +153,62 @@ async function play(prompt: string) {
   A('analyst').state = 'running'
   if (retry === 'retry') {
     step('analyst', 'monthly', 'Revenue by month, against plan', 'running')
-    if (!ok(await sleep(1200, g))) return
+    if (!await next(1160)) return
     step('analyst', 'monthly', 'Revenue by month, against plan', 'done')
+    step('analyst', 'forecast', 'Pipeline forecast for Q1')
+    if (!await next(990)) return
+    step('analyst', 'forecast', 'Pipeline forecast for Q1', 'done')
   }
   else {
-    step('analyst', 'monthly', 'Revenue by month – skipped', 'skipped')
+    step('analyst', 'monthly', 'Revenue by month, against plan', 'skipped')
+    if (!await next(195)) return
   }
-  step('analyst', 'charts', 'Churn and pipeline charts')
-  if (!ok(await sleep(1200, g))) return
-  step('analyst', 'charts', 'Churn and pipeline charts', 'done')
+  step('analyst', 'headline', 'The 3 headline numbers')
+  if (!await next(retry === 'retry' ? 790 : 840)) return
+  step('analyst', 'headline', 'The 3 headline numbers', 'done')
   A('analyst').state = 'done'
 
+  if (!await next(130)) return
   A('writer').state = 'running'
-  step('writer', 'outline', 'Outline from last quarter\'s deck')
-  if (!ok(await sleep(1000, g))) return
-  step('writer', 'outline', 'Outline from last quarter\'s deck', 'done')
   step('writer', 'draft', 'Drafting 12 slides')
-  if (!ok(await sleep(1500, g))) return
+  if (!await next(1500)) return
   step('writer', 'draft', 'Drafting 12 slides', 'done')
+  step('writer', 'notes', 'Speaker notes for each slide')
+  if (!await next(880)) return
+  step('writer', 'notes', 'Speaker notes for each slide', 'done')
   A('writer').state = 'done'
 
+  if (!await next(125)) return
   A('publisher').state = 'running'
-  step('publisher', 'check', 'Checking numbers against the sources')
-  if (!ok(await sleep(1200, g))) return
-  step('publisher', 'check', 'Checking numbers against the sources', 'done')
-  step('publisher', 'send', 'Sending to the board', 'waiting')
+  step('publisher', 'check', 'Checking every number against Stripe')
+  if (!await next(1190)) return
+  step('publisher', 'check', 'Checking every number against Stripe', 'done')
+  step('publisher', 'send', 'Emailing the deck to the board')
+  if (!await next(560)) return
+  step('publisher', 'send', 'Emailing the deck to the board', 'waiting')
   A('publisher').state = 'waiting'
-  block('publisher', BLOCKS.send, 'The deck is ready – 12 slides, checked against the sources. Send it to the 6 board members?')
+  block('publisher', BLOCKS.send, 'The deck is ready – 12 slides, every number checked against Stripe. Publisher wants to email it to the 6 board members.')
   const send = await wait('send')
   if (g !== gen) return
-  step('publisher', 'send', send === 'send' ? 'Sent to 6 board members' : 'Held – not sent', send === 'send' ? 'done' : 'skipped')
+  const sent = send === 'send'
+  if (sent) {
+    A('publisher').state = 'running'
+    step('publisher', 'send', 'Emailing the deck to the board', 'running')
+    if (!await next(740)) return
+    step('publisher', 'send', 'Emailing the deck to the board', 'done')
+  }
+  else {
+    step('publisher', 'send', 'Saved as a draft – not sent', 'done')
+    if (!await next(690)) return
+  }
   A('publisher').state = 'done'
-  if (!ok(await sleep(600, g))) return
+  if (!await next(sent ? 255 : 200)) return
   step(ORCHESTRATOR_ID, 'watch', 'Watching the agents', 'done')
   A(ORCHESTRATOR_ID).state = 'done'
-  say(send === 'send'
-    ? 'Done – the Q4 board report went to the board. Research matched 41 deals, Analyst built the charts and Writer drafted 12 slides.'
-    : 'Done – the deck is ready but not sent. Say the word and Publisher sends it to the board.')
+  if (!await next(sent ? 80 : 120)) return
+  say(sent
+    ? 'Done – the deck went to all 6 board members. It\'s also in your drive.'
+    : 'Here\'s the draft – nothing was sent. Tell me what to change, or approve it when you\'re happy.', sent ? 'deck-sent' : 'deck-draft')
   playing.value = false
 }
 
@@ -230,10 +257,14 @@ const doneCount = computed(() => team.value.filter(a => a.state === 'done').leng
 const status = computed(() => {
   if (team.value.some(a => a.state === 'failed')) return { tone: 'error', label: 'Failed', icon: 'i-hugeicons-alert-02' }
   if (team.value.some(a => a.state === 'waiting')) return { tone: 'wait', label: 'Needs you', icon: 'i-hugeicons-alert-02' }
-  if (A(ORCHESTRATOR_ID).state === 'done') return { tone: 'good', label: 'Done', icon: 'i-hugeicons-tick-02' }
   return undefined
 })
 const busy = computed(() => streaming.value || (playing.value && !status.value))
+
+const DECK_NEXT: Record<string, string[]> = {
+  'deck-sent': ['Summarize what the board will ask', 'Schedule a follow-up'],
+  'deck-draft': ['Shorten it to 8 slides', 'Send it now'],
+}
 
 function chatBlock(m: PaneMessage) {
   return m.block ? blocks[m.block] : undefined
@@ -277,7 +308,19 @@ function go(label: string) {
       <template #chat>
         <AssistantPane class="acg-chat" :messages="messages" :busy="busy" :loading="loading" @send="send" @new-chat="intro">
           <template #block="{ message }">
-            <div v-if="chatBlock(message)" class="acg-ask" :data-tone="chatBlock(message)!.block.tone">
+            <div v-if="DECK_NEXT[message.block!]" class="flex flex-col">
+              <span class="acg-file">
+                <span class="acg-file-icon"><UIcon name="i-hugeicons-file-01" class="size-4" /></span>
+                <span class="flex min-w-0 flex-col">
+                  <b class="truncate font-medium text-(--as-strong)">Board deck Q4.pdf</b>
+                  <span class="text-xs text-(--as-muted)">12 slides</span>
+                </span>
+              </span>
+              <button v-for="s in DECK_NEXT[message.block!]" :key="s" type="button" class="acg-suggest" @click="send(s)">
+                <UIcon name="i-hugeicons-arrow-right-01" class="mt-[3px] size-3.5 shrink-0 text-(--as-muted)" />{{ s }}
+              </button>
+            </div>
+            <div v-else-if="chatBlock(message)" class="acg-ask" :data-tone="chatBlock(message)!.block.tone">
               <button type="button" class="acg-ask-head" @click="canvas?.open(chatBlock(message)!.agent)">
                 <PixelMark :dots="A(chatBlock(message)!.agent).dots" :color="A(chatBlock(message)!.agent).color" :size="3" />
                 {{ A(chatBlock(message)!.agent).name }}
@@ -410,6 +453,29 @@ function go(label: string) {
 .acg-suggest:hover {
   color: var(--as-strong);
 }
+.acg-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
+  width: 240px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--as-card);
+  box-shadow: var(--as-shadow-card);
+  animation: acg-in 320ms var(--as-ease) backwards;
+}
+.acg-file-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--as-chip);
+  color: var(--as-muted);
+}
 .acg-bar {
   position: absolute;
   top: 10px;
@@ -457,7 +523,8 @@ function go(label: string) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .acg-ask {
+  .acg-ask,
+  .acg-file {
     animation: none;
   }
 }

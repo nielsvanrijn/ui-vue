@@ -14,7 +14,7 @@ function labelsFor(n: number, step: number) {
 }
 
 // A seeded wobble with an upward drift, scaled to hit an exact total
-function series(n: number, sum: number, seed: number, rise = 0.6, noise = 0.35) {
+function wobble(n: number, sum: number, seed: number, rise = 0.6, noise = 0.35) {
   let s = seed
   const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647)
   const raw = Array.from({ length: n }, (_, i) => Math.max(0.05, 1 + rise * (i / Math.max(1, n - 1)) + (rand() - 0.5) * 2 * noise))
@@ -24,8 +24,10 @@ function series(n: number, sum: number, seed: number, rise = 0.6, noise = 0.35) 
   return out
 }
 
-interface Totals { n: number, step: number, revenue: [number, number], emails: [number, number], refunds: [number, number], sales: [number, number], licenses: [number, number] }
+interface Totals { n: number, step: number, calm?: number, revenue: [number, number], emails: [number, number], refunds: [number, number], sales: [number, number], licenses: [number, number] }
 function build(t: Totals, seed: number): KpiBoardData {
+  // Longer ranges are binned, so they wobble less
+  const series = (n: number, sum: number, s: number, rise?: number, noise = 0.35) => wobble(n, sum, s, rise, noise * (t.calm ?? 1))
   const prev = ([v, change]: [number, number]) => Math.round(v / (1 + change / 100))
   const salesPrev = prev(t.sales)
   const lines = (share: number, k: number) => ({
@@ -47,7 +49,7 @@ function build(t: Totals, seed: number): KpiBoardData {
 const data: Record<string, KpiBoardData> = {
   '7d': build({ n: 7, step: 1, revenue: [1387, 20.5], emails: [12440, 15.4], refunds: [56, -26.3], sales: [1269, 50.5], licenses: [196, 174] }, 11),
   '30d': build({ n: 30, step: 1, revenue: [6061, 20.5], emails: [50786, 9.9], refunds: [107, -25.7], sales: [5192, 44.9], licenses: [883, 786] }, 23),
-  '90d': build({ n: 45, step: 2, revenue: [18272, 20.5], emails: [163630, 18.1], refunds: [280, -35.2], sales: [15939, 48.4], licenses: [2693, 2397] }, 37),
+  '90d': build({ n: 45, step: 2, calm: 0.45, revenue: [18272, 20.5], emails: [163630, 18.1], refunds: [280, -35.2], sales: [15939, 48.4], licenses: [2693, 2397] }, 37),
 }
 const ranges = [
   { id: '7d', label: 'Last 7 days' },
@@ -69,7 +71,8 @@ const stop = () => clearInterval(timer)
 // Laid out at 960px and zoomed to the preview, like a page-wide dashboard
 const WIDTH = 960
 const frame = ref<HTMLElement>()
-const zoom = ref(1)
+// Start at the full-width zoom so the server render matches the first frame
+const zoom = ref(726 / WIDTH)
 // Narrow previews show the stacked layout at full size instead of a tiny page
 const fixed = ref(true)
 let ro: ResizeObserver | undefined

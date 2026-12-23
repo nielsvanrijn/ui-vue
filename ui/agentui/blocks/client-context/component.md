@@ -19,6 +19,8 @@ KPI cards rise in one after another and their sparklines draw in; a new entry sl
 
 ## Checked against the original
 
+Load, tabs, KPI pick and menus compared as frame sequences and `getAnimations()` timings in dark and light; the KPI stagger (50ms), card hover lift, chip-button hover and press, and the menu pop now match the original.
+
 Computed styles of all parts and states (tabs, reports open, financials, settings, switcher, filter, mention list, picked KPI) were read from the original preview in light and dark and copied. Screenshots at the original's 900px layout scaled to 0.82 match closely in both modes; the demo scales the block the same way.
 
 ## Differences and open points

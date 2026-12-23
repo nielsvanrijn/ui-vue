@@ -4,7 +4,7 @@ What your agents work on over six weeks, day by day: last week's finished work o
 
 ## Files
 
-- `AgentsRoadmapScreen.vue`: the screen, with the filter popover and the empty, loading and no-match states.
+- `AgentsRoadmapScreen.vue`: the screen, with the filter (the library's Filter Menu in a popover, State and Agent groups) and the empty, loading and no-match states.
 - `lanes.ts`: `SAMPLE_LANES`, 21 lanes. Their dates are read off the original's bars (32px a day from May 25).
 
 ## API
@@ -26,7 +26,7 @@ Emits: `open(lane)`, `navigate(label)`.
 ## Keyboard and accessibility
 
 - Tab reaches the filter, then the roadmap. Inside it, ↑/↓ move between lanes, Enter opens a lane's card and Esc closes it. All of this comes from Agent Roadmap.
-- The filter only lists the states and agents that occur, each with its colour.
+- The filter is Filter Menu: it only lists the states and agents that occur, each with its colour dot.
 - When a filter is set, a separate × button clears it. When nothing matches, the page says so and offers Clear filter.
 
 ## Comparison with the original
@@ -40,3 +40,9 @@ The roadmap uses Agent Roadmap's options:
 - The GitHub and HubSpot lanes set `iconColor`.
 
 Filtering no longer remounts the roadmap: the lanes glide to their new rows. The screen has no CSS that reaches into Agent Roadmap any more.
+
+Motion was compared as frame sequences in dark and light (entrance, the filter opening): the filter popover opens in 220 ms (scale 0.96, 4px up) and closes at once, as on the original.
+
+## Open points
+
+- The entrance stagger lives in Agent Roadmap: the original caps it after the ninth lane (bars at most 660 ms, names 760 ms, milestones 1260 ms late), ours keeps adding 70 ms per lane, so the lower lanes come in later.

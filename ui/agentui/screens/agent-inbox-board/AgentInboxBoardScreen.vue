@@ -25,7 +25,7 @@ const SETTLE = 900
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea } from '../app-shell/shell'
 import AgentMark from '../../agents/agent-board/AgentMark.vue'
@@ -33,6 +33,9 @@ import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Dialog from '../../feedback/dialog/Dialog.vue'
 import Button from '../../buttons/button/Button.vue'
+import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
+import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
+import { useFill, useFlip } from './motion'
 import {
   COLUMNS, SAMPLE_AGENTS, STATUS_WORD, agoShort, columnOf, duration, sampleTasks,
   type BoardTask, type BoardTaskAgent, type TaskColumn, type TaskStatus,
@@ -85,13 +88,14 @@ const counts = computed(() => ({
 }))
 const columns = computed(() => COLUMNS.filter(c => scope.value === 'all' || scope.value === c.id).map(c => ({ ...c, tasks: visible.value.filter(t => where(t) === c.id) })))
 const scopes: { id: Scope, label: string }[] = [{ id: 'all', label: 'All tasks' }, { id: 'needs', label: 'Needs you' }, { id: 'running', label: 'Running' }, { id: 'done', label: 'Done' }]
-const agentMenu = computed(() => [agentList.value.map(a => ({
+const agentMenu = computed<DropdownMenuItem[]>(() => agentList.value.map(a => ({
   label: a.name,
+  logo: () => h(AgentMark, { id: a.id, size: 12, color: a.color }),
   type: 'checkbox' as const,
   checked: !hidden.value.includes(a.id),
-  onUpdateChecked: (on: boolean) => (hidden.value = on ? hidden.value.filter(id => id !== a.id) : [...hidden.value, a.id]),
-  onSelect: (e: Event) => e.preventDefault(),
-}))])
+  keepOpen: true,
+  onSelect: () => (hidden.value = hidden.value.includes(a.id) ? hidden.value.filter(id => id !== a.id) : [...hidden.value, a.id]),
+})))
 const summary = computed(() => `${counts.value.needs} need${counts.value.needs === 1 ? 's' : ''} you, ${counts.value.running} running`)
 
 /* ---------- The task on the right ---------- */
@@ -120,11 +124,20 @@ function move(t: BoardTask, status: TaskStatus, patch: Partial<BoardTask> = {}) 
     placed.value = rest
   }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SETTLE))
 }
+const toast = ref<{ id: number, text: string }>()
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+function say(text: string) {
+  toast.value = { id: (toast.value?.id ?? 0) + 1, text }
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = undefined), 2200)
+}
 function approve(t: BoardTask) {
+  say(`Approved “${t.title}”`)
   move(t, 'running', { startedAt: Date.now(), steps: [...(t.steps ?? []), { label: 'You approved – running it on production', time: Date.now() }] })
   emit('approve', t)
 }
 function reject(t: BoardTask) {
+  say(`Stopped “${t.title}”`)
   move(t, 'stopped', { elapsed: t.startedAt ? (Date.now() - t.startedAt) / 1000 : t.elapsed, steps: [...(t.steps ?? []), { label: 'You rejected it – stopped', time: Date.now() }] })
   emit('reject', t)
 }
@@ -144,6 +157,7 @@ function create() {
   const t: BoardTask = { id: `new-${Date.now()}`, title, agent: draftAgent.value, status: 'running', startedAt: Date.now(), sources: 0, tools: 0, steps: [{ label: 'Started', time: Date.now() }] }
   added.value = [...added.value, t]
   emit('create', { title, agent: draftAgent.value })
+  say(`${agentOf(draftAgent.value)?.name ?? 'Agent'} started “${title}”`)
   creating.value = false
   draft.value = ''
   open(t)
@@ -175,12 +189,30 @@ function onRoving<T extends string>(e: KeyboardEvent, list: T[], value: T, set: 
   nextTick(() => root.value?.querySelector<HTMLElement>(`[${attr}="${next}"]`)?.focus())
 }
 
+/* ---------- Motion ---------- */
+
+const scopeFill = useFill(() => root.value?.querySelector<HTMLElement>(`[data-scope="${scope.value}"]`))
+const viewFill = useFill(() => root.value?.querySelector<HTMLElement>(`[data-view-btn="${view.value}"]`))
+watch([scope, () => counts.value[scope.value]], () => nextTick(() => scopeFill.place()))
+watch(view, () => nextTick(() => viewFill.place()))
+const flip = useFlip(() => root.value)
+const layout = () => [scope.value, view.value, placed.value, hidden.value, tasks.value.length]
+watch(layout, flip.snap, { flush: 'pre' })
+watch(layout, flip.play, { flush: 'post' })
+
 /* ---------- Labels and clocks ---------- */
 
 function clock(t: BoardTask) {
   if ((t.status === 'running' || t.status === 'waiting') && t.startedAt) return duration((now.value - t.startedAt) / 1000)
   if (t.elapsed != null && t.status !== 'failed') return duration(t.elapsed)
   return ''
+}
+function rowState(t: BoardTask) {
+  const c = clock(t)
+  if (t.status === 'waiting') return c ? `Waiting · ${c}` : 'Waiting'
+  if (t.status === 'running') return c ? `Running · ${c}` : 'Running'
+  if (t.status === 'done') return c ? `Done in ${c}` : 'Done'
+  return STATUS_WORD[t.status]
 }
 function cardLabel(t: BoardTask) {
   return `${t.title} – ${STATUS_WORD[t.status]}, ${agentOf(t.agent)?.name ?? t.agent}`
@@ -193,6 +225,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearInterval(tick)
   timers.forEach(clearTimeout)
+  clearTimeout(toastTimer)
 })
 </script>
 
@@ -208,14 +241,15 @@ onBeforeUnmount(() => {
   >
     <div ref="root" class="aibd @container flex h-full min-h-0 flex-col" :data-view="view">
       <div class="flex h-12 shrink-0 items-center justify-between gap-3 py-2.5 pr-3 pl-3.5">
-        <span class="-m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Tasks" @keydown="onRoving($event, scopes.map(s => s.id), scope, v => (scope = v), 'data-scope')">
+        <span class="relative -m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Tasks" @keydown="onRoving($event, scopes.map(s => s.id), scope, v => (scope = v), 'data-scope')">
+          <span v-if="scopeFill.style.value" class="aibd-fill absolute top-0 left-0 h-7 rounded-lg bg-(--as-chip)" :style="scopeFill.style.value" aria-hidden="true" />
           <button
             v-for="s in scopes"
             :key="s.id"
             type="button"
             role="tab"
-            class="flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5"
-            :class="scope === s.id ? 'bg-(--as-chip) text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
+            class="aibd-tab relative flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5"
+            :class="[scope === s.id ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', scope === s.id && !scopeFill.style.value && 'bg-(--as-chip)']"
             :data-scope="s.id"
             :aria-selected="scope === s.id"
             :tabindex="scope === s.id ? 0 : -1"
@@ -226,20 +260,23 @@ onBeforeUnmount(() => {
           </button>
         </span>
         <span class="flex shrink-0 items-center gap-1">
-          <UDropdownMenu :items="agentMenu" :content="{ align: 'end' }">
-            <button type="button" class="flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-(--as-muted) hover:bg-(--as-chip) hover:text-(--as-ink)">
+          <DropdownMenu :items="agentMenu" align="end" title="Show agents" :width="197">
+            <template #trigger="{ open: menuOpen, triggerProps }">
+            <button type="button" class="aibd-tool flex h-7 items-center gap-1.5 rounded-lg px-2.5" :data-open="menuOpen || undefined" v-bind="triggerProps">
               <UIcon name="i-hugeicons-filter" class="size-[15px]" />
               <span class="@max-[560px]:hidden">Agents</span>
               <span v-if="hidden.length" class="text-xs text-(--as-faint) tabular-nums">{{ agentList.length - hidden.length }}</span>
             </button>
-          </UDropdownMenu>
-          <span class="mr-1 flex gap-0.5" role="radiogroup" aria-label="View" @keydown="onRoving($event, ['board', 'list'] as View[], view, v => (view = v), 'data-view-btn')">
+            </template>
+          </DropdownMenu>
+          <span class="relative mr-1 flex gap-0.5" role="radiogroup" aria-label="View" @keydown="onRoving($event, ['board', 'list'] as View[], view, v => (view = v), 'data-view-btn')">
+            <span v-if="viewFill.style.value" class="aibd-fill absolute top-0 left-0 size-7 rounded-[7px] bg-(--as-chip-hover)" :style="viewFill.style.value" aria-hidden="true" />
             <UTooltip v-for="v in (['board', 'list'] as View[])" :key="v" :text="v === 'board' ? 'Board' : 'List'">
               <button
                 type="button"
                 role="radio"
-                class="grid size-7 place-items-center rounded-[7px]"
-                :class="view === v ? 'bg-(--as-chip-hover) text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
+                class="aibd-tab relative grid size-7 place-items-center rounded-[7px]"
+                :class="[view === v ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', view === v && !viewFill.style.value && 'bg-(--as-chip-hover)']"
                 :data-view-btn="v"
                 :aria-checked="view === v"
                 :aria-label="v === 'board' ? 'Board' : 'List'"
@@ -270,8 +307,8 @@ onBeforeUnmount(() => {
 
       <!-- Board -->
       <div v-else-if="view === 'board'" class="aibd-board flex min-h-0 flex-1 items-start gap-2.5 overflow-auto px-3 pt-0.5 pb-4" @keydown="onCardsKey">
-        <section v-for="c in columns" :key="c.id" class="aibd-col flex min-w-0 flex-1 flex-col rounded-[14px] px-1 pt-1 pb-1.5" :aria-label="c.label">
-          <header class="grid h-9 grid-cols-[24px_1fr_24px] items-center px-1.5">
+        <section v-for="(c, ci) in columns" :key="c.id" class="aibd-col aibd-rise flex min-w-0 flex-1 flex-col rounded-[14px] px-1 pt-1 pb-1.5" :aria-label="c.label" :style="{ animationDelay: `${ci * 35}ms` }">
+          <header class="aibd-head grid h-9 grid-cols-[24px_1fr_24px] items-center px-1.5">
             <span :class="`aibd-st-${c.id === 'needs' ? 'waiting' : c.id}`" class="flex" aria-hidden="true"><span class="aibd-glyph" /></span>
             <span class="truncate text-center text-[11px] font-medium tracking-[0.08em] text-(--as-muted) uppercase">{{ c.label }}</span>
             <span class="justify-self-end rounded-md bg-(--as-chip) px-[5px] text-[11.5px]/[18px] text-(--as-muted) tabular-nums">{{ loading ? '' : c.tasks.length }}</span>
@@ -285,7 +322,7 @@ onBeforeUnmount(() => {
                 <Skeleton :width="60" :height="8" />
               </li>
             </template>
-            <li v-for="t in c.tasks" :key="t.id" class="aibd-rise">
+            <li v-for="(t, ti) in c.tasks" :key="t.id" class="aibd-rise" :data-flip="t.id" :style="{ animationDelay: `${ti * 35}ms` }">
               <button
                 type="button"
                 class="aibd-card flex w-full flex-col gap-1.5 rounded-[10px] px-3.5 pt-3 pb-2.5 text-left"
@@ -317,25 +354,29 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- List -->
-      <div v-else class="min-h-0 flex-1 overflow-auto px-3 pb-4" @keydown="onCardsKey">
-        <section v-for="c in columns" :key="c.id" class="mb-3" :aria-label="c.label">
-          <h2 class="m-0 flex h-8 items-center gap-2 px-2 text-[11px] font-medium tracking-[0.08em] text-(--as-muted) uppercase">
-            {{ c.label }} <span class="font-normal tracking-normal text-(--as-faint) tabular-nums">{{ loading ? '' : c.tasks.length }}</span>
+      <div v-else class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-3 pb-4" @keydown="onCardsKey">
+        <section v-for="(c, ci) in columns" :key="c.id" class="aibd-rise flex flex-col gap-1.5" :aria-label="c.label" :style="{ animationDelay: `${ci * 35}ms` }">
+          <h2 class="aibd-group m-0 flex h-[34px] items-center gap-2 rounded-[10px] pr-2 pl-3 text-[12.5px] font-medium text-(--as-ink)">
+            <span :class="`aibd-st-${c.id === 'needs' ? 'waiting' : c.id}`" class="aibd-head flex" aria-hidden="true"><span class="aibd-glyph" /></span>
+            {{ c.label }}
+            <span class="rounded-md bg-(--as-chip) px-[5px] text-[11.5px]/[18px] text-(--as-muted) tabular-nums">{{ loading ? '' : c.tasks.length }}</span>
           </h2>
-          <ul class="m-0 grid list-none gap-0.5 p-0">
-            <li v-for="t in c.tasks" :key="t.id" class="aibd-rise">
-              <button type="button" class="aibd-card aibd-line flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left" :data-status="t.status" :aria-current="openId === t.id || undefined" :aria-label="cardLabel(t)" @click="open(t)">
-                <AgentMark :id="t.agent" :size="12" :color="agentOf(t.agent)?.color" :working="t.status === 'running'" />
-                <span class="grid min-w-0 flex-1">
-                  <span class="truncate font-medium text-(--as-ink)">{{ t.title }}</span>
-                  <span v-if="t.description" class="truncate text-xs text-(--as-muted) @max-[760px]:hidden">{{ t.description }}</span>
+          <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
+            <li v-for="(t, ti) in c.tasks" :key="t.id" class="aibd-rise" :data-flip="t.id" :style="{ animationDelay: `${ti * 35}ms` }">
+              <button type="button" class="aibd-card aibd-line flex h-[42px] w-full items-center gap-3 rounded-[10px] px-3 text-left" :data-status="t.status" :aria-current="openId === t.id || undefined" :aria-label="cardLabel(t)" @click="open(t)">
+                <span class="grid size-4 shrink-0 place-items-center"><AgentMark :id="t.agent" :size="12" :color="agentOf(t.agent)?.color" :working="t.status === 'running'" /></span>
+                <b class="max-w-[40%] shrink-0 truncate font-medium text-(--as-ink)">{{ t.title }}</b>
+                <span class="min-w-0 flex-1 truncate text-(--as-muted) @max-[760px]:hidden">{{ t.description }}</span>
+                <span class="flex w-[290px] shrink-0 items-center justify-between gap-4 text-[12.5px] @max-[760px]:w-auto">
+                  <span class="flex min-w-0 items-center gap-[7px] text-(--as-text)" :class="`aibd-st-${t.status}`">
+                    <span class="aibd-glyph" aria-hidden="true" />
+                    <span class="truncate tabular-nums">{{ rowState(t) }}</span>
+                  </span>
+                  <span class="flex items-center text-xs text-(--as-faint) tabular-nums @max-[760px]:hidden">
+                    <span class="flex items-center gap-1 px-2" :title="`Sources read: ${t.sources ?? 0}`"><UIcon name="i-hugeicons-search-01" class="size-3" />{{ t.sources ?? 0 }}</span>
+                    <span class="aibd-sep flex items-center gap-1 pl-2" :title="`Tool calls: ${t.tools ?? 0}`"><UIcon name="i-hugeicons-wrench-01" class="size-3" />{{ t.tools ?? 0 }}</span>
+                  </span>
                 </span>
-                <span class="flex shrink-0 items-center gap-[7px] text-[12.5px]" :class="`aibd-st-${t.status}`">
-                  <span class="aibd-glyph" aria-hidden="true" />
-                  <span v-if="t.status === 'failed' || t.status === 'stopped'">{{ STATUS_WORD[t.status] }}</span>
-                  <span v-else class="text-(--as-text) tabular-nums">{{ clock(t) }}</span>
-                </span>
-                <span class="w-20 shrink-0 truncate text-right text-xs text-(--as-faint)">{{ agentOf(t.agent)?.name }}</span>
               </button>
             </li>
           </ul>
@@ -427,6 +468,12 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
+    <template #overlay>
+      <div v-if="toast" :key="toast.id" class="aibd-toast absolute bottom-5 left-1/2 z-20 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-3 text-[13px] whitespace-nowrap" role="status">
+        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />{{ toast.text }}
+      </div>
+    </template>
+
     <Dialog v-model:open="creating" title="New task" description="Say what it should do – it runs in the background and shows up under Running." size="md">
       <div class="grid gap-3">
         <textarea v-model="draft" rows="4" class="w-full resize-none rounded-lg bg-elevated/50 px-3 py-2 text-[13px] text-highlighted outline-none ring-1 ring-default focus:ring-2 focus:ring-primary" placeholder="e.g. Summarise last week's support tickets" aria-label="What it should do" aria-keyshortcuts="Meta+Enter" @keydown="onDraftKey" />
@@ -446,20 +493,32 @@ onBeforeUnmount(() => {
 
 <style>
 .aibd-col { background: var(--as-hover); max-width: 320px; }
-.aibd-card { background: var(--as-card); box-shadow: var(--as-shadow-card); }
+.aibd-card { background: var(--as-card); box-shadow: var(--as-shadow-card); transition: box-shadow 160ms ease, background-color 160ms ease; }
 .aibd-card:hover { box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 2px 6px -2px rgba(0, 0, 0, 0.12); }
-.aibd-card[aria-current] { box-shadow: 0 0 0 1px var(--as-line-strong), 0 1px 2px rgba(0, 0, 0, 0.1); }
 .aibd-card:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 0; }
 .aibd-line { background: transparent; box-shadow: none; }
-.aibd-line:hover, .aibd-line[aria-current] { background: var(--as-chip); box-shadow: none; }
+.aibd-group { background: var(--as-hover); }
+.aibd-line:hover { background: var(--as-chip); box-shadow: none; }
 .aibd-skel { background: var(--as-card); box-shadow: var(--as-shadow-card); }
 .aibd-sep { box-shadow: -0.5px 0 0 0 var(--as-line-strong); }
-.aibd-new { background: var(--as-ink); color: var(--as-card); }
-.aibd-new:hover { background: var(--as-strong); }
-.aibd-ghost { color: var(--as-ink); }
-.aibd-btn2 { background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-shadow-card); }
+.aibd-new { background: var(--as-ink); color: var(--as-card); transition: opacity 140ms ease; }
+.aibd-new:hover { opacity: 0.88; }
+.aibd-ghost { color: var(--as-ink); transition: background-color 140ms ease, box-shadow 140ms ease; }
+.aibd-btn2 { background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-shadow-card); transition: background-color 140ms ease, box-shadow 140ms ease; }
+.aibd-tool { color: var(--as-muted); transition: background-color 140ms ease, color 140ms ease; }
+.aibd-tool:hover, .aibd-tool[data-open] { background: var(--as-chip); color: var(--as-ink); }
+.aibd-tab { transition: color 200ms ease; }
+.aibd-fill { transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1); }
+.aibd-toast { translate: -50% 0; background: rgba(0, 0, 0, 0.88); color: #fff; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35); animation: aibd-toast 2200ms both; }
+:where(.dark, [data-theme="dark"]) .aibd-toast { background: rgba(255, 255, 255, 0.9); color: #111113; }
+@keyframes aibd-toast {
+  0% { opacity: 0; transform: translateY(12px) scale(0.96); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  12% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  85% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  100% { opacity: 0; transform: translateY(6px); }
+}
 .aibd-btn2:hover { background: var(--as-chip-hover); }
-.aibd-ghost:hover { background: var(--as-chip); }
+.aibd-ghost:hover { box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 2px 6px -2px rgba(0, 0, 0, 0.12); }
 .aibd-steps { background: var(--as-hover); box-shadow: 0 0 0 0.5px var(--as-line); }
 .aibd-step::before {
   content: "";
@@ -483,17 +542,21 @@ onBeforeUnmount(() => {
   border: 1.6px solid color-mix(in srgb, var(--as-accent) 25%, transparent);
   border-top-color: var(--as-accent);
   border-right-color: var(--as-accent);
-  animation: aibd-spin 1.1s linear infinite;
+  animation: aibd-spin 0.9s linear infinite;
 }
+.aibd-head .aibd-glyph { animation: none; }
 .aibd-st-done .aibd-glyph { border-radius: 50%; border: 1.6px solid #5fc88a; background: radial-gradient(circle, #5fc88a 0 2.4px, transparent 2.6px); }
 .aibd-st-stopped .aibd-glyph { border-radius: 3px; background: var(--as-faint); width: 10px; height: 10px; }
 .aibd-st-stopped { color: var(--as-muted); }
 @keyframes aibd-spin { to { transform: rotate(360deg); } }
 
-.aibd-rise { animation: aibd-rise 320ms var(--as-ease) backwards; }
-@keyframes aibd-rise { from { opacity: 0; transform: translateY(6px); } }
+.aibd-rise { animation: aibd-rise 420ms var(--as-ease) backwards; }
+@keyframes aibd-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes aibd-toast-fade { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .aibd-rise, .aibd-st-running .aibd-glyph { animation: none; }
+  .aibd-toast { animation: aibd-toast-fade 2200ms both; }
+  .aibd-fill { transition: none; }
 }
 @container (max-width: 760px) {
   .aibd-board { flex-direction: column; align-items: stretch; }

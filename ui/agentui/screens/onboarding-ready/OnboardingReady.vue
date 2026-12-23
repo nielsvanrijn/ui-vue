@@ -81,7 +81,7 @@ const dashboard = computed<DashboardState>(() => ({
 onMounted(() => {
   if (props.autoFocus) finish.value?.focus({ preventScroll: true })
   if (prefersReducedMotion()) live.value = true
-  else timer = setTimeout(() => (live.value = true), 900)
+  else timer = setTimeout(() => (live.value = true), 1300)
 })
 onBeforeUnmount(() => clearTimeout(timer))
 </script>

@@ -45,7 +45,7 @@ const defaults = { versions: () => EVAL_VERSIONS, cases: () => EVAL_CASES, chang
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import KpiChart from '../../data-display/kpi-chart/KpiChart.vue'
 import InlineDiff from '../../agents/inline-diff/InlineDiff.vue'
@@ -53,7 +53,6 @@ import SegmentedControl from '../../navigation/segmented-control/SegmentedContro
 import Button from '../../buttons/button/Button.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
-import Spinner from '../../feedback/spinner/Spinner.vue'
 import { verdict } from './data'
 import type { EvalVerdict } from './data'
 
@@ -97,6 +96,16 @@ const running = ref(-1)
 const doneUpTo = ref(-1)
 const lastRun = ref('2 hours ago')
 const toast = ref('')
+const toastN = ref(0)
+// Case times vary a little, as real runs do
+const STEPS = [175, 175, 285, 285, 155, 195, 195, 285, 155, 200, 200, 155, 220, 155, 155, 220, 175, 175, 175, 220, 265, 200, 265, 200]
+function showToast(text: string) {
+  toast.value = text
+  toastN.value++
+  clearTimeout(toastTimer)
+  // Matches the length of the evs-toast animation
+  toastTimer = setTimeout(() => { toast.value = '' }, 2200)
+}
 let timer: ReturnType<typeof setTimeout> | undefined
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -113,11 +122,12 @@ function stats(list: EvalCase[]) {
 const now = computed(() => stats(scored.value))
 const cards = computed(() => {
   const s = now.value
+  const none = !scored.value.length
   const prev = previous.value?.name ?? 'v11'
   return [
-    { cap: 'Pass rate', value: `${s.pass}%`, unit: '', delta: '+4', good: true, prev },
-    { cap: 'Avg score', value: s.avg.toFixed(1), unit: '/5', delta: '+0.3', good: true, prev },
-    { cap: 'Latency p50', value: s.p50.toFixed(1), unit: 's', delta: '−0.2s', good: true, prev },
+    { cap: 'Pass rate', value: none ? '–' : `${s.pass}%`, unit: '', delta: '+4', good: true, prev },
+    { cap: 'Avg score', value: none ? '–' : s.avg.toFixed(1), unit: '/5', delta: '+0.3', good: true, prev },
+    { cap: 'Latency p50', value: stats(shown.value).p50.toFixed(1), unit: 's', delta: '−0.2s', good: true, prev },
     { cap: 'Cost per 1k runs', value: '$1.84', unit: '', delta: '+$0.06', good: false, prev },
   ]
 })
@@ -141,7 +151,7 @@ function rowState(i: number) {
   const at = shown.value.indexOf(rows.value[i]!)
   if (running.value < 0) return 'done'
   if (at === running.value) return 'running'
-  return at <= doneUpTo.value ? 'fresh' : 'done'
+  return at <= doneUpTo.value ? 'fresh' : 'queued'
 }
 
 function run() {
@@ -155,17 +165,32 @@ function run() {
     if (running.value >= shown.value.length - 1) {
       running.value = -1
       lastRun.value = 'just now'
-      toast.value = `Eval finished · ${now.value.pass}% of ${shown.value.length} cases passed`
-      clearTimeout(toastTimer)
-      toastTimer = setTimeout(() => { toast.value = '' }, 4000)
+      showToast(`Eval finished · ${now.value.pass}% of ${shown.value.length} cases passed`)
       return
     }
     running.value++
-    timer = setTimeout(step, 260)
+    timer = setTimeout(step, STEPS[(running.value - 1) % STEPS.length])
   }
-  timer = setTimeout(step, 420)
+  timer = setTimeout(step, 240)
 }
 const progress = computed(() => running.value < 0 ? 0 : (doneUpTo.value + 1) / shown.value.length)
+
+// The selection follows the run, and the table keeps the running case in view
+const scrollEl = useTemplateRef<HTMLElement>('scrollEl')
+watch(running, async (i) => {
+  const c = shown.value[i]
+  if (i < 0 || !c) return
+  selected.value = c.id
+  await nextTick()
+  const box = scrollEl.value
+  const row = box?.querySelector<HTMLElement>('tr[data-state="running"]')
+  if (!box || !row) return
+  const head = box.querySelector('thead')?.getBoundingClientRect().height ?? 0
+  const b = box.getBoundingClientRect()
+  const r = row.getBoundingClientRect()
+  const by = r.bottom > b.bottom ? r.bottom - b.bottom : Math.min(0, r.top - b.top - head)
+  if (by) box.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+})
 
 watch(() => [props.loading, props.empty], () => {
   clearTimeout(timer)
@@ -229,7 +254,7 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
             <template v-else-if="empty">Not run yet</template>
             <template v-else>Last run {{ lastRun }}</template>
           </span>
-          <Button size="sm" icon="i-hugeicons-play" :loading="running >= 0" :disabled="empty || loading" @click="run">
+          <Button size="sm" :icon="running >= 0 ? undefined : 'i-hugeicons-play'" :loading="running >= 0" :disabled="empty || loading" @click="run">
             {{ running >= 0 ? 'Running' : 'Run eval' }}
           </Button>
         </div>
@@ -272,7 +297,7 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
           </div>
 
           <div v-if="!loading" class="evs-diff">
-            <InlineDiff :changes="changes" :label="label" />
+            <InlineDiff :changes="changes" :label="label" @done="showToast('Prompt changes reviewed')" />
           </div>
           <div v-else class="evs-card evs-diff evs-diff--sk" aria-hidden="true">
             <div class="flex flex-col gap-3 px-4 pt-4">
@@ -307,7 +332,7 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
               </template>
             </EmptyState>
           </div>
-          <div v-else class="evs-card evs-scroll">
+          <div v-else ref="scrollEl" class="evs-card evs-scroll">
             <table class="evs-table">
               <colgroup>
                 <col style="width: 30%">
@@ -349,14 +374,15 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
                   </td>
                   <td><span class="evs-trunc evs-soft" :title="c.expected" dir="auto">{{ c.expected }}</span></td>
                   <td>
-                    <span v-if="rowState(i) === 'running'" class="evs-soft">…</span>
+                    <span v-if="rowState(i) === 'running' || rowState(i) === 'queued'" class="evs-soft">…</span>
                     <span v-else class="evs-trunc evs-soft" :title="c.output" dir="auto">{{ c.output }}</span>
                   </td>
                   <td>
-                    <span v-if="rowState(i) === 'running'" class="evs-pill" data-v="running"><Spinner :size="11" />Running</span>
+                    <span v-if="rowState(i) === 'running'" class="evs-pill" data-v="running"><i class="evs-spin" aria-hidden="true" />Running</span>
+                    <span v-else-if="rowState(i) === 'queued'" class="evs-pill" data-v="queued">Queued</span>
                     <span v-else class="evs-pill" :data-v="verdict(c.score)"><i aria-hidden="true" />{{ VERDICT_LABEL[verdict(c.score)] }} <span>{{ c.score }}/5</span></span>
                   </td>
-                  <td class="evs-num">{{ rowState(i) === 'running' ? '–' : `${c.latency.toFixed(1)}s` }}</td>
+                  <td class="evs-num">{{ rowState(i) === 'running' || rowState(i) === 'queued' ? '–' : `${c.latency.toFixed(1)}s` }}</td>
                 </tr>
                 <tr v-if="!rows.length" class="evs-none">
                   <td colspan="5">No {{ filter }} cases in this run</td>
@@ -367,11 +393,10 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
         </section>
       </div>
 
-      <Transition name="evs-toast">
-        <div v-if="toast" class="evs-toast" role="status">
-          <UIcon name="i-hugeicons-tick-02" class="size-3.5" />{{ toast }}
-        </div>
-      </Transition>
+      <div v-if="toast" :key="toastN" class="evs-toast" role="status">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14 8.5 17.5 19 6.5" /></svg>
+        {{ toast }}
+      </div>
     </div>
   </AppShell>
 </template>
@@ -385,7 +410,7 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   --evs-bad: #f04438;
   --evs-bad-bg: color-mix(in srgb, #f04438 9%, transparent);
 
-  position: relative;
+  /* No position: the toast anchors to the shell's scroll area, so it sits at the bottom of the view */
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -494,14 +519,14 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   height: 100%;
   border-radius: 1px;
   background: var(--as-accent);
-  transition: width 240ms ease;
+  transition: width 200ms var(--as-ease);
 }
 
 .evs-content {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr) 400px;
-  grid-template-rows: auto auto minmax(354px, 1fr);
+  grid-template-rows: auto auto minmax(380px, 1fr);
   gap: 12px;
   padding: 12px 16px 16px;
 }
@@ -529,9 +554,9 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   padding: 14px 16px;
   animation: evs-rise 420ms var(--as-ease) backwards;
 }
-.evs-stat:nth-child(2) { animation-delay: 40ms; }
-.evs-stat:nth-child(3) { animation-delay: 80ms; }
-.evs-stat:nth-child(4) { animation-delay: 120ms; }
+.evs-stat:nth-child(2) { animation-delay: 35ms; }
+.evs-stat:nth-child(3) { animation-delay: 70ms; }
+.evs-stat:nth-child(4) { animation-delay: 105ms; }
 .evs-cap {
   grid-column: 1 / -1;
   color: var(--as-muted);
@@ -671,15 +696,18 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   display: flex;
   grid-column: 1 / -1;
   min-height: 0;
+  /* The table scrolls inside its card instead of growing the page */
+  contain: size;
   flex-direction: column;
   gap: 10px;
-  margin-top: 30px;
+  margin-top: 26px;
 }
 .evs[data-empty] .evs-cases {
   margin-top: 0;
 }
 .evs-cases-head {
   display: flex;
+  min-height: 32px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -801,8 +829,17 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 500;
+  animation: evs-pop 320ms var(--as-ease) both;
 }
-.evs-pill i {
+.evs-spin {
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: evs-spin 700ms linear infinite;
+}
+.evs-pill i:not(.evs-spin) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -815,9 +852,8 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
 .evs-pill[data-v="partial"] { color: var(--evs-warn); background: var(--evs-warn-bg); }
 .evs-pill[data-v="fail"] { color: var(--evs-bad); background: var(--evs-bad-bg); }
 .evs-pill[data-v="running"] { color: var(--as-accent); background: var(--as-accent-soft); }
-tr[data-state="fresh"] .evs-pill {
-  animation: evs-fresh 600ms ease backwards;
-}
+.evs-pill[data-v="queued"] { color: var(--as-faint); background: var(--as-chip); }
+.evs-table tbody tr[data-state="queued"] td:first-child { color: var(--as-faint); }
 .evs-none td {
   color: var(--as-muted);
   text-align: center;
@@ -825,40 +861,47 @@ tr[data-state="fresh"] .evs-pill {
 
 .evs-toast {
   position: absolute;
-  bottom: 18px;
+  bottom: 20px;
   left: 50%;
-  z-index: 3;
+  z-index: 40;
   display: flex;
   align-items: center;
   gap: 8px;
   height: 36px;
-  padding: 0 14px;
+  padding: 0 14px 0 12px;
   border-radius: 999px;
-  background: var(--as-strong);
-  color: var(--as-main);
+  background: rgba(0, 0, 0, 0.88);
+  color: #fff;
   font-size: 13px;
-  transform: translateX(-50%);
-  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.4);
+  white-space: nowrap;
+  translate: -50%;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: evs-toast 2.2s var(--as-ease) both;
 }
-.evs-toast-enter-active,
-.evs-toast-leave-active {
-  transition: opacity 200ms ease, transform 300ms var(--as-ease);
+:where(.dark, [data-theme="dark"]) .evs-toast {
+  background: rgba(255, 255, 255, 0.9);
+  color: rgb(17 17 19);
 }
-.evs-toast-enter-from,
-.evs-toast-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 8px);
+@keyframes evs-toast {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  12%, 85% { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(6px); }
 }
 
 @keyframes evs-rise {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
 }
-@keyframes evs-fresh {
-  from { opacity: 0.3; }
+@keyframes evs-pop {
+  from { opacity: 0; transform: scale(0.85); }
+}
+@keyframes evs-spin {
+  to { transform: rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .evs-stat,
-  tr[data-state="fresh"] .evs-pill { animation: none; }
+  .evs-pill,
+  .evs-toast { animation: none; }
 }
 @media (max-width: 1000px) {
   .evs-content { grid-template-columns: minmax(0, 1fr); }

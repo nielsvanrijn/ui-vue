@@ -452,7 +452,7 @@ const logoOf = (name: string) => v.providers.find(p => p.name === name)
   width: 16px;
   height: 16px;
   color: var(--as-muted);
-  transition: rotate 220ms var(--as-ease);
+  transition: rotate 260ms var(--as-ease);
 }
 .sm-provider[data-open] .sm-chevron {
   rotate: 180deg;
@@ -460,7 +460,7 @@ const logoOf = (name: string) => v.providers.find(p => p.name === name)
 .sm-provider-body {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 260ms var(--as-ease);
+  transition: grid-template-rows 320ms var(--as-ease);
 }
 .sm-provider[data-open] > .sm-provider-body {
   grid-template-rows: 1fr;

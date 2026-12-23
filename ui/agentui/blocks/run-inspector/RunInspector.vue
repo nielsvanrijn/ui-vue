@@ -399,6 +399,7 @@ onBeforeUnmount(() => {
           class="rin-card rin-node grid cursor-pointer gap-1.5 rounded-lg px-2.5 pt-2.5 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-primary"
           :data-faded="picked && picked !== p.a.id ? '' : undefined"
           :data-picked="picked === p.a.id ? '' : undefined"
+          :data-sub="p.a.id !== run.id && !p.beside ? '' : undefined"
           role="treeitem"
           :aria-label="`${p.a.name}: ${STATUS[p.a.status].label}${p.beside ? `, beside ${run.name}` : ''}`"
           :aria-selected="picked === p.a.id"
@@ -474,7 +475,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="flex h-5 items-center text-[11px] leading-4 tabular-nums">
-            <span class="rin-fg min-w-0 flex-1 truncate font-medium">{{ formatCost(branchCost(p.a)) }}<span class="rin-dim font-normal whitespace-pre"> · {{ ageOf(p.a) }}</span></span>
+            <span class="rin-fg min-w-0 flex-1 truncate font-medium"><span class="rin-amount" :data-live="p.a.status === 'running' || undefined">{{ formatCost(branchCost(p.a)) }}</span><span class="rin-dim font-normal whitespace-pre"> · {{ ageOf(p.a) }}</span></span>
             <button
               v-if="subsOf(p.a).length"
               type="button"
@@ -524,8 +525,8 @@ onBeforeUnmount(() => {
   --rin-tool: rgb(20 179 240);
   --rin-tool-a: 0.12;
   --rin-bad: rgb(240 68 56);
-  --rin-glow: rgb(255 255 255 / 0.9);
   --rin-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --rin-move: cubic-bezier(0.32, 0.72, 0.24, 1);
   color: var(--rin-muted);
 }
 .dark .rin,
@@ -552,7 +553,6 @@ onBeforeUnmount(() => {
   --rin-tool: rgb(92 198 238);
   --rin-tool-a: 0.2;
   --rin-bad: rgb(255 107 95);
-  --rin-glow: rgb(255 255 255 / 0.85);
 }
 .rin-head { max-width: var(--rin-details-w); }
 .rin-accent { color: var(--rin-accent); }
@@ -565,8 +565,9 @@ onBeforeUnmount(() => {
 .rin-head .rin-card { box-shadow: 0 0 0 1px var(--rin-line), 0 1px 2px rgb(0 0 0 / 0.05); }
 .dark .rin-head .rin-card { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.4); }
 
-.rin-place { transition: transform 480ms var(--rin-ease), width 480ms var(--rin-ease); }
-.rin-node { transition: opacity 260ms ease; animation: rin-rise 420ms var(--rin-ease) backwards; }
+.rin-place { transition: transform 420ms var(--rin-move), width 420ms var(--rin-move); }
+.rin-node { transition: opacity 240ms ease; animation: rin-rise 360ms var(--rin-move) backwards; }
+.rin-node[data-sub] { animation-delay: 160ms; }
 .rin-node[data-faded] { opacity: 0.4; }
 
 .rin-pill[data-status="running"] { color: var(--rin-run); background: var(--rin-run-bg); }
@@ -579,8 +580,8 @@ onBeforeUnmount(() => {
 .rin-state[data-status="failed"] { color: var(--rin-fail); }
 
 .rin-trace { box-shadow: inset 0 0.5px 0 var(--rin-line); }
-.rin-item { grid-template-rows: 1fr; animation: rin-grow 360ms var(--rin-ease) backwards; }
-.rin-row { color: var(--rin-muted); transition: background-color 160ms ease, color 160ms ease; }
+.rin-item { grid-template-rows: 1fr; animation: rin-grow 420ms var(--rin-move) backwards; }
+.rin-row { color: var(--rin-muted); transition: background-color 140ms ease, color 140ms ease; }
 .rin-row:hover { background: var(--rin-trackbg); }
 .rin-row[aria-expanded="true"] { color: var(--rin-fg); background: var(--rin-open); }
 .rin-took { color: var(--rin-dim); }
@@ -591,48 +592,58 @@ onBeforeUnmount(() => {
   --rin-a: var(--rin-tool-a);
   background: color-mix(in srgb, var(--rin-c) calc(var(--rin-a) * 100%), transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rin-c) calc(var(--rin-a) * 240%), transparent);
-  transition: width 200ms linear;
+  transition: left 400ms var(--rin-ease), width 400ms var(--rin-ease);
 }
 .rin-row[data-kind="llm"] .rin-bar { --rin-c: var(--rin-llm); --rin-a: var(--rin-llm-a); }
 .rin-row[data-status="failed"] .rin-bar { --rin-c: var(--rin-bad); --rin-a: 0.2; }
-/* A running bar: a sheen sweeps over it and its leading edge glows */
+/* A running bar: a light sweeps over it and its leading edge is a shade stronger */
 .rin-row[data-status="running"] .rin-bar {
   overflow: hidden;
   background:
-    linear-gradient(90deg, transparent, color-mix(in srgb, var(--rin-glow) 45%, transparent) 50%, transparent) -100% 0 / 60% 100% no-repeat,
-    linear-gradient(90deg, color-mix(in srgb, var(--rin-c) 25%, transparent), color-mix(in srgb, var(--rin-c) 70%, transparent));
-  animation: rin-sheen 1.6s ease-in-out infinite;
+    linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent) -40px 0 / 40px 100% no-repeat,
+    color-mix(in srgb, var(--rin-c) calc(var(--rin-a) * 100%), transparent);
+  animation: rin-sweep 1.3s linear infinite;
 }
 .rin-row[data-status="running"] .rin-bar::after {
   content: "";
   position: absolute;
   inset-block: 0;
   right: 0;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--rin-glow);
-  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--rin-c) 80%, transparent);
+  width: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rin-c) calc(var(--rin-a) * 240%), transparent));
 }
 .rin-detail { background: var(--rin-detail); }
+/* A running agent's cost shimmers while it climbs */
+.rin-amount[data-live] {
+  background: linear-gradient(90deg, var(--rin-fg) 0% 38%, color-mix(in srgb, var(--rin-fg) 39%, transparent) 50%, var(--rin-fg) 62% 100%) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rin-shine 1.1s linear infinite;
+}
 .rin-fold {
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows 360ms var(--rin-ease), opacity 200ms ease;
+  transition: grid-template-rows 420ms var(--rin-move), opacity 200ms ease;
 }
 .rin-fold[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.rin-fold[data-open] .rin-detail { animation: rin-open 260ms var(--rin-ease); }
 .rin-more { color: var(--rin-dim); cursor: pointer; }
 .rin-more:hover { color: var(--rin-fg); background: var(--rin-trackbg); }
 .rin-more:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
 
 .rin-link { fill: none; stroke: var(--rin-link); stroke-width: 1.5; stroke-linecap: round; }
 .rin-dashed { stroke-dasharray: 4 3; stroke-linecap: butt; }
-.rin-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: rin-draw 360ms var(--rin-ease) forwards; }
+.rin-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: rin-draw 420ms var(--rin-move) forwards; }
 .rin-dot { fill: var(--rin-card); stroke: var(--rin-link); stroke-width: 1.5; }
 
-@keyframes rin-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rin-rise { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@keyframes rin-open { from { opacity: 0; transform: translateY(-3px); } }
 @keyframes rin-grow { from { grid-template-rows: 0fr; opacity: 0; } }
 @keyframes rin-draw { to { stroke-dashoffset: 0; } }
-@keyframes rin-sheen { to { background-position: 220% 0, 0 0; } }
+@keyframes rin-shine { from { background-position-x: 100%; } to { background-position-x: 0; } }
+@keyframes rin-sweep { to { background-position: calc(100% + 40px) 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .rin *, .rin *::before, .rin *::after { animation: none !important; transition: none !important; }
   .rin-draw { stroke-dashoffset: 0; }

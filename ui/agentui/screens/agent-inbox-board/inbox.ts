@@ -49,12 +49,9 @@ export const STATUS_WORD: Record<TaskStatus, string> = {
 
 export const SAMPLE_AGENTS: BoardTaskAgent[] = [
   { id: 'builder', name: 'Builder', color: '#0190fe' },
-  { id: 'ops', name: 'Ops', color: '#13b3a0' },
   { id: 'reviewer', name: 'Reviewer', color: '#a651f0' },
-  { id: 'scribe', name: 'Scribe', color: '#c454d8' },
-  { id: 'auditor', name: 'Auditor', color: '#22b5a6' },
-  { id: 'analyst', name: 'Analyst', color: '#ee3e9e' },
-  { id: 'writer', name: 'Writer', color: '#f0508f' },
+  { id: 'ops', name: 'Ops', color: '#13b3a0' },
+  { id: 'writer', name: 'Writer', color: '#ee3e9e' },
 ]
 
 /** The sample, timed against now */
@@ -90,17 +87,17 @@ export function sampleTasks(now: number): BoardTask[] {
       ],
     },
     {
-      id: 'notes', title: 'Release notes v2.4', agent: 'scribe', status: 'running', startedAt: s(81), sources: 23, tools: 5,
+      id: 'notes', title: 'Release notes v2.4', agent: 'writer', status: 'running', startedAt: s(81), sources: 23, tools: 5,
       description: 'Grouping 23 merged pull requests into features and fixes.',
       steps: [{ label: 'Read 23 merged pull requests', time: s(60) }, { label: 'Grouping them', time: s(20) }],
     },
     {
-      id: 'audit', title: 'Dependency audit', agent: 'auditor', status: 'running', startedAt: s(45), sources: 3, tools: 4,
+      id: 'audit', title: 'Dependency audit', agent: 'ops', status: 'running', startedAt: s(45), sources: 3, tools: 4,
       description: 'Checking 214 packages for known vulnerabilities and outdated majors.',
       steps: [{ label: 'Read the lockfile – 214 packages', time: s(30) }],
     },
     {
-      id: 'digest', title: 'Weekly metrics digest', agent: 'analyst', status: 'done', elapsed: 252, sources: 3, tools: 8,
+      id: 'digest', title: 'Weekly metrics digest', agent: 'writer', status: 'done', elapsed: 252, sources: 3, tools: 8,
       description: 'Pulled numbers from three dashboards and posted the summary to #metrics.',
       steps: [
         { label: 'Pulled numbers from 3 dashboards', time: s(3000) },

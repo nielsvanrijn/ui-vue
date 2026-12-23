@@ -507,7 +507,7 @@ function initial(name: string) {
         type="button"
         class="cxt__kpi"
         :aria-pressed="metric === k.id"
-        :style="{ animationDelay: `${i * 60}ms` }"
+        :style="{ animationDelay: `${i * 50}ms` }"
         @click="pickKpi(k)"
       >
         <span class="cxt__kpi-label cxt__clip" :title="k.label">{{ k.label }}</span>
@@ -789,6 +789,7 @@ function initial(name: string) {
 <style>
 .cxt {
   --cxt-card: #fff;
+  --cxt-card-hover: #fafafa;
   --cxt-strong: #000;
   --cxt-ink: rgba(0, 0, 0, 0.88);
   --cxt-text: rgba(0, 0, 0, 0.61);
@@ -846,7 +847,8 @@ function initial(name: string) {
   --cxt-bad: #ff7a70;
   --cxt-bad-bg: rgba(255, 122, 112, 0.12);
   --cxt-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --cxt-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 4px 10px -2px rgba(0, 0, 0, 0.4);
+  --cxt-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.5);
+  --cxt-card-hover: #232325;
   --cxt-menu-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 10px 28px -6px rgba(0, 0, 0, 0.6);
   --cxt-focus: rgba(77, 141, 255, 0.8);
 }
@@ -897,8 +899,8 @@ function initial(name: string) {
   transition: background-color 160ms, box-shadow 160ms, transform 120ms;
 }
 .cxt .cxt__chip-btn.cxt__strong { color: var(--cxt-strong); }
-.cxt .cxt__chip-btn:hover:not(:disabled) { box-shadow: var(--cxt-shadow-hover); }
-.cxt .cxt__chip-btn:active:not(:disabled) { transform: scale(0.98); }
+.cxt .cxt__chip-btn:hover:not(:disabled) { background: var(--cxt-card-hover); }
+.cxt .cxt__chip-btn:active:not(:disabled) { transform: scale(0.97); }
 .cxt .cxt__sync { gap: 8px; padding: 0 10px; }
 .cxt__sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cxt-faint); }
 .cxt__sync-dot[data-live] { background: var(--cxt-ok); }
@@ -962,6 +964,7 @@ function initial(name: string) {
   animation: cxt-in 480ms var(--cxt-ease) backwards;
 }
 .cxt .cxt__kpi:hover, .cxt .cxt__kpi[aria-pressed="true"] { box-shadow: var(--cxt-shadow-hover); }
+.cxt .cxt__kpi:active { transform: scale(0.98); }
 .cxt__kpis[data-picked] .cxt__kpi[aria-pressed="false"] { opacity: 0.5; }
 .cxt__kpi-label { color: var(--cxt-text); }
 .cxt__kpi-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-height: 28px; }
@@ -1140,7 +1143,7 @@ function initial(name: string) {
 
 @keyframes cxt-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes cxt-slide { from { opacity: 0; transform: translateY(-8px); } }
-@keyframes cxt-pop { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes cxt-pop { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
 @keyframes cxt-draw { to { stroke-dashoffset: 0; } }
 @keyframes cxt-fade { to { opacity: 1; } }
 @keyframes cxt-spin { to { transform: rotate(360deg); } }

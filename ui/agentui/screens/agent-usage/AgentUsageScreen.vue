@@ -19,7 +19,7 @@ const GROUPS: ShellGroup[] = [{
 }]
 type View = 'projects' | 'models'
 const VIEWS: View[] = ['projects', 'models']
-const TONES = ['orange', 'purple', 'teal', 'blue', 'gray']
+const TONES = ['orange', 'purple', 'teal', 'blue', 'yellow', 'gray']
 const CHART_H = 168
 const BASE_Y = 146
 const NOTE_ICON = { spike: 'i-hugeicons-alert-02', jump: 'i-hugeicons-chart-increase', budget: 'i-hugeicons-pie-chart' }
@@ -91,7 +91,8 @@ const modelList = computed(() => withExtra(props.models ?? SAMPLE_MODELS, 'model
 const noteList = computed(() => props.notes ?? SAMPLE_NOTES)
 const statList = computed(() => {
   const s = props.stats ?? SAMPLE_STATS
-  return { ...s, runs: s.runs != null ? s.runs + played.value.length : undefined }
+  const tokens = played.value.reduce((n, r) => n + (r.tokens ?? 0), 0)
+  return { ...s, runs: s.runs != null ? s.runs + played.value.length : undefined, tokens: s.tokens != null ? s.tokens + tokens : undefined }
 })
 
 const spent = computed(() => dayList.value.reduce((a, b) => a + b, 0))
@@ -174,6 +175,15 @@ function onViewKey(e: KeyboardEvent) {
   ;(e.currentTarget as HTMLElement).querySelector<HTMLElement>('[aria-selected="true"]')?.focus()
 }
 watch(view, () => (focusGroup.value = null))
+
+// The selected tab's pill slides; until it is measured the tab paints its own
+const segEl = useTemplateRef<HTMLElement>('segEl')
+const segFill = ref<{ x: number, w: number } | null>(null)
+function measureSeg() {
+  const b = segEl.value?.querySelector<HTMLElement>('[aria-selected="true"]')
+  segFill.value = b ? { x: b.offsetLeft, w: b.offsetWidth } : null
+}
+watch([segEl, view], measureSeg, { flush: 'post' })
 const focusGroup = ref<string | null>(null)
 
 /* ---------- Selection and the work area ---------- */
@@ -213,6 +223,7 @@ function openNote(n: UsageNote) {
 /* ---------- The run that just finished ---------- */
 
 const chip = ref<UsageRun | null>(null)
+const chipN = ref(0)
 const announce = ref('')
 let chipTimer: ReturnType<typeof setTimeout> | undefined
 let playTimer: ReturnType<typeof setTimeout> | undefined
@@ -220,9 +231,11 @@ function play(run: UsageRun) {
   if (played.value.some(r => r.id === run.id)) return
   played.value = [...played.value, run]
   chip.value = run
+  chipN.value++
   announce.value = `+${fmt(run.cost)} · ${run.task}`
   clearTimeout(chipTimer)
-  chipTimer = setTimeout(() => (chip.value = null), 5000)
+  // Matches the length of the agu-flash animation
+  chipTimer = setTimeout(() => (chip.value = null), 2600)
 }
 watch(() => props.latest, (r) => {
   if (r) play(r)
@@ -292,9 +305,7 @@ onBeforeUnmount(() => {
                   <p class="m-0 mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <RollNumber class="text-[28px]/[34px] font-medium tracking-[-0.4px] text-(--as-ink)" :value="fmt(spent)" />
                     <span v-if="budget" class="text-(--as-muted)">of {{ moneyWhole(budget, currency) }} <span class="text-(--as-faint)">· <RollNumber :value="`${share}%`" /></span></span>
-                    <Transition name="agu-chip">
-                      <span v-if="chip" class="agu-chip self-center" aria-hidden="true"><b class="font-medium">+{{ fmt(chip.cost) }}</b> · {{ chip.task }}</span>
-                    </Transition>
+                    <span v-if="chip" :key="chipN" class="agu-chip" aria-hidden="true"><b class="font-medium">+{{ fmt(chip.cost) }}</b> · {{ chip.task }}</span>
                   </p>
                   <p class="m-0 text-[13px]/5 text-(--as-muted)">
                     <template v-if="!over">
@@ -341,8 +352,8 @@ onBeforeUnmount(() => {
                   <path class="agu-curve" :d="curve" pathLength="1" />
                   <line v-if="focusDay != null" class="agu-cursor" :x1="cx(focusDay)" :x2="cx(focusDay)" y1="0" :y2="BASE_Y" />
                   <circle v-if="focusDay != null" class="agu-today" :cx="cx(focusDay)" :cy="cy(sums[focusDay] ?? 0)" r="3" />
-                  <circle class="agu-pulse" :cx="todayPt[0]" :cy="todayPt[1]" r="4" />
-                  <circle class="agu-today" :cx="todayPt[0]" :cy="todayPt[1]" r="3.5" />
+                  <circle class="agu-pulse agu-now" :cx="todayPt[0]" :cy="todayPt[1]" r="4" />
+                  <circle class="agu-today agu-now" :cx="todayPt[0]" :cy="todayPt[1]" r="3.5" />
                   <text v-for="t in ticks" :key="t.d" class="agu-tick" :x="t.x" y="164" :text-anchor="t.anchor">{{ dayName(t.d) }}</text>
                 </svg>
                 <span v-if="focusDay != null" class="agu-read" :style="{ left: `${Math.min(width - 200, Math.max(0, cx(focusDay) - 100))}px` }" role="status">{{ dayRead }}</span>
@@ -373,14 +384,15 @@ onBeforeUnmount(() => {
                 <h2 id="agu-where" class="agu-label">
                   {{ L.whereItWent }}
                 </h2>
-                <div class="agu-seg flex gap-0.5 rounded-lg p-0.5" role="tablist" :aria-label="L.whereItWent" @keydown="onViewKey">
+                <div ref="segEl" class="agu-seg relative flex gap-0.5 rounded-lg p-0.5" role="tablist" :aria-label="L.whereItWent" @keydown="onViewKey">
+                  <span v-if="segFill" class="agu-seg__fill" :style="{ width: `${segFill.w}px`, transform: `translateX(${segFill.x}px)` }" aria-hidden="true" />
                   <button
                     v-for="v in VIEWS"
                     :key="v"
                     type="button"
                     role="tab"
-                    class="h-6 rounded-md px-2.5 text-xs font-medium"
-                    :class="view === v ? 'agu-seg__on text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
+                    class="relative h-6 rounded-md px-2.5 text-xs font-medium"
+                    :class="view === v ? ['text-(--as-ink)', !segFill && 'agu-seg__on'] : 'text-(--as-muted) hover:text-(--as-ink)'"
                     :aria-selected="view === v"
                     :tabindex="view === v ? 0 : -1"
                     @click="view = v"
@@ -401,7 +413,7 @@ onBeforeUnmount(() => {
                     <span class="agu-mark" :style="{ background: tone(g.tone) }" aria-hidden="true" />
                     <span class="w-[150px] shrink-0 truncate text-(--as-ink)" dir="auto" :title="g.name">{{ g.name }}</span>
                     <span class="agu-bar min-w-0 flex-1" aria-hidden="true">
-                      <span :style="{ width: `${(g.amount / groupMax) * 100}%`, background: tone(g.tone), animationDelay: `${i * 60}ms` }" />
+                      <span :style="{ width: `${(g.amount / groupMax) * 100}%`, background: tone(g.tone) }" />
                     </span>
                     <span class="w-[84px] shrink-0 text-right text-(--as-ink) tabular-nums" :title="fmt(g.amount)"><RollNumber :value="fmt(g.amount, true)" /></span>
                     <span class="w-[34px] shrink-0 text-right text-xs text-(--as-faint) tabular-nums">{{ pct(g) }}%</span>
@@ -506,7 +518,7 @@ onBeforeUnmount(() => {
                 <span
                   v-if="i <= current.days.length"
                   class="agu-dbar w-full"
-                  :style="{ height: `${Math.max(2, ((current.days[i - 1] ?? 0) / barMax) * 72)}px`, background: tone(current.tone), animationDelay: `${i * 12}ms` }"
+                  :style="{ height: `max(2px, ${((current.days[i - 1] ?? 0) / barMax) * 100}%)`, background: tone(current.tone) }"
                   :title="`${dayName(i)} · ${fmt(current.days[i - 1] ?? 0)}`"
                 />
                 <span v-else class="agu-fbar w-full" />
@@ -539,21 +551,26 @@ onBeforeUnmount(() => {
 
 <style>
 .agu, .agu-vars {
+  --agu-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --agu-line: #0190fe;
+  --agu-flash: #0176d0;
   --agu-c-orange: #f28a2e;
   --agu-c-purple: #a651f0;
   --agu-c-teal: #13b3a0;
   --agu-c-blue: #0190fe;
+  --agu-c-yellow: #e8b000;
   --agu-c-gray: rgba(0, 0, 0, 0.28);
   --agu-warn: #b25e00;
   --agu-warn-bg: rgba(255, 156, 0, 0.14);
 }
 :where(.dark, [data-theme="dark"]) :is(.agu, .agu-vars) {
   --agu-line: #4fb0fe;
+  --agu-flash: #6fbefe;
   --agu-c-orange: #f2a15c;
   --agu-c-purple: #b98af0;
   --agu-c-teal: #4fc3b4;
   --agu-c-blue: #4fb0fe;
+  --agu-c-yellow: #e6c24d;
   --agu-c-gray: rgba(255, 255, 255, 0.32);
   --agu-warn: #ffb35c;
   --agu-warn-bg: rgba(251, 106, 0, 0.15);
@@ -564,28 +581,26 @@ onBeforeUnmount(() => {
 .agu-empty { border-radius: 10px; }
 .agu-chip {
   display: inline-flex;
-  gap: 4px;
+  gap: 5px;
   padding: 0 8px;
-  border-radius: 5px;
+  border-radius: 6px;
   font-size: 12px;
   line-height: 20px;
-  color: var(--as-accent);
-  background: var(--as-accent-soft);
+  color: var(--agu-flash);
+  background: color-mix(in srgb, var(--agu-line) 12%, var(--as-card));
+  animation: agu-flash 2600ms var(--agu-ease) both;
 }
-.agu-chip-enter-active { transition: opacity 240ms ease, transform 320ms var(--as-ease); }
-.agu-chip-leave-active { transition: opacity 400ms ease; }
-.agu-chip-enter-from { opacity: 0; transform: translateY(4px); }
-.agu-chip-leave-to { opacity: 0; }
 .agu-chart { outline: none; }
 .agu-chart:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 2px; }
 .agu-base { stroke: var(--as-line); }
 .agu-budget line { stroke: var(--as-faint); stroke-dasharray: 3 3; }
 .agu-budget text, .agu-tick { fill: var(--as-faint); font-size: 11px; }
-.agu-area { fill: url(#agu-fill); animation: agu-fade 900ms ease 300ms backwards; }
-.agu-curve { fill: none; stroke: var(--agu-line); stroke-width: 1.75; stroke-linejoin: round; stroke-dasharray: 1; animation: agu-draw 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.agu-forecast { fill: none; stroke: var(--agu-line); stroke-width: 1.25; stroke-dasharray: 3 3; opacity: 0.6; }
-.agu-today { fill: var(--agu-line); stroke: var(--as-card); stroke-width: 1.5; }
-.agu-pulse { fill: none; stroke: var(--agu-line); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: agu-breathe 2.4s ease-in-out infinite; }
+.agu-area { fill: url(#agu-fill); animation: agu-fade 900ms var(--agu-ease) 300ms both; }
+.agu-curve { fill: none; stroke: var(--agu-line); stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 1; animation: agu-draw 1100ms var(--agu-ease) both; }
+.agu-forecast { fill: none; stroke: var(--agu-line); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.4; animation: agu-fade 600ms ease 900ms both; }
+.agu-today { fill: var(--agu-line); stroke: var(--as-card); stroke-width: 2; }
+.agu-now { transition: cy 420ms var(--agu-ease); }
+.agu-pulse { fill: var(--agu-line); opacity: 0; transform-box: fill-box; transform-origin: center; animation: agu-pulse 2.2s ease-out 1.1s infinite; }
 .agu-cursor { stroke: var(--as-line-strong); }
 .agu-read {
   position: absolute;
@@ -599,7 +614,15 @@ onBeforeUnmount(() => {
 .agu-stats { box-shadow: inset 0 0.5px 0 0 var(--as-line); }
 .agu-stats > div + div { box-shadow: inset 0.5px 0 0 0 var(--as-line); }
 .agu-seg { background: var(--as-chip); }
-.agu-seg__on { background: var(--as-card); box-shadow: var(--as-shadow-card); }
+.agu-seg__on, .agu-seg__fill { background: var(--as-card); box-shadow: var(--as-shadow-card); }
+.agu-seg__fill {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  height: 24px;
+  border-radius: 6px;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
 .agu-seg button:focus-visible, .agu-group:focus-visible, .agu-btn:focus-visible {
   outline: 2px solid var(--as-focus);
   outline-offset: -2px;
@@ -609,7 +632,7 @@ onBeforeUnmount(() => {
 .agu-group[aria-current] { background: var(--as-select); }
 .agu-mark { width: 8px; height: 8px; flex-shrink: 0; border-radius: 2px; }
 .agu-bar { height: 6px; border-radius: 3px; overflow: hidden; background: var(--as-chip-hover); }
-.agu-bar > span { display: block; height: 100%; border-radius: 3px; transform-origin: left; animation: agu-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards; transition: width 500ms var(--as-ease); }
+.agu-bar > span { display: block; height: 100%; border-radius: 3px; transform-origin: left; animation: agu-grow 700ms var(--agu-ease) both; transition: width 640ms var(--agu-ease); }
 .agu-change { color: var(--as-muted); }
 .agu-change[data-up] { color: var(--agu-warn); }
 .agu-note + .agu-note { box-shadow: inset 0 0.5px 0 0 var(--as-line); }
@@ -645,7 +668,7 @@ onBeforeUnmount(() => {
   box-shadow: var(--as-shadow-card);
 }
 .agu-btn:hover { background: var(--as-chip-hover); }
-.agu-dbar { border-radius: 2px; opacity: 0.75; transform-origin: bottom; animation: agu-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.agu-dbar { border-radius: 2px; opacity: 0.75; transition: opacity 140ms, height 420ms var(--agu-ease); }
 .agu-fbar { height: 3px; border-radius: 2px; background: var(--as-chip-hover); }
 .agu-skelbar { border-radius: 2px; background: var(--as-chip-hover); }
 .agu-li + .agu-li { box-shadow: inset 0 0.5px 0 0 var(--as-line); }
@@ -653,11 +676,11 @@ onBeforeUnmount(() => {
 @keyframes agu-draw { from { stroke-dashoffset: 1; } }
 @keyframes agu-fade { from { opacity: 0; } }
 @keyframes agu-grow { from { transform: scaleX(0); } }
-@keyframes agu-rise { from { transform: scaleY(0); } }
-@keyframes agu-breathe { 50% { transform: scale(2.2); opacity: 0; } }
+@keyframes agu-pulse { from { transform: none; opacity: 0.4; } 70%, to { transform: scale(3.2); opacity: 0; } }
+@keyframes agu-flash { from { transform: translateY(4px); opacity: 0; } 12%, 82% { transform: none; opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .agu-area, .agu-curve, .agu-pulse, .agu-bar > span, .agu-dbar { animation: none; }
-  .agu-chip-enter-active, .agu-chip-leave-active { transition: none; }
+  .agu-area, .agu-curve, .agu-forecast, .agu-pulse, .agu-bar > span, .agu-chip { animation: none; }
+  .agu-now, .agu-dbar, .agu-bar > span, .agu-seg__fill { transition: none; }
 }
 @container (max-width: 620px) {
   .agu-stats { grid-template-columns: repeat(2, 1fr); }

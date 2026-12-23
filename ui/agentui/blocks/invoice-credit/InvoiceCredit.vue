@@ -314,7 +314,7 @@ function edit() {
                   @change="toggle(r.id)"
                 >
                 <span class="ivc-check" aria-hidden="true">
-                  <svg v-if="picked[r.id]" viewBox="0 0 12 12" fill="none"><path d="m3 6.2 2 2 4-4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  <svg viewBox="0 0 12 12" fill="none"><path d="m3 6.2 2 2 4-4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </span>
                 <span class="ivc-cname min-w-0 truncate">{{ r.name }}</span>
               </label>
@@ -363,14 +363,16 @@ function edit() {
   --ivc-muted: rgba(0, 0, 0, 0.45);
   --ivc-line: rgba(0, 0, 0, 0.06);
   --ivc-track: rgba(0, 0, 0, 0.04);
-  --ivc-field: rgba(0, 0, 0, 0.04);
+  --ivc-field: rgba(0, 0, 0, 0.024);
   --ivc-accent: #0070d6;
   --ivc-on-accent: #fff;
-  --ivc-primary: #1c1c1e;
+  --ivc-primary: rgba(0, 0, 0, 0.88);
+  --ivc-primary-hover: rgba(0, 0, 0, 0.78);
   --ivc-on-primary: #fff;
   --ivc-good: #1e8a4f;
   --ivc-good-bg: rgba(95, 200, 138, 0.14);
   --ivc-sh: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --ivc-sh-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.07);
   container-type: inline-size;
 }
 .dark .ivc, [data-theme="dark"] .ivc {
@@ -385,10 +387,12 @@ function edit() {
   --ivc-accent: #4fb0fe;
   --ivc-on-accent: #111;
   --ivc-primary: rgba(255, 255, 255, 0.9);
+  --ivc-primary-hover: #fff;
   --ivc-on-primary: #111;
   --ivc-good: #5fc88a;
   --ivc-good-bg: rgba(125, 207, 159, 0.12);
   --ivc-sh: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ivc-sh-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
 .ivc-seg { position: relative; display: inline-flex; height: 32px; padding: 2px; border-radius: 8px; background: var(--ivc-track); }
@@ -400,7 +404,7 @@ function edit() {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 160ms;
+  transition: color 200ms;
 }
 .ivc-seg button[aria-selected="true"] { color: var(--ivc-text); }
 .ivc-thumb {
@@ -411,7 +415,7 @@ function edit() {
   border-radius: 6px;
   background: var(--ivc-sheet);
   box-shadow: var(--ivc-sh);
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dark .ivc-thumb, [data-theme="dark"] .ivc-thumb { background: #2c2c2e; }
 .ivc-btn {
@@ -427,7 +431,12 @@ function edit() {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: box-shadow 160ms, transform 160ms;
+  animation: ivc-fade 240ms ease backwards;
 }
+.ivc-btn:hover { box-shadow: var(--ivc-sh-hover); }
+.ivc-btn:active, .ivc-primary:not(:disabled):active { transform: scale(0.98); }
+@keyframes ivc-fade { from { opacity: 0; } }
 .ivc-primary {
   height: 28px;
   padding: 0 12px;
@@ -436,7 +445,9 @@ function edit() {
   color: var(--ivc-on-primary);
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 160ms, opacity 200ms, transform 160ms;
 }
+.ivc-primary:not(:disabled):hover { background: var(--ivc-primary-hover); }
 .ivc-primary:disabled { opacity: 0.4; cursor: default; }
 .ivc-seg button:focus-visible, .ivc-btn:focus-visible, .ivc-primary:focus-visible, .ivc-link:focus-visible, .ivc-crow input:focus-visible + .ivc-check {
   outline: 2px solid var(--ivc-accent);
@@ -453,11 +464,11 @@ function edit() {
   box-shadow: var(--ivc-sh);
   transform: translateY(-12px) scale(0.965);
   transform-origin: top center;
-  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ivc-sheet[data-front] { z-index: 1; transform: none; }
-.ivc-body { padding: 32px 36px 28px; opacity: 0; transition: opacity 240ms; }
-.ivc-sheet[data-front] .ivc-body { opacity: 1; transition-delay: 80ms; }
+.ivc-body { padding: 32px 36px 28px; opacity: 0; transition: opacity 200ms ease; }
+.ivc-sheet[data-front] .ivc-body { opacity: 1; transition: opacity 360ms ease 200ms; }
 
 .ivc-brand { display: inline-flex; min-width: 0; align-items: center; gap: 8px; padding-top: 6px; color: var(--ivc-soft); font-weight: 500; }
 .ivc-logo { width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; background: conic-gradient(from 210deg, #0060e2, #8ab6f5, #0060e2); box-shadow: inset 0 0 0 4px color-mix(in srgb, #0060e2 70%, transparent); position: relative; }
@@ -516,13 +527,13 @@ function edit() {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ivc-strong) 22%, transparent);
   color: var(--ivc-on-accent);
   cursor: pointer;
-  transition: background-color 140ms, box-shadow 140ms;
+  transition: background-color 180ms, box-shadow 180ms;
 }
 .ivc-crow input:checked + .ivc-check { background: var(--ivc-accent); box-shadow: 0 0 0 0.5px var(--ivc-accent); }
 .ivc-crow input:disabled + .ivc-check { cursor: default; }
 .ivc-check svg { width: 12px; height: 12px; }
-.ivc-check path { stroke-dasharray: 12; stroke-dashoffset: 0; animation: ivc-draw 240ms ease-out; }
-@keyframes ivc-draw { from { stroke-dashoffset: 12; } }
+.ivc-check svg { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 260ms ease; }
+.ivc-crow input:checked + .ivc-check svg { stroke-dashoffset: 0; }
 .ivc-cname { cursor: pointer; }
 .ivc-amount {
   display: inline-flex;
@@ -535,11 +546,11 @@ function edit() {
   border-radius: 6px;
   background: var(--ivc-field);
   color: var(--ivc-text);
-  transition: opacity 160ms;
+  transition: box-shadow 160ms, background-color 160ms, opacity 200ms;
 }
 .ivc-amount input { field-sizing: content; width: auto; min-width: 3ch; max-width: 100%; text-align: end; background: none; outline: none; color: inherit; font: inherit; }
 .ivc-amount:focus-within { box-shadow: 0 0 0 2px var(--ivc-accent); }
-.ivc-amount[data-disabled] { opacity: 0.45; }
+.ivc-amount[data-disabled] { opacity: 0.5; }
 
 @container (max-width: 559px) {
   .ivc-parties { grid-template-columns: minmax(0, 1fr); }
@@ -555,7 +566,7 @@ function edit() {
   .ivc-crow { grid-template-columns: 20px minmax(0, 1fr) 112px 160px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ivc-sheet, .ivc-body, .ivc-thumb { transition: none; }
-  .ivc-check path, .ivc-issued { animation: none; }
+  .ivc-sheet, .ivc-body, .ivc-thumb, .ivc-check svg, .ivc-btn, .ivc-primary { transition: none; }
+  .ivc-btn, .ivc-issued { animation: none; }
 }
 </style>

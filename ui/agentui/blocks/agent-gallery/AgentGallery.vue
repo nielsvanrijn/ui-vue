@@ -118,6 +118,7 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
           :key="p.key"
           class="agc__panel"
           :data-open="index === pos || undefined"
+          :data-far="Math.abs(index - pos) > 1 || undefined"
           :aria-hidden="p.copy !== 1 || undefined"
           :style="{ '--a': p.item.colors[0], '--b': p.item.colors[1] }"
         >
@@ -239,7 +240,7 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
     </div>
 
     <div class="agc__foot">
-      <p class="agc__caption" aria-live="polite"><b>{{ item.name }}.</b> {{ item.description }}</p>
+      <p class="agc__caption" aria-live="polite"><span :key="current" class="agc__fade"><b>{{ item.name }}.</b> {{ item.description }}</span></p>
       <div class="agc__arrows">
         <button type="button" aria-label="Previous agent" @click="go(-1)">
           <UIcon name="i-hugeicons-arrow-left-01" class="agc__i16" />
@@ -269,6 +270,7 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
   --agc-on-ink: #fcfcfc;
   --agc-accent: #0070d6;
   --agc-hair: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --agc-hair-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.07);
   --agc-lift: 0 16px 40px -20px rgba(0, 0, 0, 0.16);
   --agc-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.06);
   --agc-sheen: rgba(255, 255, 255, 0.7);
@@ -303,6 +305,7 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
   --agc-on-ink: #111;
   --agc-accent: #4fb0fe;
   --agc-hair: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --agc-hair-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 2px 4px rgba(0, 0, 0, 0.5);
   --agc-lift: 0 16px 40px -20px rgba(0, 0, 0, 0.6);
   --agc-edge: 0 0 0 0.5px rgba(255, 255, 255, 0.08);
   --agc-sheen: rgba(255, 255, 255, 0.06);
@@ -352,6 +355,7 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
   filter: saturate(0.3);
   transition: filter 0.5s;
 }
+.agc__panel[data-far] .agc__art { filter: saturate(0.1); }
 .agc__panel[data-open] .agc__art, .agc__panel:hover .agc__art { filter: none; }
 .agc__label {
   position: absolute;
@@ -362,9 +366,15 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
   rotate: 180deg;
   white-space: nowrap;
   font-weight: 500;
-  transition: opacity 0.3s;
+  /* Fades back in once its panel has folded; hides at once when it opens */
+  transition: opacity 0.4s 0.2s, color 0.2s;
+  animation: agc-fade 0.4s ease 0.2s backwards;
 }
-.agc__panel[data-open] .agc__label { opacity: 0; }
+.agc__panel[data-far] .agc__label { color: var(--agc-muted); }
+.agc__panel:hover .agc__label { color: var(--agc-text); }
+.agc__panel[data-open] .agc__label { opacity: 0; transition: none; }
+.agc__fade { animation: agc-fade 0.42s ease backwards; }
+@keyframes agc-fade { from { opacity: 0; } }
 .agc__hit { position: absolute; inset: 0; z-index: 2; cursor: pointer; border-radius: inherit; outline: none; }
 .agc__hit:focus-visible { box-shadow: inset 0 0 0 2px var(--agc-accent); }
 
@@ -377,15 +387,15 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
   background: var(--agc-sheet);
   box-shadow: var(--agc-hair), var(--agc-lift);
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.2s, transform 0.62s var(--agc-ease);
+  transform: translate(28px, 14px) scale(0.98);
+  transition: opacity 0.26s ease, transform 0.42s var(--agc-ease);
 }
 .agc__panel[data-open] .agc__screen {
   opacity: 1;
   transform: none;
-  transition: opacity 0.42s 0.26s, transform 0.62s var(--agc-ease) 0.22s;
+  transition: opacity 0.42s ease 0.26s, transform 0.62s var(--agc-ease) 0.22s;
 }
-.agc[data-still] :is(.agc__track, .agc__panel, .agc__art, .agc__label, .agc__screen) { transition: none !important; }
+.agc[data-still] :is(.agc__track, .agc__panel, .agc__art, .agc__label, .agc__screen) { transition: none !important; animation: none; }
 
 .agc__bar { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px 0 16px; box-shadow: inset 0 -0.5px 0 var(--agc-line); }
 .agc__brand { width: 20px; height: 20px; border-radius: 6px; background: var(--agc-ink); }
@@ -450,8 +460,10 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
 .agc__arrows button {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
   color: var(--agc-text); background: var(--agc-sheet); box-shadow: var(--agc-hair); outline: none;
+  transition: box-shadow 0.16s, transform 0.16s;
 }
-.agc__arrows button:hover { background: var(--agc-raised); }
+.agc__arrows button:hover { box-shadow: var(--agc-hair-hover); }
+.agc__arrows button:active { transform: scale(0.96); }
 .agc__arrows button:focus-visible { box-shadow: var(--agc-hair), 0 0 0 2px var(--agc-accent); }
 
 @container (max-width: 759px) {
@@ -464,6 +476,7 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
   .agc__new > .agc__i14 { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .agc :is(.agc__track, .agc__panel, .agc__art, .agc__label, .agc__screen) { transition: none !important; }
+  .agc :is(.agc__track, .agc__panel, .agc__art, .agc__label, .agc__screen, .agc__arrows button) { transition: none !important; }
+  .agc :is(.agc__label, .agc__fade) { animation: none; }
 }
 </style>

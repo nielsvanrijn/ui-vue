@@ -130,6 +130,8 @@ const emit = defineEmits<{
 defineSlots<{
   /** The page */
   default?: () => unknown
+  /** Laid over the page panel, outside its scroll container – toasts, floating bars */
+  overlay?: () => unknown
   /** Replaces the menu, projects and groups */
   sidebar?: (p: { collapsed: boolean }) => unknown
   /** Replaces the cards at the bottom of the sidebar */
@@ -205,6 +207,16 @@ const panelWidth = computed(() => clamp(panelW.value ?? panel.value.default, pan
 function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v))
 }
+
+// Folding the sidebar or the work area slides the columns; drags and container resizes don't
+const animating = ref(false)
+let animTimer: ReturnType<typeof setTimeout> | undefined
+watch([collapsed, panelOpen], () => {
+  if (narrow.value) return
+  animating.value = true
+  clearTimeout(animTimer)
+  animTimer = setTimeout(() => (animating.value = false), 480)
+}, { flush: 'sync' })
 
 const sideCol = computed(() => (narrow.value ? 0 : collapsed.value ? RAIL : sideWidth.value))
 const panelCol = computed(() => (narrow.value || !wa || !panelOpen.value ? 0 : panelWidth.value))
@@ -392,6 +404,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   window.removeEventListener('keydown', onKey)
+  clearTimeout(animTimer)
 })
 </script>
 
@@ -402,14 +415,15 @@ onBeforeUnmount(() => {
     :data-layout="layout"
     :data-collapsed="collapsed || undefined"
     :data-narrow="narrow || undefined"
+    :data-anim="animating || undefined"
     :style="rootStyle"
   >
     <!-- Sidebar -->
     <div v-if="narrow && (sideDrawer || panelDrawer)" class="absolute inset-0 z-30 bg-black/30" aria-hidden="true" @click="sideDrawer = panelDrawer = false" />
     <aside
-      class="as-side z-40 flex min-h-0 min-w-0 flex-col"
+      class="as-side flex min-h-0 min-w-0 flex-col"
       :class="[
-        narrow ? 'absolute inset-y-0 left-0 w-(--as-side-w) max-w-[calc(100%-40px)] bg-(--as-page) shadow-xl transition-transform duration-300 ease-(--as-ease)' : 'relative',
+        narrow ? 'absolute inset-y-0 left-0 z-40 w-(--as-side-w) max-w-[calc(100%-40px)] bg-(--as-page) shadow-xl transition-transform duration-300 ease-(--as-ease)' : ['relative', collapsed ? 'w-12' : 'w-(--as-side-w)'],
         narrow && !sideDrawer && '-translate-x-full',
         collapsed && !narrow ? 'items-center px-0 pt-2.5 pb-2' : flat ? 'p-2.5' : 'pt-2.5 pr-2 pb-2 pl-2.5',
       ]"
@@ -419,10 +433,12 @@ onBeforeUnmount(() => {
       <!-- Rail: logo that turns into the expand button on hover -->
       <template v-if="collapsed && !narrow">
         <UTooltip text="Expand sidebar" :content="{ side: 'right' }">
-          <button type="button" class="as-rail-logo group grid size-7 place-items-center rounded-lg hover:bg-(--as-chip)" aria-label="Expand sidebar" @click="setCollapsed(false)">
-            <UIcon v-if="back" name="i-hugeicons-arrow-left-01" class="size-[15px] text-(--as-muted) group-hover:hidden group-focus-visible:hidden" />
-            <span v-else class="as-logo group-hover:hidden group-focus-visible:hidden"><slot name="logo">{{ workspace[0] }}</slot></span>
-            <UIcon name="i-hugeicons-sidebar-left" class="hidden size-4 text-(--as-muted) group-hover:block group-focus-visible:block" />
+          <button type="button" class="as-rail-logo as-icon-btn grid size-7 place-items-center rounded-lg" aria-label="Expand sidebar" @click="setCollapsed(false)">
+            <span class="as-rail-mark col-start-1 row-start-1 grid place-items-center">
+              <UIcon v-if="back" name="i-hugeicons-arrow-left-01" class="size-[15px] text-(--as-muted)" />
+              <span v-else class="as-logo"><slot name="logo">{{ workspace[0] }}</slot></span>
+            </span>
+            <UIcon name="i-hugeicons-sidebar-left" class="as-rail-tools col-start-1 row-start-1 size-4" />
           </button>
         </UTooltip>
         <UTooltip text="Search" :content="{ side: 'right' }">
@@ -485,7 +501,7 @@ onBeforeUnmount(() => {
           </button>
         </header>
 
-        <button type="button" class="as-card mt-3 flex h-[30px] shrink-0 items-center gap-2 rounded-lg pr-1.5 pl-2 text-(--as-muted)" aria-keyshortcuts="Meta+K" aria-haspopup="dialog" :aria-expanded="searchOpen" @click="searchOpen = true">
+        <button type="button" class="as-card as-search mt-3 flex h-[30px] shrink-0 items-center gap-2 rounded-lg pr-1.5 pl-2 text-(--as-muted)" aria-keyshortcuts="Meta+K" aria-haspopup="dialog" :aria-expanded="searchOpen" @click="searchOpen = true">
           <UIcon name="i-hugeicons-search-01" class="size-3.5 shrink-0" />
           <span class="ml-px">Search…</span>
           <kbd class="ml-auto h-[18px] rounded-sm px-[5px] font-sans text-[11px]/[18px] text-(--as-faint) shadow-[inset_0_0_0_0.5px_var(--as-line-strong)]">⌘K</kbd>
@@ -588,9 +604,10 @@ onBeforeUnmount(() => {
     <!-- Page -->
     <main
       class="as-main relative col-start-2 flex min-h-0 min-w-0 flex-col overflow-hidden bg-(--as-main)"
+      :data-edge="flat && wa && !narrow && !panelOpen || undefined"
       :class="flat ? 'border-x border-(--as-line)' : ['my-2 rounded-xl border border-(--as-line)', (!panelCol || narrow) && 'mr-2', narrow && 'ml-2']"
     >
-      <div v-if="header" class="flex h-12 shrink-0 items-center gap-3" :class="[headerBorder && 'border-b border-(--as-line)', wa && (narrow || !panelOpen) ? 'pr-12' : 'pr-3', narrow ? 'pl-12' : 'pl-[18px]']">
+      <div v-if="header" class="as-head flex h-12 shrink-0 items-center gap-3" :class="[headerBorder && 'border-b border-(--as-line)', wa && (narrow || !panelOpen) ? (flat ? 'pr-[50px]' : 'pr-12') : 'pr-3', narrow ? 'pl-12' : 'pl-[18px]']">
         <div class="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-(--as-ink)">
           <slot name="header-title">
             <button type="button" class="-ml-2 flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg px-2 hover:bg-(--as-chip)" :title="headerTitle">
@@ -613,14 +630,15 @@ onBeforeUnmount(() => {
       <div class="as-scroll relative min-h-0 flex-1 overflow-auto">
         <slot />
       </div>
+      <slot name="overlay" />
     </main>
 
     <!-- Buttons that bring a folded sidebar (drawer) or work area back -->
     <button v-if="narrow" type="button" class="as-icon-btn absolute z-20" :class="flat ? 'top-2.5 left-3' : 'top-[19px] left-[17px]'" aria-label="Open sidebar" @click="sideDrawer = true">
       <UIcon name="i-hugeicons-sidebar-left" class="size-4" />
     </button>
-    <UTooltip v-if="wa && (narrow ? !panelDrawer : !panelOpen)" :text="`Open ${panelTitle.toLowerCase()}`">
-      <button ref="openPanel" type="button" class="as-icon-btn absolute z-20" :class="flat ? 'top-2.5 right-3' : 'top-[19px] right-[17px]'" :aria-label="`Open ${panelTitle.toLowerCase()}`" @click="togglePanel(true)">
+    <UTooltip v-if="wa" :text="`Open ${panelTitle.toLowerCase()}`" :disabled="animating">
+      <button ref="openPanel" type="button" class="as-icon-btn as-panel-open absolute z-20" :data-hidden="(narrow ? panelDrawer : panelOpen) || undefined" :class="flat ? 'top-2.5 right-3' : 'top-[19px] right-[17px]'" :aria-label="`Open ${panelTitle.toLowerCase()}`" @click="togglePanel(true)">
         <UIcon name="i-hugeicons-sidebar-right" class="size-4" />
       </button>
     </UTooltip>
@@ -642,10 +660,10 @@ onBeforeUnmount(() => {
       />
 
       <aside
-        v-show="narrow ? true : panelOpen"
         class="as-panel z-40 flex min-h-0 min-w-0 flex-col overflow-hidden bg-(--as-main)"
+        :data-closed="!narrow && !panelOpen || undefined"
         :class="[
-          narrow ? 'absolute inset-y-0 right-0 w-(--as-panel-w) max-w-[calc(100%-40px)] shadow-xl transition-transform duration-300 ease-(--as-ease)' : 'col-start-3 row-start-1',
+          narrow ? 'absolute inset-y-0 right-0 w-(--as-panel-w) max-w-[calc(100%-40px)] shadow-xl transition-transform duration-300 ease-(--as-ease)' : ['col-start-3 row-start-1', flat ? 'w-(--as-panel-w)' : 'w-[calc(var(--as-panel-w)-12px)]'],
           narrow && !panelDrawer && 'translate-x-full',
           !flat && !narrow && 'mt-2 mr-2 mb-2 ml-1 rounded-xl border border-(--as-line)',
         ]"
@@ -661,7 +679,7 @@ onBeforeUnmount(() => {
                     :ref="el => setTabRef(tab.key, el)"
                     type="button"
                     role="tab"
-                    class="flex h-7 w-full min-w-0 items-center gap-1.5 rounded-[7px] pr-[26px] pl-2.5 focus-visible:outline-2 focus-visible:outline-(--as-focus)"
+                    class="flex h-7 w-full min-w-0 items-center gap-1.5 rounded-[7px] pr-[26px] pl-2.5 transition-colors duration-140 ease-[ease] focus-visible:outline-2 focus-visible:outline-(--as-focus)"
                     :class="wa.active.value === tab.key ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
                     :aria-selected="wa.active.value === tab.key"
                     :aria-controls="`as-pane-${tab.key}`"
@@ -692,7 +710,7 @@ onBeforeUnmount(() => {
                 </span>
               </UContextMenu>
             </div>
-            <button v-if="newTab !== false" type="button" class="grid size-7 shrink-0 place-items-center rounded-[7px] text-(--as-muted) hover:bg-(--as-chip) hover:text-(--as-ink)" aria-label="New tab" title="New tab" @click="newTabNow">
+            <button v-if="newTab !== false" type="button" class="as-icon-btn size-7! shrink-0 rounded-[7px]!" aria-label="New tab" title="New tab" @click="newTabNow">
               <UIcon name="i-hugeicons-plus-sign" class="size-4" />
             </button>
           </div>
@@ -854,10 +872,69 @@ onBeforeUnmount(() => {
   height: 28px;
   border-radius: 8px;
   color: var(--as-muted);
+  transition: background-color 0.14s, color 0.14s;
 }
 .as-icon-btn:hover {
-  background: var(--as-chip);
+  background: var(--as-hover);
   color: var(--as-ink);
+}
+
+.as-search {
+  transition: box-shadow 0.14s, color 0.14s;
+}
+.as-search:hover {
+  color: var(--as-text);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+:where(.dark, [data-theme="dark"]) .as-search:hover {
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 6px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* The rail's logo turns into the expand button while the sidebar is hovered */
+.as-rail-mark,
+.as-rail-tools {
+  transition: opacity 0.14s;
+}
+.as-rail-tools,
+.as-side:hover .as-rail-mark,
+.as-rail-logo:focus-visible .as-rail-mark {
+  opacity: 0;
+}
+.as-side:hover .as-rail-tools,
+.as-rail-logo:focus-visible .as-rail-tools {
+  opacity: 1;
+}
+
+/* Folding: the columns slide while the work area fades and drifts out */
+.as-root[data-anim] {
+  transition: grid-template-columns 0.42s var(--as-ease);
+}
+.as-root[data-anim] > .as-main {
+  transition: margin 0.42s var(--as-ease), border-right-color 0.26s;
+}
+/* Flat: the page's right hairline goes with the work area */
+.as-main[data-edge] {
+  border-right-color: transparent;
+}
+.as-root[data-anim] .as-head {
+  transition: padding 0.42s var(--as-ease);
+}
+.as-root:not([data-narrow]) > .as-panel {
+  transition: opacity 0.26s, translate 0.42s var(--as-ease), visibility 0s;
+}
+.as-root:not([data-narrow]) > .as-panel[data-closed] {
+  opacity: 0;
+  translate: 16px;
+  visibility: hidden;
+  transition: opacity 0.2s, translate 0.42s var(--as-ease), visibility 0s 0.42s;
+}
+.as-panel-open {
+  transition: background-color 0.14s, color 0.14s, opacity 0.26s 0.16s, visibility 0s;
+}
+.as-panel-open[data-hidden] {
+  opacity: 0;
+  visibility: hidden;
+  transition: background-color 0.14s, color 0.14s, opacity 0.2s, visibility 0s 0.2s;
 }
 
 .as-item {
@@ -870,6 +947,7 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   color: var(--as-text);
   text-align: left;
+  transition: background-color 0.14s, color 0.14s;
 }
 .as-item:hover {
   background: var(--as-hover);
@@ -942,9 +1020,15 @@ onBeforeUnmount(() => {
 .as-tabs {
   scrollbar-width: none;
 }
+.as-tab {
+  transition: background-color 0.14s;
+}
 .as-tab[data-on] {
   background: var(--as-card);
   box-shadow: var(--as-shadow-card);
+}
+.as-tab-close {
+  transition: opacity 0.12s, background-color 0.12s;
 }
 .as-tab:not([data-on]) .as-tab-close {
   opacity: 0;

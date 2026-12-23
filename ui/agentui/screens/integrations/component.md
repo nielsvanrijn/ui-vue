@@ -16,7 +16,7 @@ Reuses `SectionTabs` from `../files`, plus Button, TextField, EmptyState and Ske
 
 - Dark: 0.95 for the full frame, 0.18 on the page area.
 - Light: 0.87 for the full frame.
-- The connect spinner, request popover and "more" expand were driven on both and compared by eye.
+- Motion was compared frame by frame against the original in dark and light (frame sequences plus the running animations): the connect spinner and the add / check icon pop, the "X connected" / "X disconnected" toast, the "more" rows rising in, the list rising again on tab and search changes, "No integrations found", the request popover and the loading skeleton (same bar sizes and row pitch).
 
 ## Open points
 

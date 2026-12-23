@@ -3,8 +3,11 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import MissionTimeline, { type MissionAgent, type MissionEvent } from './MissionTimeline.vue'
 
 const MIN = 60_000
-const t0 = Date.now()
+// A fixed clock, so the server render and the first client render match
+const t0 = Date.UTC(2026, 11, 15, 17, 14, 0)
 const ago = (m: number) => t0 - m * MIN
+const now = ref(t0)
+let timer: ReturnType<typeof setInterval> | undefined
 
 const hubspot = { icon: 'i-simple-icons-hubspot', color: '#ff7a59' }
 const claude = { avatar: 'i-logos-claude-icon' }
@@ -66,28 +69,28 @@ const events: MissionEvent[] = [
 // The block is laid out at 1100px and scaled to the stage, like the original preview
 const W = 1100
 const frame = ref<HTMLElement>()
-const canvas = ref<HTMLElement>()
-const scale = ref(1)
-const height = ref<number>()
+// Zoom (not transform) so the frame takes the scaled height; starts at the desktop stage's ratio
+const scale = ref(0.8)
 let ro: ResizeObserver | undefined
 function fit() {
-  if (!frame.value || !canvas.value) return
-  scale.value = Math.min(1, frame.value.clientWidth / W)
-  height.value = canvas.value.offsetHeight * scale.value
+  if (frame.value) scale.value = Math.min(1, frame.value.clientWidth / W)
 }
 onMounted(() => {
   ro = new ResizeObserver(fit)
   if (frame.value) ro.observe(frame.value)
-  if (canvas.value) ro.observe(canvas.value)
   fit()
+  timer = setInterval(() => (now.value += 1000), 1000)
 })
-onBeforeUnmount(() => ro?.disconnect())
+onBeforeUnmount(() => {
+  ro?.disconnect()
+  clearInterval(timer)
+})
 </script>
 
 <template>
-  <div ref="frame" class="w-full" :style="{ height: height ? `${height}px` : undefined }">
-    <div ref="canvas" class="origin-top-left" :style="{ width: `${W}px`, transform: `scale(${scale})` }">
-      <MissionTimeline :agents="agents" :events="events" :since="ago(45)" />
+  <div ref="frame" class="w-full">
+    <div :style="{ width: `${W}px`, zoom: scale }">
+      <MissionTimeline :agents="agents" :events="events" :since="ago(45)" :now="now" />
     </div>
   </div>
 </template>

@@ -77,7 +77,7 @@ function tone(a: CrewAgent) {
   return a.block && !a.block.resolved ? a.block.tone : undefined
 }
 function count(a: CrewAgent) {
-  const done = a.steps.filter(s => s.state === 'done' || s.state === 'skipped').length
+  const done = a.steps.filter(s => s.state === 'done').length
   return a.steps.length ? ` · ${done}/${Math.max(a.total ?? 0, a.steps.length)}` : ''
 }
 function label(a: CrewAgent) {
@@ -184,6 +184,25 @@ function close() {
 /** Opens an agent's steps, e.g. from the chat */
 defineExpose({ open: (id: string) => { openId.value = id; focusId.value = id } })
 
+// The light on a working line: a fading trail of stacked dashes that runs down, then rests
+const TRAIL = 8
+const lit = new WeakSet<Element>()
+function runLight(el: unknown) {
+  if (!(el instanceof SVGGElement) || lit.has(el)) return
+  lit.add(el)
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  el.querySelectorAll('path').forEach((p, i) => {
+    const L = p.getTotalLength()
+    const shift = i * 2.75
+    p.style.strokeDasharray = `${44 - i * 5.5} ${L}`
+    p.animate([
+      { strokeDashoffset: 44 - shift, opacity: 1 },
+      { offset: 0.72, strokeDashoffset: -(L - 88) - shift, opacity: 0 },
+      { strokeDashoffset: -(L - 88) - shift, opacity: 0 },
+    ], { duration: 2500, iterations: Infinity, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both' })
+  })
+}
+
 // A new block glows once on its card
 const glow = ref(new Set<string>())
 watch(() => blocked.value.map(a => a.id).join(), (now, before) => {
@@ -195,7 +214,7 @@ watch(() => blocked.value.map(a => a.id).join(), (now, before) => {
       const s = new Set(glow.value)
       s.delete(id)
       glow.value = s
-    }, 1600)
+    }, 1800)
   }
 })
 
@@ -217,11 +236,13 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
       <svg class="acc-lines" :width="worldW" :height="worldH" aria-hidden="true">
         <g v-for="l in lines" :key="l.a.id" :data-state="loading || empty ? 'idle' : l.a.state" :data-tone="tone(l.a)" :style="{ '--acc-color': l.a.color }">
           <path class="acc-line" :d="l.d" />
-          <path v-if="!loading && l.a.state === 'running'" class="acc-light" :d="l.d" pathLength="100" />
+          <g v-if="!loading && l.a.state === 'running'" :ref="runLight" class="acc-light">
+            <path v-for="i in TRAIL" :key="i" :d="l.d" />
+          </g>
           <circle :cx="l.from[0]" :cy="l.from[1]" r="3" class="acc-end" />
           <circle :cx="l.to[0]" :cy="l.to[1]" r="3" class="acc-end" />
         </g>
-        <g v-for="a in blocked" :key="`b-${a.id}`" :data-tone="tone(a)" data-state="waiting">
+        <g v-for="a in blocked" :key="`b-${a.id}`" :data-tone="tone(a)" data-link>
           <path class="acc-line" :d="`M${pos(a).x + CARD_W / 2} ${ROW_Y + CARD_H}V${ROW_Y + CARD_H + BLOCK_GAP}`" />
         </g>
       </svg>
@@ -287,7 +308,6 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
           :data-tone="a.block!.tone"
           :style="{ left: `${pos(a).x}px`, top: `${ROW_Y + CARD_H + BLOCK_GAP}px` }"
         >
-          <span class="acc-wave" aria-hidden="true" />
           <b class="flex items-center gap-2 font-medium text-(--as-strong)">
             <UIcon name="i-hugeicons-alert-02" class="acc-block-icon size-[13px] shrink-0" />
             <span class="truncate">{{ a.block!.title }}</span>
@@ -371,7 +391,14 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
   --acc-wait: #e8a33d;
   --acc-error: #e5484d;
   --acc-good: #1e8a4f;
-  --acc-line: rgba(0, 0, 0, 0.18);
+  --acc-line: rgba(0, 0, 0, 0.12);
+  --acc-wait-edge: rgba(255, 156, 0, 0.45);
+  --acc-error-edge: rgba(240, 68, 56, 0.45);
+  --acc-wait-wave: #ff9c00;
+  --acc-error-wave: #f04438;
+  --acc-wave-a: 24%;
+  --acc-error-wave-a: 20%;
+  --acc-float: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 4px 16px -4px rgba(0, 0, 0, 0.08);
   background-color: var(--acc-bg);
   background-image: radial-gradient(circle, var(--acc-dot) 0.8px, transparent 1.1px);
   touch-action: none;
@@ -383,7 +410,13 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
   --acc-wait: #d9973a;
   --acc-error: #e5534b;
   --acc-good: #7dcf9f;
-  --acc-line: rgba(255, 255, 255, 0.22);
+  --acc-line: rgba(255, 255, 255, 0.14);
+  --acc-wait-edge: rgba(255, 179, 92, 0.45);
+  --acc-error-edge: rgba(255, 107, 95, 0.5);
+  --acc-wait-wave: #ffb35c;
+  --acc-error-wave: #ff6b5f;
+  --acc-error-wave-a: 24%;
+  --acc-float: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 4px 16px -4px rgba(0, 0, 0, 0.5);
 }
 .acc-world {
   position: absolute;
@@ -401,46 +434,37 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
 }
 .acc-line {
   fill: none;
-  stroke: var(--acc-line);
-  stroke-width: 1.2;
+  stroke: color-mix(in srgb, var(--acc-color) 50%, var(--as-card));
+  stroke-width: 1.5;
+  stroke-linecap: round;
   transition: stroke 300ms;
 }
 .acc-end {
-  fill: var(--acc-bg);
+  fill: var(--as-card);
+  stroke: color-mix(in srgb, var(--acc-color) 50%, var(--as-card));
+  stroke-width: 1.5;
+  transition: stroke 300ms;
+}
+.acc-lines [data-state="idle"] :is(.acc-line, .acc-end),
+.acc-lines [data-state="queued"] :is(.acc-line, .acc-end) {
   stroke: var(--acc-line);
-  stroke-width: 1.2;
 }
-.acc-lines [data-state="running"] .acc-line,
-.acc-lines [data-state="done"] .acc-line {
-  stroke: var(--acc-color);
-  stroke-opacity: 0.75;
+.acc-lines [data-tone]:not([data-link]) .acc-line {
+  stroke-dasharray: 4 4;
 }
-.acc-lines [data-state="running"] .acc-end,
-.acc-lines [data-state="done"] .acc-end {
-  stroke: var(--acc-color);
+.acc-lines [data-tone="wait"] :is(.acc-line, .acc-end) {
+  stroke: var(--acc-wait-edge);
 }
-.acc-lines [data-tone] .acc-line {
-  stroke-dasharray: 4 3;
+.acc-lines [data-tone="error"] :is(.acc-line, .acc-end) {
+  stroke: var(--acc-error-edge);
 }
-.acc-lines [data-tone="wait"] .acc-line,
-.acc-lines [data-tone="wait"] .acc-end {
-  stroke: var(--acc-wait);
-}
-.acc-lines [data-tone="error"] .acc-line,
-.acc-lines [data-tone="error"] .acc-end {
-  stroke: var(--acc-error);
-}
-.acc-light {
+.acc-light path {
   fill: none;
   stroke: var(--acc-color);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-dasharray: 14 100;
-  animation: acc-run 1.6s linear infinite;
-}
-@keyframes acc-run {
-  from { stroke-dashoffset: 14; opacity: 1; }
-  to { stroke-dashoffset: -100; opacity: 0; }
+  stroke-width: 1.5;
+  stroke-opacity: 0.2;
+  opacity: 0;
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--acc-color) 30%, transparent));
 }
 .acc-card {
   position: absolute;
@@ -456,29 +480,55 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
   color: var(--as-text);
   font-size: 13px;
   cursor: pointer;
-  transition: opacity 300ms, box-shadow 300ms;
+  transition: box-shadow 160ms, opacity 240ms;
 }
 .acc-card[data-state="idle"],
 .acc-card[data-state="queued"] {
   opacity: 0.62;
 }
 .acc-card[data-tone="wait"] {
-  box-shadow: 0 0 0 1px var(--acc-wait), var(--as-shadow-card);
+  --acc-edge: var(--acc-wait-edge);
+  --acc-pulse: color-mix(in srgb, var(--acc-wait-wave) var(--acc-wave-a), transparent);
+  box-shadow: 0 0 0 1px var(--acc-edge), 0 4px 16px -6px rgba(178, 94, 0, 0.2);
 }
 .acc-card[data-tone="error"] {
-  box-shadow: 0 0 0 1px var(--acc-error), var(--as-shadow-card);
+  --acc-edge: var(--acc-error-edge);
+  --acc-pulse: color-mix(in srgb, var(--acc-error-wave) var(--acc-error-wave-a), transparent);
+  box-shadow: 0 0 0 1px var(--acc-edge), 0 4px 16px -6px rgba(215, 36, 0, 0.18);
+}
+.acc-card > * {
+  position: relative;
+  z-index: 1;
 }
 .acc-card[data-open] {
   box-shadow: 0 0 0 1.5px var(--as-accent), var(--as-shadow-card);
 }
+/* Once, when a block lands: a ring drifts off the card and a wave runs down from the line */
 .acc-card[data-glow] {
-  animation: acc-glow 1.4s ease-out;
+  animation: acc-flash 1.8s cubic-bezier(0.25, 0.8, 0.3, 1) both;
 }
-@keyframes acc-glow {
-  30% { box-shadow: 0 0 0 1px var(--acc-wait), 0 0 22px 2px color-mix(in srgb, var(--acc-wait) 40%, transparent); }
+.acc-card[data-glow]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 0, transparent calc(var(--acc-wave) - 150px), color-mix(in srgb, var(--acc-pulse) 35%, transparent) calc(var(--acc-wave) - 95px), color-mix(in srgb, var(--acc-pulse) 80%, transparent) calc(var(--acc-wave) - 50px), var(--acc-pulse) calc(var(--acc-wave) - 22px), color-mix(in srgb, var(--acc-pulse) 45%, transparent) calc(var(--acc-wave) + 6px), transparent calc(var(--acc-wave) + 34px));
+  pointer-events: none;
+  animation: acc-wave 1.1s cubic-bezier(0.25, 0.8, 0.3, 1) both;
 }
-.acc-card[data-tone="error"][data-glow] {
-  --acc-wait: var(--acc-error);
+@property --acc-wave {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes acc-flash {
+  from { outline: 1px solid var(--acc-edge); outline-offset: 0; }
+  to { outline: 1px solid transparent; outline-offset: 12px; }
+}
+@keyframes acc-wave {
+  from { --acc-wave: 0px; opacity: 1; }
+  60% { opacity: 1; }
+  to { --acc-wave: 400px; opacity: 0; }
 }
 .acc-card:focus-visible {
   outline: 2px solid var(--as-focus);
@@ -593,19 +643,20 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
   position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   width: 248px;
   min-height: 96px;
-  padding: 12px;
-  overflow: hidden;
+  padding: 10px 10px 10px 12px;
   border-radius: 10px;
   background: var(--as-card);
-  box-shadow: 0 0 0 1px var(--acc-tone), 0 6px 20px -8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 1px var(--acc-edge), var(--acc-float);
   font-size: 13px;
   --acc-tone: var(--acc-wait);
+  --acc-edge: var(--acc-wait-edge);
 }
 .acc-block[data-tone="error"] {
   --acc-tone: var(--acc-error);
+  --acc-edge: var(--acc-error-edge);
 }
 .acc-block-inline {
   position: relative;
@@ -616,53 +667,31 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
 .acc-block-icon {
   color: var(--acc-tone);
 }
-/* Once: a soft wave runs out over the block and a thin ring drifts off its edge */
-.acc-wave {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at 50% 0, color-mix(in srgb, var(--acc-tone) 22%, transparent), transparent 60%);
-  opacity: 0;
-  animation: acc-wave 1.4s ease-out 200ms;
-  pointer-events: none;
-}
-.acc-block::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 1px var(--acc-tone);
-  opacity: 0;
-  animation: acc-ring 1.2s ease-out 300ms;
-  pointer-events: none;
-}
-@keyframes acc-wave {
-  20% { opacity: 1; }
-  to { opacity: 0; transform: scale(1.6); }
-}
-@keyframes acc-ring {
-  from { opacity: 0.8; transform: scale(1); }
-  to { opacity: 0; transform: scale(1.08); }
-}
 .acc-btn {
   position: relative;
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 5px;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--as-card);
+  box-shadow: var(--as-shadow-card);
   color: var(--as-ink);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
 }
 .acc-btn:hover {
   background: var(--as-hover);
 }
 .acc-btn[data-primary] {
-  background: var(--as-strong);
-  color: var(--as-main);
+  background: rgba(0, 0, 0, 0.88);
+  box-shadow: none;
+  color: var(--as-card);
+}
+:where(.dark, [data-theme="dark"]) .acc-btn[data-primary] {
+  background: rgba(255, 255, 255, 0.9);
 }
 .acc-btn[data-primary]:hover {
   opacity: 0.9;
@@ -672,17 +701,11 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
   outline-offset: 1px;
 }
 .acc-drop-enter-active {
-  transition: opacity 360ms var(--as-ease), transform 360ms var(--as-ease);
-}
-.acc-drop-leave-active {
-  transition: opacity 180ms;
+  transition: opacity 280ms var(--as-ease), transform 280ms var(--as-ease);
 }
 .acc-drop-enter-from {
   opacity: 0;
-  transform: translateY(-10px);
-}
-.acc-drop-leave-to {
-  opacity: 0;
+  transform: translateY(-6px);
 }
 .acc-detail {
   position: absolute;
@@ -768,13 +791,18 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
   .acc-card {
     transition: none;
   }
-  .acc-light,
-  .acc-wave,
-  .acc-block::after {
+  .acc-light {
     display: none;
   }
-  .acc-card[data-glow] {
+  .acc-card[data-glow],
+  .acc-card[data-glow]::before {
     animation: none;
+  }
+  .acc-card[data-glow]::before {
+    opacity: 0;
+  }
+  .acc-drop-enter-active {
+    transition: none;
   }
 }
 </style>

@@ -48,6 +48,19 @@ const props = withDefaults(defineProps<{
   active?: string
 }>(), { defaultOpen: 'write', active: 'Agents' })
 
+const toast = ref<{ text: string, n: number } | null>(null)
+function say(text: string) {
+  toast.value = { text, n: (toast.value?.n ?? 0) + 1 }
+}
+function stopRun() {
+  say('Stopping the run')
+  emit('stop')
+}
+function rerunRun() {
+  say('Run started again')
+  emit('rerun')
+}
+
 const emit = defineEmits<{
   stop: []
   rerun: []
@@ -60,8 +73,8 @@ const at = computed(() => props.elapsed ?? Infinity)
 const steps = computed(() => (props.empty || props.loading ? [] : props.run.steps.filter(s => s.start <= at.value)))
 const running = (s: ArdStep) => live.value && (s.duration == null || s.start + s.duration > at.value)
 const took = (s: ArdStep) => (running(s) ? Math.max(0, at.value - s.start) : s.duration ?? 0)
-// Share of a step done so far – tokens and cost count up with it
-const share = (s: ArdStep) => (running(s) && s.duration ? Math.min(1, took(s) / s.duration) : 1)
+// Tokens and cost land when a step finishes
+const share = (s: ArdStep) => (running(s) ? 0 : 1)
 
 const total = computed(() => {
   if (props.elapsed != null || props.empty) return props.elapsed ?? 0
@@ -186,6 +199,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
     :panel-width="{ default: 360, min: 300, max: 520 }"
     @navigate="emit('navigate', $event)"
   >
+    <div class="relative h-full min-h-0">
     <div class="ard h-full min-h-0 overflow-y-auto" :data-live="live || undefined">
       <div class="ard-page grid gap-6 px-5 pt-[18px] pb-10">
         <header class="flex h-9 items-center justify-between gap-3">
@@ -204,10 +218,10 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
           </span>
           <span class="flex shrink-0 items-center gap-2.5">
             <span v-if="!loading" class="ard-badge flex h-5 items-center rounded-md px-[7px] text-[11.5px] font-medium" :data-status="live ? 'running' : 'done'">{{ live ? 'Running' : 'Done' }}</span>
-            <button v-if="live || loading" type="button" class="ard-ring as-card flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 text-[12.5px] font-medium text-(--as-ink)" :disabled="loading" @click="emit('stop')">
+            <button v-if="live || loading" type="button" class="ard-ring as-card flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 text-[12.5px] font-medium text-(--as-ink)" :disabled="loading" @click="stopRun">
               <UIcon name="i-hugeicons-stop" class="size-3.5 text-(--as-muted)" />Stop
             </button>
-            <button v-else type="button" class="ard-ring as-card flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 text-[12.5px] font-medium text-(--as-ink)" @click="emit('rerun')">
+            <button v-else type="button" class="ard-ring as-card flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 text-[12.5px] font-medium text-(--as-ink)" @click="rerunRun">
               <UIcon name="i-hugeicons-reload" class="size-3.5 text-(--as-muted)" />Rerun
             </button>
           </span>
@@ -218,7 +232,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
             <dt class="text-xs/4 text-(--as-muted)">{{ k }}</dt>
             <dd class="flex h-[22px] items-center text-[15px]/[22px] font-medium text-(--as-ink) tabular-nums">
               <Skeleton v-if="loading" :width="56" :height="10" />
-              <template v-else-if="i === 0">{{ secs(total) }}</template>
+              <template v-else-if="i === 0">{{ secs(total >= 10 ? Math.round(total) : total) }}</template>
               <template v-else-if="i === 1">{{ euro(stats.cost) }}</template>
               <template v-else-if="i === 2">{{ kTokens(stats.tok) }}</template>
               <template v-else>{{ stats.count }}{{ stats.failed ? ` · ${stats.failed} failed` : '' }}</template>
@@ -309,6 +323,11 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
       <span class="sr-only" aria-live="polite">{{ announce }}</span>
     </div>
 
+    <div v-if="toast" :key="toast.n" class="ard-toast" role="status" @animationend="toast = null">
+      <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />{{ toast.text }}
+    </div>
+    </div>
+
     <template #tab-step>
       <div v-if="loading" class="grid gap-7 px-2 pt-2 pb-7" aria-busy="true">
         <span class="flex items-center gap-2.5"><Skeleton :width="22" :height="22" :radius="6" /><span class="grid gap-1.5"><Skeleton :width="120" :height="9" /><Skeleton :width="80" :height="7" /></span></span>
@@ -392,18 +411,19 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 :where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar)[data-kind="agent"] { --k: 255 255 255; --kb: 0.07; --kr: 0.14; }
 :where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar)[data-kind="error"] { --k: 255 53 35; --kb: 0.17; --kr: 0.4; }
 .ard-swatch { width: 10px; height: 8px; border-radius: 2px; background: rgb(var(--k) / var(--kb)); box-shadow: inset 0 0 0 0.5px rgb(var(--k) / calc(var(--kr) + 0.3)); }
-.ard-bar { background: rgb(var(--k) / var(--kb)); box-shadow: inset 0 0 0 0.5px rgb(var(--k) / var(--kr)); animation: ard-grow 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; transform-origin: left; }
+.ard-bar { background: rgb(var(--k) / var(--kb)); box-shadow: inset 0 0 0 0.5px rgb(var(--k) / var(--kr)); animation: ard-grow 0.56s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; transition: width 1s linear, box-shadow 0.16s ease; }
 .ard-li[data-open] .ard-bar { box-shadow: inset 0 0 0 1px rgb(var(--k) / 0.78); }
-.ard-bar[data-running]::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--as-card), transparent); opacity: 0.7; animation: ard-sweep 1.8s ease-in-out infinite; }
-.ard-bar[data-running]::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px; max-width: 100%; background: linear-gradient(90deg, transparent, rgb(var(--k) / calc(var(--kr) + 0.2))); animation: ard-glow 1.6s ease-in-out infinite; }
-.ard-label { color: var(--as-muted); background: var(--as-card); }
+.ard-bar[data-running]::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--as-card), transparent) no-repeat 0 0 / 60px 100%; opacity: 0.7; animation: ard-sweep 1.5s linear infinite; }
+.ard-bar[data-running]::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px; max-width: 100%; background: linear-gradient(90deg, transparent, rgb(var(--k) / calc(var(--kr) + 0.2))); animation: ard-glow 1.1s ease-in-out infinite alternate; }
+.ard-label { color: var(--as-muted); background: var(--as-card); transition: left 1s linear; }
 .ard-label[data-kind="error"] { color: rgba(215, 36, 0, 0.855); }
 :where(.dark, [data-theme="dark"]) .ard-label[data-kind="error"] { color: #ff8a7a; }
 .ard-li[data-open] { background: color-mix(in srgb, var(--as-ink) 3%, transparent); }
 .ard-li[data-open] .ard-label { background: none; }
-.ard-li { animation: ard-in 0.3s ease-out backwards; }
+.ard-li { animation: ard-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 .ard-li[data-depth] .ard-name { padding-left: 18px; position: relative; }
 .ard-li[data-depth] .ard-name::before { content: ""; position: absolute; left: 9px; top: -9px; width: 8px; height: 26px; border-left: 1px solid var(--as-line-strong); border-bottom: 1px solid var(--as-line-strong); border-bottom-left-radius: 4px; }
+.ard-row, .ard-li { transition: background-color 0.12s ease; }
 .ard-row:hover { background: var(--as-hover); }
 .ard-row:focus { outline: none; }
 .ard-row:focus-visible { box-shadow: inset 0 0 0 2px var(--as-focus); }
@@ -411,7 +431,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 .ard-tick[data-first] { transform: none; }
 .ard-tick[data-last] { transform: translateX(-100%); }
 .ard-grid { border-left: 1px dashed color-mix(in srgb, var(--as-ink) 7%, transparent); }
-.ard-now { width: 1.5px; margin-left: -0.75px; border-radius: 1px; background: #0190fe; transition: left 0.1s linear; }
+.ard-now { width: 1.5px; margin-left: -0.75px; border-radius: 1px; background: #0190fe; transition: left 1s linear; }
 .ard-now::before { content: ""; position: absolute; top: -2px; left: -2.25px; width: 6px; height: 6px; border-radius: 50%; background: inherit; }
 :where(.dark, [data-theme="dark"]) .ard-now { background: #4fb0fe; }
 .ard-error { color: rgba(215, 36, 0, 0.855); background: rgba(245, 43, 0, 0.094); }
@@ -421,10 +441,14 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 .ard-copy:hover { color: var(--as-ink); background: var(--as-hover); }
 .ard-ring:focus { outline: none; }
 .ard-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
-@keyframes ard-in { from { opacity: 0; } }
-@keyframes ard-grow { from { transform: scaleX(0); } }
-@keyframes ard-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-@keyframes ard-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+/* Inverted ink pill, as the original's preview toast */
+.ard-toast { position: absolute; bottom: 20px; left: 50%; z-index: 10; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.88); color: #fff; font-size: 13px; white-space: nowrap; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35); translate: -50% 0; animation: ard-toast 2.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+:where(.dark, [data-theme="dark"]) .ard-toast { background: rgba(255, 255, 255, 0.9); color: #111113; }
+@keyframes ard-toast { 0% { opacity: 0; transform: translateY(12px) scale(0.96); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(6px); } }
+@keyframes ard-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes ard-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }
+@keyframes ard-sweep { from { background-position: -60px 0; } to { background-position: calc(100% + 60px) 0; } }
+@keyframes ard-glow { from { opacity: 0.45; } to { opacity: 1; } }
 @container (max-width: 640px) {
   .ard-cols { grid-template-columns: 150px minmax(0, 1fr); }
   .ard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -76,7 +76,7 @@ export const SAMPLE_RUN: ArdRun = {
   startedAt: new Date(2026, 11, 17, 21, 39, 12).getTime(),
   total: 60,
   steps: [
-    { id: 'plan', label: 'Plan the migration', kind: 'llm', start: 0, duration: 3.2, tokens: { in: 6200, out: 820 }, cost: 0.1, input: 'Split users into accounts and profiles without downtime.', output: '1. Read the schema and past migrations\n2. Write 0042 with up and down\n3. Dry run on staging\n4. Open a pull request' },
+    { id: 'plan', label: 'Plan the migration', kind: 'llm', start: 0, duration: 3.2, tokens: { in: 8500, out: 820 }, cost: 0.15, input: 'Split users into accounts and profiles without downtime.', output: '1. Read the schema and past migrations\n2. Write 0042 with up and down\n3. Dry run on staging\n4. Open a pull request' },
     { id: 'schema', label: 'Read the schema', kind: 'tool', app: 'GitHub', start: 3.2, duration: 1.4, input: 'db/schema.sql', output: '23 tables · users has 41 columns' },
     { id: 'migrations', label: 'Read 14 migrations', kind: 'tool', app: 'GitHub', start: 4.6, duration: 3.2, input: 'db/migrations/0028 … 0041', output: '14 files · the last 3 touch users' },
     { id: 'write', label: 'Write migration 0042', kind: 'llm', start: 7.8, duration: 6.3, tokens: { in: 18640, out: 2104 }, cost: 0.41, input: 'Write 0042_split_users with an up and a down step. Copy in batches of 5,000 and keep a view named users for old reads.', output: 'CREATE TABLE accounts (…);\nCREATE TABLE profiles (…);\nINSERT INTO accounts SELECT … LIMIT 5000;\nCREATE VIEW users AS SELECT … ;' },
@@ -94,7 +94,7 @@ export const SAMPLE_RUN: ArdRun = {
     { id: 'rules', label: 'Check the access rules', kind: 'llm', depth: 1, start: 41.2, duration: 3.2, tokens: { in: 1800, out: 260 }, cost: 0.03, input: 'Grants on users, accounts and profiles before and after 0042.', output: 'The same roles can read the same columns – the users view keeps old reads working.' },
     { id: 'final', label: 'Dry run on staging · final', kind: 'tool', app: 'Postgres', start: 44.7, duration: 8.4, input: 'BEGIN; RUN 0042 ON staging; ROLLBACK;', output: 'OK · 1.2M rows copied in 8.2s · rolled back' },
     { id: 'counts', label: 'Compare row counts', kind: 'tool', app: 'Postgres', start: 53.2, duration: 1.4, input: 'SELECT count(*) FROM users, accounts, profiles', output: 'users 1,204,118 · accounts 1,204,118 · profiles 1,204,118' },
-    { id: 'summary', label: 'Write the summary', kind: 'llm', start: 54.6, duration: 3.3, tokens: { in: 16400, out: 1100 }, cost: 0.22, input: 'Everything above.', output: 'Migration 0042 is ready: dry runs pass, row counts match, review approved. One retry after a lock timeout.' },
+    { id: 'summary', label: 'Write the summary', kind: 'llm', start: 54.6, duration: 3.3, tokens: { in: 14100, out: 1160 }, cost: 0.17, input: 'Everything above.', output: 'Migration 0042 is ready: dry runs pass, row counts match, review approved. One retry after a lock timeout.' },
     { id: 'post', label: 'Post the result', kind: 'tool', app: 'Slack', start: 57.9, duration: 0.9, input: '#eng-db', output: 'Posted the summary in #eng-db' },
     { id: 'ask', label: 'Ask Alex to approve', kind: 'tool', app: 'Slack', start: 58.8, duration: 0.8, input: '@alex', output: 'Sent – waiting for a reply' },
   ],
@@ -107,7 +107,6 @@ export const SAMPLE_RUN: ArdRun = {
 export function usePlayback(run: ArdRun, opts: { from?: number, hold?: number } = {}) {
   const total = run.total ?? Math.max(...run.steps.map(s => s.start + (s.duration ?? 0)))
   const elapsed = ref<number | undefined>(opts.from ?? 0)
-  const stoppedAt = ref<number | null>(null)
   let t0 = 0
   let timer: ReturnType<typeof setInterval> | undefined
   let holdTimer: ReturnType<typeof setTimeout> | undefined
@@ -115,11 +114,11 @@ export function usePlayback(run: ArdRun, opts: { from?: number, hold?: number } 
   function start(from: number) {
     clearInterval(timer)
     clearTimeout(holdTimer)
-    stoppedAt.value = null
     t0 = performance.now() - from * 1000
     elapsed.value = from
+    // Half-second ticks; the bars and the now line glide between them
     timer = setInterval(() => {
-      const e = (performance.now() - t0) / 1000
+      const e = Math.floor((performance.now() - t0) / 500) / 2
       if (e < total) {
         elapsed.value = e
         return
@@ -127,7 +126,7 @@ export function usePlayback(run: ArdRun, opts: { from?: number, hold?: number } 
       clearInterval(timer)
       elapsed.value = undefined
       holdTimer = setTimeout(() => start(0), (opts.hold ?? 8) * 1000)
-    }, 100)
+    }, 500)
   }
   onMounted(() => {
     // Reduced motion: show the finished run instead of playing it
@@ -139,23 +138,15 @@ export function usePlayback(run: ArdRun, opts: { from?: number, hold?: number } 
     clearTimeout(holdTimer)
   })
 
-  const shown = computed<ArdRun>(() => {
-    const at = stoppedAt.value
-    if (at != null) {
-      // Stopped: what had begun, cut off at the stop
-      const steps = run.steps.filter(s => s.start <= at).map(s => (s.duration == null || s.start + s.duration > at ? { ...s, duration: at - s.start } : s))
-      return { ...run, steps, total: at }
-    }
-    return elapsed.value == null ? { ...run, total } : { ...run, total: undefined }
-  })
+  const shown = computed<ArdRun>(() => (elapsed.value == null ? { ...run, total } : { ...run, total: undefined }))
 
   return {
     run: shown,
-    elapsed: computed(() => (stoppedAt.value != null ? undefined : elapsed.value)),
+    elapsed,
+    // Like the original's preview: Stop ends the demo on the finished run
     stop() {
       if (elapsed.value == null) return
       clearInterval(timer)
-      stoppedAt.value = elapsed.value
       elapsed.value = undefined
     },
     rerun: () => start(0),

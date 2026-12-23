@@ -278,7 +278,9 @@ function setRef(list: (HTMLElement | null)[], i: number) {
 }
 function trackStyle(i: number) {
   const s = state[i]
-  return { transform: `translate3d(0, ${-((s?.h ?? 0) + (s?.y ?? 0))}px, 0)` }
+  // Before measuring, the track holds three equal sets: a percentage lands on the same start offset
+  if (!s) return { transform: `translate3d(0, ${(-100 * (1 + (START[i] ?? 0))) / 3}%, 0)` }
+  return { transform: `translate3d(0, ${-(s.h + s.y)}px, 0)` }
 }
 </script>
 

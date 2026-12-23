@@ -296,7 +296,7 @@ function openTask(t: Task) {
   nextTick(() => {
     sizeTitle()
     // The dialog itself takes focus, so no field shows a ring until Tab
-    panel.value?.focus()
+    panel.value?.focus({ preventScroll: true })
   })
 }
 function closePanel() {
@@ -409,7 +409,7 @@ function showFull(e: PointerEvent) {
         </button>
       </nav>
       <div class="tbd__tools">
-        <span class="tbd__count">{{ visible.length }} {{ visible.length === 1 ? 'task' : 'tasks' }}</span>
+        <span class="tbd__count">{{ visible.length }} {{ visible.length === 1 ? 'task' : 'tasks' }}<template v-if="visible.length < list.length"> of {{ list.length }}</template></span>
         <label class="tbd__search">
           <UIcon name="i-lucide-search" />
           <input v-model="query" type="search" placeholder="Search" aria-label="Search tasks">
@@ -483,6 +483,7 @@ function showFull(e: PointerEvent) {
           @dragleave="onDragLeave(col.status.id, $event)"
           @drop="onDrop(col.status.id, $event)"
         >
+          <p v-if="!col.tasks.length && visible.length < list.length" class="tbd__empty">No matching tasks</p>
           <template v-for="(t, i) in col.tasks.slice(0, limit(col.status.id))" :key="t.key">
             <span v-if="drop?.status === col.status.id && drop.index === i" class="tbd__line" aria-hidden="true" />
             <article
@@ -492,7 +493,6 @@ function showFull(e: PointerEvent) {
               :aria-label="`${t.key} ${t.title}`"
               :aria-haspopup="'dialog'"
               :style="{ '--i': i }"
-              :data-dragging="dragKey === t.key || undefined"
               :data-open="openKey === t.key || undefined"
               draggable="true"
               @click="openTask(t)"
@@ -719,7 +719,7 @@ function showFull(e: PointerEvent) {
   --tbd-ring: rgba(0, 0, 0, 0.1);
   --tbd-fill: rgba(0, 0, 0, 0.04);
   --tbd-column: rgba(0, 0, 0, 0.02);
-  --tbd-column-over: rgba(0, 0, 0, 0.045);
+  --tbd-column-over: rgba(0, 0, 0, 0.04);
   --tbd-bar-off: rgba(0, 0, 0, 0.1);
   --tbd-accent: #0070d6;
   --tbd-blue: #4fb0fe;
@@ -732,7 +732,7 @@ function showFull(e: PointerEvent) {
   --tbd-delete: #f04438;
   --tbd-scrim: rgba(0, 0, 0, 0.04);
   --tbd-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --tbd-shadow-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.08);
+  --tbd-shadow-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --tbd-menu-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 12px 32px -8px rgba(0, 0, 0, 0.16);
   --tbd-panel-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 24px 48px -12px rgba(0, 0, 0, 0.25);
   --tbd-focus: rgba(0, 96, 226, 0.7);
@@ -763,7 +763,7 @@ function showFull(e: PointerEvent) {
   --tbd-ring: rgba(255, 255, 255, 0.14);
   --tbd-fill: rgba(255, 255, 255, 0.06);
   --tbd-column: rgba(255, 255, 255, 0.03);
-  --tbd-column-over: rgba(255, 255, 255, 0.055);
+  --tbd-column-over: rgba(255, 255, 255, 0.06);
   --tbd-bar-off: rgba(255, 255, 255, 0.14);
   --tbd-accent: #4fb0fe;
   --tbd-soon: #e6c24d;
@@ -773,7 +773,7 @@ function showFull(e: PointerEvent) {
   --tbd-delete: #ff6b5f;
   --tbd-scrim: rgba(0, 0, 0, 0.35);
   --tbd-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --tbd-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 4px 10px -2px rgba(0, 0, 0, 0.4);
+  --tbd-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 6px 0 rgba(0, 0, 0, 0.4);
   --tbd-menu-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 12px 32px -8px rgba(0, 0, 0, 0.5);
   --tbd-panel-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 24px 48px -12px rgba(0, 0, 0, 0.6);
   --tbd-focus: rgba(77, 141, 255, 0.8);
@@ -799,6 +799,7 @@ function showFull(e: PointerEvent) {
 .tbd .tbd__star[aria-pressed="true"] { color: var(--tbd-amber); }
 .tbd__star[aria-pressed="true"] > * { fill: currentColor; }
 .tbd__tools { display: flex; align-items: center; gap: 4px; flex: none; }
+.tbd__empty { margin: 6px 8px; font-size: 12.5px; line-height: 19px; color: var(--tbd-faint); }
 .tbd__count { margin-right: 4px; font-size: 12px; color: var(--tbd-faint); white-space: nowrap; }
 .tbd__search { display: flex; align-items: center; gap: 6px; width: 200px; height: 30px; margin-right: 2px; padding: 0 10px; border-radius: 8px; box-shadow: inset 0 0 0 0.5px var(--tbd-ring); color: var(--tbd-muted); cursor: text; transition: box-shadow 140ms; }
 .tbd__search:focus-within { box-shadow: inset 0 0 0 1px var(--tbd-focus); }
@@ -851,7 +852,7 @@ function showFull(e: PointerEvent) {
   background: var(--tbd-column);
   transition: background-color 160ms;
   animation: tbd-rise 420ms var(--tbd-ease) backwards;
-  animation-delay: calc(var(--i) * 60ms);
+  animation-delay: calc(var(--i) * 35ms);
 }
 .tbd__column[data-over] { background: var(--tbd-column-over); }
 .tbd__col-head { display: grid; grid-template-columns: 24px minmax(0, 1fr) 24px; align-items: center; height: 36px; padding: 0 6px; }
@@ -872,10 +873,9 @@ function showFull(e: PointerEvent) {
   cursor: pointer;
   transition: box-shadow 160ms, opacity 160ms;
   animation: tbd-rise 420ms var(--tbd-ease) backwards;
-  animation-delay: calc(var(--i) * 40ms + 120ms);
+  animation-delay: calc(var(--i) * 35ms);
 }
 .tbd .tbd__card:hover, .tbd .tbd__card[data-open] { box-shadow: var(--tbd-shadow-hover); }
-.tbd .tbd__card[data-dragging] { opacity: 0.4; }
 .tbd__card-title { display: flex; align-items: flex-start; gap: 8px; color: var(--tbd-ink); }
 .tbd__prio-slot { display: grid; flex: none; width: 15px; height: 15px; margin-top: 2px; }
 .tbd__prio { display: block; width: 15px; height: 15px; flex: none; }
@@ -910,9 +910,6 @@ function showFull(e: PointerEvent) {
 .tbd__avatar { flex: none; width: 20px; height: 20px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 0.5px var(--tbd-ring); }
 .tbd__avatar--initial { display: grid; place-items: center; background: var(--tbd-fill); color: var(--tbd-text); font-size: 10px; font-weight: 500; }
 .tbd__avatar--sm { width: 18px; height: 18px; }
-
-.tbd[data-compact] .tbd__title-text { min-height: 0; }
-.tbd[data-compact] .tbd__card { gap: 4px; }
 
 .tbd__line { display: block; height: 2px; margin: -4px 4px; border-radius: 2px; background: var(--tbd-accent); }
 .tbd .tbd__add { display: grid; place-items: center; height: 26px; border-radius: 8px; color: var(--tbd-muted); opacity: 0; transition: opacity 140ms, background-color 140ms, color 140ms; }
@@ -999,7 +996,7 @@ function showFull(e: PointerEvent) {
   .tbd .tbd__add { height: 36px; opacity: 1; }
 }
 
-@keyframes tbd-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tbd-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes tbd-pop { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
 
 @media (prefers-reduced-motion: reduce) {

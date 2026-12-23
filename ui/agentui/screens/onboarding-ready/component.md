@@ -24,8 +24,8 @@ The summary is a `dl`; each Edit button names its row ("Edit voice"). Long answe
 
 ## Comparison with the original
 
-Dark and light at 1440 × 900 with `autoFocus`: mean grey difference 0.15 in both.
+Dark and light at 1440 × 900 with `autoFocus`: mean grey difference 0.15 in both. The coming alive was compared as a frame sequence in dark and light: 1.3s after load, with the numbers in a 90ms stagger and a pulsing dot before Live.
 
 ## Open points
 
-- The original's exact moment of coming alive wasn't measured; ours switches after 0.9s.
+- None known.

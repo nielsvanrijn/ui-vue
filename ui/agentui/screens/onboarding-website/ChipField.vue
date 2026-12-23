@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, TransitionGroup, useId, useTemplateRef } from 'vue'
 
 const props = withDefaults(defineProps<{
   /** The chips, for v-model */
@@ -137,20 +137,20 @@ function stopTyping() {
 function autoTypeStep(text: string, i: number) {
   if (i <= text.length) {
     setDraft(text.slice(0, i))
-    typing = setTimeout(() => autoTypeStep(text, i + 1), 70 + Math.random() * 40)
+    typing = setTimeout(() => autoTypeStep(text, i + 1), 70 + Math.random() * 50)
   }
   else {
     typing = setTimeout(() => {
       typing = undefined
       commit()
-    }, 320)
+    }, 700)
   }
 }
 
 onMounted(() => {
   if (props.autoFocus) input.value?.focus({ preventScroll: true })
   if (props.autoType && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    typing = setTimeout(() => autoTypeStep(props.autoType!, 1), 700)
+    typing = setTimeout(() => autoTypeStep(props.autoType!, 1), 1000)
   }
   else if (props.autoType) {
     setDraft(props.autoType)
@@ -188,7 +188,7 @@ onBeforeUnmount(stopTyping)
         </button>
       </div>
     </div>
-    <ul class="obf-chips" :aria-label="listLabel">
+    <TransitionGroup tag="ul" name="obf-chip" class="obf-chips" :aria-label="listLabel">
       <li v-for="(chip, i) in modelValue" :key="chip" class="obf-chip" :data-mono="mono || undefined">
         <span v-if="mono" class="obd-mono obd-mono-sm" aria-hidden="true">{{ chip.charAt(0).toUpperCase() }}</span>
         <span class="obf-chip-text" :title="chip">{{ chip }}</span>
@@ -196,7 +196,7 @@ onBeforeUnmount(stopTyping)
           <UIcon name="i-hugeicons-cancel-01" class="size-3" />
         </button>
       </li>
-    </ul>
+    </TransitionGroup>
     <p :id="hintId" class="obf-hint" :data-error="error ? '' : undefined" aria-live="polite">
       {{ error || hint }}
     </p>
@@ -223,7 +223,7 @@ onBeforeUnmount(stopTyping)
   filter: blur(28px);
   opacity: var(--ob-glow);
   pointer-events: none;
-  animation: obf-drift 9s ease-in-out infinite;
+  animation: obf-drift 9s ease-in-out infinite alternate;
 }
 .obf-box {
   position: relative;
@@ -296,7 +296,11 @@ onBeforeUnmount(stopTyping)
   background: var(--ob-card);
   box-shadow: var(--ob-shadow);
   font-weight: 500;
-  animation: obd-in 0.42s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  animation: obd-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+/* Chips already there glide aside when one is added or removed */
+.obf-chip-move {
+  transition: transform 0.42s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .obf-chip[data-mono] {
   padding-left: 6px;
@@ -334,9 +338,10 @@ onBeforeUnmount(stopTyping)
   color: var(--ob-red);
 }
 @keyframes obf-drift {
-  50% { transform: translateX(8px) scale(1.03); }
+  to { transform: translateX(12px) scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) {
   .obf-glow, .obf-chip { animation: none; }
+  .obf-chip-move { transition: none; }
 }
 </style>

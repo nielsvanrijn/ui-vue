@@ -112,7 +112,10 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <UModal v-model:open="open" title="New skill" description="Teach your agent something new." :ui="{ content: 'as-vars max-w-[600px]' }">
+  <UModal v-model:open="open" title="New skill" description="Teach your agent something new." :ui="{
+      content: 'as-vars max-w-[600px] data-[state=open]:animate-[agk-modal-in_240ms_cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:animate-none',
+      overlay: 'data-[state=open]:animate-[agk-modal-fade_180ms_ease] data-[state=closed]:animate-none',
+    }">
     <template #body>
       <div class="grid grid-cols-[180px_1fr] gap-4 text-[13px]" @keydown="onKey">
         <div ref="nav" class="grid content-start gap-0.5" role="radiogroup" aria-label="How" @keydown="onNavKey">
@@ -135,7 +138,7 @@ function onKey(e: KeyboardEvent) {
           </button>
         </div>
 
-        <form class="grid content-start gap-3" @submit.prevent="submit">
+        <form :key="way" class="agk-swap grid content-start gap-3" @submit.prevent="submit">
           <template v-if="way === 'describe'">
             <UTextarea v-model="brief" :rows="3" autoresize placeholder="Turn every customer call into a short summary with next steps" aria-label="What should it do?" class="w-full" autofocus />
             <div class="flex items-center gap-2">
@@ -172,3 +175,13 @@ function onKey(e: KeyboardEvent) {
     </template>
   </UModal>
 </template>
+
+<style>
+.agk-swap { animation: agk-swap 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes agk-modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes agk-modal-fade { from { opacity: 0; } }
+@keyframes agk-swap { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .agk-swap { animation: none; }
+}
+</style>

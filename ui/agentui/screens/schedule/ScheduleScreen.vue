@@ -289,7 +289,7 @@ const longDate = (k: string) => {
               <div class="sdl-range" role="group" aria-label="Range">
                 <button type="button" class="sdl-chip" :aria-pressed="isToday" @click="goToday">Today</button>
                 <button type="button" class="sdl-chip" :aria-pressed="isThisWeek" @click="goWeek">This week</button>
-                <UPopover v-model:open="rangeOpen" :content="{ align: 'start', sideOffset: 6 }" :ui="{ content: 'as-vars sdl-pop' }">
+                <UPopover v-model:open="rangeOpen" :content="{ align: 'start', sideOffset: 6 }" :ui="{ content: 'as-vars sdl-pop sdl-pop-in' }">
                   <button type="button" class="sdl-chip sdl-chip--date" :aria-label="`${rangeLabel} – pick a ${view === 'day' ? 'day' : 'week'}`">
                     <UIcon name="i-hugeicons-calendar-03" class="size-3.5 text-(--as-muted)" />
                     <span>{{ rangeLabel }}</span>
@@ -310,7 +310,7 @@ const longDate = (k: string) => {
                   </template>
                 </UPopover>
               </div>
-              <UPopover :content="{ align: 'end', sideOffset: 6 }" :ui="{ content: 'as-vars bg-transparent shadow-none ring-0' }">
+              <UPopover :content="{ align: 'end', sideOffset: 6 }" :ui="{ content: 'as-vars sdl-root sdl-pop-in w-[300px] bg-transparent shadow-none ring-0' }">
                 <button type="button" class="sdl-filter">
                   <UIcon name="i-hugeicons-filter" class="size-[15px] text-(--as-muted)" />
                   {{ picked.length ? `Filter · ${picked.length}` : 'Filter' }}
@@ -408,6 +408,8 @@ const longDate = (k: string) => {
   --sdl-teal: #13b3a0;
   --sdl-red: #e53e58;
   --sdl-gray: rgb(0 0 0 / 0.35);
+  --sdl-up-a: 3%;
+  --sdl-up-hover-a: 5%;
 }
 :where(.dark, [data-theme="dark"]) .sdl-root {
   --sdl-blue: #3ba6ff;
@@ -416,6 +418,8 @@ const longDate = (k: string) => {
   --sdl-teal: #2ccbb7;
   --sdl-red: #ff5a74;
   --sdl-gray: rgb(255 255 255 / 0.4);
+  --sdl-up-a: 6%;
+  --sdl-up-hover-a: 8%;
 }
 .sdl {
   display: flex;
@@ -434,6 +438,25 @@ const longDate = (k: string) => {
   height: 48px;
   padding: 0 12px 0 20px;
   background: var(--as-main);
+}
+/* Shadow under the sticky head that fades in over the first 24px of scroll */
+.sdl-head::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 20px;
+  background: linear-gradient(var(--as-main), transparent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  .sdl-head::after {
+    animation: sdl-head-fade linear both;
+    animation-timeline: scroll();
+    animation-range: 0 24px;
+  }
 }
 .sdl-head h1 {
   color: var(--as-ink);
@@ -501,13 +524,18 @@ const longDate = (k: string) => {
   min-width: 0;
   gap: 4px;
   padding: 14px 16px;
+  --sdl-up-bg: color-mix(in srgb, var(--as-strong) var(--sdl-up-a), var(--as-main));
   border-radius: 14px;
-  background: linear-gradient(var(--as-chip), var(--as-chip)), var(--as-main);
+  background: var(--sdl-up-bg);
   scroll-snap-align: start;
-  transition: transform 200ms var(--as-ease), background-color 150ms;
+  transition: background-color 160ms;
 }
 .sdl-up:hover {
-  transform: translateY(-2px);
+  --sdl-up-bg: color-mix(in srgb, var(--as-strong) var(--sdl-up-hover-a), var(--as-main));
+}
+.sdl-up .sdl-face {
+  box-shadow: 0 0 0 2px var(--sdl-up-bg);
+  transition: box-shadow 160ms;
 }
 .sdl-up--sk {
   height: 102px;
@@ -660,6 +688,7 @@ const longDate = (k: string) => {
   font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
+  transition: background-color 120ms, color 120ms;
 }
 .sdl-chip:hover {
   color: var(--as-ink);
@@ -877,11 +906,23 @@ const longDate = (k: string) => {
 }
 
 @keyframes sdl-pulse {
-  50% { opacity: 0.4; }
+  50% { opacity: 0.35; }
+}
+/* Popovers open like the original and close at once */
+.sdl-pop-in[data-state="open"] {
+  animation: sdl-pop-open 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sdl-pop-in[data-state="closed"] {
+  animation: none;
+}
+@keyframes sdl-pop-open {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+}
+@keyframes sdl-head-fade {
+  to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sdl-up { transition: none; }
-  .sdl-up:hover { transform: none; }
   .sdl-badge[data-live] {
   background: color-mix(in srgb, var(--sdl-blue) 14%, var(--as-main));
   color: var(--as-accent);

@@ -201,8 +201,17 @@ function onBtnKey(e: KeyboardEvent) {
 function onOutside(e: PointerEvent) {
   if (menuOpen.value && !filterRoot.value?.contains(e.target as Node)) closeMenu(false)
 }
-onMounted(() => document.addEventListener('pointerdown', onOutside))
+// The results area glides to the height of the new list
+const morph = ref<HTMLElement>()
+const morphH = ref<number>()
+let ro: ResizeObserver | undefined
+onMounted(() => {
+  document.addEventListener('pointerdown', onOutside)
+  ro = new ResizeObserver(([e]) => { morphH.value = (e?.target as HTMLElement).offsetHeight })
+  if (morph.value) ro.observe(morph.value)
+})
 onBeforeUnmount(() => {
+  ro?.disconnect()
   document.removeEventListener('pointerdown', onOutside)
   timers.forEach(clearTimeout)
 })
@@ -291,6 +300,8 @@ onBeforeUnmount(() => {
           <span class="adc__count adc__count--soft">{{ results.length }}</span>
         </h3>
 
+        <div class="adc__morph" :style="morphH != null ? { height: `${morphH}px` } : undefined">
+        <div ref="morph">
         <ul v-if="results.length || showDiscover" class="adc__grid" :key="`${category}|${show}|${query.trim()}`">
           <li v-for="(a, i) in results" :key="a.id" class="adc__app" :style="{ '--n': i }">
             <div class="adc__app-head">
@@ -329,7 +340,7 @@ onBeforeUnmount(() => {
             </button>
           </li>
 
-          <li v-if="showDiscover" class="adc__app adc__discover" :style="{ '--n': results.length }">
+          <li v-if="showDiscover" class="adc__app adc__discover">
             <div class="adc__app-head">
               <span class="adc__app-name">
                 <span class="adc__name">Discover more</span>
@@ -351,6 +362,8 @@ onBeforeUnmount(() => {
           </li>
         </ul>
         <p v-else class="adc__empty">No apps match{{ query.trim() ? ` “${query.trim()}”` : '' }}.</p>
+        </div>
+        </div>
       </div>
     </div>
   </section>
@@ -364,6 +377,8 @@ onBeforeUnmount(() => {
   --adc-muted: rgba(0, 0, 0, 0.45);
   --adc-faint: rgba(0, 0, 0, 0.27);
   --adc-fill: rgba(0, 0, 0, 0.04);
+  --adc-nav-hover: rgba(0, 0, 0, 0.03);
+  --adc-lift: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.08);
   --adc-card: #fff;
   --adc-tile: #fff;
   --adc-accent: #0070d6;
@@ -385,6 +400,8 @@ onBeforeUnmount(() => {
   --adc-muted: rgba(255, 255, 255, 0.45);
   --adc-faint: rgba(255, 255, 255, 0.27);
   --adc-fill: rgba(255, 255, 255, 0.06);
+  --adc-nav-hover: rgba(255, 255, 255, 0.04);
+  --adc-lift: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.5);
   --adc-card: #1c1c1e;
   --adc-tile: #2a2a2d;
   --adc-accent: #4fb0fe;
@@ -431,7 +448,7 @@ onBeforeUnmount(() => {
 .adc__btn:focus-visible { box-shadow: var(--adc-hair), 0 0 0 2px var(--adc-accent); }
 .adc__menu {
   position: absolute; z-index: 10; top: calc(100% + 6px); right: 0; width: 176px; padding: 4px; border-radius: 10px;
-  background: var(--adc-card); box-shadow: var(--adc-pop); animation: adc-drop 0.16s ease-out backwards;
+  background: var(--adc-card); box-shadow: var(--adc-pop); animation: adc-drop 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .adc__menu-item {
   display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border-radius: 6px; cursor: pointer; color: var(--adc-text);
@@ -443,9 +460,10 @@ onBeforeUnmount(() => {
 .adc__nav { display: flex; flex-direction: column; gap: 2px; flex: none; width: 184px; }
 .adc__nav-item {
   display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: 6px; cursor: pointer; color: var(--adc-soft);
+  transition: background-color 0.14s, color 0.14s;
 }
 .adc__nav-icon { color: var(--adc-muted); }
-.adc__nav-item:hover { background: var(--adc-fill); color: var(--adc-text); }
+.adc__nav-item:hover { background: var(--adc-nav-hover); color: var(--adc-text); }
 .adc__nav-item[aria-current] { background: var(--adc-fill); color: var(--adc-text); font-weight: 500; }
 .adc__nav-item[aria-current] .adc__nav-icon { color: var(--adc-text); }
 .adc__count { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--adc-faint); font-variant-numeric: tabular-nums; }
@@ -456,7 +474,7 @@ onBeforeUnmount(() => {
 .adc__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .adc__app {
   display: flex; flex-direction: column; padding: 16px; border-radius: 12px; background: var(--adc-card); box-shadow: var(--adc-hair);
-  animation: adc-in 0.32s ease-out backwards; animation-delay: calc(min(var(--n, 0), 10) * 25ms);
+  animation: adc-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(min(var(--n, 0), 10) * 30ms);
 }
 .adc__app-head { display: flex; align-items: center; gap: 10px; }
 .adc__tile {
@@ -476,8 +494,12 @@ onBeforeUnmount(() => {
 .adc__connect {
   align-self: flex-start; display: inline-flex; align-items: center; height: 28px; margin-top: 16px; padding: 0 10px; border-radius: 6px;
   cursor: pointer; font-weight: 500; white-space: nowrap; overflow: hidden; color: var(--adc-text); background: var(--adc-card); box-shadow: var(--adc-hair);
-  width: auto; interpolate-size: allow-keywords; transition: width 0.24s ease, background-color 0.2s, color 0.2s;
+  width: auto; interpolate-size: allow-keywords;
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s, color 0.16s, box-shadow 0.16s;
 }
+.adc__app, .adc__btn { transition: box-shadow 0.16s; }
+.adc__app:hover, .adc__btn:hover, .adc__btn[aria-expanded="true"], .adc__connect:not([data-on]):hover { box-shadow: var(--adc-lift); }
+.adc__morph { overflow: clip; overflow-clip-margin: 16px; transition: height 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
 .adc__connect:focus-visible { box-shadow: var(--adc-hair), 0 0 0 2px var(--adc-accent); }
 .adc__connect[data-busy] { cursor: progress; color: var(--adc-soft); }
 .adc__connect[data-on] { color: var(--adc-good); background: var(--adc-good-bg); box-shadow: none; }
@@ -513,7 +535,7 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .adc__app, .adc__menu { animation: none; }
-  .adc__connect { transition: none; }
+  .adc__connect, .adc__app, .adc__btn, .adc__nav-item, .adc__morph { transition: none; }
 }
 @keyframes adc-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes adc-drop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }

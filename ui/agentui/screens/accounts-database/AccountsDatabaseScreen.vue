@@ -168,6 +168,8 @@ function toggleList(key: string) {
 
 const ringDash = (fit?: number) => `${((clampFit(fit) ?? 0) / 100) * RING} ${RING}`
 const num = (n?: number) => (n == null || Number.isNaN(n) ? '–' : n.toLocaleString('en-US'))
+// Where each mark of the empty Account tab lands as they fan out
+const FAN = [{ '--x': '-32px', '--y': '4px', '--r': '-12deg' }, { '--x': '0px', '--y': '-2px', '--r': '0deg' }, { '--x': '32px', '--y': '4px', '--r': '12deg' }]
 const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!))
 </script>
 
@@ -403,7 +405,7 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
 
       <div v-else class="adb-none">
         <span class="adb-none-marks" aria-hidden="true">
-          <span v-for="(m, i) in emptyMarks" :key="i" class="adb-logo"><UIcon :name="m.icon" class="size-4" :style="{ color: m.color }" /></span>
+          <span v-for="(m, i) in emptyMarks" :key="i" class="adb-logo" :style="FAN[i]"><UIcon :name="m.icon" class="size-4" :style="{ color: m.color }" /></span>
         </span>
         <b>No account open</b>
         <p>Pick a row to see what the agent found, the company's details and its activity.</p>
@@ -433,11 +435,11 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
 .adb-table td { height: 64px; padding: 0 14px; border-bottom: 1px solid var(--as-line); color: var(--as-ink); }
 .adb-table .adb-num { width: 45px; color: var(--as-muted); }
 .adb-right { text-align: right !important; }
-.adb-sort { display: inline-flex; align-items: center; gap: 4px; height: 24px; margin: 0 -6px; padding: 0 6px; border-radius: 5px; font-weight: 500; }
+.adb-sort { display: inline-flex; align-items: center; gap: 4px; height: 24px; margin: 0 -6px; padding: 0 6px; border-radius: 5px; font-weight: 500; transition: color 0.14s, background-color 0.14s; }
 .adb-sort:hover { background: var(--as-hover); color: var(--as-ink); }
 .adb-sort[data-on] { color: var(--as-ink); }
 .adb-right .adb-sort { flex-direction: row-reverse; }
-.adb-sort-icon { width: 12px; height: 12px; opacity: 0; transition: transform 0.15s ease; }
+.adb-sort-icon { width: 12px; height: 12px; opacity: 0; transition: opacity 0.14s; }
 .adb-sort[data-on] .adb-sort-icon { opacity: 1; }
 .adb-sort:hover .adb-sort-icon { opacity: 0.6; }
 .adb-sort[data-on]:hover .adb-sort-icon { opacity: 1; }
@@ -445,7 +447,7 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
 .adb-sort:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 1px; }
 
 .adb-row { cursor: default; outline: none; }
-.adb-row td { transition: background-color 0.12s ease; }
+.adb-row td { transition: background-color 0.14s ease; }
 .adb-row:hover td, .adb-row[aria-current] td { background: var(--as-hover); }
 .adb-row:hover td:first-child, .adb-row[aria-current] td:first-child { border-radius: 8px 0 0 8px; }
 .adb-row:hover td:last-child, .adb-row[aria-current] td:last-child { border-radius: 0 8px 8px 0; }
@@ -525,15 +527,26 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
 .adb-btn-primary:hover { background: var(--as-strong); opacity: 0.88; }
 
 .adb-none { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 24px; text-align: center; }
-.adb-none-marks { display: flex; margin-bottom: 12px; }
-.adb-none-marks .adb-logo { width: 36px; height: 36px; border-radius: 10px; }
-.adb-none-marks .adb-logo:nth-child(1) { transform: rotate(-8deg) translate(6px, 4px); }
-.adb-none-marks .adb-logo:nth-child(2) { position: relative; z-index: 1; }
-.adb-none-marks .adb-logo:nth-child(3) { transform: rotate(8deg) translate(-6px, 4px); }
+.adb-none-marks { position: relative; width: 120px; height: 46px; margin-bottom: 10px; }
+.adb-none-marks .adb-logo {
+  position: absolute;
+  top: 5px;
+  left: 42px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 2px 6px -2px rgba(0, 0, 0, 0.14);
+  transform: translate(var(--x), var(--y)) rotate(var(--r));
+  animation: adb-fan 620ms cubic-bezier(0.34, 1.45, 0.5, 1) both;
+}
+.adb-none-marks .adb-logo:nth-child(2) { z-index: 1; }
+:where(.dark, [data-theme="dark"]) .adb-none-marks .adb-logo { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 2px 6px -2px rgba(0, 0, 0, 0.5); }
+@keyframes adb-fan { from { transform: translateY(6px); } }
 .adb-none b { font-weight: 500; color: var(--as-strong); }
 .adb-none p { max-width: 260px; line-height: 19px; color: var(--as-muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .adb-row td, .adb-sort-icon { transition: none; }
+  .adb-row td, .adb-sort, .adb-sort-icon { transition: none; }
+  .adb-none-marks .adb-logo { animation: none; }
 }
 </style>

@@ -39,16 +39,16 @@ const address = ref('')
       </h3>
       <div class="as-field flex flex-col rounded-xl p-1">
         <div v-for="(tool, i) in tools" :key="tool.id" class="as-wsp-row group relative" :data-first="i === 0 || undefined">
-          <button type="button" class="flex h-10 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-(--as-hover) focus-visible:outline-2 focus-visible:outline-(--as-focus)" @click="emit('open', tool.id)">
+          <button type="button" class="flex h-10 w-full items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-140 ease-[ease] hover:bg-(--as-hover) focus-visible:outline-2 focus-visible:outline-(--as-focus)" @click="emit('open', tool.id)">
             <span class="grid size-[26px] shrink-0 place-items-center rounded-[7px] bg-(--as-chip)">
               <UIcon :name="tool.icon" class="size-4" />
             </span>
             <span class="min-w-0 flex-1 truncate text-[13px]/[18px] font-[450] text-(--as-ink)" :title="tool.label">{{ tool.label }}</span>
-            <kbd v-if="tool.shortcut" class="rounded-md bg-(--as-chip) px-1.5 py-px font-sans text-[11px]/[18px] text-(--as-muted) group-hover:opacity-0">{{ tool.shortcut }}</kbd>
+            <kbd v-if="tool.shortcut" class="rounded-md bg-(--as-chip) px-1.5 py-px font-sans text-[11px]/[18px] text-(--as-muted) transition-opacity duration-140 ease-[ease] group-hover:opacity-0">{{ tool.shortcut }}</kbd>
           </button>
           <button
             type="button"
-            class="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-[7px] text-(--as-faint) opacity-0 group-hover:opacity-100 hover:bg-(--as-chip-hover) hover:text-(--as-ink) focus-visible:opacity-100"
+            class="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-[7px] text-(--as-faint) opacity-0 transition-[opacity,background-color] duration-140 ease-[ease] group-hover:opacity-100 hover:bg-(--as-chip-hover) hover:text-(--as-ink) focus-visible:opacity-100"
             :aria-label="`More for ${tool.label}`"
           >
             <UIcon name="i-hugeicons-more-horizontal" class="size-4" />
@@ -66,7 +66,7 @@ const address = ref('')
           v-for="(s, i) in sources"
           :key="s.id"
           type="button"
-          class="as-wsp-row group flex h-12 items-center gap-2.5 rounded-lg px-2 text-left hover:bg-(--as-hover) focus-visible:outline-2 focus-visible:outline-(--as-focus)"
+          class="as-wsp-row group flex h-12 items-center gap-2.5 rounded-lg px-2 text-left transition-colors duration-140 ease-[ease] hover:bg-(--as-hover) focus-visible:outline-2 focus-visible:outline-(--as-focus)"
           :data-first="i === 0 || undefined"
           @click="emit('open', s.id, s)"
         >
@@ -75,7 +75,7 @@ const address = ref('')
             <span class="truncate text-[13px]/[18px] font-[450] text-(--as-ink)" :title="s.title">{{ s.title }}</span>
             <span class="truncate text-xs/4 text-(--as-muted)" :title="s.source">{{ s.source }}</span>
           </span>
-          <UIcon name="i-hugeicons-arrow-up-right-01" class="size-3.5 shrink-0 text-(--as-faint) opacity-0 group-hover:opacity-100" />
+          <UIcon name="i-hugeicons-arrow-up-right-01" class="as-wsp-go size-3.5 shrink-0 text-(--as-faint)" />
         </button>
       </div>
     </section>
@@ -95,5 +95,15 @@ const address = ref('')
 }
 .as-wsp-row {
   position: relative;
+}
+.as-wsp-go {
+  opacity: 0;
+  translate: -2px;
+  transition: opacity .14s ease, translate .2s cubic-bezier(.22, 1, .36, 1);
+}
+.group:hover > .as-wsp-go,
+.group:focus-visible > .as-wsp-go {
+  opacity: 1;
+  translate: 0;
 }
 </style>

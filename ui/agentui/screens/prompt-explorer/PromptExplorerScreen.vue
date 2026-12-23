@@ -194,13 +194,14 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
           />
           <div class="pex-bar">
             <div class="pex-modes" role="radiogroup" aria-label="Analyse" @keydown="rove">
+              <span class="pex-modes__fill" :style="{ transform: `translateX(${mode === 'url' ? 30 : 0}px)` }" aria-hidden="true" />
               <button
                 type="button"
                 role="radio"
                 :aria-checked="mode === 'keyword'"
                 :tabindex="mode === 'keyword' ? 0 : -1"
                 aria-label="Prompts and keywords"
-                title="Prompts and keywords"
+                data-tip="Prompts and keywords"
                 @click="mode = 'keyword'"
               >
                 <UIcon name="i-hugeicons-search-01" />
@@ -211,7 +212,7 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
                 :aria-checked="mode === 'url'"
                 :tabindex="mode === 'url' ? 0 : -1"
                 aria-label="A page's address"
-                title="A page's address"
+                data-tip="A page's address"
                 @click="mode = 'url'"
               >
                 <UIcon name="i-hugeicons-link-01" />
@@ -227,63 +228,59 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
               Analyse
             </button>
           </div>
-          <Transition name="pex-drop">
-            <div v-show="listOpen" :id="`${id}-list`" class="pex-list" role="listbox" aria-label="Relevant searches">
-              <p class="pex-list__head" aria-hidden="true">
-                Relevant searches
-              </p>
-              <div
-                v-for="(m, i) in matches"
-                :id="`${id}-opt-${i}`"
-                :key="m.id"
-                role="option"
-                class="pex-opt"
-                :aria-selected="i === active"
-                @pointerdown.prevent
-                @pointermove="active = i"
-                @click="text = m.text; run([m.text])"
-              >
-                <span class="truncate" :title="m.text"><span class="pex-rest">{{ parts(m.text)[0] }}</span><span class="pex-typed">{{ parts(m.text)[1] }}</span><span class="pex-rest">{{ parts(m.text)[2] }}</span></span>
-                <span class="pex-opt__nums">{{ short(m.volume) }} <span class="pex-change" :data-dir="m.change < 0 ? 'down' : 'up'">{{ m.change < 0 ? '−' : '+' }}{{ short(Math.abs(m.change)) }}</span></span>
-              </div>
+          <div v-show="listOpen" :id="`${id}-list`" class="pex-list" role="listbox" aria-label="Relevant searches">
+            <p class="pex-list__head" aria-hidden="true">
+              Relevant searches
+            </p>
+            <div
+              v-for="(m, i) in matches"
+              :id="`${id}-opt-${i}`"
+              :key="m.id"
+              role="option"
+              class="pex-opt"
+              :aria-selected="i === active"
+              @pointerdown.prevent
+              @pointermove="active = i"
+              @click="text = m.text; run([m.text])"
+            >
+              <span class="truncate" :title="m.text"><span class="pex-rest">{{ parts(m.text)[0] }}</span><span class="pex-typed">{{ parts(m.text)[1] }}</span><span class="pex-rest">{{ parts(m.text)[2] }}</span></span>
+              <span class="pex-opt__nums">{{ short(m.volume) }} <span class="pex-change" :data-dir="m.change < 0 ? 'down' : 'up'">{{ m.change < 0 ? '−' : '+' }}{{ short(Math.abs(m.change)) }}</span></span>
             </div>
-          </Transition>
+          </div>
         </div>
       </section>
 
-      <Transition name="pex-rise">
-        <section v-if="results" class="pex-card pex-results" :aria-label="resultsTitle">
-          <header class="pex-results__head">
-            <h3>{{ resultsTitle }}</h3>
-            <button type="button" class="as-icon-btn" aria-label="Close analysis" @click="closeResults">
-              <UIcon name="i-hugeicons-cancel-01" class="size-[15px]" />
-            </button>
-          </header>
-          <div class="pex-rows" role="table" :aria-label="resultsTitle">
-            <div class="pex-res pex-res--head" role="row">
-              <span role="columnheader">Prompt</span>
-              <span role="columnheader" class="text-right">Prompts / mo</span>
-              <span role="columnheader" class="text-right">Change</span>
-              <span role="columnheader" class="pex-res__trend">12 months</span>
-              <span role="columnheader">Mentions you</span>
-            </div>
-            <div v-for="r in results" :key="r.text" class="pex-res" role="row">
-              <span role="cell" class="truncate" :title="r.text">{{ r.text }}</span>
-              <span role="cell" class="pex-num text-right">{{ short(r.volume) }}</span>
-              <span role="cell" class="pex-change justify-end" :data-dir="r.change < 0 ? 'down' : 'up'">
-                <UIcon :name="r.change < 0 ? 'i-hugeicons-arrow-down-02' : 'i-hugeicons-arrow-up-02'" class="size-3.5" />{{ short(Math.abs(r.change)) }}
-              </span>
-              <span role="cell" class="pex-res__trend">
-                <svg class="pex-spark" width="72" height="16" viewBox="0 0 48 16" preserveAspectRatio="none" aria-hidden="true"><path :d="sparkPath(r.trend)" vector-effect="non-scaling-stroke" /></svg>
-              </span>
-              <span role="cell" class="pex-share">
-                <span class="pex-share__bar" aria-hidden="true"><i :style="{ width: `${Math.round(r.share * 100)}%` }" /></span>
-                <span class="pex-num">{{ Math.round(r.share * 100) }}%</span>
-              </span>
-            </div>
+      <section v-if="results" class="pex-card pex-results" :aria-label="resultsTitle">
+        <header class="pex-results__head">
+          <h3>{{ resultsTitle }}</h3>
+          <button type="button" class="as-icon-btn" aria-label="Close analysis" @click="closeResults">
+            <UIcon name="i-hugeicons-cancel-01" class="size-[15px]" />
+          </button>
+        </header>
+        <div class="pex-rows" role="table" :aria-label="resultsTitle">
+          <div class="pex-res pex-res--head" role="row">
+            <span role="columnheader">Prompt</span>
+            <span role="columnheader" class="text-right">Prompts / mo</span>
+            <span role="columnheader" class="text-right">Change</span>
+            <span role="columnheader" class="pex-res__trend">12 months</span>
+            <span role="columnheader">Mentions you</span>
           </div>
-        </section>
-      </Transition>
+          <div v-for="r in results" :key="r.text" class="pex-res" role="row">
+            <span role="cell" class="truncate" :title="r.text">{{ r.text }}</span>
+            <span role="cell" class="pex-num text-right">{{ short(r.volume) }}</span>
+            <span role="cell" class="pex-change justify-end" :data-dir="r.change < 0 ? 'down' : 'up'">
+              <UIcon :name="r.change < 0 ? 'i-hugeicons-arrow-down-02' : 'i-hugeicons-arrow-up-02'" class="size-3.5" />{{ short(Math.abs(r.change)) }}
+            </span>
+            <span role="cell" class="pex-res__trend">
+              <svg class="pex-spark" width="72" height="16" viewBox="0 0 48 16" preserveAspectRatio="none" aria-hidden="true"><path :d="sparkPath(r.trend)" vector-effect="non-scaling-stroke" /></svg>
+            </span>
+            <span role="cell" class="pex-share">
+              <span class="pex-share__bar" aria-hidden="true"><i :style="{ width: `${Math.round(r.share * 100)}%` }" /></span>
+              <span class="pex-num">{{ Math.round(r.share * 100) }}%</span>
+            </span>
+          </div>
+        </div>
+      </section>
 
       <section class="pex-card pex-split" aria-label="Keywords">
         <div class="pex-col">
@@ -316,6 +313,7 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
           <header class="pex-col__head">
             <h3>Trending Keywords</h3>
             <div class="pex-modes pex-modes--trend" role="radiogroup" aria-label="Trend" @keydown="rove">
+              <span class="pex-modes__fill" :style="{ transform: `translateX(${trend === 'falling' ? 34 : 0}px)` }" aria-hidden="true" />
               <button
                 type="button"
                 role="radio"
@@ -323,7 +321,7 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
                 :aria-checked="trend === 'rising'"
                 :tabindex="trend === 'rising' ? 0 : -1"
                 aria-label="Rising"
-                title="Rising"
+                data-tip="Rising"
                 @click="trend = 'rising'"
               >
                 <UIcon name="i-hugeicons-chart-increase" />
@@ -335,7 +333,7 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
                 :aria-checked="trend === 'falling'"
                 :tabindex="trend === 'falling' ? 0 : -1"
                 aria-label="Falling"
-                title="Falling"
+                data-tip="Falling"
                 @click="trend = 'falling'"
               >
                 <UIcon name="i-hugeicons-chart-decrease" />
@@ -506,7 +504,7 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
   border-radius: 10px;
   background: var(--pex-box);
   box-shadow: var(--pex-box-shadow);
-  transition: box-shadow 0.15s ease;
+  transition: box-shadow 0.16s ease;
 }
 .pex-box:focus-within {
   box-shadow: 0 0 0 1px var(--pex-box-ring), var(--pex-box-shadow);
@@ -535,10 +533,44 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
   padding: 8px 10px 10px 12px;
 }
 .pex-modes {
+  position: relative;
   display: flex;
   gap: 2px;
 }
+/* The checked button's fill slides between the two */
+.pex-modes__fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--as-chip);
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.pex-modes--trend .pex-modes__fill {
+  width: 32px;
+}
+.pex-modes button:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  z-index: 3;
+  height: 22px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.86);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  translate: -50%;
+  pointer-events: none;
+}
 .pex-modes button {
+  position: relative;
   display: grid;
   place-items: center;
   width: 28px;
@@ -546,13 +578,10 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
   border-radius: 6px;
   color: var(--as-faint);
   outline: none;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.2s;
 }
-.pex-modes button:hover {
-  color: var(--as-text);
-}
+.pex-modes button:hover,
 .pex-modes button[aria-checked="true"] {
-  background: var(--as-chip);
   color: var(--as-ink);
 }
 .pex-modes button .iconify {
@@ -591,7 +620,7 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
   height: 18px;
   border-radius: 9px;
   background: var(--as-line-strong);
-  transition: background-color 0.18s ease;
+  transition: background-color 0.16s ease;
 }
 .pex-switch__track i {
   position: absolute;
@@ -602,10 +631,10 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s var(--as-ease);
+  transition: transform 0.18s var(--as-ease);
 }
 .pex-switch[aria-checked="true"] .pex-switch__track {
-  background: #0190fe;
+  background: #0a84ff;
 }
 .pex-switch[aria-checked="true"] .pex-switch__track i {
   transform: translateX(12px);
@@ -663,15 +692,6 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
   gap: 6px;
   color: var(--as-ink);
   font-variant-numeric: tabular-nums;
-}
-.pex-drop-enter-active,
-.pex-drop-leave-active {
-  transition: opacity 0.14s ease, transform 0.18s var(--as-ease);
-}
-.pex-drop-enter-from,
-.pex-drop-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
 }
 
 /* Cards */
@@ -770,18 +790,14 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
   width: 30px;
   text-align: right;
 }
-.pex-rise-enter-active {
-  transition: opacity 0.3s ease, transform 0.42s var(--as-ease);
+.pex-results {
+  animation: pex-rise 320ms var(--as-ease) both;
 }
-.pex-rise-leave-active {
-  transition: opacity 0.15s ease;
-}
-.pex-rise-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-.pex-rise-leave-to {
-  opacity: 0;
+@keyframes pex-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 .pex-split {
   display: grid;
@@ -852,9 +868,10 @@ button.pex-kw:hover {
   .pex-hero__bg > i {
     animation: none;
   }
-  .pex-rise-enter-active,
-  .pex-drop-enter-active,
-  .pex-drop-leave-active {
+  .pex-results {
+    animation: none;
+  }
+  .pex-modes__fill {
     transition: none;
   }
 }

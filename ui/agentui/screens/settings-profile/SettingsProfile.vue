@@ -9,9 +9,8 @@ const options = (list: string[], icon?: string): SelectOption[] => list.map(v =>
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, reactive, useTemplateRef, watch } from 'vue'
 import Button from '../../buttons/button/Button.vue'
-import Dialog from '../../feedback/dialog/Dialog.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Select from '../../inputs/select/Select.vue'
 import TextArea from '../../inputs/text-area/TextArea.vue'
@@ -76,44 +75,9 @@ function removeAvatar() {
   save('Picture removed')
 }
 
-// Email: read-only until Change
-const editingEmail = ref(false)
-const emailRow = useTemplateRef<HTMLElement>('emailRow')
-async function changeEmail() {
-  editingEmail.value = true
-  await nextTick()
-  const input = emailRow.value?.querySelector('input')
-  input?.focus()
-  input?.select()
-}
-function commitEmail() {
-  editingEmail.value = false
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) {
-    v.email = JSON.parse(saved).email
-    return announce('That doesn’t look like an email address', 'error')
-  }
-  save('Email updated')
-}
-
-// Password
-const passwordOpen = ref(false)
-const password = ref('')
-const passwordError = ref('')
-function openPassword() {
-  password.value = ''
-  passwordError.value = ''
-  passwordOpen.value = true
-}
-function savePassword() {
-  if (password.value.length < 8) {
-    passwordError.value = 'Use at least 8 characters'
-    return
-  }
-  const first = !v.hasPassword
-  v.hasPassword = true
-  passwordOpen.value = false
-  save(first ? 'Password added' : 'Password changed')
-}
+// Email and password changes go through a link sent to the address
+const changeEmail = () => announce(`We sent a link to change it to ${v.email}`, 'default')
+const sendPasswordLink = () => announce(`Check ${v.email} to ${v.hasPassword ? 'change' : 'set'} your password`, 'default')
 </script>
 
 <template>
@@ -162,8 +126,7 @@ function savePassword() {
           @update:model-value="v.role = $event; save()"
         />
       </SettingsRow>
-      <div ref="emailRow">
-        <SettingsRow title="Email">
+      <SettingsRow title="Email">
           <Skeleton v-if="loading" :width="200" :height="32" :radius="7" />
           <TextField
             v-else
@@ -172,16 +135,13 @@ function savePassword() {
             type="email"
             aria-label="Email"
             :title="v.email"
-            :readonly="!editingEmail"
+            readonly
             autocomplete="email"
-            @blur="editingEmail && commitEmail()"
-            @keydown.enter="($event.target as HTMLInputElement).blur()"
           />
-          <Button variant="secondary" size="sm" :disabled="loading || editingEmail" @click="changeEmail">
+          <Button variant="secondary" size="sm" :disabled="loading" @click="changeEmail">
             Change
           </Button>
         </SettingsRow>
-      </div>
     </section>
 
     <SettingsHeading title="Time preferences" description="Used for reminders, schedules and reports." />
@@ -221,30 +181,12 @@ function savePassword() {
             {{ v.hasPassword ? 'You sign in with your email and password' : 'You sign in with a link sent to your email' }}
           </template>
         </template>
-        <Button variant="secondary" size="sm" :disabled="loading" @click="openPassword">
+        <Button variant="secondary" size="sm" :disabled="loading" @click="sendPasswordLink">
           {{ v.hasPassword ? 'Change password' : 'Add password' }}
         </Button>
       </SettingsRow>
     </section>
 
-    <Dialog
-      v-model:open="passwordOpen"
-      size="sm"
-      :title="v.hasPassword ? 'Change password' : 'Add a password'"
-      description="Then you can sign in with your email and this password, as well as with a link."
-    >
-      <form id="sp-password" @submit.prevent="savePassword">
-        <TextField v-model="password" type="password" label="New password" autocomplete="new-password" :error="passwordError || undefined" hint="At least 8 characters" />
-      </form>
-      <template #footer="{ close }">
-        <button type="button" class="dlg-btn" @click="close">
-          Cancel
-        </button>
-        <button type="submit" form="sp-password" class="dlg-btn" data-tone="primary">
-          Save password
-        </button>
-      </template>
-    </Dialog>
   </SettingsLayout>
 </template>
 

@@ -64,7 +64,7 @@ const clone = (p: PrivacyValues): PrivacyValues => JSON.parse(JSON.stringify(p))
 </script>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import Button from '../../buttons/button/Button.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
@@ -109,7 +109,8 @@ function save(message?: string) {
 
 function toggle(key: 'adMeasurement' | 'productAnalytics' | 'trainOnChats', on: boolean, name: string) {
   v[key] = on
-  save(`${name} ${on ? 'on' : 'off'}`)
+  if (key === 'trainOnChats') save(on ? 'Your chats can help train models' : 'Your chats stay out of training')
+  else save(`${name} ${on ? 'on' : 'off'}`)
 }
 
 // Cookies on this browser
@@ -119,12 +120,11 @@ const cookiesOpen = ref(false)
 const others = computed(() => v.sessions.filter(s => !s.current))
 function signOut(s: PrivacySession) {
   v.sessions = v.sessions.filter(x => x.id !== s.id)
-  save(`Signed out of ${s.name}`)
+  save(`${s.name} signed out`)
 }
 function signOutOthers() {
-  const n = others.value.length
   v.sessions = v.sessions.filter(s => s.current)
-  save(`Signed out of ${n} other ${n === 1 ? 'device' : 'devices'}`)
+  save('Signed out everywhere else')
 }
 
 // Shared chats
@@ -135,18 +135,26 @@ const scopes = computed(() => (['workspace', 'public'] as const).map(value => ({
   label: value === 'workspace' ? 'In the workspace' : 'Public links',
   count: props.loading ? undefined : v.shared.filter(c => c.scope === value).length,
 })))
+// The button says Copied for a moment instead of a toast
+const copied = ref<string | null>(null)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
 async function copyLink(c: SharedChat) {
-  const ok = await copyText(c.url ?? `https://app.workspace.ai/share/${c.id}`)
-  announce(ok ? 'Link copied' : 'Couldn’t copy the link', ok ? 'success' : 'error')
+  if (!(await copyText(c.url ?? `https://app.workspace.ai/share/${c.id}`))) return announce('Couldn’t copy the link', 'error')
+  copied.value = c.id
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => (copied.value = null), 2000)
 }
+onBeforeUnmount(() => clearTimeout(copiedTimer))
 function stopSharing(c: SharedChat) {
   v.shared = v.shared.filter(x => x.id !== c.id)
-  save(`Stopped sharing ${c.title}`)
+  save(`Stopped sharing “${c.title}”`)
 }
 
+const exported = ref(false)
 function exportData() {
+  exported.value = true
   emit('export')
-  announce('Export started – we’ll email you a link when it’s ready', 'default')
+  announce('Export started – check your email')
 }
 function deleteChats() {
   v.shared = []
@@ -283,8 +291,8 @@ function deleteChats() {
             <span class="inline-flex items-center gap-1"><UIcon name="i-hugeicons-view" class="size-3" />{{ c.views }} views</span>
           </span>
         </template>
-        <Button variant="secondary" size="sm" icon="i-hugeicons-copy-01" :aria-label="`Copy link to ${c.title}`" @click="copyLink(c)">
-          Copy link
+        <Button variant="secondary" size="sm" :icon="copied === c.id ? 'i-hugeicons-tick-02' : 'i-hugeicons-copy-01'" :aria-label="`Copy link to ${c.title}`" @click="copyLink(c)">
+          {{ copied === c.id ? 'Copied' : 'Copy link' }}
         </Button>
         <button type="button" class="sl-icon-btn spv-stop" :aria-label="`Stop sharing ${c.title}`" title="Stop sharing" @click="stopSharing(c)">
           <UIcon name="i-hugeicons-unlink-03" />
@@ -308,8 +316,8 @@ function deleteChats() {
     <SettingsHeading title="Danger zone" />
     <section class="sl-card" aria-label="Danger zone">
       <SettingsRow title="Export my data" description="Every chat and file you own, as a ZIP of Markdown and JSON" inline>
-        <Button variant="secondary" size="sm" icon="i-hugeicons-download-04" :disabled="loading" @click="exportData">
-          Export
+        <Button variant="secondary" size="sm" :icon="exported ? 'i-hugeicons-tick-02' : 'i-hugeicons-download-04'" :disabled="loading || exported" @click="exportData">
+          {{ exported ? 'Requested' : 'Export' }}
         </Button>
       </SettingsRow>
       <SettingsDanger

@@ -42,8 +42,8 @@ const props = withDefaults(defineProps<{
   onResume: undefined,
 })
 
-// Clocks tick only on the client, so the first render matches the server
-const now = ref<number | null>(null)
+// The server renders the clocks too; the client corrects them (data-allow-mismatch)
+const now = ref<number | null>(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
 function tick() {
   clearInterval(timer)
@@ -74,10 +74,10 @@ const stateLabel = computed(() => {
 function stepTime(step: SessionStep) {
   if (step.status === 'active') {
     const start = toMs(step.startedAt)
-    if (start !== undefined && now.value !== null) return clock(now.value - start, false)
-    return step.duration !== undefined ? clock(step.duration, false) : ''
+    if (start !== undefined && now.value !== null) return clock(now.value - start, true)
+    return step.duration !== undefined ? clock(step.duration, true) : ''
   }
-  return step.status === 'done' && step.duration !== undefined ? clock(step.duration, false) : ''
+  return step.status === 'done' && step.duration !== undefined ? clock(step.duration, true) : ''
 }
 const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.focusAgent
 </script>
@@ -93,7 +93,7 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
         <p class="lsp-sub">
           <template v-if="meta"><span class="truncate">{{ meta }}</span><span class="lsp-sep" aria-hidden="true">·</span></template><span class="truncate">{{ stepLabel }}</span>
         </p>
-        <span class="lsp-state" role="timer" aria-live="off"><span class="lsp-pulse" aria-hidden="true" />{{ stateLabel }}</span>
+        <span class="lsp-state" role="timer" aria-live="off" data-allow-mismatch="text"><span class="lsp-pulse" aria-hidden="true" />{{ stateLabel }}</span>
       </div>
       <button v-if="status === 'running' && onPause" type="button" class="lsp-btn" aria-label="Pause" @click="onPause()">
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4.2" y="3.4" width="2.6" height="9.2" rx=".9" fill="currentColor" /><rect x="9.2" y="3.4" width="2.6" height="9.2" rx=".9" fill="currentColor" /></svg>
@@ -129,7 +129,7 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
             </span>
           </Transition>
           <span class="lsp-step-title" :title="step.title">{{ step.title }}</span>
-          <span class="lsp-time" :aria-label="step.status === 'active' ? `running for ${stepTime(step)}` : undefined">{{ stepTime(step) }}</span>
+          <span class="lsp-time" data-allow-mismatch :aria-label="step.status === 'active' ? `running for ${stepTime(step)}` : undefined">{{ stepTime(step) }}</span>
         </div>
       </li>
     </ol>

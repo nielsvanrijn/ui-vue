@@ -69,7 +69,7 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
         <UIcon v-else name="i-hugeicons-tick-02" class="size-3.5" />
       </span>
       <span :key="title" class="ath-tools-title" :data-sheen="state === 'running' || undefined" :data-text="title">{{ title }}</span>
-      <UIcon name="i-hugeicons-arrow-down-01" class="ath-tools-chev size-3" aria-hidden="true" />
+      <UIcon name="i-hugeicons-arrow-right-01" class="ath-tools-chev size-3" aria-hidden="true" />
     </button>
     <div :id="id" class="ath-tools-wrap" :inert="!open || undefined">
       <ul class="ath-tools-list">
@@ -108,7 +108,7 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
   font-size: 13px;
   line-height: 20.8px;
   cursor: pointer;
-  transition: background-color 150ms, color 150ms;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 .ath-tools-head:hover {
   background: var(--as-hover);
@@ -126,7 +126,7 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
 .ath-tools-title {
   position: relative;
   white-space: nowrap;
-  animation: ath-fade 240ms ease-out backwards;
+  animation: ath-fade 320ms ease backwards;
 }
 .ath-tools-title[data-sheen]::after {
   content: attr(data-text);
@@ -135,26 +135,26 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
   color: var(--as-ink);
   -webkit-mask: linear-gradient(90deg, transparent 30%, #000 50%, transparent 70%) 150% 0 / 250% 100% no-repeat;
   mask: linear-gradient(90deg, transparent 30%, #000 50%, transparent 70%) 150% 0 / 250% 100% no-repeat;
-  animation: ath-sheen 2.2s linear infinite;
+  animation: ath-sheen 1.8s linear infinite;
 }
 .ath-tools-chev {
   color: var(--as-faint);
   opacity: 0;
-  transition: opacity 150ms, transform 200ms;
+  transition: opacity 140ms ease, transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .ath-tools-head:hover .ath-tools-chev,
 .ath-tools-head:focus-visible .ath-tools-chev {
   opacity: 1;
 }
 .ath-tools[data-open] .ath-tools-chev {
-  transform: rotate(180deg);
+  transform: rotate(90deg);
 }
 .ath-tools-wrap {
   display: grid;
   grid-template-rows: 0fr;
   width: 100%;
   opacity: 0;
-  transition: grid-template-rows 320ms var(--as-ease), opacity 240ms;
+  transition: grid-template-rows 460ms cubic-bezier(0.23, 1, 0.32, 1), opacity 300ms ease;
 }
 .ath-tools[data-open] .ath-tools-wrap {
   grid-template-rows: 1fr;
@@ -177,7 +177,7 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
   font-size: 13px;
   line-height: 20.8px;
   transform: translateY(-4px);
-  transition: transform 320ms var(--as-ease);
+  transition: transform 460ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .ath-tools[data-open] .ath-tool {
   transform: none;
@@ -192,7 +192,7 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
 }
 .ath-tool[data-status="done"] .ath-tool-mark {
   color: var(--as-file-sheet);
-  animation: ath-pop 320ms var(--as-ease) backwards;
+  animation: ath-pop 320ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 .ath-tool[data-status="failed"] .ath-tool-mark { color: var(--ath-red); }
 .ath-tool-icon { color: var(--as-faint); }

@@ -13,6 +13,7 @@ const emit = defineEmits<{ ask: [question: string, focus: ChartFocus] }>()
 const uid = useId()
 const isLine = computed(() => props.chart.kind !== 'split')
 const kfmt = (n: number) => `$${Math.round(n)}K`
+const usageFormat = { exact: (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e5 ? `$${Math.round(n / 1e3)}k` : `$${n.toLocaleString('en-US')}` }
 
 const line = computed(() => {
   const c = props.chart
@@ -85,9 +86,11 @@ const band = computed(() => {
   if (!pick.value) return null
   const g = geo.value
   if (isLine.value) {
+    // Half a step past each picked week, kept inside the plot
     const step = n.value > 1 ? g.width / (n.value - 1) : 0
-    const left = g.left + lo.value * step
-    return { left, top: g.top, width: Math.max(2, (hi.value - lo.value) * step), height: g.height }
+    const left = Math.max(g.left, g.left + (lo.value - 0.5) * step)
+    const right = Math.min(g.left + g.width, g.left + (hi.value + 0.5) * step)
+    return { left, top: g.top, width: Math.max(2, right - left), height: g.height }
   }
   // Re-measured on resize through geo
   void g
@@ -179,9 +182,9 @@ const fieldStyle = computed(() => {
   const b = band.value
   if (!b) return {}
   const W = box.value?.clientWidth ?? 0
-  const w = Math.min(320, W)
+  const w = Math.min(280, W)
   const center = b.left + b.width / 2
-  return { left: `${Math.max(0, Math.min(W - w, center - w / 2))}px`, top: `${Math.max(0, b.top - 8)}px`, width: `${w}px` }
+  return { left: `${Math.max(w / 2, Math.min(W - w / 2, center))}px`, top: `${b.top}px`, width: `${w}px` }
 })
 
 let ro: ResizeObserver | undefined
@@ -220,22 +223,19 @@ watch(() => props.chart, () => closeField(false))
           :labels="line.labels"
           :series="line.series"
           :format="kfmt"
-          :index="hover ?? mark"
+          :index="dragging || fieldOpen ? null : (hover ?? mark)"
           :tooltip="!pick"
           :label="caption ?? 'Revenue'"
           @update:index="onIndex"
         />
         <div v-if="band" class="rc-band" :style="{ left: `${band.left}px`, top: `${band.top}px`, width: `${band.width}px`, height: `${band.height}px` }" aria-hidden="true" />
         <form v-if="fieldOpen && focus" class="rc-field" :style="fieldStyle" @submit.prevent="submit">
-          <p class="m-0 truncate px-1 text-xs leading-5 text-(--rc-muted)">
-            <b class="font-medium text-(--rc-text)">{{ focus.label }}</b> · {{ focus.detail }}
-          </p>
           <input
             ref="field"
             v-model="question"
             class="rc-input"
             :aria-label="`Ask about ${focus.label}, ${focus.detail}`"
-            placeholder="Ask about this part…"
+            :placeholder="`Ask about ${focus.label}…`"
             @keydown.esc.prevent="closeField()"
             @blur="!question && closeField(false)"
           >
@@ -253,6 +253,7 @@ watch(() => props.chart, () => closeField(false))
           class="rc-usage"
           :companies="companies"
           :metrics="['cost']"
+          :format="usageFormat"
           :title="chart.kind === 'split' ? chart.title : ''"
           :previous="chart.kind === 'split' && chart.previous ? { cost: chart.previous } : undefined"
           :since="chart.kind === 'split' ? chart.since : undefined"
@@ -262,15 +263,12 @@ watch(() => props.chart, () => closeField(false))
           @select="onBarSelect"
         />
         <form v-if="fieldOpen && focus" class="rc-field" :style="fieldStyle" @submit.prevent="submit">
-          <p class="m-0 truncate px-1 text-xs leading-5 text-(--rc-muted)">
-            <b class="font-medium text-(--rc-text)">{{ focus.label }}</b> · {{ focus.detail }}
-          </p>
           <input
             ref="field"
             v-model="question"
             class="rc-input"
             :aria-label="`Ask about ${focus.label}, ${focus.detail}`"
-            placeholder="Ask about this bar…"
+            :placeholder="`Ask about ${focus.label}…`"
             @keydown.esc.prevent="closeField()"
             @blur="!question && closeField(false)"
           >

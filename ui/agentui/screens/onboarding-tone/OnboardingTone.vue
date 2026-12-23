@@ -183,7 +183,7 @@ onMounted(() => {
   border-radius: 8px;
   background: var(--ob-card);
   box-shadow: var(--ob-shadow);
-  transition: box-shadow 0.16s, opacity 0.16s;
+  transition: box-shadow 0.16s, opacity 0.2s;
 }
 .obt-input-firm {
   box-shadow: var(--ob-shadow-firm);
@@ -228,7 +228,7 @@ onMounted(() => {
   border-radius: 50%;
   background: var(--ob-card);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.24s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .obt-switch[aria-checked="true"] {
   background: var(--ob-dark);

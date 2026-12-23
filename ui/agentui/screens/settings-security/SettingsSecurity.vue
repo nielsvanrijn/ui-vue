@@ -46,6 +46,7 @@ import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import Button from '../../buttons/button/Button.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
+import Spinner from '../../feedback/spinner/Spinner.vue'
 import Select from '../../inputs/select/Select.vue'
 import Switch from '../../inputs/switch/Switch.vue'
 import TextField from '../../inputs/text-field/TextField.vue'
@@ -71,7 +72,7 @@ const props = withDefaults(defineProps<{
   empty?: boolean
 }>(), {
   verifyDomain: async () => {
-    await wait(1200)
+    await wait(1400)
     return true
   },
   workspaceSlug: 'acme',
@@ -176,7 +177,8 @@ function removeRange(r: string) {
 
 function setSwitch(key: 'joinByDomain' | 'sso' | 'twoStep', on: boolean, name: string) {
   v[key] = on
-  save(`${name} ${on ? 'on' : 'off'}`)
+  if (key === 'twoStep') save(`Two-step verification ${on ? 'required' : 'optional'}`)
+  else save(`${name} ${on ? 'on' : 'off'}`)
 }
 
 // Identity provider
@@ -187,6 +189,7 @@ let copiedTimer: ReturnType<typeof setTimeout> | undefined
 async function copy(id: string, text: string) {
   if (!await copyText(text)) return announce('Couldn’t copy', 'error')
   copied.value = id
+  announce('Copied')
   clearTimeout(copiedTimer)
   copiedTimer = setTimeout(() => (copied.value = null), 1600)
 }
@@ -234,14 +237,17 @@ function signOutAll() {
         <template #title>
           <span class="flex min-w-0 items-center gap-2.5">
             <span class="truncate" :title="d.domain">{{ d.domain }}</span>
-            <span class="sl-pill" :data-tone="d.verified ? 'ok' : undefined">{{ d.verified ? 'Verified' : 'Pending' }}</span>
+            <span class="sl-pill" :data-tone="d.verified ? 'ok' : undefined">{{ d.verified ? 'Verified' : verifying.has(d.domain) ? 'Checking…' : 'Pending' }}</span>
           </span>
         </template>
-        <Button v-if="!d.verified" variant="secondary" size="sm" :loading="verifying.has(d.domain)" @click="verify(d)">
-          Verify
+        <Button v-if="!d.verified" variant="secondary" size="sm" :disabled="verifying.has(d.domain)" @click="verify(d)">
+          <Spinner v-if="verifying.has(d.domain)" :size="12" label="Checking" />
+          <template v-else>
+            Verify
+          </template>
         </Button>
         <button type="button" class="sl-icon-btn ss-remove" :aria-label="`Remove ${d.domain}`" title="Remove" @click="removeDomain(d)">
-          <UIcon name="i-hugeicons-delete-02" />
+          <UIcon name="i-hugeicons-cancel-01" />
         </button>
       </SettingsRow>
       <form v-if="adding === 'domain'" ref="domainForm" class="ss-add sl-rise" @submit.prevent="submitAdd" @keydown.esc.stop="cancelAdd">
@@ -271,7 +277,7 @@ function signOutAll() {
     <section class="sl-card ss-join" aria-label="Joining">
       <SettingsRow title="Join by domain" :description="hasVerified || loading ? 'Anyone with a verified address joins as a member without an invite' : 'Verify a domain first'" :class="{ 'ss-off': !hasVerified && !loading }" inline>
         <Skeleton v-if="loading" :width="32" :height="20" radius="999px" />
-        <Switch v-else :model-value="v.joinByDomain" :disabled="!hasVerified" aria-label="Join by domain" @update:model-value="setSwitch('joinByDomain', $event, 'Join by domain')" />
+        <Switch v-else :model-value="v.joinByDomain" :disabled="!hasVerified" aria-label="Join by domain" @update:model-value="setSwitch('joinByDomain', $event, 'Joining by domain')" />
       </SettingsRow>
     </section>
 
@@ -292,7 +298,7 @@ function signOutAll() {
     </section>
 
     <template v-if="v.sso || loading">
-      <SettingsHeading title="Identity provider" description="Copy these into Okta, Entra ID or Google Workspace, then paste the metadata URL they give you." />
+      <SettingsHeading class="sl-rise" title="Identity provider" description="Copy these into Okta, Entra ID or Google Workspace, then paste the metadata URL they give you." />
       <section class="sl-card sl-rise" aria-label="Identity provider">
         <SettingsRow v-for="f in [{ id: 'audience', title: 'Audience URI', description: 'SP entity ID', value: audience }, { id: 'acs', title: 'ACS URL', description: 'Assertion consumer service', value: acs }]" :key="f.id" :title="f.title" :description="f.description">
           <Skeleton v-if="loading" :width="222" :height="32" :radius="7" />
@@ -331,7 +337,7 @@ function signOutAll() {
           <span class="font-mono text-[12.5px]">{{ r }}</span>
         </template>
         <button type="button" class="sl-icon-btn ss-remove" :aria-label="`Remove ${r}`" title="Remove" @click="removeRange(r)">
-          <UIcon name="i-hugeicons-delete-02" />
+          <UIcon name="i-hugeicons-cancel-01" />
         </button>
       </SettingsRow>
       <form v-if="adding === 'range'" ref="rangeForm" class="ss-add sl-rise" @submit.prevent="submitAdd" @keydown.esc.stop="cancelAdd">

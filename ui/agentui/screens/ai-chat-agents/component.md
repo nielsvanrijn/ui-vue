@@ -5,7 +5,7 @@ A chat that steers a team of agents. On the left is the assistant pane. On the r
 - The Analyst hits a rate limit and fails.
 - The Publisher waits for approval to send.
 
-Each block shows twice: as a card in the chat and as a dashed amber or red callout under the agent on the canvas. Answering either one resolves both, and the chat card turns into a "✓ action" row. The header shows the run title, "n/4 done" and a Needs you / Failed / Done pill. Our own build from the public docs and the rendered live page.
+Each block shows twice: as a card in the chat and as a dashed amber or red callout under the agent on the canvas. Answering either one resolves both, and the chat card turns into a "✓ action" row. The header shows the run title, "n/4 done" and a Needs you / Failed pill. Once the Publisher is answered, the final message shows the deck as a file card with two follow-up prompts (one pair for sent, another for a draft). Our own build from the public docs and the rendered live page.
 
 ## Props / events
 
@@ -34,11 +34,17 @@ Fit, zoom in and out, and drag to pan. The dot grid scales with the zoom. Arrow 
 
 ## Checked against the original
 
-Full-screen page at 1440 × 900 in dark and light at 6.5 s, the whole flow (Connect, Retry, Send to the board, Done, details panel), Loading, Empty, and the narrow switch at 430px. The cards, lines, callouts, chat cards and pills match. Differences:
+Full-screen page at 1440 × 900 in dark and light at 6.5 s, the whole flow (Connect or Skip, Retry or Skip, Approve & send or Review first, details panel), Loading, Empty, and the narrow switch at 430px. The cards, lines, callouts, chat cards and pills match. Differences:
 - In light, the header pills use the main background.
 - The canvas fits slightly lower because our stage is taller (900 vs 848).
+
+Motion was compared as frame sequences in dark and light, against the original's text timeline:
+- The script's step timings, the counts, the block glow and wave, the drop-in and the instant removal of a block.
+- The running light (8 stacked dashes), the streaming caret and the message rise.
+- The mark's twinkle.
 
 ## Open points
 
 - The canvas does not glide to a card that is off screen when its block appears. Fit shows all of them.
 - The shell has no slot for a header inside the sidebar, so the screen uses the collapsed `ChatSidebar` rail.
+- Small static differences remain. The waiting/failed step icon is slightly smaller than the original's, and the stage sits about 4px off. The original's composer also shows a "Request approval" control, which belongs to the shared Chat Composer.

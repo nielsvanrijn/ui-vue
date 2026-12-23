@@ -131,7 +131,7 @@ function start() {
   tick = setInterval(() => {
     if (phase.value === 'running' || phase.value === 'waiting') elapsed.value++
   }, 1000)
-  later(500, () => runStep(0))
+  later(100, () => runStep(0))
 }
 
 function runStep(i: number) {
@@ -142,7 +142,7 @@ function runStep(i: number) {
   groupOpen[step.id] = true
   if (step.approval && !(decided.value?.stepId === step.id && decided.value.approved)) {
     r.state = 'waiting'
-    later(900, () => (phase.value = 'waiting'))
+    later(450, () => (phase.value = 'waiting'))
     return
   }
   r.state = 'active'
@@ -155,15 +155,15 @@ function callNext(i: number, c: number) {
   const r = runs[step.id]!
   const call = step.calls[c]
   if (!call) {
-    later(450, () => {
+    later(250, () => {
       r.state = 'done'
       r.took = Date.now() - stepStart
       groupOpen[step.id] = false
-      later(250, () => runStep(i + 1))
+      later(300, () => runStep(i + 1))
     })
     return
   }
-  later(c ? 120 : 350, () => {
+  later(210, () => {
     r.calls.push('running')
     later(call.duration, () => {
       r.calls[c] = 'success'
@@ -238,10 +238,12 @@ const planSteps = computed<PlanStep[]>(() => props.steps.map((s) => {
 const started = computed(() => props.steps.filter(s => runs[s.id]!.state !== 'pending'))
 const pill = computed(() => PILL[phase.value])
 const progressTone = computed(() => (phase.value === 'waiting' ? 'warn' : phase.value === 'done' ? 'good' : phase.value === 'stopped' ? 'bad' : 'info'))
+// Keeps the last label between steps, so the loader stays and swaps its text
+let lastLabel = ''
 const loaderLabel = computed(() => {
   const s = props.steps[current.value]
-  if (!s) return ''
-  return runs[s.id]!.state === 'waiting' ? 'Waiting for your approval' : s.title
+  if (s) lastLabel = phase.value === 'waiting' ? 'Waiting for your approval' : s.title
+  return lastLabel
 })
 
 watch(() => waitingStep.value, (s) => {
@@ -295,7 +297,10 @@ function go(label: string) {
           </template>
         </span>
         <span v-if="!empty" class="flex shrink-0 items-center gap-1.5">
-          <Button variant="secondary" size="sm" icon="i-hugeicons-stop-circle" :disabled="loading || (phase !== 'running' && phase !== 'waiting')" @click="stop">
+          <Button v-if="phase === 'done' || phase === 'stopped'" size="sm" icon="i-hugeicons-repeat" @click="start">
+            Run again
+          </Button>
+          <Button v-else variant="secondary" size="sm" icon="i-hugeicons-stop-circle" :disabled="loading || (phase !== 'running' && phase !== 'waiting')" @click="stop">
             Stop run
           </Button>
           <UDropdownMenu :items="runMenu" :content="{ align: 'end' }" :ui="{ content: 'as-vars min-w-[160px]' }">
@@ -421,8 +426,7 @@ function go(label: string) {
               <span v-if="runs[s.id]!.error" class="text-xs text-(--arn-bad)">{{ runs[s.id]!.error }}</span>
             </div>
             <ThinkingLoader
-              v-if="!loading && current >= 0 && (phase === 'running' || phase === 'waiting')"
-              :key="loaderLabel"
+              v-if="!loading && loaderLabel && (phase === 'running' || phase === 'waiting')"
               class="ml-7 self-start"
               :phases="[loaderLabel]"
               size="sm"
@@ -628,6 +632,7 @@ function go(label: string) {
   flex-direction: column;
   gap: 8px;
   padding: 0 0 12px 28px;
+  animation: arn-ask-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .arn-entry:not([data-last])::before {
   content: "";
@@ -688,12 +693,12 @@ function go(label: string) {
 .arn-ask {
   border-radius: 18px;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--arn-warn) 45%, transparent);
-  animation: arn-ask-in 420ms var(--as-ease) backwards;
+  animation: arn-ask-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @keyframes arn-ask-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(8px);
   }
 }
 .arn-tool {
@@ -716,7 +721,8 @@ function go(label: string) {
 }
 @media (prefers-reduced-motion: reduce) {
   .arn-pill i[data-live],
-  .arn-ask {
+  .arn-ask,
+  .arn-entry {
     animation: none;
   }
   .arn-progress i {

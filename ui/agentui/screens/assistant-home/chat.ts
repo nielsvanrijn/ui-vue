@@ -98,6 +98,47 @@ export const SAMPLE_STEPS: ThinkingStep[] = [
   { label: 'Sorting ideas by effort and impact' },
 ]
 
+const steps = (...labels: string[]): ThinkingStep[] => labels.map(label => ({ label }))
+
+const TABLE_REPLY = {
+  steps: steps('Reading Media-Budget and Results-Q2', 'Matching spend to results', 'Building the table'),
+  blocks: [
+    { p: 'I matched your Q2 spend against results per channel:' },
+    { p: 'Organic brought the most revenue at no media cost, paid ads the most new customers, and email the best return per dollar.' },
+    { p: 'Shall I add this as a table to Q3 Campaign, with a chart for the weekly trend?' },
+  ],
+}
+
+/** Some quick prompts have their own steps and answer */
+const PROMPT_REPLIES: Record<string, { steps: ThinkingStep[], blocks: ChatBlock[] }> = {
+  'Create document': {
+    steps: steps('Reading your request', 'Checking Brand assets for tone of voice', 'Outlining the document'),
+    blocks: [
+      { p: 'Here\'s an outline to start from – it follows your Tone-of-Voice guide:' },
+      { p: '1. Summary – what this is about and why it matters now, in three sentences.' },
+      { p: '2. Context – the numbers behind it, taken from Q3 Campaign.' },
+      { p: '3. Proposal – what we do next, who owns it and by when.' },
+      { p: 'Shall I write the full draft into a new document in Q3 Campaign?' },
+    ],
+  },
+  'Create table': TABLE_REPLY,
+  'Visualize data': TABLE_REPLY,
+  'Deep research': {
+    steps: steps('Planning the research', 'Reading Market-Study and Survey-Results', 'Comparing the findings'),
+    blocks: [
+      { p: 'Two things stand out in your Research folder:' },
+      { p: 'Customers who buy twice do so within 30 days – after that, repeat orders drop by more than half.' },
+      { p: 'Price is rarely the reason to leave; slow delivery is named three times as often.' },
+      { p: 'Want a short report with sources, ready to share with the team?' },
+    ],
+  },
+}
+
+/** The start page's reply to a prompt: its own for some quick prompts, the sample otherwise */
+export function promptReply(prompt: string) {
+  return PROMPT_REPLIES[prompt] ?? { steps: SAMPLE_STEPS, blocks: sampleAnswer(prompt) }
+}
+
 /**
  * A thread that answers: send() adds your message and an answer that thinks (optional) and then
  * types its blocks in, word by word. Timers stop on unmount.

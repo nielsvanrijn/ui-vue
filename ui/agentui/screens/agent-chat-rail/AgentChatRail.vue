@@ -120,25 +120,36 @@ const wa = useWorkArea({
   },
 }, true)
 
-const { messages, busy, send } = useChatThread(props.empty ? [] : RAIL_THREAD)
+const { messages } = useChatThread(props.empty ? [] : RAIL_THREAD)
+const busy = ref(false)
 const tools = reactive<Record<string, RailTools>>({ ...RAIL_TOOLS })
 const openTools = ref(new Set<string>())
 const pending = ref<string>()
 const scroller = useTemplateRef<HTMLElement>('scroller')
 let n = 0
 
+let replyTimer: ReturnType<typeof setTimeout> | undefined
+let doneTimer: ReturnType<typeof setTimeout> | undefined
+
+// Like the original: the question goes in, and after a short beat the answer lands whole, its search already done
 function ask(text: string) {
   if (props.loading || props.empty) {
     pending.value = text
     return
   }
-  send(text, [
-    { slot: 'tools' },
-    { p: `Here's what I found on “${text}”: the pages agree that a linen-cotton blend is the safest pick for summer – cool enough, and it keeps its shape through a day of wear.` },
-    { p: 'I added the sources to sources.md in the work area.' },
-  ])
-  const id = messages.value.at(-1)!.id
-  tools[id] = { total: `${(1 + (++n % 3) * 0.4).toFixed(1)}s`, items: [{ label: `Searched the web for “${text.slice(0, 40)}”`, time: '1.1s', icon: 'i-hugeicons-search-01' }] }
+  if (busy.value) return
+  busy.value = true
+  n++
+  const id = `a${n}-${Date.now()}`
+  messages.value = [...messages.value, { id: `u${n}-${Date.now()}`, role: 'user', text }]
+  replyTimer = setTimeout(() => {
+    tools[id] = { total: `${(1 + (n % 3) * 0.3).toFixed(1)}s`, items: [{ label: `Searched the web for “${text.slice(0, 40)}”`, time: '1.1s', icon: 'i-hugeicons-search-01' }] }
+    messages.value = [...messages.value, { id, role: 'assistant', blocks: [
+      { slot: 'tools' },
+      { p: 'Here\'s what I found: the sources agree on the main point, and the comparison sheet has the numbers side by side. Want me to turn it into a short brief for the supplier?' },
+    ] }]
+    doneTimer = setTimeout(() => (busy.value = false), 2500)
+  }, 720)
 }
 watch(() => props.loading, (v) => {
   if (!v && pending.value && !props.empty) {
@@ -200,7 +211,11 @@ onMounted(() => {
   now.value = fmt.format(new Date())
   clock = setInterval(() => (now.value = fmt.format(new Date())), 30000)
 })
-onBeforeUnmount(() => clearInterval(clock))
+onBeforeUnmount(() => {
+  clearInterval(clock)
+  clearTimeout(replyTimer)
+  clearTimeout(doneTimer)
+})
 const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
 </script>
 
@@ -315,7 +330,7 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
                   <UIcon v-if="message.shown === undefined" name="i-hugeicons-tick-02" class="size-3.5 text-(--acr-good)" />
                   <UIcon v-else name="i-hugeicons-loading-03" class="size-3.5 animate-spin" />
                   <span>{{ message.shown === undefined ? `Ran ${tools[message.id]!.items.length} tool${tools[message.id]!.items.length > 1 ? 's' : ''} · ${tools[message.id]!.total}` : 'Searching the web' }}</span>
-                  <UIcon name="i-hugeicons-arrow-down-01" class="acr-tools-chev size-3" :class="openTools.has(message.id) && 'rotate-180'" />
+                  <UIcon name="i-hugeicons-arrow-right-01" class="acr-tools-chev size-3" />
                 </button>
                 <div :id="`acr-tools-${message.id}`" class="acr-fold" :data-open="openTools.has(message.id) || undefined" :inert="!openTools.has(message.id) || undefined">
                   <ul class="acr-tools-list">
@@ -429,31 +444,41 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
   color: var(--as-muted);
   font-size: 13px;
   line-height: 20.8px;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 .acr-tools-head:hover {
   background: var(--as-hover);
-  color: var(--as-ink);
+  color: var(--as-text);
 }
 .acr-tools-chev {
   color: var(--as-faint);
   opacity: 0;
-  transition: opacity 150ms, transform 200ms;
+  transition: opacity 140ms ease, transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .acr-tools-head:hover .acr-tools-chev,
-.acr-tools-head:focus-visible .acr-tools-chev,
-.acr-tools-head[aria-expanded="true"] .acr-tools-chev {
+.acr-tools-head:focus-visible .acr-tools-chev {
   opacity: 1;
+}
+.acr-tools-head[aria-expanded="true"] .acr-tools-chev {
+  transform: rotate(90deg);
 }
 .acr-fold {
   display: grid;
   grid-template-rows: 0fr;
   width: 100%;
   opacity: 0;
-  transition: grid-template-rows 240ms var(--as-ease), opacity 200ms;
+  transition: grid-template-rows 460ms cubic-bezier(0.23, 1, 0.32, 1), opacity 300ms ease;
 }
 .acr-fold[data-open] {
   grid-template-rows: 1fr;
   opacity: 1;
+}
+.acr-fold li {
+  transform: translateY(-4px);
+  transition: transform 460ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.acr-fold[data-open] li {
+  transform: none;
 }
 .acr-tools-list {
   min-height: 0;

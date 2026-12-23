@@ -32,19 +32,21 @@ The screen keeps its own working copy of the cards: drags, edits and new issues 
 
 ## Motion
 
-Columns and cards rise in one after another; a column's + fades in on hover in place of its count; a dragged card fades in place and a 2px accent line shows where it lands. Reduced motion turns these off.
+Columns and cards rise in 35ms apart; the + at the foot of a column fades in when the pointer is over the column; scopes and Board/List have a sliding fill; the open issue rises in; Filter and Sort are the shared drop-down menus. A dragged card fades in place and a 2px accent line shows where it lands; dropping it in another column, creating an issue and Copy link show a short toast. Esc closes the open issue. Reduced motion turns these off.
 
 ## Comparison with the original
 
-Checked against the original's full-screen page (1440 × 900) in dark and light: board, list, Filter menu, an open issue, the New task window, loading and empty. Board, list and the issue page line up within a couple of pixels.
+Checked against the original's full-screen page (1440 × 900) in dark and light: board, list, Filter menu, an open issue, the New task window, loading and empty. Board, list and the issue page line up within a couple of pixels. Motion was compared frame by frame (screenshot sequences and the page's running animations) in dark and light: entrance, fills, menus, hover, the issue page, drag and the toasts.
 
 Differences:
 - The attachment glyph is Hugeicons `attachment`; the original's paperclip is not in the free set.
 - The New task window's Status and Priority show no icons, and its expand button is left out.
+- The New task window uses the shared Dialog: it opens inside the panel and animates out; the original fades a page-wide overlay and closes at once.
+- The toast is drawn by this screen; the original takes it from its shell.
 - Your own activity is signed with `user.name` ("moved it to high priority · just now"); the original's wording for these lines wasn't checked.
 
 ## Open points
 
 - Drag and drop is HTML5 drag only; moving a card by keyboard goes through the issue's Priority menu.
-- Attach, Unsubscribe and Copy link don't do more than show the control (Copy link copies the issue number).
+- Attach and Unsubscribe only show the control; Copy link copies the issue number and shows a toast.
 - No phone layout beyond the board scrolling sideways.

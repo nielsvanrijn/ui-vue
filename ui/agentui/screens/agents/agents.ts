@@ -25,6 +25,8 @@ export interface Agent {
   status: AgentStatus
   /** What a working agent does right now */
   doing?: string
+  /** Steps a working agent moves through; the screen shows them in turn as live updates */
+  steps?: string[]
   /** When an idle or paused agent last ran */
   lastRun?: string
   /** Runs this week */
@@ -49,14 +51,10 @@ export interface NewAgent {
   color: string
 }
 
-export const MODELS = [
-  { name: 'Opus 5.5', maker: 'Claude', icon: 'i-logos-claude-icon' },
-  { name: 'GPT-6', maker: 'GPT', icon: 'i-simple-icons-openai' },
-  { name: 'Gemini 3.8 Pro', maker: 'Gemini', icon: 'i-selfhst-google-gemini' },
-  { name: 'Grok 5', maker: 'Grok', icon: 'i-selfhst-grok' },
-]
+export const MODELS = ['Opus 5.5', 'Sonnet 5.5', 'Haiku 5.5', 'GPT-6', 'GPT-6 mini', 'Gemini 3.8 Pro', 'Gemini 3.8 Flash', 'Grok 5']
+export const DEFAULT_MODEL = 'Sonnet 5.5'
 
-export const COLORS = ['#0190fe', '#a651f0', '#ee3e9e', '#13b3a0', '#f28a2e', '#5fc88a']
+export const COLORS = ['#0190fe', '#a651f0', '#13b3a0', '#ee3e9e', '#f28a2e', '#e8b000']
 
 /** Logo of a model's maker, from its name */
 export function modelIcon(model: string) {
@@ -95,6 +93,7 @@ export const SAMPLE_AGENTS: Agent[] = [
     model: 'Opus 5.5',
     status: 'working',
     doing: 'Running the migration on staging',
+    steps: ['Running the migration on staging', 'Checking 48,210 rows', 'Writing the summary for review'],
     runs: 38,
     cost: 46.2,
     daily: [2, 5, 3, 4, 2, 2, 5, 9, 3, 8, 8, 3, 4, 3],
@@ -117,6 +116,7 @@ export const SAMPLE_AGENTS: Agent[] = [
     model: 'Sonnet 5.5',
     status: 'working',
     doing: 'Writing comments on PR #482',
+    steps: ['Writing comments on PR #482', 'Running the test suite', 'Approving PR #482'],
     runs: 64,
     cost: 21.8,
     daily: [4, 6, 5, 3, 4, 2, 6, 5, 7, 4, 6, 5, 3, 4],
@@ -137,7 +137,8 @@ export const SAMPLE_AGENTS: Agent[] = [
     color: '#ee3e9e',
     model: 'Sonnet 5.5',
     status: 'working',
-    doing: 'Drafting the release notes',
+    doing: 'Drafting the release highlights',
+    steps: ['Drafting the release highlights', 'Matching the brand voice', 'Sending the draft to Priya'],
     runs: 27,
     cost: 12.4,
     daily: [1, 2, 3, 1, 2, 2, 1, 3, 2, 2, 4, 1, 2, 1],

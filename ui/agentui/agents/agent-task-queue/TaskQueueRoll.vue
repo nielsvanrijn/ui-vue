@@ -34,7 +34,7 @@ const columns = computed(() => {
 .atq-col > span {
   display: flex;
   flex-direction: column;
-  transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.52s cubic-bezier(0.32, 0.72, 0, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .atq-col > span { transition: none; }

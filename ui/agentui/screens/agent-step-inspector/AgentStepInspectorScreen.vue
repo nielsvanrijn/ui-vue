@@ -134,7 +134,7 @@ function ask(question: string) {
     if (entry().n < total) later(tick, 55)
     else status.value = answer.replace(/\*\*/g, '')
   }
-  later(tick, 450)
+  later(tick, 380)
 }
 
 /* ---------- Runs ---------- */
@@ -158,12 +158,13 @@ function play(p: Omit<Playing, 'at' | 'phase'>, rows: TraceRow[], done: () => vo
         playing.value = null
         done()
         landed.value = key(p.step, p.item)
-        later(() => (landed.value = ''), 1300)
-      }, 700)
+        later(() => (landed.value = ''), 1400)
+      }, 520)
       return
     }
     playing.value.at = i
-    later(() => next(i + 1), Math.min(1400, Math.max(280, rows[i]!.ms * 0.5)))
+    if (key(p.step, p.item) === itemKey.value) toEnd()
+    later(() => next(i + 1), 520)
   }
   next(0)
 }
@@ -418,6 +419,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
               role="option"
               class="ibs-item flex h-16 cursor-default items-center gap-3 pr-6 pl-[22px] outline-none"
               :data-item="i.id"
+              :data-landed="landed === key(step.id, i.id) || undefined"
               :aria-selected="item?.id === i.id"
               :aria-label="itemLabel(i, n)"
               :tabindex="item?.id === i.id ? 0 : -1"
@@ -474,7 +476,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 
           <template v-else-if="item">
             <div ref="scroller" class="ibs-scroll min-h-0 flex-1 overflow-y-auto">
-              <div :key="itemKey" class="ibs-col ibs-in">
+              <div :key="itemKey" class="ibs-col">
                 <h2 class="m-0 flex items-start gap-2.5 text-[15px]/[22px] font-semibold text-(--as-strong)">
                   <button v-if="reading" type="button" class="ibs-icon -ml-1 grid size-[22px] shrink-0 place-items-center rounded-md" aria-label="Back to the list" data-ibs-back @click="back">
                     <UIcon name="i-hugeicons-arrow-left-01" class="size-4" />
@@ -503,7 +505,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 
                 <!-- Questions and runs before the latest output -->
                 <template v-for="(e, n) in entries.slice(0, lastRun + 1)" :key="n">
-                  <div v-if="e.type === 'chat'" class="mt-4">
+                  <div v-if="e.type === 'chat'" class="ibs-in mt-4">
                     <div class="flex justify-end">
                       <p class="ibs-q m-0 max-w-[80%] rounded-[10px] px-3 py-1.5" dir="auto">
                         {{ e.q }}
@@ -513,11 +515,13 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
                       <PixelMark id="agent" full color="#3e7bfa" class="mt-0.5 size-4" :twinkle="e.n < e.words.length" />
                       <div>
                         <p class="m-0 text-[13px]/5 text-(--as-ink)" dir="auto">
+                          <span v-if="!e.n" class="text-(--as-muted)">Thinking</span>
                           <template v-for="(w, j) in e.words.slice(0, e.n)" :key="j">
                             <b v-if="w.b" class="font-semibold text-(--as-strong)">{{ w.t }}</b><template v-else>
                               {{ w.t }}
                             </template>
                           </template>
+                          <span v-if="e.n && e.n < e.words.length" class="ibs-caret" aria-hidden="true" />
                         </p>
                         <p v-if="e.suggestion && e.n >= e.words.length" class="m-0 mt-2 flex items-center gap-1.5 text-xs text-(--as-muted)">
                           <UIcon :name="e.used ? 'i-hugeicons-tick-02' : 'i-hugeicons-reload'" class="size-3" :class="e.used && 'text-[#5fc88a]'" />{{ e.suggestion.label }}
@@ -565,7 +569,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
                 </div>
 
                 <!-- Questions after the latest output -->
-                <div v-for="(e, n) in entries.slice(lastRun + 1)" :key="`a${n}`" class="mt-6">
+                <div v-for="(e, n) in entries.slice(lastRun + 1)" :key="`a${n}`" class="ibs-in mt-6">
                   <template v-if="e.type === 'chat'">
                     <div class="flex justify-end">
                       <p class="ibs-q m-0 max-w-[80%] rounded-[10px] px-3 py-1.5" dir="auto">
@@ -576,11 +580,13 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
                       <PixelMark id="agent" full color="#3e7bfa" class="mt-0.5 size-4" :twinkle="e.n < e.words.length" />
                       <div>
                         <p class="m-0 text-[13px]/5 text-(--as-ink)" dir="auto">
+                          <span v-if="!e.n" class="text-(--as-muted)">Thinking</span>
                           <template v-for="(w, j) in e.words.slice(0, e.n)" :key="j">
                             <b v-if="w.b" class="font-semibold text-(--as-strong)">{{ w.t }}</b><template v-else>
                               {{ w.t }}
                             </template>
                           </template>
+                          <span v-if="e.n && e.n < e.words.length" class="ibs-caret" aria-hidden="true" />
                         </p>
                         <button
                           v-if="e.suggestion && e.n >= e.words.length"
@@ -603,7 +609,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
                 <input
                   v-model="question"
                   type="text"
-                  class="min-w-0 flex-1 bg-transparent text-[13px] text-(--as-ink) outline-none placeholder:text-(--as-faint)"
+                  class="min-w-0 flex-1 bg-transparent text-[13px] text-(--as-ink) outline-none placeholder:text-(--as-muted)"
                   :placeholder="askPlaceholder"
                   :aria-label="askPlaceholder"
                   dir="auto"
@@ -624,20 +630,26 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 <style>
 .ibs { container-type: inline-size; background: var(--as-main); }
 .ibs-head { box-shadow: 0 0.5px 0 var(--as-line-strong); position: relative; z-index: 1; }
-.ibs-step { color: var(--as-muted); }
+.ibs-step { color: var(--as-muted); transition: background-color 140ms ease, color 140ms ease; }
 .ibs-step:hover { color: var(--as-ink); }
 .ibs-step[aria-selected="true"] { background: var(--as-chip); color: var(--as-strong); }
 .ibs-sep { background: var(--as-line-strong); }
 .ibs-fixdot { background: #f28a2e; }
 .ibs-steps { scrollbar-width: none; }
-.ibs-btn, .ibs-sbtn { background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-shadow-card); }
-.ibs-btn:hover:not(:disabled), .ibs-sbtn:hover:not(:disabled) { background: var(--as-chip-hover); }
+.ibs-btn, .ibs-sbtn { background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-shadow-card); transition: box-shadow 140ms ease, filter 140ms ease; }
+.ibs-btn:hover:not(:disabled), .ibs-sbtn:hover:not(:disabled) { box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05); }
+.dark .ibs-btn:hover:not(:disabled), .dark .ibs-sbtn:hover:not(:disabled) { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.4); }
 .ibs-btn:disabled, .ibs-sbtn:disabled { opacity: 0.5; cursor: default; }
 .ibs-step:focus-visible, .ibs-btn:focus-visible, .ibs-sbtn:focus-visible, .ibs-cmp:focus-visible, .ibs-icon:focus-visible, .ibs-send:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 1px; }
 
 .ibs-list { box-shadow: 0.5px 0 0 var(--as-line-strong); z-index: 1; }
 .ibs-lhead, .ibs-item { box-shadow: 0 0.5px 0 var(--as-line-strong); }
+.ibs-item { transition: background-color 140ms ease; }
 .ibs-item:hover { background: var(--as-hover); }
+.ibs-item[data-landed] { animation: ibs-flash 1.4s var(--as-ease); }
+@keyframes ibs-flash { from { box-shadow: inset 0 0 0 1px rgba(0, 112, 214, 0.55), 0 0.5px 0 var(--as-line-strong); } to { box-shadow: inset 0 0 0 1px transparent, 0 0.5px 0 var(--as-line-strong); } }
+.dark .ibs-item[data-landed] { animation-name: ibs-flash-dark; }
+@keyframes ibs-flash-dark { from { box-shadow: inset 0 0 0 1px rgba(79, 176, 254, 0.55), 0 0.5px 0 var(--as-line-strong); } to { box-shadow: inset 0 0 0 1px transparent, 0 0.5px 0 var(--as-line-strong); } }
 .ibs-item[aria-selected="true"] { background: var(--as-chip); }
 .ibs-item:focus-visible { box-shadow: inset 0 0 0 2px var(--as-focus); }
 .ibs-num { background: var(--as-chip); color: var(--as-muted); }
@@ -647,7 +659,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 
 .ibs-main { background: var(--as-card); }
 .dark .ibs-main { background: #1b1b1e; }
-.ibs-col { box-sizing: border-box; width: 100%; max-width: 680px; margin: 0 auto; padding: 21px 28px 24px; }
+.ibs-col { box-sizing: border-box; width: 100%; max-width: 680px; margin: 0 auto; padding: 22px 28px 24px; }
 .ibs-h { font-size: 12px; font-weight: 500; line-height: 20px; color: var(--as-muted); }
 .ibs-cmp { color: var(--as-muted); }
 .ibs-cmp:hover, .ibs-cmp[aria-pressed="true"] { color: var(--as-ink); }
@@ -657,13 +669,16 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 .dark .ibs-fixicon { color: #ffb35c; }
 .ibs-q { background: var(--as-chip-hover); color: var(--as-ink); }
 .ibs-ran::after { content: ""; flex: 1; height: 0.5px; background: var(--as-line-strong); }
-.ibs-ask { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--as-line-strong); transition: box-shadow 150ms; }
+.ibs-ask { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--as-line-strong); transition: box-shadow 160ms ease; }
 .ibs-ask:focus-within { box-shadow: 0 0 0 1px var(--as-faint); }
 .ibs-send { background: var(--as-strong); color: var(--as-main); }
 .ibs-send:disabled { background: var(--as-faint); color: var(--as-card); }
 .ibs-icon { color: var(--as-muted); }
 .ibs-icon:hover { background: var(--as-chip); color: var(--as-ink); }
 .ibs-in { animation: ibs-in 260ms var(--as-ease) backwards; }
+.ibs-caret { display: inline-block; width: 6px; height: 13px; margin-left: 2px; vertical-align: -2px; border-radius: 1px; background: #0070d6; animation: ibs-blink 0.9s steps(2) infinite; }
+.dark .ibs-caret { background: #4fb0fe; }
+@keyframes ibs-blink { 50% { opacity: 0; } }
 @keyframes ibs-in { from { opacity: 0; transform: translateY(4px); } }
 
 /* Below 900px of shell the sidebar folds into a button at the top left */
@@ -680,6 +695,6 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
   .ibs-sbtn, .ibs-cmp, .ibs-why { min-height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ibs-in { animation: none; }
+  .ibs-in, .ibs-caret, .ibs-item[data-landed] { animation: none; }
 }
 </style>

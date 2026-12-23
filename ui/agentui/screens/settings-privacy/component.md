@@ -20,15 +20,18 @@ Privacy settings inside the settings frame. It has switches for ad measurement, 
 - Manage cookies has `aria-expanded`. Its choices (Necessary: always on, Preferences, Analytics) rise in right below, and the button becomes Done.
 - Subscribe turns into Unsubscribe.
 - The current device carries a This device badge and has no Sign out button. Sign out others leaves only it.
-- The shared chats' filter is a tab list with counts. Copy link copies the share URL. The stop-sharing button is named after the chat and shows on hover or keyboard focus (always on touch screens).
+- The shared chats' filter is a tab list with counts. Copy link copies the share URL and says Copied for two seconds. The stop-sharing button is named after the chat and shows on hover or keyboard focus (always on touch screens).
 - Delete all chats asks once more inline (Cancel, Delete for good).
+- Export turns into a disabled Requested button and announces the email.
 
 ## Comparison with the original
 
 Checked against the original's full-screen page (1440 × 900) in dark and light, scrolled to the end, plus the Loading and Empty states, the cookie choices, the Public links tab and the delete confirm. Mean grey difference over the first 760px: 0.09 (dark) and 0.10 (light) on a 0–255 scale. The rest is icon shapes.
 
+Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
+
 ## Open points
 
 - The original's stop-sharing glyph was never visible in the captures (it shows on hover). Ours is `unlink-03`.
-- The empty state's line and the toast copy are our own.
+- The empty state's line and the cookie-choice toast are our own.
 - The cookie rows have 8px vertical padding. Their exact spacing in the original wasn't measured.

@@ -23,11 +23,11 @@ The rules a team of agents runs under, inside the App Shell. A bar on top counts
 
 ## Motion
 
-Catches drop into their lane and slide left with the minute. Pointing at a catch shows a tip, clicking it opens the rule and lights the catch up in the panel. Live off holds the lanes, counts and the sample still. All motion stops under reduced motion.
+The sample runs on a clock at half speed. Catches drop into their lane and glide left with it. Pointing at a catch shows a tip card, clicking it opens the rule and flashes the catch in the panel. Switching a rule, its mode or a review shows a short toast. Live off (it then reads Paused) holds the lanes, counts and the sample still. All motion stops under reduced motion.
 
 ## Checked
 
-Compared at 1440×900 with the original in dark and light, including the loading and empty states, a toggled rule, a clicked catch and the test field.
+Compared at 1440×900 with the original in dark and light, including the loading and empty states, a toggled rule, a clicked catch and the test field. Motion was compared frame by frame (entrance, lane speed, drops, tips, toasts, the mode switch, the test result) in dark and light.
 
 ## Open points
 

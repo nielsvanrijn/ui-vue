@@ -18,9 +18,12 @@ Reuses `StatCard` and `TrendChart` from `data-display/`. The pickers are a combo
 
 ## Checked against the original
 
+Load, range switch and menus compared as frame sequences and `getAnimations()` timings in dark and light: cards rise in 620ms with a 60ms stagger, menus pop in 200ms and close at once, the chevron turns in 240ms; 90-day data wobbles less, like the original's. The preview starts at its full-width zoom, so nothing jumps after hydration.
+
 Screenshots of the live page and ours in dark and light; overview hover tooltip and the open segment menu compared. The demo lays the block out at 960px and zooms it to the preview, cycling 30d → 90d → 7d every 3.5s until touched, like the original.
 
 The overview's three gridlines come from `TrendChart`'s `gridlines` option with `axis="x"`.
 
 Differences:
 - Sparklines fill a little more height: `TrendChart` pads its domain differently.
+- Numbers roll from 0 once the page has hydrated (StatCard renders 0 on the server), so on a slow load they sit at 0 a moment longer than on the original.

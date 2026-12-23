@@ -26,7 +26,9 @@ Notification settings inside the settings frame: a daily digest with its time, a
 
 Checked against the original's full-screen page (1440 × 900) in dark and light, scrolled to the end, plus the Loading state. Mean grey difference over the first 760px: 0.15 (dark) and 0.15 (light) on a 0–255 scale. The rest is the bell and sun glyphs and a 1px offset in the table head.
 
+Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
+
 ## Open points
 
 - The quiet-hours From / to row, the time lists and the toast copy are our own. The original's quiet hours were only seen switched off.
-- The "Notify on" menu's look follows Nuxt UI's dropdown in the shell's colours. The original's menu wasn't opened.
+- The toasts after picking a channel are our own.

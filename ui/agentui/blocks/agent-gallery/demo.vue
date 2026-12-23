@@ -5,7 +5,8 @@ import AgentGallery from './AgentGallery.vue'
 // Laid out at 1200px and zoomed to the preview, bleeding into the stage padding; narrow previews use the stacked layout
 const WIDTH = 1200
 const frame = ref<HTMLElement>()
-const zoom = ref(1)
+// Start at the desktop zoom so the server render matches the first frame
+const zoom = ref(962 / WIDTH)
 const fixed = ref(true)
 let ro: ResizeObserver | undefined
 onMounted(() => {

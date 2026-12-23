@@ -31,6 +31,8 @@ Events: `save({ providers, defaultChat, defaultImage, keys })` on every change, 
 
 Checked at 1440 × 900 against the original's full-screen page in dark and light, scrolled to the end, plus its Loading and Empty states. Mean grey difference over the first 760px: 0.26 (dark) and 0.30 (light) on a 0–255 scale, mostly from the wheel being caught at another model and the Auto icon's shape.
 
+Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
+
 ## Open points
 
 - The EU flag is the 🇪🇺 emoji; the original draws its own flag.

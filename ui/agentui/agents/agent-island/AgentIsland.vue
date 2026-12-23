@@ -134,6 +134,8 @@ const showPause = computed(() => !!props.onPauseChange && running.value)
 const showStop = computed(() => !!props.onStop && running.value)
 const panelEstimate = computed(() => 150 + (showPause.value || showStop.value ? 44 : 0))
 const shellH = computed(() => (isOpen.value ? panelH.value || panelEstimate.value : PILL_H))
+// The pill keeps its own width and stays centred; the shell springs around it and clips
+const pillStyle = computed(() => (natural.value ? { width: `${Math.min(natural.value, room.value)}px` } : undefined))
 const shellStyle = computed(() => {
   if (!natural.value) return undefined
   return {
@@ -182,7 +184,8 @@ onMounted(() => {
         natural.value = Math.ceil(el.getBoundingClientRect().width)
         if (!ready.value) requestAnimationFrame(() => (ready.value = true))
       }
-      else if (el === panel.value) panelH.value = Math.ceil(el.getBoundingClientRect().height)
+      // offsetHeight ignores the scale of the panel's entrance animation
+      else if (el === panel.value) panelH.value = el.offsetHeight
     }
   })
   if (root.value) ro.observe(root.value)
@@ -226,6 +229,7 @@ watch(panel, (el, old) => {
         ref="pill"
         type="button"
         class="aisl-body aisl-pill"
+        :style="pillStyle"
         aria-expanded="false"
         :aria-controls="panelId"
         :aria-label="`${label} ${agent.name}: ${say}. Show details`"
@@ -368,6 +372,9 @@ watch(panel, (el, old) => {
   top: 0;
   left: 50%;
   translate: -50% 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
   overflow: hidden;
   border-radius: 18px;
   background: var(--aisl-bg);
@@ -392,6 +399,7 @@ watch(panel, (el, old) => {
   gap: 8px;
   width: 100%;
   height: 36px;
+  flex-shrink: 0;
   padding: 0 10px;
   border-radius: 18px;
   white-space: nowrap;
@@ -411,6 +419,7 @@ watch(panel, (el, old) => {
 .aisl-body { animation: aisl-in 0.36s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
 .aisl-panel {
   display: grid;
+  flex-shrink: 0;
   gap: 12px;
   width: var(--aisl-panel);
   padding: 14px 16px 16px;
@@ -431,10 +440,11 @@ watch(panel, (el, old) => {
   white-space: nowrap;
   font-weight: 500;
 }
-.aisl-say-enter-active { animation: aisl-say 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
+.aisl-say-enter-active { animation: aisl-say 0.36s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
 .aisl-say-leave-active {
   position: absolute;
   inset: 0 auto auto 0;
+  width: max-content;
   animation: aisl-unsay 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 .aisl-time, .aisl-status {

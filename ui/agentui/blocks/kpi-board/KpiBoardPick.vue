@@ -84,7 +84,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocDown))
     >
       <UIcon :name="icon" class="size-3.5 shrink-0 text-(--kb-muted)" />
       <span class="truncate" :title="current?.label">{{ current?.label }}</span>
-      <UIcon name="i-lucide-chevron-down" class="size-2.5 shrink-0 text-(--kb-muted) transition-transform duration-150" :class="open && 'rotate-180'" />
+      <UIcon name="i-lucide-chevron-down" class="size-2.5 shrink-0 text-(--kb-muted) transition-transform duration-240 ease-[cubic-bezier(0.32,0.72,0.24,1)] motion-reduce:transition-none" :class="open && 'rotate-180'" />
     </button>
     <Transition name="kb-menu">
       <ul

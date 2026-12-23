@@ -15,7 +15,7 @@ The landing-page wall of quotes. Quotes are dealt into columns (3 on wide contai
 
 ## Checked against the original
 
-Dark and light screenshots side by side: card size, 14/22 quotes, stars, verified check, initials, gaps and the top/bottom fade match. The demo's heading and 580px wall height follow the original preview.
+Dark and light screenshots side by side: card size, 14/22 quotes, stars, verified check, initials, gaps and the top/bottom fade match. The demo's heading and 580px wall height follow the original preview. Compared as frame sequences in dark and light: column speeds, hover ease-to-stop and restart, and the hover lift match; the server-rendered frame already sits at each column's start offset, so nothing jumps on mount.
 
 ## Open points
 

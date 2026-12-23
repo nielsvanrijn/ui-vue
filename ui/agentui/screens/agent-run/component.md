@@ -30,7 +30,11 @@ Differences:
 - The risk badge keeps Approval Card's amber; the original's screen uses a more orange tone. The Gmail tile has no white fill.
 - The end time reads 0:13 where the original reads 0:14.
 
+Motion compared as frame sequences of the whole run and the approval, in dark and light: the step pacing (tool calls about 0.2s apart, 0.25s to finish a step, 0.3s to the next) now matches within a few tens of ms, new activity entries rise in, the thinking label swaps per step, and a finished run shows Run again.
+
 ## Open points
+
+- After Approve, the original keeps the approval card with a "You approved this step" line; ours swaps it for a one-line note (Approval Card has no resolved state that keeps its details).
 
 - Inline Diff splits "1.8" into separate tokens where the original marks it as one word.
 - The Workflows group icon is the closest Hugeicons (`flow`); I did not compare it glyph by glyph.

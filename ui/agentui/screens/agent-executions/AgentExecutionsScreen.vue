@@ -25,7 +25,7 @@ import { useWorkArea, type ShellUser, type WorkAreaTab } from '../app-shell/shel
 import AgentMark from '../../agents/handoff-swimlanes/AgentMark.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
-import { SAMPLE_AGENTS, SAMPLE_OFFSET, STATUS_LABEL, ago, clock, createSample, duration, tokens, usd, type AexAgent, type AexRun, type AexStepState } from './executions'
+import { SAMPLE_AGENTS, SAMPLE_OFFSET, SAMPLE_SPEED, STATUS_LABEL, ago, clock, createSample, duration, tokens, usd, type AexAgent, type AexRun, type AexStepState } from './executions'
 
 const props = withDefaults(defineProps<{
   /** The team of agents in the head */
@@ -62,15 +62,21 @@ let sample: ReturnType<typeof createSample> | undefined
 const sampleRuns = ref<AexRun[]>([])
 const isSample = computed(() => !props.runs)
 
+// The clock steps this often; positions glide between steps over the same time
+const TICK_MS = 250
+let mountedAt = 0
+// Only the sample runs on a sped-up clock; your own runs follow real time
+const clockTime = () => (isSample.value ? mountedAt + (Date.now() - mountedAt) * SAMPLE_SPEED : Date.now())
 function tick() {
-  clockNow.value = Date.now()
+  clockNow.value = clockTime()
   if (sample) sampleRuns.value = sample.runs(clockNow.value)
 }
 onMounted(() => {
-  sample = createSample(Date.now() - SAMPLE_OFFSET * 1000)
+  mountedAt = Date.now()
+  sample = createSample(mountedAt - SAMPLE_OFFSET * 1000)
   tick()
   ready.value = true
-  timer = setInterval(() => live.value && tick(), 1000)
+  timer = setInterval(() => live.value && tick(), TICK_MS)
 })
 onBeforeUnmount(() => clearInterval(timer))
 
@@ -86,12 +92,13 @@ const byId = computed(() => new Map(list.value.map(r => [r.id, r])))
 
 // --- Open run in the work area
 const openId = ref<string | null>(props.defaultOpen)
-// Until the default run has started, the newest run stands in for it
+// Until the default run has started, the newest running run stands in for it
 const current = computed(() => {
   if (!openId.value) return null
   const hit = byId.value.get(openId.value)
-  if (hit || openId.value !== props.defaultOpen) return hit ?? null
-  return [...list.value].reverse().find(r => r.status === 'running' || r.status === 'waiting') ?? null
+  if (openId.value !== props.defaultOpen) return hit ?? null
+  if (hit && hit.status !== 'queued' && hit.status !== 'blocked') return hit
+  return [...list.value].reverse().find(r => r.status === 'running' || r.status === 'waiting') ?? hit ?? null
 })
 const tab: WorkAreaTab = { id: 'run', title: 'Run', icon: 'i-hugeicons-play-circle' }
 const wa = useWorkArea({ tabs: [tab], newTab: false })
@@ -294,7 +301,7 @@ function retry(r: AexRun) {
 function runNow() {
   emit('runNow')
   if (isSample.value && sample) {
-    sample.runNow(Date.now())
+    sample.runNow(clockTime())
     tick()
   }
 }
@@ -514,7 +521,9 @@ function runNow() {
 .aex-head { background: var(--as-main); }
 .aex-head::after { content: ""; position: absolute; inset: 100% 0 auto; height: 16px; background: linear-gradient(var(--as-main), transparent); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .aex-head[data-scrolled]::after { opacity: 1; }
-.aex-live { background: #12a150; }
+.aex-live { position: relative; background: #12a150; }
+.aex-live::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: inherit; animation: aex-ping 1.8s ease-out infinite; }
+button[aria-pressed="false"] > .aex-live::after { content: none; }
 button[aria-pressed="false"] > .aex-live { background: var(--as-faint); }
 .aex-cols { grid-template-columns: 250px minmax(0, 1fr); column-gap: 12px; }
 .aex-tile { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 1px 1.5px rgba(0, 0, 0, 0.06); }
@@ -522,19 +531,21 @@ button[aria-pressed="false"] > .aex-live { background: var(--as-faint); }
 .aex-now { width: 1.5px; margin-left: -0.75px; border-radius: 1px; background: #0190fe; }
 .aex-now::before { content: ""; position: absolute; top: -2px; left: -2.25px; width: 6px; height: 6px; border-radius: 50%; background: inherit; }
 :where(.dark, [data-theme="dark"]) .aex-now { background: #4fb0fe; }
-.aex-li { animation: aex-in 0.22s ease-out backwards; }
+.aex-li { animation: aex-in 0.22s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; transition: background-color 0.12s; }
 .aex-li[data-open] { background: color-mix(in srgb, var(--as-ink) 3%, transparent); }
+.aex-row { transition: background-color 0.12s; }
 .aex-row:hover { background: var(--as-hover); }
 .aex-row:focus { outline: none; }
 .aex-row:focus-visible { box-shadow: inset 0 0 0 2px var(--as-focus); }
-.aex-bar, .aex-label, .aex-tick, .aex-grid, .aex-fill { transition-property: left, width; transition-duration: 1s; transition-timing-function: linear; }
-.aex-bar { --tint: color-mix(in srgb, var(--c) 10%, var(--as-card)); background: var(--tint); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--c) 34%, transparent); animation: aex-grow 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards; transform-origin: left; }
+.aex-label, .aex-tick, .aex-grid, .aex-fill { transition-property: left, width; transition-duration: 0.25s; transition-timing-function: linear; }
+.aex-bar { --tint: color-mix(in srgb, var(--c) 10%, var(--as-card)); background: var(--tint); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--c) 34%, transparent); animation: aex-grow 0.36s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; transition: left 0.25s linear, width 0.25s linear, box-shadow 0.16s; }
+.aex-li[data-open] .aex-bar { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent); }
 .aex-fill { width: var(--fill); background: color-mix(in srgb, var(--c) 16%, transparent); }
-.aex-bar[data-state="running"]::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--as-card), transparent); opacity: 0.7; animation: aex-sweep 1.8s ease-in-out infinite; }
-.aex-bar[data-state="running"]::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--fill) - 28px); width: 28px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 34%, transparent)); animation: aex-glow 1.6s ease-in-out infinite; }
+.aex-bar[data-state="running"]::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--as-card), transparent) no-repeat -60px 0 / 60px 100%; opacity: 0.7; animation: aex-sweep 1.5s linear infinite; }
+.aex-bar[data-state="running"]::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 28px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 34%, transparent)); animation: aex-glow 1.1s ease-in-out infinite alternate; }
 .aex-bar[data-state="waiting"] { --c: #e8a200; box-shadow: inset 0 0 0 1px color-mix(in srgb, #e8a200 70%, transparent); }
 .aex-bar[data-state="waiting"] .aex-fill { background: color-mix(in srgb, #e8a200 14%, transparent); }
-.aex-bar[data-state="waiting"]::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--fill) - 2px); width: 2px; background: #e8a200; animation: aex-glow 1.6s ease-in-out infinite; }
+.aex-bar[data-state="waiting"]::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--fill) - 2px); width: 2px; background: #e8a200; animation: aex-glow 0.9s ease-in-out infinite alternate; }
 .aex-bar[data-state="failed"], .aex-bar[data-state="canceled"] { --c: #ff6b5f; }
 .aex-bar[data-state="queued"], .aex-bar[data-state="blocked"] { background-color: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line-strong); }
 .aex-bar[data-state="blocked"] { background-image: repeating-linear-gradient(-45deg, transparent 0 4px, color-mix(in srgb, var(--as-ink) 7%, transparent) 4px 6px); }
@@ -566,10 +577,10 @@ button[aria-pressed="false"] > .aex-live { background: var(--as-faint); }
 .aex-step:not(:last-child)::before { content: ""; position: absolute; left: 7.25px; top: 17px; width: 1.5px; height: 18px; background: var(--as-line); }
 .aex-step[data-state="queued"] { color: var(--as-muted); }
 .aex-dot { background: var(--as-muted); }
-.aex-step[data-state="running"] .aex-dot { background: none; box-shadow: inset 0 0 0 1.5px #0190fe; }
+.aex-step[data-state="running"] .aex-dot { background: none; box-shadow: inset 0 0 0 1.5px #0190fe; animation: aex-glow 0.9s ease-in-out infinite alternate; }
 .aex-step[data-state="waiting"] .aex-dot { background: #e8a200; }
 .aex-step[data-state="failed"] .aex-dot { background: #ff6b5f; }
-.aex-step[data-state="queued"] .aex-dot { background: none; box-shadow: inset 0 0 0 1.5px var(--as-line-strong); }
+.aex-step[data-state="queued"] .aex-dot { background: none; box-shadow: inset 0 0 0 1.25px var(--as-line-strong); }
 .aex-step[data-state="running"] .aex-step-note { color: #0a6fc2; }
 .aex-step[data-state="waiting"] .aex-step-note { color: #b25e00; }
 .aex-step[data-state="failed"] .aex-step-note { color: rgba(215, 36, 0, 0.855); }
@@ -586,10 +597,11 @@ button[aria-pressed="false"] > .aex-live { background: var(--as-faint); }
 .aex-ring:focus { outline: none; }
 .aex-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 .aex[data-paused] *, .aex[data-paused] *::before, .aex[data-paused] *::after { animation-play-state: paused !important; transition: none !important; }
-@keyframes aex-in { from { opacity: 0; } }
-@keyframes aex-grow { from { transform: scaleX(0); } }
-@keyframes aex-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-@keyframes aex-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes aex-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes aex-ping { from { transform: scale(0.6); opacity: 0.5; } 80%, to { transform: scale(1.6); opacity: 0; } }
+@keyframes aex-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }
+@keyframes aex-sweep { to { background-position: calc(100% + 60px) 0; } }
+@keyframes aex-glow { from { opacity: 0.45; } }
 @keyframes aex-spin { to { transform: rotate(360deg); } }
 @container (max-width: 640px) { .aex-cols { grid-template-columns: 150px minmax(0, 1fr); } }
 @container (max-width: 480px) {

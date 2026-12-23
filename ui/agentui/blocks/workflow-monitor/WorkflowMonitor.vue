@@ -449,7 +449,13 @@ onBeforeUnmount(() => {
   cursor: pointer;
   animation: wfm-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-.wfm-take[data-solid] { background: var(--wfm-strong); color: var(--wfm-card); }
+.wfm-take[data-solid] { background: rgb(46 46 46); color: #fff; box-shadow: none; }
+.dark .wfm-take[data-solid] { background: rgb(214 214 215); color: #000; }
+/* While you have the screen the state chip stays neutral, as in the original's monitor */
+.wfm .cuse-badge[data-tone='you'] { background: rgb(0 0 0 / 0.04); color: rgb(0 0 0 / 0.88); }
+.wfm .cuse-badge[data-tone='you'] > :first-child { color: rgb(0 0 0 / 0.45); }
+.dark .wfm .cuse-badge[data-tone='you'] { background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.9); }
+.dark .wfm .cuse-badge[data-tone='you'] > :first-child { color: rgb(255 255 255 / 0.46); }
 .wfm-take:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 
 .wfm-tray { background: var(--wfm-tray); --wfm-under: var(--wfm-tray); }

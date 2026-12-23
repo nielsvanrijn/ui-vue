@@ -70,7 +70,7 @@ const clone = (p: PreferenceValues): PreferenceValues => JSON.parse(JSON.stringi
 </script>
 
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import Button from '../../buttons/button/Button.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
@@ -140,13 +140,13 @@ function setLanguage(value: string) {
 }
 function setTheme(theme: PreferenceValues['theme']) {
   v.theme = theme
-  save()
+  save(theme === 'system' ? 'Following your system' : `${theme === 'light' ? 'Light' : 'Dark'} mode`)
 }
 const themeNote = computed(() => (v.theme === 'system' ? 'System follows your device' : `Always ${v.theme}`))
 
 function setAppActions(on: boolean) {
   v.appActions = on
-  save(`Finding app actions ${on ? 'on' : 'off'}`)
+  save(on ? 'App actions found on their own' : 'App actions only when tagged')
 }
 function toggleTool(id: ChatTool) {
   v.tools[id] = !v.tools[id]
@@ -167,9 +167,18 @@ function forget(id: string) {
   v.memories = v.memories.filter(m => m.id !== id)
   save('Forgotten', 'default')
 }
+// Clear all asks once more in the heading: Cancel or Forget everything
+const clearing = ref(false)
+const forgetAll = useTemplateRef<HTMLElement>('forgetAll')
+async function askClear() {
+  clearing.value = true
+  await nextTick()
+  forgetAll.value?.focus()
+}
 function clearAll() {
+  clearing.value = false
   v.memories = []
-  save('All memories cleared', 'default')
+  save('Memory cleared')
 }
 </script>
 
@@ -182,7 +191,7 @@ function clearAll() {
         <ModelSelect v-else :model-value="chatValue" :options="chatOptions" label="Default model" @update:model-value="setChat" />
       </SettingsRow>
       <AutoExplainer v-if="chatValue === AUTO && !loading" :providers="providers" />
-      <div v-else class="sp-promo">
+      <div v-else class="sp-promo sl-rise">
         <span class="sp-promo-tile" aria-hidden="true"><UIcon name="i-hugeicons-magic-wand-01" /></span>
         <span class="sl-row-text">
           <b class="sl-row-title">Get more out of your plan with Auto</b>
@@ -292,7 +301,15 @@ function clearAll() {
 
     <SettingsHeading title="Memory" description="What the assistant has kept from your chats. Only you can see it.">
       <template v-if="v.memories.length && !loading" #actions>
-        <Button variant="secondary" size="sm" @click="clearAll">
+        <span v-if="clearing" class="sl-confirm sl-rise" @keydown.esc="clearing = false">
+          <Button variant="secondary" size="sm" @click="clearing = false">
+            Cancel
+          </Button>
+          <button ref="forgetAll" type="button" class="sl-danger-go" @click="clearAll">
+            Forget everything
+          </button>
+        </span>
+        <Button v-else variant="secondary" size="sm" @click="askClear">
           Clear all
         </Button>
       </template>

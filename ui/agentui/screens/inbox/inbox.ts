@@ -73,6 +73,8 @@ export interface InboxLabels {
   done: string
   send: string
   later: string
+  /** The toast after Later */
+  moved: string
   approve: string
   decline: string
   reopen: string
@@ -97,6 +99,7 @@ export const DEFAULT_LABELS: InboxLabels = {
   done: 'Done',
   send: 'Send',
   later: 'Later',
+  moved: 'Moved to the end of the list',
   approve: 'Approve',
   decline: 'Decline',
   reopen: 'Reopen',
@@ -117,7 +120,7 @@ export const DEFAULT_LABELS: InboxLabels = {
 
 export const KIND: Record<InboxKind, { icon: string, word: string }> = {
   decision: { icon: 'i-hugeicons-git-fork', word: 'Decision' },
-  pick: { icon: 'i-hugeicons-dashboard-circle', word: 'Pick a variant' },
+  pick: { icon: 'i-hugeicons-dashboard-circle', word: 'Pick one' },
   approval: { icon: 'i-hugeicons-checkmark-circle-02', word: 'Approval' },
   question: { icon: 'i-hugeicons-help-circle', word: 'Question' },
 }

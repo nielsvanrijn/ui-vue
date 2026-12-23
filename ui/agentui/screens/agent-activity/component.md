@@ -21,4 +21,8 @@ What your agent did, inside the App Shell. Every step is a sentence with its app
 
 ## Checked
 
-Compared at 1440×900 with the original in dark and light, including undo (strike-through, then Undone) and the detail panel.
+Compared at 1440×900 with the original in dark and light, including undo (strike-through, then Undone) and the detail panel. Motion was compared frame by frame (screenshot sequences and running animations, dark and light): the sliding tab fill, hover and focus states and the undo strike, fade and Undone pop now follow the original's timing.
+
+## Open points
+
+- The head's scroll-linked fade isn't built.

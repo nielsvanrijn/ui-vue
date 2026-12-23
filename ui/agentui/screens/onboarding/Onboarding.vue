@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, useTemplateRef } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import Button from '../../buttons/button/Button.vue'
 import Switch from '../../inputs/switch/Switch.vue'
@@ -43,8 +43,10 @@ const slugTouched = ref(false)
 const inviteDraft = ref('')
 const inviteError = ref('')
 const copied = ref(false)
+const creating = ref(false)
 const heading = useTemplateRef<HTMLElement>('heading')
 let copyTimer: ReturnType<typeof setTimeout> | undefined
+let createTimer: ReturnType<typeof setTimeout> | undefined
 
 const firstName = computed(() => props.user.name.split(' ')[0])
 const count = computed(() => done.size)
@@ -53,8 +55,8 @@ const template = computed(() => TEMPLATES.find(t => t.id === values.template))
 function subFor(s: OnboardingStep) {
   if (!done.has(s)) return step.value === s ? 'In progress' : STEPS[s - 1]!.time
   if (s === 1) return `${values.workspace} · ${values.teamSize === 'Just me' ? 'Just me' : `${values.teamSize} people`}`
-  if (s === 2) return `${values.tools.length} connected`
-  if (s === 3) return values.invites.length ? `${values.invites.length} invited` : 'Link only'
+  if (s === 2) return `${values.tools.length} ${values.tools.length === 1 ? 'tool' : 'tools'} connected`
+  if (s === 3) return values.invites.length ? `${values.invites.length} ${values.invites.length === 1 ? 'invite' : 'invites'} sent` : 'Link only'
   return template.value?.name ?? 'Skipped'
 }
 
@@ -62,25 +64,29 @@ function go(to: OnboardingStep | 'done') {
   const from = step.value === 'done' ? 5 : step.value
   dir.value = (to === 'done' ? 5 : to) < from ? 'prev' : 'next'
   step.value = to
-  focusHeading = true
-}
-
-// The new step mounts after the old one has left, so focus its heading once it has entered
-let focusHeading = false
-function onEntered() {
-  if (focusHeading) heading.value?.focus({ preventScroll: true })
-  focusHeading = false
+  creating.value = false
+  clearTimeout(createTimer)
+  nextTick(() => heading.value?.focus({ preventScroll: true }))
 }
 
 function next(markDone: boolean) {
-  if (step.value === 'done') return
-  if (markDone) done.add(step.value)
+  if (step.value === 'done' || creating.value) return
   if (step.value === 4) {
     if (!markDone) values.template = undefined
-    emit('complete', { ...values, tools: [...values.tools], invites: [...values.invites] })
-    go('done')
+    const finish = () => {
+      if (markDone) done.add(4)
+      emit('complete', { ...values, tools: [...values.tools], invites: [...values.invites] })
+      go('done')
+    }
+    // Creating the agent takes a moment, as in the original
+    if (markDone) {
+      creating.value = true
+      createTimer = setTimeout(finish, 1100)
+    }
+    else finish()
   }
   else {
+    if (markDone) done.add(step.value)
     go((step.value + 1) as OnboardingStep)
   }
 }
@@ -157,7 +163,10 @@ function navigate(label: string) {
   emit('navigate', label)
 }
 
-onBeforeUnmount(() => clearTimeout(copyTimer))
+onBeforeUnmount(() => {
+  clearTimeout(copyTimer)
+  clearTimeout(createTimer)
+})
 </script>
 
 <template>
@@ -193,9 +202,9 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
           <div class="flex flex-col gap-2.5">
             <div class="flex flex-col gap-1.5 px-2">
               <span class="h-[3px] overflow-hidden rounded-full bg-(--as-chip)" aria-hidden="true">
-                <i class="block h-full rounded-full bg-(--as-ink) transition-[width] duration-500 ease-(--as-ease)" :style="{ width: `${(count / 4) * 100}%` }" />
+                <i class="onb-progress" :style="{ transform: `scaleX(${count / 4})` }" />
               </span>
-              <span class="text-xs text-(--as-muted)"><span class="text-(--as-ink)">{{ count }}</span> of 4 done</span>
+              <span class="text-xs text-(--as-muted)"><span :key="count" class="onb-num text-(--as-ink)">{{ count }}</span> of 4 done</span>
             </div>
             <ol class="grid gap-px">
               <li v-for="(s, i) in STEPS" :key="s.title">
@@ -207,7 +216,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
                   @click="go((i + 1) as OnboardingStep)"
                 >
                   <span class="onb-mark" aria-hidden="true">
-                    <UIcon v-if="done.has((i + 1) as OnboardingStep)" name="i-hugeicons-tick-02" class="size-[11px]" />
+                    <UIcon v-if="done.has((i + 1) as OnboardingStep)" name="i-hugeicons-tick-02" class="onb-pop size-[11px]" />
                   </span>
                   <span class="grid min-w-0 gap-px text-left">
                     <span class="onb-label">{{ s.title }}</span>
@@ -229,9 +238,8 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
         </aside>
 
         <div class="onb-card">
-          <Transition :name="`onb-${dir}`" mode="out-in" @after-enter="onEntered">
             <!-- 1 · Workspace -->
-            <form v-if="step === 1" key="1" novalidate @submit.prevent="values.workspace.trim() && next(true)">
+            <form v-if="step === 1" key="1" class="onb-step" :data-dir="dir" novalidate @submit.prevent="values.workspace.trim() && next(true)">
               <div class="onb-head">
                 <span class="onb-kicker">Step 1 of 4</span>
                 <h2 ref="heading" tabindex="-1" class="onb-title">Set up your workspace</h2>
@@ -270,21 +278,21 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
             </form>
 
             <!-- 2 · Tools -->
-            <form v-else-if="step === 2" key="2" novalidate @submit.prevent="next(true)">
+            <form v-else-if="step === 2" key="2" class="onb-step" :data-dir="dir" novalidate @submit.prevent="next(true)">
               <div class="onb-head">
                 <span class="onb-kicker">Step 2 of 4</span>
                 <h2 ref="heading" tabindex="-1" class="onb-title">Connect your tools</h2>
                 <p class="onb-text">Your agents can read from and act in the apps you connect. Change this anytime.</p>
               </div>
               <ul class="as-card grid rounded-xl py-1">
-                <li v-for="(tool, i) in TOOLS" :key="tool.id" class="flex h-14 items-center gap-3 px-3.5" :class="i ? 'shadow-[inset_0_1px_0_var(--as-line-soft)]' : ''">
+                <li v-for="(tool, i) in TOOLS" :key="tool.id" class="onb-rise flex h-14 items-center gap-3 px-3.5" :class="i ? 'shadow-[inset_0_1px_0_var(--as-line-soft)]' : ''" :style="{ animationDelay: `${i * 30}ms` }">
                   <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-white shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.12),0_1px_1.5px_rgba(0,0,0,0.08)]">
                     <UIcon :name="tool.logo" class="size-4" :class="tool.tint" />
                   </span>
                   <span class="grid min-w-0 flex-1 gap-0.5">
                     <span class="flex items-center gap-2 leading-[18px] font-medium text-(--as-ink)">
                       {{ tool.name }}
-                      <span v-if="values.tools.includes(tool.id)" class="rounded-md bg-success/10 px-[7px] py-px text-[11.5px]/4 font-normal text-success">Connected</span>
+                      <span v-if="values.tools.includes(tool.id)" class="onb-fade rounded-md bg-success/10 px-[7px] py-px text-[11.5px]/4 font-normal text-success">Connected</span>
                     </span>
                     <span class="truncate text-[12.5px]/[18px] text-(--as-muted)">{{ tool.text }}</span>
                   </span>
@@ -301,7 +309,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
             </form>
 
             <!-- 3 · Team -->
-            <form v-else-if="step === 3" key="3" novalidate @submit.prevent="sendInvites">
+            <form v-else-if="step === 3" key="3" class="onb-step" :data-dir="dir" novalidate @submit.prevent="sendInvites">
               <div class="onb-head">
                 <span class="onb-kicker">Step 3 of 4</span>
                 <h2 ref="heading" tabindex="-1" class="onb-title">Invite your team</h2>
@@ -311,7 +319,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
                 <label :for="`${id}-invite`" class="onb-field-label">Email addresses</label>
                 <div class="flex gap-2">
                   <div class="onb-input flex min-w-0 flex-1 flex-wrap items-center gap-1.5 !px-1.5 py-1" :data-invalid="inviteError ? '' : undefined">
-                    <span v-for="mail in values.invites" :key="mail" class="flex h-6 items-center gap-1.5 rounded-md bg-(--as-chip) pr-1 pl-1">
+                    <span v-for="mail in values.invites" :key="mail" class="onb-chip flex h-6 items-center gap-1.5 rounded-md bg-(--as-chip) pr-1 pl-1">
                       <span class="grid size-4 place-items-center rounded-full bg-(--as-chip-hover) text-[10px] text-(--as-text)" aria-hidden="true">{{ mail.charAt(0).toUpperCase() }}</span>
                       <span class="text-(--as-ink)">{{ mail }}</span>
                       <button type="button" class="grid size-4 place-items-center rounded text-(--as-muted) hover:text-(--as-ink)" :aria-label="`Remove ${mail}`" @click="values.invites = values.invites.filter(m => m !== mail)">
@@ -340,7 +348,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
                   </span>
                 </div>
                 <span :id="`${id}-invite-hint`" class="text-xs" :class="inviteError ? 'text-error' : 'text-(--as-muted)'" aria-live="polite">
-                  {{ inviteError || 'Separate several addresses with a comma or space.' }}
+                  <span :key="inviteError" class="onb-msg block">{{ inviteError || 'Separate several addresses with a comma or space.' }}</span>
                 </span>
               </div>
               <div class="as-card mt-5 flex items-center gap-3 rounded-xl px-3.5 py-3">
@@ -365,7 +373,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
             </form>
 
             <!-- 4 · Agent -->
-            <form v-else-if="step === 4" key="4" novalidate @submit.prevent="next(true)">
+            <form v-else-if="step === 4" key="4" class="onb-step" :data-dir="dir" novalidate @submit.prevent="next(true)">
               <div class="onb-head">
                 <span class="onb-kicker">Step 4 of 4</span>
                 <h2 ref="heading" tabindex="-1" class="onb-title">Create your first agent</h2>
@@ -373,11 +381,12 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
               </div>
               <div class="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Agent template" @keydown="moveTemplate">
                 <button
-                  v-for="t in TEMPLATES"
+                  v-for="(t, i) in TEMPLATES"
                   :key="t.id"
                   type="button"
                   role="radio"
-                  class="onb-template"
+                  class="onb-template onb-rise"
+                  :style="{ animationDelay: `${i * 40}ms` }"
                   :aria-checked="values.template === t.id"
                   :tabindex="values.template === t.id || (!values.template && t === TEMPLATES[0]) ? 0 : -1"
                   @click="values.template = t.id"
@@ -395,14 +404,16 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
                 <button type="button" class="onb-skip" @click="next(false)">Skip for now</button>
                 <span class="flex gap-2">
                   <Button variant="secondary" size="sm" icon="i-hugeicons-arrow-left-01" @click="go(3)">Back</Button>
-                  <Button type="submit" size="sm">Create agent</Button>
+                  <Button type="submit" size="sm" :loading="creating">{{ creating ? 'Creating agent…' : 'Create agent' }}</Button>
                 </span>
               </div>
             </form>
 
             <!-- Done -->
-            <div v-else key="done">
-              <span class="onb-done-check" aria-hidden="true"><UIcon name="i-hugeicons-tick-02" class="size-4" /></span>
+            <div v-else key="done" class="onb-step onb-step-done" :data-dir="dir">
+              <span class="onb-done-check" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M6.5 12.5l3.5 3.5 7.5-8" pathLength="1" /></svg>
+              </span>
               <div class="onb-head mt-4">
                 <h2 ref="heading" tabindex="-1" class="onb-title !mt-0">{{ values.workspace || workspace }} is ready</h2>
                 <p class="onb-text">
@@ -413,8 +424,8 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
                 <li v-for="(link, i) in [
                   { label: 'Chat', icon: 'i-hugeicons-bubble-chat', title: template ? `Say hello to your ${template.name} agent` : 'Start a chat', text: 'Open a chat and give it its first task.' },
                   { label: 'Integrations', icon: 'i-hugeicons-dashboard-square-02', title: 'Connect more tools', text: `${values.tools.length} connected – add the rest when you need them.` },
-                  { label: 'Analytics', icon: 'i-hugeicons-analytics-01', title: 'See how your workspace is doing', text: 'Usage, agent runs and time saved.' },
-                ]" :key="link.label" :class="i ? 'shadow-[inset_0_1px_0_var(--as-line-soft)]' : ''">
+                  { label: 'Analytics', icon: 'i-hugeicons-analytics-01', title: 'See how your workspace is doing', text: values.invites.length ? `${values.invites.length} ${values.invites.length === 1 ? 'teammate is' : 'teammates are'} on the way.` : 'Usage, agent runs and time saved.' },
+                ]" :key="link.label" class="onb-rise" :class="i ? 'shadow-[inset_0_1px_0_var(--as-line-soft)]' : ''" :style="{ animationDelay: `${200 + i * 50}ms` }">
                   <button type="button" class="flex h-14 w-full items-center gap-3 px-3.5 text-left hover:bg-(--as-hover)" @click="navigate(link.label)">
                     <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-(--as-chip) text-(--as-text)"><UIcon :name="link.icon" class="size-[15px]" /></span>
                     <span class="grid min-w-0 flex-1">
@@ -430,7 +441,6 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
                 <Button size="sm" icon-right="i-hugeicons-arrow-right-01" @click="navigate('Chat')">Open chat</Button>
               </div>
             </div>
-          </Transition>
         </div>
       </div>
     </div>
@@ -478,6 +488,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 }
 .onb-item {
   display: flex;
+  transition: background-color 0.14s ease;
   align-items: flex-start;
   gap: 10px;
   width: 100%;
@@ -502,6 +513,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
   border-radius: 50%;
   color: var(--as-ink);
   box-shadow: inset 0 0 0 1.5px var(--as-line-strong);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 .onb-item[data-state="current"] .onb-mark {
   box-shadow: inset 0 0 0 1.5px var(--as-ink);
@@ -625,34 +637,85 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
   height: 36px;
   border-radius: 50%;
   background: #1e8a4f;
-  color: #fff;
-  animation: onb-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: onb-pop 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-.onb-next-enter-active,
-.onb-prev-enter-active {
-  transition: opacity 0.24s, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+.onb-done-check svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: onb-draw 0.42s 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-.onb-next-leave-active,
-.onb-prev-leave-active {
-  transition: opacity 0.12s;
+:where(.dark) .onb-done-check svg {
+  stroke: #111113;
 }
-.onb-next-enter-from {
-  opacity: 0;
-  transform: translateX(12px);
+.onb-progress {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--as-ink);
+  transform-origin: left;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.onb-prev-enter-from {
-  opacity: 0;
-  transform: translateX(-12px);
+.onb-num {
+  display: inline-block;
+  animation: onb-rise 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-.onb-next-leave-to,
-.onb-prev-leave-to {
-  opacity: 0;
+/* The new step replaces the old one at once and slides in from the side it comes from */
+.onb-step {
+  animation: onb-in-next 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.onb-step[data-dir="prev"] {
+  animation-name: onb-in-back;
+}
+.onb-step-done {
+  animation-duration: 0.42s;
+}
+.onb-rise {
+  animation: onb-rise 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.onb-fade {
+  animation: onb-fade 0.24s ease backwards;
+}
+.onb-pop {
+  animation: onb-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.onb-chip {
+  animation: onb-chip 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.onb-msg {
+  animation: onb-msg 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes onb-in-next {
+  from { opacity: 0; transform: translateX(14px); }
+}
+@keyframes onb-in-back {
+  from { opacity: 0; transform: translateX(-14px); }
+}
+@keyframes onb-rise {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes onb-fade {
+  from { opacity: 0; }
 }
 @keyframes onb-pop {
   from { opacity: 0; transform: scale(0.6); }
 }
+@keyframes onb-chip {
+  from { opacity: 0; filter: blur(2px); transform: scale(0.85); }
+}
+@keyframes onb-msg {
+  from { opacity: 0; filter: blur(2px); transform: translateY(-3px); }
+}
+@keyframes onb-draw {
+  from { stroke-dashoffset: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .onb-next-enter-active, .onb-prev-enter-active, .onb-next-leave-active, .onb-prev-leave-active { transition: none; }
-  .onb-done-check { animation: none; }
+  .onb-step, .onb-rise, .onb-fade, .onb-pop, .onb-chip, .onb-msg, .onb-num, .onb-done-check, .onb-done-check svg { animation: none; }
+  .onb-progress { transition: none; }
 }
 </style>

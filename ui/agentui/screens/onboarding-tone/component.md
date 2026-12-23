@@ -29,7 +29,7 @@ Labels sit on top of their fields. Tone and reply length are radio groups with o
 
 ## Comparison with the original
 
-Dark and light at 1440 × 900: mean grey difference 0.17 and 0.15. The greetings and the nine test-chat replies match the original's text; an empty name falls back to "the <brand> assistant" as in the original.
+Dark and light at 1440 × 900: mean grey difference 0.17 and 0.15. Tone, length and the handover switch were compared as frame sequences in dark and light: one fill slides under the chosen option (380ms) and the test chat's reply fades in again. The greetings and the nine test-chat replies match the original's text; an empty name falls back to "the <brand> assistant" as in the original.
 
 ## Open points
 

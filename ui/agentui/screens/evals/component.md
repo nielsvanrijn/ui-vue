@@ -34,14 +34,17 @@ Pass rate counts a partial as half a pass; Avg score is the mean; Latency p50 th
 
 ## Comparison with the original
 
-Checked against the original's full-screen page (1440 × 900) in dark and light: default, version menu, a run in progress, loading and empty. Layout, sizes and colours match within a few pixels. Differences:
+Checked against the original's full-screen page (1440 × 900) in dark and light: default, version menu, a run in progress, loading and empty. Motion was compared as frame sequences in dark and light: the entrance (key figures rise with a 35 ms stagger, verdict pills pop) and a whole run, which takes the original's per-case timing (about 5 s for 25 cases), shows waiting cases as Queued, keeps the running case selected and in view, and ends with a 2.2 s toast. Reviewing the last prompt change shows "Prompt changes reviewed".
+
+The test case card keeps the original's height and its table scrolls inside it. Layout, sizes and colours match within a few pixels. Differences:
 - The chart's middle x label is v6 (KPI Chart picks the lower middle); the original shows v7.
 - The loading chart's bars are lighter than the original's.
 - The diff label sits about 10px further left; the original indents it.
-- The finished-run toast is our own styling (dark pill in light, light pill in dark), seen once on the original.
 
 ## Open points
 
+- KPI Chart draws its line with plain `ease`; the original uses the screen's ease-out curve.
+- Inline Diff's accept / reject collapse runs 330 ms; the original's takes 460 ms. On load Inline Diff briefly shows its "All changes reviewed" bar before the tools fade in.
 - Picking an older version only relabels the chip and the output column; the original may swap the figures too.
 - Under 1000px the right column moves under the chart by viewport width, not by the shell's width.
 - The demo's Data / Loading / Empty switch sits under the shell, as on the original's page.

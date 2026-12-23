@@ -396,6 +396,10 @@ function onKey(e: KeyboardEvent) {
 }
 .acp-head {
   margin: 0 0 6px;
+  transition: margin-bottom 260ms cubic-bezier(0.32, 0.72, 0.24, 1);
+}
+.acp-head:has(> button[aria-expanded="false"]) {
+  margin-bottom: 0;
 }
 .acp-head button {
   display: inline-flex;
@@ -409,6 +413,9 @@ function onKey(e: KeyboardEvent) {
   font-size: 13px;
   font-weight: 500;
 }
+.acp-head button {
+  transition: background-color 120ms ease;
+}
 .acp-head button:hover {
   background: var(--as-chip);
 }
@@ -417,7 +424,7 @@ function onKey(e: KeyboardEvent) {
   height: 13px;
   color: var(--as-muted);
   transform: rotate(-90deg);
-  transition: transform 200ms var(--as-ease);
+  transition: transform 220ms ease;
 }
 .acp-chev[data-open] {
   transform: none;
@@ -425,13 +432,18 @@ function onKey(e: KeyboardEvent) {
 .acp-fold {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 240ms var(--as-ease);
+  transition: grid-template-rows 260ms cubic-bezier(0.32, 0.72, 0.24, 1);
 }
 .acp-fold[data-open] {
   grid-template-rows: 1fr;
 }
+.acp-fold[data-open] > div {
+  opacity: 1;
+}
 .acp-fold > div {
   min-height: 0;
+  opacity: 0;
+  transition: opacity 200ms ease;
   margin: 0 -4px;
   padding: 0 4px;
   overflow: hidden;

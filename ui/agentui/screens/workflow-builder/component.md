@@ -48,12 +48,13 @@ Checked at 1440 × 900 against the original's full-screen page in dark and light
 
 - Layout and tokens come from the original's computed styles: 272 × 110 cards, kind tags 26px above, 18px dot grid at 90%, curve control offsets of 28px, Yes/No tags, port sizes, palette 216px, settings 320px, run panel 280px (min 160), toolbar centred between the palette and the settings. Node positions, the opening view (90%, same offset) and the run's glide match within a few px.
 - Icons are the original's Hugeicons, matched by rendering its SVGs against the installed set (sidebar, palette, toolbar, tabs, Publish).
-- Run timing follows the original: about 1.5s per step and 0.55s along each curve; durations and credits from `stepResults` (1.96s, 3.20 credits for the sample).
+- Run timing follows the original: about 1.5s per step and 0.53s along each curve; durations and credits from `stepResults` (1.96s, 3.20 credits for the sample).
+- Motion was compared frame by frame (screenshot sequences and the page's running animations) in dark and light: the run (panel 340ms, trace 1.5s, chip swap, curve draw, arrival glow, 600ms glide), palette and settings (slide in, close at once), the picker and toolbar hover. The Running chip is neutral with a blue spinner, and the Run button stays solid as "Running…".
 
 Differences:
 
 - The agent icon (`ai-brain-01`) and the comment tool icon (`comment-01`) are the closest in the installed set; the original's are not in it.
-- The trace round a running card and the travelling colour on the curves are our own take (a dashed SVG stroke and a dash-draw), not measured frame by frame.
+- The trace round a running card (three dashes and a soft glow) and the arrival glow are rebuilt from the frames; their exact shapes may differ slightly.
 - Settings fields for types the sample doesn't use (Schedule, Webhook, Calculation, File parser, Validation, Merge, Wait, Loop, Send email, Webhook call, End) are kept to Display name, Connections and Output schema; their option lists are ours.
 - The org menu is in our words; the project menu and the select options (models, sources, tables) are made up, as the original's weren't captured.
 - Path-bar and settings menus are inline popovers, not the shell's dropdowns (they scale with the docs stage).

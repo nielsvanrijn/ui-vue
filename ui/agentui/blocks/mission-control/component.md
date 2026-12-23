@@ -6,7 +6,7 @@ All agents at a glance: what happened since you looked on top (a curve), who run
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `agents` | `MissionAgent[]` | | `{ id, name, model?, avatar?, status, task, ask?, error?, cost?, started?, ended?, tools?, children? }` |
+| `agents` | `MissionAgent[]` | | `{ id, name, model?, avatar?, status, task, ask?, asked?, error?, cost?, started?, ended?, tools?, children? }`; `asked` is when it started waiting (the inbox counts from it) |
 | `events` | `MissionEvent[]` | | `{ id, agent, at, kind: 'done' \| 'needs' \| 'failed', title, detail?, logo?, count? }` |
 | `since` | `number` | | When you last looked (epoch ms); the curve starts here |
 | `now` | `number` | | Clock for running times and the curve's end; ticks every second without it |
@@ -35,6 +35,8 @@ Differences:
 - The fleet is a compact rebuild, not Agent Fleet itself: Agent Fleet's 96px cards and 584px wide layout don't fit beside the inbox, and it has no way to point at one agent. Cards are 74px as in the original; sub-agent cards widen to 240px when there is room.
 - The original also has an Agents / Inbox switch on narrow widths (hidden in its desktop demo); ours stacks the inbox under the fleet instead.
 - Long inbox details can truncate a few pixels earlier than the original's.
+
+Motion: frame sequences and the browser's animation list compared in dark and light (load, filter switch). The curve stands from the first frame with its dots popping in (360 ms), the filter has a sliding fill (380 ms), the inbox fades in from 40% with its status icons popping, and fleet, inbox and dot transitions use the original's timings. Running times render on the server, and the demo's clocks read like the original's on load (26m 05s running, 14m 00s waiting; the inbox counts from `asked`).
 
 ## Open points
 

@@ -17,12 +17,13 @@ const GROUPS: ShellGroup[] = [{
 }]
 const RUN_MIN = 160
 const RUN_HEAD = 44
-const STEP_GAP = 7000
-const TICK = 200
+const STEP_GAP = 5000
+const FIRST_STEP = 5000
+const TICK = 1000
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Button from '../../buttons/button/Button.vue'
@@ -128,10 +129,14 @@ onMounted(() => {
   const first = own.value.find(c => c.id === 'c15')
   if (first?.status === 'running') later(Math.max(300, SAMPLE_FIRST_DONE.ms - (now.value - first.at)), () => patch('c15', { status: 'done', ...SAMPLE_FIRST_DONE }))
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  steps = setInterval(() => {
+  const next = () => {
     if (paused.value) return
     run(SAMPLE_STEPS[stepIndex++ % SAMPLE_STEPS.length]!, `live${made++}`)
-  }, STEP_GAP)
+  }
+  later(FIRST_STEP, () => {
+    next()
+    steps = setInterval(next, STEP_GAP)
+  })
 })
 onBeforeUnmount(() => {
   clearInterval(clock)
@@ -218,6 +223,26 @@ const chartSelected = computed(() => (selection.value?.kind === 'agent' ? '@agen
 /* ---------- Table ---------- */
 
 const tab = ref<'calls' | 'failed'>('calls')
+
+// The tab fill slides to the picked tab once it is measured
+const tablist = useTemplateRef<HTMLElement>('tablist')
+// The picker dims the whole shell, sidebar included
+const shell = useTemplateRef<{ $el: HTMLElement }>('shell')
+const fill = ref<{ x: number, w: number } | null>(null)
+function measureFill() {
+  const b = tablist.value?.querySelector<HTMLElement>(`[data-tab="${tab.value}"]`)
+  if (b) fill.value = { x: b.offsetLeft, w: b.offsetWidth }
+}
+let fillRo: ResizeObserver | undefined
+watch(tablist, (el) => {
+  fillRo?.disconnect()
+  if (!el) return
+  fillRo = new ResizeObserver(measureFill)
+  fillRo.observe(el)
+  measureFill()
+}, { flush: 'post' })
+watch(tab, () => nextTick(measureFill))
+onBeforeUnmount(() => fillRo?.disconnect())
 const filterTool = computed(() => (selection.value?.kind === 'tool' ? selection.value.id : null))
 const rows = computed(() => inRange.value.filter(c => (tab.value === 'failed' ? c.status === 'failed' : true) && (!filterTool.value || c.tool === filterTool.value)))
 function tabKey(e: KeyboardEvent) {
@@ -350,6 +375,7 @@ const ready = computed(() => !props.loading && !props.empty)
 
 <template>
   <AppShell
+    ref="shell"
     :active="current"
     :workspace="workspace"
     :nav="NAV"
@@ -360,7 +386,7 @@ const ready = computed(() => !props.loading && !props.empty)
     <div ref="screen" class="atc relative flex h-full min-h-0" @keydown="onKey">
       <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
 
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div class="atc-content flex min-h-0 min-w-0 flex-1 flex-col" :data-panel="selection && ready ? '' : undefined">
         <!-- Chart -->
         <div class="atc-area relative flex min-h-0 flex-1 flex-col overflow-auto">
           <div class="flex h-[38px] shrink-0 items-center justify-between gap-2 px-2.5 pt-2.5">
@@ -413,11 +439,14 @@ const ready = computed(() => !props.loading && !props.empty)
             @dblclick="runH = 320"
           />
           <header class="atc-run__head flex h-11 shrink-0 items-center gap-2 pr-2 pl-2.5">
-            <div class="flex gap-0.5" role="tablist" aria-label="Tool calls" @keydown="tabKey">
+            <div ref="tablist" class="relative flex gap-0.5" role="tablist" aria-label="Tool calls" @keydown="tabKey">
+              <span v-if="fill" class="atc-tabfill absolute top-0 left-0 h-7 rounded-md" :style="{ transform: `translateX(${fill.x}px)`, width: `${fill.w}px` }" aria-hidden="true" />
               <button
                 type="button"
                 role="tab"
                 class="atc-tab"
+                data-tab="calls"
+                :data-filled="fill ? '' : undefined"
                 :aria-selected="tab === 'calls'"
                 :tabindex="tab === 'calls' ? 0 : -1"
                 @click="tab = 'calls'; folded = false"
@@ -428,6 +457,8 @@ const ready = computed(() => !props.loading && !props.empty)
                 type="button"
                 role="tab"
                 class="atc-tab"
+                data-tab="failed"
+                :data-filled="fill ? '' : undefined"
                 :aria-selected="tab === 'failed'"
                 :aria-label="ready ? `Failed, ${summary.failed}` : 'Failed'"
                 :tabindex="tab === 'failed' ? 0 : -1"
@@ -525,7 +556,7 @@ const ready = computed(() => !props.loading && !props.empty)
       <Transition name="atc-slide">
         <DetailPanel
           v-if="selection && ready"
-          class="m-[9px] ml-0 w-[390px] shrink-0"
+          class="absolute top-[9px] right-[9px] bottom-[9px] z-[2] w-[390px]"
           :selection="selection"
           :agent="agent"
           :agent-state="agentState"
@@ -544,15 +575,16 @@ const ready = computed(() => !props.loading && !props.empty)
         />
       </Transition>
 
-      <ConnectPicker
-        v-if="picker"
-        :agent="agent"
-        :connected="toolList"
-        :available="availableList"
-        @close="closePicker"
-        @connect="connect"
-        @open-tool="pickerOpen"
-      />
+      <Teleport v-if="picker" :to="shell?.$el" :disabled="!shell?.$el">
+        <ConnectPicker
+          :agent="agent"
+          :connected="toolList"
+          :available="availableList"
+          @close="closePicker"
+          @connect="connect"
+          @open-tool="pickerOpen"
+        />
+      </Teleport>
     </div>
   </AppShell>
 </template>
@@ -587,6 +619,7 @@ const ready = computed(() => !props.loading && !props.empty)
   font-size: 13px;
   font-weight: 500;
 }
+.atc-tbtn { transition: background-color 140ms ease; }
 .atc-tbtn:hover { background: var(--as-chip-hover); }
 .atc-tbtn:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 1px; }
 .atc-run { background: var(--as-main); box-shadow: inset 0 0.5px 0 var(--as-line-strong); }
@@ -604,8 +637,11 @@ const ready = computed(() => !props.loading && !props.empty)
   color: var(--as-muted);
   font-size: 13px;
 }
+.atc-tab { position: relative; transition: color 200ms ease; }
 .atc-tab:hover { color: var(--as-ink); }
 .atc-tab[aria-selected='true'] { background: var(--as-chip); color: var(--as-ink); }
+.atc-tab[data-filled] { background: none; }
+.atc-tabfill { background: var(--as-chip); transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1); }
 .atc-tab:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 .atc-tab__count {
   min-width: 16px;
@@ -619,15 +655,21 @@ const ready = computed(() => !props.loading && !props.empty)
 }
 :where(.dark, [data-theme='dark']) .atc-tab__count { background: rgba(255, 53, 35, 0.17); color: #ff8a7a; }
 .atc-filter { background: var(--as-chip); }
+/* The content makes room for the panel while the panel slides in */
+.atc-content { transition: margin-right 300ms var(--as-ease); }
+.atc-content[data-panel] { margin-right: 399px; }
 .atc-slide-enter-active,
-.atc-slide-leave-active { transition: opacity 200ms ease, transform 240ms var(--as-ease); }
+.atc-slide-leave-active { transition: opacity 260ms var(--as-ease), transform 260ms var(--as-ease); }
 .atc-slide-enter-from,
-.atc-slide-leave-to { opacity: 0; transform: translateX(16px); }
+.atc-slide-leave-to { opacity: 0; transform: translateX(8px); }
 @container (max-width: 760px) {
   .atc-sum__time { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .atc-slide-enter-active,
-  .atc-slide-leave-active { transition: none; }
+  .atc-slide-leave-active,
+  .atc-content,
+  .atc-tabfill,
+  .atc-tab { transition: none; }
 }
 </style>

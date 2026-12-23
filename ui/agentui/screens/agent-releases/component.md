@@ -9,11 +9,11 @@ A new agent version rolling out step by step, inside the App Shell. The rollout 
 
 ## Props
 
-`title` (`'Releases'`), `agent`, `releases` (newest first; left out: a sample whose rollout steps from 5 % to everyone every 12 seconds), `metrics`, `runs` (`{ stable, canary }`), `stages` (`[0.05, 0.25, 0.5, 1]`), `nextStepAt` (epoch ms, shown as a countdown), `now`, `defaultOpen` (`'r15'`), `loading`, `empty`.
+`title` (`'Releases'`), `agent`, `releases` (newest first; left out: a sample on a half-speed clock whose rollout steps from 5 % to everyone every 16 seconds), `metrics`, `runs` (`{ stable, canary }`), `stages` (`[0.05, 0.25, 0.5, 1]`), `nextStepAt` (epoch ms, shown as a countdown), `now`, `defaultOpen` (`'r15'`), `loading`, `empty`.
 
 ## Emits
 
-`promote(release, share)` (the last step is Finish), `pause(release, paused)`, `rollback(release)`, `newRelease()`, `navigate(label)`.
+`promote(release, share)`, `finish(release)` (past the last step, the release goes live), `pause(release, paused)`, `rollback(release)`, `newRelease()`, `navigate(label)`.
 
 ## Keyboard and accessibility
 
@@ -22,11 +22,11 @@ A new agent version rolling out step by step, inside the App Shell. The rollout 
 
 ## Motion
 
-The bar steps from share to share with a sweeping sheen and a glowing leading edge while the rollout runs; the new version's numbers wander less as its runs grow. Paused or done, the bar holds still. No sheen under reduced motion.
+The bar steps from share to share with a sweeping sheen and a pulsing leading edge while the rollout runs. The run counters tick up continuously and the new version's numbers re-roll every 1.4 s, wandering less as its runs grow. Rows and rollout steps slide in, Pause / Roll back / Promote / Finish show a short toast. Paused or done, the bar holds still. No sheen, toast motion or slide-ins under reduced motion.
 
 ## Checked
 
-Compared at 1440×900 with the original in dark and light, including loading and empty, Pause / Resume, Promote to the end (the live version retires) and a rolled-back release.
+Compared at 1440×900 with the original in dark and light, including loading and empty, Pause / Resume, Promote to 100 % and Finish (the live version retires) and a rolled-back release. Motion was compared frame by frame (entrance, sheen and glow, step timing, toasts, panel switch) in dark and light.
 
 ## Open points
 

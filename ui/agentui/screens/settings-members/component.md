@@ -20,8 +20,9 @@ Events: `navigate(label)` with a settings page, "Usage & limits" or "Back to app
 
 - The table uses table roles; every checkbox, role, plan and row menu carries the person's name in its label. Select all goes indeterminate for a partial selection.
 - With people selected the toolbar shows "n selected", Clear and a Change menu (role, plan, remove). You are never removed, and the last admin can't step down.
-- Invite is a small form under the button: one or more emails, a role, Enter sends, Escape closes. It checks the 10 seats.
-- Export downloads the list as CSV. Every change is announced in a status toast.
+- The tab panel rises in when shown (380ms) and its rows follow 35ms apart (420ms each).
+- Invite is a small popover form under the button: one or more emails, a role, Enter sends, Escape closes. It checks the 10 seats.
+- Export downloads the list as CSV ("6 members exported"). Every change is announced in a status toast.
 - Teams: count, New team (inline form), each team with its avatar stack and a menu to delete it.
 - In narrow panels the numbers stack, search takes its own line and plan and usage give way to name and role.
 
@@ -29,7 +30,11 @@ Events: `navigate(label)` with a settings page, "Usage & limits" or "Back to app
 
 Checked at 1440 × 900 against the original's full-screen page in dark and light, the invite form, the Teams tab, and the Loading and Empty states. Mean grey difference over the first 760px: 0.39 (dark) and 0.44 (light) on a 0–255 scale. The rest is avatar hues (ours come from a hash of the id) and icon shapes.
 
+Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
+
 ## Open points
 
 - The row menus are our own (the docs name them only).
 - Team editing beyond create and delete is not built.
+- The Members / Teams tabs are the shared Segmented Control; the original's tab pill slides with transform and width over 340ms (ours left/right 220/160ms).
+- The role filter is a Dropdown Menu; the original opens a filter popover with chips.

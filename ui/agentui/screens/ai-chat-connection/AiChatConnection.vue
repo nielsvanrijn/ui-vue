@@ -129,6 +129,8 @@ onBeforeUnmount(stop)
 const fixed = computed(() => fields.value.find(f => f.id === 'organization')?.value === NEW_ORG)
 const testing = computed(() => health.value === 'testing')
 
+const CHECK_MS = [520, 550, 570, 580, 560]
+
 /** Runs the five checks one after another; resolves with whether all passed */
 async function runChecks(g: number) {
   emit('test')
@@ -142,14 +144,16 @@ async function runChecks(g: number) {
     model: ok ? { state: 'ok', detail: 'gpt-5.1 answered a test call · 9 tokens', took: '1.2s' } : { state: 'skip', detail: 'Skipped – needs the organization check' },
     usage: { state: 'ok', detail: '$412 of $500 left this month', took: '64ms' },
   }
-  for (const c of checks.value) {
+  for (const [i, c] of checks.value.entries()) {
+    if (i && !(await sleep(65, g))) return false
     c.state = 'running'
     c.detail = 'Checking…'
     const r = results[c.id]!
-    if (!(await sleep(r.state === 'skip' ? 300 : c.id === 'model' ? 1300 : 750, g))) return false
+    if (!(await sleep(CHECK_MS[i]!, g))) return false
     Object.assign(c, r)
     announce.value = `${c.title}: ${r.state === 'ok' ? 'passed' : r.state === 'warn' ? 'failed' : 'skipped'}. ${r.detail}`
   }
+  if (!(await sleep(ok ? 190 : 130, g))) return false
   health.value = ok ? 'works' : 'broken'
   return ok
 }
@@ -159,11 +163,12 @@ async function diagnose(text: string) {
   const g = gen
   fields.value = freshFields()
   checks.value = freshChecks()
-  health.value = 'idle'
+  health.value = 'broken'
   asks.value = {}
+  chipsUsed.value = new Set()
   reset([{ id: 'u0', role: 'user', text }])
   say('I\'ll test the connection step by step – nothing changes until you say so.')
-  if (!(await sleep(900, g))) return
+  if (!(await sleep(700, g))) return
   if (!(await runChecks(g))) {
     if (g !== gen) return
     say(`Found it: the **Organization** field still says \`${OLD_ORG}\`, the workspace you left on Nov 12. The key belongs to **Northwind** (\`${NEW_ORG}\`). OpenAI turns down every call where the two don't match – that's the 401.`, 'apply')
@@ -182,43 +187,81 @@ async function answer(askId: string, action: string) {
   if (askId === 'apply') {
     if (action !== 'apply') {
       a.resolved = 'Not now'
-      say('OK – nothing changed. Say the word when you want to try it.')
+      if (await sleep(380, g)) say('Okay – nothing changed. The connection keeps failing until the organization matches the key.', 'next-apply')
       return
     }
     a.resolved = 'Applied – testing again'
-    const org = fields.value.find(f => f.id === 'organization')!
-    org.was = org.value
-    org.value = NEW_ORG
-    emit('apply', 'organization', NEW_ORG)
-    glow.value = true
-    setTimeout(() => (glow.value = false), 1400)
-    if (await runChecks(g)) {
-      say('All 5 checks pass – a test call to `gpt-5.1` answered in 1.2s.', 'save')
-      asks.value.save = {
-        title: 'Save the connection?',
-        text: 'Write post and 2 other workflows use it from their next run',
-        actions: [{ id: 'save', label: 'Save connection' }, { id: 'no', label: 'Not yet' }],
-      }
-    }
+    fix()
+    if (await sleep(520, g)) await testFixed(g)
   }
   else if (askId === 'save') {
     if (action !== 'save') {
       a.resolved = 'Not yet'
-      say('Not saved – the fix stays a draft until you save it.')
+      if (await sleep(375, g)) say('Okay – it stays unsaved for now. Save it here or from the chat whenever you\'re ready.', 'next-save')
       return
     }
-    save()
+    void save()
   }
 }
 
-function save() {
+function fix() {
+  const org = fields.value.find(f => f.id === 'organization')!
+  if (org.value === NEW_ORG) return
+  org.was = org.value
+  org.value = NEW_ORG
+  emit('apply', 'organization', NEW_ORG)
+  glow.value = true
+  setTimeout(() => (glow.value = false), 1400)
+}
+
+async function testFixed(g: number) {
+  if (!(await runChecks(g))) return
+  say('All 5 checks pass – a test call to `gpt-5.1` answered in 1.2s.', 'save')
+  asks.value.save = {
+    title: 'Save the connection?',
+    text: 'Write post and 2 other workflows use it from their next run',
+    actions: [{ id: 'save', label: 'Save connection' }, { id: 'no', label: 'Not yet' }],
+  }
+}
+
+async function save() {
   if (health.value !== 'works') return
   const a = asks.value.save
   if (a && !a.resolved) a.resolved = 'Saved'
   for (const f of fields.value) f.was = undefined
   health.value = 'saved'
   emit('save')
-  say('Saved. Write post runs with the new organization from its next run.')
+  if (await sleep(380, gen)) say('Saved. Write post uses it from its next run – the **3 posts** that failed since Monday can run again now.', 'next-done')
+}
+
+/* ---------- Follow-up prompts under a message ---------- */
+const NEXT: Record<string, string[]> = {
+  'next-apply': ['Apply the fix'],
+  'next-save': ['Save the connection'],
+  'next-done': ['Re-run the 3 failed posts', 'Test the Slack connection'],
+}
+const chipsUsed = ref(new Set<string>())
+async function follow(block: string, text: string) {
+  chipsUsed.value = new Set([...chipsUsed.value, block])
+  emit('prompt', text)
+  const g = gen
+  ask(text)
+  if (text === 'Save the connection') {
+    if (await sleep(380, g)) void save()
+    return
+  }
+  if (!(await sleep(470, g))) return
+  if (text === 'Apply the fix') {
+    fix()
+    say('Applying it and testing again.')
+    if (await sleep(500, g)) await testFixed(g)
+  }
+  else if (text === 'Re-run the 3 failed posts') {
+    say('Started – the 3 posts run again now. I\'ll tell you if one fails.')
+  }
+  else {
+    say('Slack is next – open it under Connections and I\'ll test it the same way.')
+  }
 }
 
 async function retest() {
@@ -269,7 +312,7 @@ watch(() => props.loading, (v) => {
 })
 
 const passed = computed(() => checks.value.filter(c => c.state === 'ok').length)
-const checksLabel = computed(() => (testing.value ? 'Testing…' : checks.value.every(c => c.state === 'idle') ? 'Not tested yet' : `${passed.value} of ${checks.value.length} passed`))
+const checksLabel = computed(() => (checks.value.some(c => c.state === 'running') ? 'Testing…' : checks.value.every(c => c.state === 'idle') ? 'Not tested yet' : `${passed.value} of ${checks.value.length} passed`))
 const waitingAsk = computed(() => Object.values(asks.value).some(a => !a.resolved))
 const busy = computed(() => streaming.value || testing.value)
 
@@ -312,7 +355,14 @@ function go(label: string) {
       <template #chat>
         <AssistantPane :messages="messages" :mark="MARK" :busy="busy" :loading="loading" placeholder="Ask about the connection…" @send="send" @new-chat="intro">
           <template #block="{ message }">
-            <div v-if="message.block && asks[message.block]" class="acn-ask">
+            <div v-if="NEXT[message.block!]" class="-mt-1 flex flex-col">
+              <template v-if="!chipsUsed.has(message.block!)">
+                <button v-for="s in NEXT[message.block!]" :key="s" type="button" class="acn-suggest" @click="follow(message.block!, s)">
+                  <UIcon name="i-hugeicons-arrow-right-01" class="mt-[3px] size-3.5 shrink-0 text-(--as-muted)" />{{ s }}
+                </button>
+              </template>
+            </div>
+            <div v-else-if="message.block && asks[message.block]" class="acn-ask">
               <span v-if="asks[message.block]!.resolved" class="flex items-center gap-2 text-[12.5px] text-(--as-muted)">
                 <UIcon name="i-hugeicons-tick-02" class="size-3.5 text-(--acn-good)" />{{ asks[message.block]!.resolved }}
               </span>
@@ -509,10 +559,10 @@ function go(label: string) {
   border-radius: 0;
 }
 .acn-fields > div[data-glow] {
-  animation: acn-glow 1.4s ease-out;
+  animation: acn-glow 1.4s var(--as-ease);
 }
 @keyframes acn-glow {
-  25% { box-shadow: inset 0 0 0 1px var(--acn-info), 0 0 18px color-mix(in srgb, var(--acn-info) 30%, transparent); }
+  from { background-color: color-mix(in srgb, var(--acn-info) 14%, transparent); }
 }
 .acn-fields dt {
   display: flex;
@@ -588,7 +638,7 @@ function go(label: string) {
   height: 22px;
   border-radius: 5px;
   color: var(--as-muted);
-  animation: acn-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation: acn-pop 320ms var(--as-ease) backwards;
 }
 .acn-badge[data-state="idle"] {
   box-shadow: inset 0 0 0 1px var(--as-line-strong);
@@ -614,7 +664,12 @@ function go(label: string) {
     opacity: 0;
     transform: scale(0.6);
   }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
 }
+
 .acn-shimmer {
   background: linear-gradient(90deg, var(--as-muted) 30%, var(--as-strong) 50%, var(--as-muted) 70%) 0 0 / 300% 100%;
   -webkit-background-clip: text;
@@ -633,7 +688,7 @@ function go(label: string) {
   padding: 12px;
   border-radius: 10px;
   background: var(--as-chip);
-  animation: acn-in 320ms var(--as-ease) backwards;
+  animation: acn-in 260ms var(--as-ease) backwards;
 }
 .acn-ask:has(> span:only-child) {
   padding: 8px 12px;
@@ -672,7 +727,7 @@ function go(label: string) {
 .acn-suggest {
   display: flex;
   gap: 8px;
-  padding: 5px 0;
+  padding: 5px 6px;
   color: var(--as-ink);
   text-align: start;
   line-height: 20px;

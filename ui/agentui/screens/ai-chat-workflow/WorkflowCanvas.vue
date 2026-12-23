@@ -106,15 +106,13 @@ function home() {
   const { w } = size()
   view.x = WORLD_W * s + 2 * PAD <= w ? (w - WORLD_W * s) / 2 : PAD
 }
-/** Glides so a step is in view */
+/** Glides so a step sits in the middle, without scrolling past either end of the flow */
 function reveal(id: string) {
-  const s = byId(id)
   const { w } = size()
-  const p = stepPos(s)
-  const left = p.x * view.s + view.x
-  const right = (p.x + CARD_W) * view.s + view.x
-  if (right > w - PAD) view.x -= right - (w - PAD)
-  else if (left < PAD) view.x += PAD - left
+  const p = stepPos(byId(id))
+  const x = w / 2 - (p.x + CARD_W / 2) * view.s
+  const min = w - PAD - WORLD_W * view.s
+  view.x = min >= PAD ? (w - WORLD_W * view.s) / 2 : Math.min(PAD, Math.max(min, x))
 }
 function zoom(f: number) {
   const { w, h } = size()
@@ -153,10 +151,33 @@ const active = computed(() => {
   if (run.length) return run[run.length - 1]!.id
   return props.shown[props.shown.length - 1]
 })
-watch(active, (id) => {
+// Glide to a step when it starts running or drops in; a run ending leaves the view where it is
+const runningStep = computed(() => STEPS.filter(s => props.states[s.id] === 'running').pop()?.id)
+watch([runningStep, () => props.shown.length], ([run], [ranBefore, shownBefore]) => {
+  const id = run && run !== ranBefore ? run : props.shown.length !== shownBefore ? props.shown[props.shown.length - 1] : undefined
   if (id && follow.value) nextTick(() => reveal(id))
 })
 watch(() => props.ghost || props.loading, () => nextTick(home))
+
+// Light trail on a running edge: stacked dashes that thin towards the tail
+const TRAIL = 8
+const lit = new WeakSet<Element>()
+function runLight(el: unknown) {
+  if (!(el instanceof SVGGElement) || lit.has(el)) return
+  lit.add(el)
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  el.querySelectorAll('path').forEach((p, i) => {
+    const L = p.getTotalLength()
+    const shift = i * 2.75
+    const end = -L - shift
+    p.style.strokeDasharray = `${44 - i * 5.5} ${L + 88}`
+    p.animate([
+      { strokeDashoffset: 44 - shift, opacity: 1 },
+      { offset: 0.72, strokeDashoffset: end, opacity: 0 },
+      { strokeDashoffset: end, opacity: 0 },
+    ], { duration: (L > 150 ? 1400 : 700) / 0.72, iterations: Infinity, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both' })
+  })
+}
 
 let ro: ResizeObserver | undefined
 onMounted(() => {
@@ -282,7 +303,9 @@ defineExpose({ fit })
       <svg class="caw-lines" :width="WORLD_W" :height="WORLD_H" aria-hidden="true">
         <g v-for="e in edges" :key="`${e.from}-${e.to}`" :data-state="e.state">
           <path class="caw-line" :d="e.d" :pathLength="e.state === 'skipped' ? undefined : 1" />
-          <path v-if="e.light && !loading" class="caw-light" :d="e.d" pathLength="1" />
+          <g v-if="e.light && !loading" :ref="runLight" class="caw-light">
+            <path v-for="i in TRAIL" :key="i" :d="e.d" />
+          </g>
         </g>
       </svg>
       <span
@@ -480,7 +503,7 @@ defineExpose({ fit })
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  transition: transform 520ms var(--as-ease);
+  transition: transform 600ms var(--as-ease);
 }
 .caw-stage[data-dragging] .caw-world {
   transition: none;
@@ -518,13 +541,12 @@ g[data-state="skipped"] > .caw-line {
   stroke-dasharray: 3 4;
   animation: none;
 }
-.caw-light {
+.caw-light path {
   fill: none;
-  stroke: color-mix(in srgb, var(--caw-run), #fff 45%);
+  stroke: var(--caw-run);
   stroke-width: 1.5;
   stroke-linecap: round;
-  stroke-dasharray: 0.22 1.5;
-  animation: caw-flow 1.1s linear infinite;
+  stroke-dasharray: 0 1e4;
 }
 .caw-port {
   fill: var(--as-card);
@@ -645,7 +667,7 @@ g[data-state="skipped"] > .caw-line {
   color: var(--caw-warn);
 }
 .caw-node[data-state="running"] .caw-node__task {
-  background: linear-gradient(90deg, var(--as-muted) 0, var(--as-muted) 35%, var(--as-strong) 50%, var(--as-muted) 65%, var(--as-muted) 100%) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, var(--as-muted) 0, var(--as-muted) 35%, var(--as-strong) 50%, var(--as-muted) 65%, var(--as-muted) 100%) 0 0 / 260% 100%;
   background-clip: text;
   color: transparent;
   animation: caw-shine 2s linear infinite;
@@ -856,7 +878,7 @@ g[data-state="skipped"] > .caw-line {
 @keyframes caw-pop {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
+    transform: translateY(6px) scale(0.97);
   }
 }
 @keyframes caw-draw {
@@ -867,15 +889,7 @@ g[data-state="skipped"] > .caw-line {
 @keyframes caw-land {
   from {
     opacity: 0;
-    transform: translate(-50%, calc(-100% + 2px));
-  }
-}
-@keyframes caw-flow {
-  from {
-    stroke-dashoffset: 0.22;
-  }
-  to {
-    stroke-dashoffset: -1.2;
+    transform: translate(-50%, calc(-100% - 4px)) scale(0.85);
   }
 }
 @keyframes caw-shine {
@@ -883,7 +897,7 @@ g[data-state="skipped"] > .caw-line {
     background-position: 100% 0;
   }
   to {
-    background-position: -100% 0;
+    background-position: -160% 0;
   }
 }
 @keyframes caw-glow {

@@ -34,9 +34,9 @@ export interface GateWay {
 
 const COLS = 10
 // The step from one card to the next, in ms
-const T = { light1: 300, land: 820, light2: 1300, route: 1760, run: 460 }
-// Comet layers: length in px, opacity
-const COMET = [[24, 0.18], [18, 0.35], [12, 0.6], [6, 1]] as const
+const T = { land: 620, light2: 980, rest: 1714, off: 1806, run: 560 }
+// Comet layers: length as a share of the wire, opacity
+const COMET = [[0.7, 0.18], [0.525, 0.35], [0.35, 0.6], [0.175, 1]] as const
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 </script>
@@ -141,8 +141,9 @@ const reduced = ref(false)
 const busyIn = ref(false)
 const busyGate = ref(false)
 const lit = ref<'in' | 'auto' | 'review' | null>(null)
-const bump = ref<'auto' | 'review' | null>(null)
 const sliding = ref<string>()
+// The landed square keeps a ring until the light leaves the gate
+const fresh = ref<string>()
 const live = ref('')
 let timers: ReturnType<typeof setTimeout>[] = []
 const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms))
@@ -161,30 +162,27 @@ watch(() => newest.value?.id, (id, old) => {
     return
   }
   busyIn.value = true
-  later(T.light1, () => {
-    busyIn.value = false
-    lit.value = 'in'
-    run('in')
-  })
-  later(T.light1 + 200, () => { busyGate.value = true })
+  busyGate.value = true
+  lit.value = 'in'
+  run('in')
   later(T.land, () => {
     sliding.value = id
+    fresh.value = id
     landedId.value = id
+    routedId.value = id
+    lit.value = null
   })
   later(T.light2, () => {
-    busyGate.value = false
+    fresh.value = undefined
     lit.value = way
     run(way)
-  })
-  later(T.route, () => {
-    routedId.value = id
-    bump.value = way
     say()
   })
-  later(T.route + 500, () => {
-    lit.value = null
-    bump.value = null
+  later(T.rest, () => {
+    busyIn.value = false
+    busyGate.value = false
   })
+  later(T.off, () => { lit.value = null })
 })
 
 // Wires between the cards, measured
@@ -238,12 +236,13 @@ function run(which: 'in' | 'auto' | 'review') {
     if (!g) return
     const paths = [...g.querySelectorAll('path')]
     const total = paths[0]?.getTotalLength() ?? 0
+    const tail = COMET[0][0] * total
     paths.forEach((p, k) => {
-      const len = COMET[k]![0]
-      p.style.strokeDasharray = `${len} ${total + 60}`
+      const len = COMET[k]![0] * total
+      p.style.strokeDasharray = `${len} ${total + tail + 1}`
       p.animate(
-        [{ strokeDashoffset: len }, { strokeDashoffset: len - total - len }],
-        { duration: T.run, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both' },
+        [{ strokeDashoffset: len }, { strokeDashoffset: len - total - tail }],
+        { duration: T.run, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' },
       )
     })
   })
@@ -267,7 +266,6 @@ onBeforeUnmount(() => {
   mq?.removeEventListener('change', onMq)
 })
 
-const colW = computed(() => chartW.value / COLS)
 </script>
 
 <template>
@@ -381,7 +379,8 @@ const colW = computed(() => chartW.value / COLS)
                   :data-wrong="d.correct === false || undefined"
                   :data-hidden="(d.id === newest?.id && landedId !== d.id) || undefined"
                   :data-slide="sliding === d.id || undefined"
-                  :style="sliding === d.id ? { '--cgt-from': `${-(c + 0.5) * colW}px` } : undefined"
+                  :data-new="fresh === d.id || undefined"
+                  :style="sliding === d.id ? { '--cgt-from': isAuto(d) ? '14px' : '-14px' } : undefined"
                 />
               </span>
             </div>
@@ -440,7 +439,7 @@ const colW = computed(() => chartW.value / COLS)
               <b dir="auto">{{ auto.label }}</b>
               <span v-if="auto.via" dir="auto">{{ auto.via }}</span>
             </span>
-            <span :key="`a${autoCount}`" class="cgt-count" :data-bump="bump === 'auto' || undefined" data-side="auto">{{ autoCount }}</span>
+            <span :key="`a${autoCount}`" class="cgt-count" data-side="auto" :data-lit="lit === 'auto' || undefined">{{ autoCount }}</span>
           </div>
         </div>
         <div ref="reviewCard" class="cgt-card cgt-target">
@@ -455,7 +454,7 @@ const colW = computed(() => chartW.value / COLS)
               <b dir="auto">{{ review.label }}</b>
               <span v-if="review.via" dir="auto">{{ review.via }}</span>
             </span>
-            <span :key="`r${reviewCount}`" class="cgt-count" :data-bump="bump === 'review' || undefined" data-side="review">{{ reviewCount }}</span>
+            <span :key="`r${reviewCount}`" class="cgt-count" data-side="review" :data-lit="lit === 'review' || undefined">{{ reviewCount }}</span>
           </div>
         </div>
       </div>
@@ -535,7 +534,7 @@ const colW = computed(() => chartW.value / COLS)
 .cgt-wire[data-dashed] { stroke-dasharray: 4 4; }
 .cgt-wire[data-on] { stroke: color-mix(in oklab, var(--cgt-accent) 55%, transparent); }
 .cgt-port { fill: var(--cgt-card); stroke: color-mix(in srgb, var(--cgt-accent) 40%, transparent); stroke-width: 1.5; transition: stroke 0.3s; }
-.cgt-port[data-on] { stroke: color-mix(in oklab, var(--cgt-accent) 85%, transparent); }
+.cgt-port[data-on] { stroke: var(--cgt-accent); }
 .cgt-light { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cgt-accent) 60%, transparent)); visibility: hidden; }
 .cgt-light[data-run] { visibility: visible; }
 .cgt-light path { fill: none; stroke: var(--cgt-accent); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 0 10000; }
@@ -568,10 +567,9 @@ const colW = computed(() => chartW.value / COLS)
   font-size: 11px; font-weight: 500; line-height: 18px;
   background: var(--cgt-tag); font-variant-numeric: tabular-nums;
 }
-.cgt-count { padding: 0 5px; transition: background-color 0.3s, color 0.3s; }
-.cgt-count[data-bump] { animation: cgt-bump 0.36s cubic-bezier(0.32, 0.72, 0.24, 1); }
-.cgt-count[data-bump][data-side='auto'] { background: var(--cgt-accent-soft); color: var(--cgt-accent-text); }
-.cgt-count[data-bump][data-side='review'] { background: var(--cgt-pink-soft); color: var(--cgt-pink-text); }
+.cgt-count { padding: 0 5px; animation: cgt-bump 0.36s cubic-bezier(0.32, 0.72, 0.24, 1); }
+.cgt-count[data-lit][data-side='auto'] { background: var(--cgt-accent-soft); color: var(--cgt-accent-text); }
+.cgt-count[data-lit][data-side='review'] { background: var(--cgt-pink-soft); color: var(--cgt-pink-text); }
 
 /* Input */
 .cgt-swap { display: grid; min-width: 0; }
@@ -633,10 +631,12 @@ const colW = computed(() => chartW.value / COLS)
 .cgt-colm i[data-side='review'] { background: var(--cgt-sq-review); }
 .cgt-colm i[data-wrong] { background: var(--cgt-wrong); }
 .cgt-colm i[data-hidden] { visibility: hidden; }
-.cgt-colm i[data-slide] { animation: cgt-slide 0.5s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.cgt-colm i[data-new][data-side='auto'] { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cgt-accent) 40%, transparent); }
+.cgt-colm i[data-new][data-side='review'] { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cgt-pink) 40%, transparent); }
+.cgt-colm i[data-slide] { animation: cgt-slide 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 .cgt-line {
   position: absolute; top: 0; bottom: 0; left: var(--cgt-at); width: 1px; margin-left: -0.75px;
-  background: var(--cgt-title); opacity: 0.85; pointer-events: none;
+  border-left: 1px solid var(--cgt-accent); pointer-events: none;
 }
 .cgt-flag {
   position: absolute; top: 0; left: 50%; translate: -50% 0;
@@ -661,7 +661,7 @@ const colW = computed(() => chartW.value / COLS)
 .cgt-of { font-size: 12px; font-weight: 400; color: var(--cgt-muted); }
 .cgt-roll { display: inline-flex; font-variant-numeric: tabular-nums; }
 .cgt-roll-col { display: inline-block; height: 1lh; overflow: hidden; }
-.cgt-roll-col > span { display: flex; flex-direction: column; transition: transform 0.5s cubic-bezier(0.32, 0.72, 0.24, 1); }
+.cgt-roll-col > span { display: flex; flex-direction: column; transition: transform 0.52s cubic-bezier(0.32, 0.72, 0.24, 1); }
 
 /* Ways out */
 .cgt-outs { display: grid; gap: 28px; min-width: 0; }
@@ -681,7 +681,7 @@ const colW = computed(() => chartW.value / COLS)
 @keyframes cgt-bump { 40% { transform: scale(1.18); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .cgt-swap-enter-active, .cgt-swap-leave-active, .cgt-colm i[data-slide], .cgt-count[data-bump], .cgt-mark[data-busy] i[data-on] { animation: none; }
+  .cgt-swap-enter-active, .cgt-swap-leave-active, .cgt-colm i[data-slide], .cgt-count, .cgt-mark[data-busy] i[data-on] { animation: none; }
   .cgt-swap-leave-active { display: none; }
   .cgt-roll-col > span, .cgt-colm i, .cgt-wire, .cgt-port { transition: none; }
 }

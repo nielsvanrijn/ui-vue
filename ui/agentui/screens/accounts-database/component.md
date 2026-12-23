@@ -33,7 +33,7 @@ The companies a research agent tracks, as an airy table: each with its mark, the
 
 ## Checked against the original
 
-Full-screen page at 1440 × 900 in dark and light: default table, an account open, sorting by Fit, loading and empty. Row height (64), column widths, tags, the Found mark, the fit ring, the panel's sections and footer match.
+Full-screen page at 1440 × 900 in dark and light: default table, an account open, sorting by Fit, loading and empty. Motion was compared as frame sequences in dark and light: the empty Account tab's three marks fan out with a spring (620 ms), and row hovers and sort heads fade in 140 ms. Row height (64), column widths, tags, the Found mark, the fit ring, the panel's sections and footer match.
 
 ## Open points
 

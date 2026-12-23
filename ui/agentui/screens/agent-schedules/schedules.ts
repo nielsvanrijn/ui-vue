@@ -80,20 +80,19 @@ export const HOUR = 60 * MIN
 export const DAY = 24 * HOUR
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 const pad = (n: number) => String(n).padStart(2, '0')
 /** "19:21" */
 export const clock = (t: number) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
-/** "19:21", "7:45" */
-const shortClock = (t: number) => { const d = new Date(t); return `${d.getHours()}:${pad(d.getMinutes())}` }
 const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
 
-/** "Today 19:21", "Tomorrow 07:45", "Jan 1 09:00" */
+/** "Today 19:21", "Tomorrow 07:45", "Fri 16:00", "Jan 1 09:00" */
 export function when(t: number, now: number) {
   const days = Math.round((startOfDay(t) - startOfDay(now)) / DAY)
   const d = new Date(t)
-  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday' : `${MONTHS[d.getMonth()]} ${d.getDate()}`
+  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday' : days > 1 && days < 7 ? DAYS[d.getDay()] : `${MONTHS[d.getMonth()]} ${d.getDate()}`
   return `${day} ${clock(t)}`
 }
 
@@ -125,9 +124,9 @@ function daily(now: number, hour: number, minute: number, keep: (d: Date) => boo
   return out
 }
 
-/** The sample, timed against now: the competitor scan is due in a moment */
+/** The sample, timed against now: the competitor scan starts a few seconds after load and runs for 9 s */
 export function sampleSchedules(now: number): AgentSchedule[] {
-  const scan = Math.ceil((now + 90_000) / MIN) * MIN
+  const scan = Math.ceil((now + 6_000) / 1000) * 1000
   const weekday = (d: Date) => d.getDay() > 0 && d.getDay() < 6
   const triage: number[] = []
   for (let i = -1; i <= 1; i++) {
@@ -153,10 +152,10 @@ export function sampleSchedules(now: number): AgentSchedule[] {
       name: 'Competitor scan',
       project: 'Northwind',
       tone: 'orange',
-      cadence: `Every ${WEEKDAYS[new Date(scan).getDay()]} at ${shortClock(scan)}`,
+      cadence: `Every ${WEEKDAYS[new Date(scan).getDay()]} at ${clock(scan)}`,
       prompt: 'Check the nine makers\' sites and shops for new prices, models and campaigns – and tell me what changed since last week.',
       runs: [scan - 21 * DAY, scan - 14 * DAY, scan - 7 * DAY, scan, scan + 7 * DAY],
-      duration: 4 * MIN,
+      duration: 9_000,
       cost: 3.1,
       history: [
         { at: scan - 7 * DAY, outcome: 'done', summary: '2 makers cut prices, 1 new model', cost: 3.42 },

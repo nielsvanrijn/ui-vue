@@ -193,11 +193,13 @@ const rowLabel = (c: ToolCall) => [fmtClock(c.at), props.tools[c.tool]?.name ?? 
 .atc-table td.text-right { text-align: right; }
 .atc-mono { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; }
 .atc-table tbody tr { cursor: pointer; outline: none; }
+.atc-table tbody tr { transition: background-color 120ms ease; }
 .atc-table tbody tr:hover { background: var(--as-hover); }
 .atc-table tbody tr[data-selected] { background: var(--as-select); }
 .atc-table tbody tr:focus-visible { box-shadow: inset 0 0 0 2px var(--as-focus); }
-.atc-rise-enter-active { transition: opacity 320ms ease, transform 320ms var(--as-ease); }
-.atc-rise-enter-from { opacity: 0; transform: translateY(8px); }
+.atc-rise-enter-active { transition: opacity 360ms var(--as-ease), transform 360ms var(--as-ease); }
+.atc-rise-enter-from { opacity: 0; transform: translateY(-4px); }
+.atc-rise-leave-active { display: none; }
 @container (max-width: 640px) {
   .atc-col-run { display: none; }
 }

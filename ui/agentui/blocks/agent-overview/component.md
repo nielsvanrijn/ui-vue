@@ -21,6 +21,8 @@ Layout: two columns from 720px of container width, one below (a container query,
 
 ## Checked against the original
 
+Compared over 25 s as frame and text sequences in dark and light: like the original, every card runs its own live loop (calls every 0.7 s, time split every 1.4 s, a run every 2.2 s, an hour every 2.8 s, the migration in 14 s, the run window at five minutes a second), with the same start values.
+
 Screenshots of the live page and ours in dark and light at 1400px, and ours at 700px. Same six cards, same order, same data (1,790 calls, 45h 20m, 26 runs with one over 250k, 0.7–2.0s, Postgres to Supabase, the 09:00–10:00 window).
 
 Differences:
@@ -30,3 +32,5 @@ Differences:
 ## Open points
 
 - A compact header option on the six cards would let the block match the original's density; that needs a change in those cards' folders.
+- Response time draws its bars only after hydration (empty in the server render); the original shows them on the first frame. Needs a change in `agents/latency-range`.
+- The original's shine loop on Time Split's ticks and the sweep and pixel loops on Run Window while it runs aren't in our cards (`agents/agent-time-split`, `agents/run-window`).

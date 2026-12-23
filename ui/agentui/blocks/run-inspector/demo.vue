@@ -19,15 +19,15 @@ const search: RunIcon = { icon: 'i-lucide-search', color: '#2fb889' }
 const ORCHESTRATOR: Plan = {
   id: 'main', name: 'Orchestrator', kind: 'agent', model: 'Opus 5.5', icon: claude, task: 'Launch the new pricing page by Friday', s: 0, e: 82.5,
   children: [
-    { id: 'plan', name: 'Plan the launch', kind: 'llm', icon: claude, model: 'Opus 5.5', s: 0.2, e: 7.1, tokensIn: 6200, tokensOut: 900, cost: 0.03, output: 'Three agents: research, copy, build. Ship behind a flag on Thursday.' },
+    { id: 'plan', name: 'Plan the launch', kind: 'llm', icon: claude, model: 'Opus 5.5', s: 0.2, e: 7.1, tokensIn: 6200, tokensOut: 900, cost: 0.1, output: 'Three agents: research, copy, build. Ship behind a flag on Thursday.' },
     {
-      id: 'research', name: 'Researcher', kind: 'agent', model: 'Sonnet 5.5', icon: claude, task: 'Compare the pricing of five competitors', s: 7.4, e: 30.6,
+      id: 'research', name: 'Researcher', kind: 'agent', model: 'Sonnet 5.5', icon: claude, task: 'Compare the pricing of five competitors', s: 7.4, e: 37.6,
       children: [
         { id: 'r1', name: 'Search Linear pricing', kind: 'tool', icon: search, tool: 'web_search', args: { query: 'Linear pricing per seat' }, s: 8.2, e: 13.6, result: '4 plans, $8–$14 per seat' },
         { id: 'r2', name: 'Search Notion pricing', kind: 'tool', icon: search, tool: 'web_search', args: { query: 'Notion pricing per seat' }, s: 8.6, e: 15.8, result: '4 plans, $10–$20 per seat' },
         { id: 'r3', name: 'Query plan usage', kind: 'tool', icon: { icon: 'i-lucide-database', color: '#4f8dff' }, tool: 'sql_query', args: { table: 'plan_usage' }, s: 14, e: 17.5, result: '62% of teams sit on the middle plan' },
         { id: 'r4', name: 'Read G2 reviews', kind: 'tool', icon: { icon: 'i-lucide-globe', color: '#4f8dff' }, tool: 'fetch_page', args: { url: 'g2.com/categories/project-management' }, s: 12, e: 25, result: '120 reviews read' },
-        { id: 'r5', name: 'Summarize findings', kind: 'llm', icon: { icon: 'i-lucide-sparkles', color: '#4fb0fe' }, model: 'Sonnet 5.5', s: 21, e: 30.3, tokensIn: 9800, tokensOut: 1200, cost: 0.05, output: 'Price the middle plan at $12 a seat; competitors bundle AI into the top plan.' },
+        { id: 'r5', name: 'Summarize findings', kind: 'llm', icon: { icon: 'i-lucide-sparkles', color: '#4fb0fe' }, model: 'Sonnet 5.5', s: 28, e: 37.3, tokensIn: 9800, tokensOut: 1200, cost: 0.05, output: 'Price the middle plan at $12 a seat; competitors bundle AI into the top plan.' },
       ],
     },
     {
@@ -35,22 +35,22 @@ const ORCHESTRATOR: Plan = {
       children: [
         { id: 'w1', name: 'Read brand voice', kind: 'tool', icon: notion, tool: 'notion_read', args: { page: 'Brand voice' }, s: 9.5, e: 13.1 },
         { id: 'w2', name: 'Read pricing frames', kind: 'tool', icon: 'i-logos-figma', tool: 'figma_read', args: { file: 'Pricing v3' }, s: 13.3, e: 18.4 },
-        { id: 'w3', name: 'Draft plan copy', kind: 'llm', icon: claude, model: 'Sonnet 5.5', s: 18.6, e: 41.6, tokensIn: 7400, tokensOut: 2100, cost: 0.07, output: 'Headlines, three plan cards and an FAQ of six questions.' },
+        { id: 'w3', name: 'Draft plan copy', kind: 'llm', icon: claude, model: 'Sonnet 5.5', s: 18.6, e: 41.6, tokensIn: 7400, tokensOut: 2100, cost: 0.09, output: 'Headlines, three plan cards and an FAQ of six questions.' },
         { id: 'w4', name: 'Save draft', kind: 'tool', icon: notion, tool: 'notion_write', args: { page: 'Pricing copy' }, s: 42, e: 45.6 },
       ],
     },
     {
-      id: 'coder', name: 'Coder', kind: 'agent', model: 'GPT-6 Sol', icon: openai, task: 'Build the page and wire up checkout', s: 11, e: 72.4,
+      id: 'coder', name: 'Coder', kind: 'agent', model: 'GPT-6 Sol', icon: openai, task: 'Build the page and wire up checkout', s: 11, e: 70,
       children: [
         { id: 'c1', name: 'Create branch', kind: 'tool', icon: github, tool: 'git_branch', args: { name: 'pricing-page' }, s: 11.5, e: 13.6 },
-        { id: 'c2', name: 'Write pricing page', kind: 'llm', icon: openai, model: 'GPT-6 Sol', s: 13.8, e: 33.8, tokensIn: 8100, tokensOut: 3900, cost: 0.12, output: 'pages/pricing.vue and three plan components' },
+        { id: 'c2', name: 'Write pricing page', kind: 'llm', icon: openai, model: 'GPT-6 Sol', s: 13.8, e: 33.8, tokensIn: 8100, tokensOut: 3900, cost: 0.17, output: 'pages/pricing.vue and three plan components' },
         { id: 'c3', name: 'Create prices', kind: 'tool', icon: 'i-selfhst-stripe', tool: 'stripe_prices', args: { plans: 3 }, s: 34, e: 37 },
         { id: 'c4', name: 'Run checkout tests', kind: 'tool', icon: github, tool: 'run_tests', args: { command: 'pnpm test checkout' }, s: 44, e: 52.4, fails: true, error: '2 of 14 checkout tests fail – coupon codes aren\'t applied to seat prices' },
-        { id: 'c5', name: 'Fix coupon handling', kind: 'llm', icon: openai, model: 'GPT-6 Sol', s: 52.8, e: 64, tokensIn: 4200, tokensOut: 800, cost: 0.04, output: 'Coupons now apply per seat before tax.' },
-        { id: 'c6', name: 'Run checkout tests', kind: 'tool', icon: github, tool: 'run_tests', args: { command: 'pnpm test checkout' }, s: 64.5, e: 71.6, result: '14 of 14 pass' },
+        { id: 'c5', name: 'Fix coupon handling', kind: 'llm', icon: openai, model: 'GPT-6 Sol', s: 52.8, e: 60.6, tokensIn: 4200, tokensOut: 800, cost: 0.06, output: 'Coupons now apply per seat before tax.' },
+        { id: 'c6', name: 'Run checkout tests', kind: 'tool', icon: github, tool: 'run_tests', args: { command: 'pnpm test checkout' }, s: 61, e: 68.1, result: '14 of 14 pass' },
       ],
     },
-    { id: 'update', name: 'Update plans', kind: 'llm', icon: claude, model: 'Opus 5.5', s: 73, e: 76.3, tokensIn: 3100, tokensOut: 400, cost: 0.02 },
+    { id: 'update', name: 'Update plans', kind: 'llm', icon: claude, model: 'Opus 5.5', s: 73, e: 76.3, tokensIn: 3100, tokensOut: 400, cost: 0.016 },
     { id: 'post', name: 'Post to #launch', kind: 'tool', icon: 'i-logos-slack-icon', tool: 'slack_post', args: { channel: '#launch' }, s: 76.6, e: 81.4 },
   ],
 }
@@ -86,9 +86,9 @@ function at(p: Plan, t: number): RunSpan | null {
   }
 }
 
-const SPEED = 5
-const END = 84
-const HOLD = 2.5
+const SPEED = 6
+const END = 82.5
+const HOLD = 4
 const t = ref(0.1)
 const run = computed(() => at(ORCHESTRATOR, t.value)!)
 const supervisor = computed(() => at(INSPECTOR, t.value) ?? undefined)
@@ -104,7 +104,7 @@ function frame(ts: number) {
   const loop = END / SPEED + HOLD
   t.value = Math.min(END, ((real % loop) * SPEED) || 0.1)
   // Once the tests fail, the demo picks the Coder and opens the failed call, then lets go
-  const p = t.value < 52.6 ? 0 : t.value < 67 ? 1 : 2
+  const p = t.value < 52.6 ? 0 : t.value < 76 ? 1 : 2
   if (p !== phase) {
     phase = p
     selected.value = p === 1 ? 'coder' : null
@@ -115,6 +115,8 @@ function frame(ts: number) {
 
 // Laid out at 1100px and scaled to the stage, like the original preview
 const W = 1100
+// The same fit in CSS, so the server-rendered first frame is already scaled
+const FIT = `min(1, tan(atan2(100cqw, ${W}px)))`
 const box = ref<HTMLElement>()
 const canvas = ref<HTMLElement>()
 const scale = ref(1)
@@ -139,15 +141,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="box" class="w-full" :style="{ height: height ? `${height}px` : undefined }">
-    <div ref="canvas" class="origin-top-left" :style="{ width: `${W}px`, minHeight: '720px', transform: `scale(${scale})` }">
-      <RunInspector
-        v-model:selected="selected"
-        v-model:call="call"
-        :run="run"
-        :supervisor="supervisor"
-        :now="t * 1000"
-      />
+  <div class="w-full [container-type:inline-size]">
+    <div ref="box" :style="{ height: height ? `${height}px` : `calc(720px * ${FIT})` }">
+      <div ref="canvas" class="origin-top-left" :style="{ width: `${W}px`, minHeight: '720px', transform: `scale(${height ? scale : FIT})` }">
+        <RunInspector
+          v-model:selected="selected"
+          v-model:call="call"
+          :run="run"
+          :supervisor="supervisor"
+          :now="t * 1000"
+        />
+      </div>
     </div>
   </div>
 </template>

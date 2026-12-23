@@ -4,9 +4,13 @@ import { visibleBlocks, type ChatBlock, type ChatMessage } from './chat'
 
 // The conversation of the AI Chat screens: your messages as bubbles on the right, answers as plain
 // text that thinks first and then types in. Named blocks ({ slot: 'agents' }) render the `block-<name>` slot.
-defineProps<{
+withDefaults(defineProps<{
   messages: ChatMessage[]
-}>()
+  /** Pause between two thinking steps, in ms */
+  stepMs?: number
+  /** New messages rise in */
+  rise?: boolean
+}>(), { stepMs: 650, rise: false })
 
 const emit = defineEmits<{
   /** An answer finished thinking and starts to type */
@@ -41,7 +45,7 @@ const text = (b: ChatBlock) => ('p' in b ? b.p : 'h' in b ? b.h : '')
 </script>
 
 <template>
-  <div class="asct flex flex-col gap-[22px]">
+  <div class="asct flex flex-col gap-[22px]" :data-rise="rise || undefined">
     <template v-for="m in messages" :key="m.id">
       <p v-if="m.role === 'user'" class="asct-user m-0 max-w-[85%] self-end" dir="auto">
         <span class="sr-only">You said: </span>{{ m.text }}
@@ -49,7 +53,7 @@ const text = (b: ChatBlock) => ('p' in b ? b.p : 'h' in b ? b.h : '')
       <div v-else class="asct-answer flex min-w-0 flex-col items-start gap-3.5">
         <slot name="assistant-head" :message="m" />
         <div v-if="m.thinking?.length" class="-my-1 -ml-2 self-stretch">
-          <ThinkingState :steps="m.thinking" done-label="Ready" :step-ms="650" collapse-on-done @done="emit('thought', m.id)" />
+          <ThinkingState :steps="m.thinking" done-label="Ready" :step-ms="stepMs" collapse-on-done @done="emit('thought', m.id)" />
         </div>
         <span v-else-if="m.worked" class="asct-worked -my-1 flex items-center gap-2.5">
           <span class="asct-mark" aria-hidden="true"><i v-for="i in 9" :key="i" /></span>
@@ -76,6 +80,18 @@ const text = (b: ChatBlock) => ('p' in b ? b.p : 'h' in b ? b.h : '')
 </template>
 
 <style>
+.asct[data-rise] > .asct-user {
+  animation: asct-rise 480ms var(--as-ease) backwards;
+}
+.asct[data-rise] > .asct-answer {
+  animation: asct-rise 480ms var(--as-ease) 160ms backwards;
+}
+@keyframes asct-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
 .asct {
   color: var(--as-ink);
   font-size: 14px;
@@ -126,7 +142,8 @@ const text = (b: ChatBlock) => ('p' in b ? b.p : 'h' in b ? b.h : '')
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .asct-fresh {
+  .asct-fresh,
+  .asct[data-rise] > * {
     animation: none;
   }
 }

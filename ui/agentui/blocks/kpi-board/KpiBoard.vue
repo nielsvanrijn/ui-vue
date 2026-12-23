@@ -387,13 +387,13 @@ onBeforeUnmount(() => {
 }
 .kb { color: var(--kb-soft-text); }
 .kb-raised { background: var(--kb-bg); box-shadow: var(--kb-sh); }
-.kb-btn, .kb-pick { transition: background-color 140ms; }
+.kb-btn, .kb-pick { transition: background-color 160ms; }
 .kb-btn:hover, .kb-pick:hover { background: color-mix(in srgb, var(--kb-bg), var(--kb-strong) 3%); }
 .kb-btn:focus-visible, .kb-pick:focus-visible { outline: 2px solid var(--kb-accent); outline-offset: 2px; }
 .kb-menu { background: var(--kb-bg); box-shadow: var(--kb-menu-sh); }
 .kb-menu [data-active] { background: var(--kb-hover); }
-.kb-menu-enter-active, .kb-menu-leave-active { transition: opacity 140ms, transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
-.kb-menu-enter-from, .kb-menu-leave-to { opacity: 0; transform: translateY(-4px) scale(0.98); }
+.kb-menu-enter-active { animation: kb-menu 200ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+@keyframes kb-menu { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
 .kb-change[data-tone="good"] { color: var(--kb-good); background: var(--kb-good-bg); }
 .kb-change[data-tone="bad"] { color: var(--kb-bad); background: var(--kb-bad-bg); }
 .kb-change[data-tone="flat"] { color: var(--kb-soft-text); background: var(--kb-flat-bg); }
@@ -408,9 +408,9 @@ onBeforeUnmount(() => {
   .kb-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.kb-rise { animation: kb-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--n) * 70ms); }
-@keyframes kb-rise { from { opacity: 0; transform: translateY(10px); } }
+.kb-rise { animation: kb-rise 620ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; animation-delay: calc(var(--n) * 60ms); }
+@keyframes kb-rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
-  .kb-rise, .kb-menu-enter-active, .kb-menu-leave-active { animation: none; transition: none; }
+  .kb-rise, .kb-menu-enter-active { animation: none; }
 }
 </style>

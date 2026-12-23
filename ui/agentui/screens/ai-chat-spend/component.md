@@ -30,7 +30,9 @@ Differences:
 - "With the plan" for December is $37.2K, the original $37.3K (rounding of the sample).
 - Trend, team and rules answers are our own content; the original's were not visible in the docs or the default preview.
 
+Motion (thinking, stream, rise, lever and switch changes) was compared as frame sequences and text timelines in dark and light.
+
 ## Open points
 
 - "Download chart" on a plan exports the sample's starting lever values, not the moved ones.
-- The forecast glides through `TrendChart`'s own value animation; the totals roll with `RollNumber` from Model Usage.
+- The forecast glides through `TrendChart`'s own value animation. "With the plan" and "You save" roll in place: 260 ms, 4px, from 0.3 opacity, as in the original. `SpendPlan` does this itself, because the shared `RollNumber` uses a longer, blurred roll. A saving of 0 reads "—".

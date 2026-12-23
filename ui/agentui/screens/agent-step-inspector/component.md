@@ -28,13 +28,14 @@ Answers, re-runs and their results are read out in a live region. Changed fields
 
 ## Checked against the original
 
-Compared at 1440×900 in dark and light on all five steps: the default Write post item, Compare, Why, Ask why with the streamed answer, the plain Re-run, the fix re-run (replay, sheen, the new output and the Check post / Save to sheet updates), Loading and Empty. Positions, type sizes, the trace grid (16px icon, 180px axis, 48px duration) and the colours match. Our own small differences:
+Compared at 1440×900 in dark and light on all five steps: the default Write post item, Compare, Why, Ask why with the streamed answer, the plain Re-run, the fix re-run (replay, sheen, the new output and the Check post / Save to sheet updates), Loading and Empty. Motion was compared frame by frame (screenshot sequences and running animations, dark and light): the row rise, the bar grow and the working sweep, glow and shine, the answer's Thinking and caret, the replay and the landed-row flash follow the original. Positions, type sizes, the trace grid (16px icon, 180px axis, 48px duration) and the colours match. Our own small differences:
 
 - The rail's fourth and fifth icons are Hugeicons picks close to the original's.
-- The replay's timing is an approximation (half of each action's duration, 280–1400ms per row).
 - The Check post item that needs a fix wasn't visible before the fix. Its reason text is ours.
 
 ## Open points
+
+- The agent mark twinkles at the shared PixelMark's pace (1.4 s), a little slower than the original's (1.2 s).
 
 - Long lists (over 80 items) render every row. The docs' windowed list, which only renders the rows in view, isn't built.
 - A typed question gets the item's prepared answer (or its planning note), because the sample has no agent behind it. Stream your own answer by handling `ask`.

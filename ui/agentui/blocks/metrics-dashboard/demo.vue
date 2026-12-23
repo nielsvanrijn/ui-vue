@@ -5,7 +5,8 @@ import MetricsDashboard from './MetricsDashboard.vue'
 // Laid out at 880px and zoomed to the preview; narrow previews get the stacked layout at full size
 const WIDTH = 880
 const frame = ref<HTMLElement>()
-const zoom = ref(1)
+// The frame's widest size, so the server render already has the zoom of a desktop preview
+const zoom = ref(722 / WIDTH)
 const fixed = ref(true)
 let ro: ResizeObserver | undefined
 onMounted(() => {

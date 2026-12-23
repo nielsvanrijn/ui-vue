@@ -1,6 +1,6 @@
 # Agent Island
 
-What one agent is doing right now, as a black (dark) or white (light) pill: its pixel mark, the current step, the time and a progress ring. The pill springs to the width of each new step while the old words blur out upwards. Clicking it grows the same shell into a 340px panel with the last three steps (coloured glyph on the current one, grey checks on finished ones) and Pause / Stop.
+What one agent is doing right now, as a black (dark) or white (light) pill: its pixel mark, the current step, the time and a progress ring. The shell springs to the width of each new step while the old words blur out upwards. Clicking it grows the same shell into a 340px panel with the last three steps (coloured glyph on the current one, grey checks on finished ones) and Pause / Stop.
 
 Our own build from the original's public docs and its rendered live page (pro item).
 
@@ -22,7 +22,8 @@ Dark and light screenshots of the pill, the open panel, the done pill and the pa
 - Sizes match: 36px pill with 10px padding and 8px gaps, 340×194 panel (14/16/16 padding, 24px head, three 28px rows, 32px buttons), radius 18 → 26. The pill is 291px for "Thinking about the logout bug", as on the original.
 - Colours, shadows, step-kind colours (think purple, search blue, read teal, edit orange, run pink), the blue ring, the green done disc and the red Stop are taken from the computed styles in both themes.
 - Motion: the width/height spring, the blur-in of the pill and panel, the blur-out/blur-in of the words, the row slide-in, the 2.2 s shimmer on the current step and the mark's twinkle use the original's durations and curves.
-- Demo: the same script (Thinking → Searching → Reading ×2 → Editing → Running the tests → "Fixed the logout bug", about 16 s per loop), with Pause/Resume and Stop.
+- Demo: the same script (Thinking → Searching → Reading ×2 → Editing → Running the tests → "Fixed the logout bug"), a new step every 2.2 s, done at 13.2 s and a 17.4 s loop, with Pause/Resume and Stop.
+- Frame sequences in dark and light (step change, done, loop restart, opening the panel, a new row while open, Pause) against the original: the pill keeps its natural width and stays centred while the shell springs and clips around it, the old words blur out at their full width, and the words blur in over 0.36 s.
 
 ## Open points
 

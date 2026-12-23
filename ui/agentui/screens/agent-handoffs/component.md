@@ -17,7 +17,7 @@ Props:
 | `runId` | | |
 | `lanes: SwimLane[]` | | |
 | `tasks: ArhTask[]` | | A Swimlanes task plus `output` and `at`. |
-| `steps?: ArhStep[]` | | Lists of task ids: `{ done, active, waiting? }`. |
+| `steps?: ArhStep[]` | | Lists of task ids: `{ done, active, waiting?, failed? }`, plus `ms`, how long the step lasts. The run holds at an approval and at its last step. |
 | `step` | | Pins the run to one step. |
 | `loading`, `empty` | | |
 | `workspace`, `user`, `active` | | |
@@ -38,10 +38,10 @@ How the rows are built: a row is one edge into a task that has started. Its stat
 
 ## Comparison with the original
 
-Checked against the original's full-screen page in dark and light, at the same step (Trace and Draft running). The diagram is Handoff Swimlanes with `bare` on `--hs-surface: var(--as-main)`. It has no CSS that reaches into its markup and is inset 11px on the right as in the original. The title row, Stop run and ⋯, the 7 lanes at 48px, the boxes, gate and end circle, and the table's columns, badges and times match closely.
+Checked against the original's full-screen page in dark and light, at the same step (Trace and Draft running). The diagram is Handoff Swimlanes with `bare` on `--hs-surface: var(--as-main)`. It has no CSS that reaches into its markup and is inset 11px on the right as in the original. The title row, Stop run and ⋯, the 7 lanes at 48px, the boxes, gate and end circle, and the table's columns, badges and times match closely. Motion was compared frame by frame in dark and light: step durations, rows growing in, the fold with its two steps and Show in diagram (which opens the task's box in the diagram), and the Needs you row with Reject and Approve.
 
 ## Open points
 
-- Between steps the table rows grow in through a TransitionGroup. An opened row folds out with a grid-rows transition.
+- The diagram's node entrance, knock and comet timings differ slightly from the original; they live in Handoff Swimlanes.
 - With reduced motion the sample doesn't play; it holds at its first approval.
 - ⋯ → Copy link has no handler; wire it in the host.

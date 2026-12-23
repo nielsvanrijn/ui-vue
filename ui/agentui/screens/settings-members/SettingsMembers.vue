@@ -238,7 +238,7 @@ function exportCsv() {
   a.download = 'members.csv'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  announce('Members exported', 'default')
+  announce(`${list.value.length} members exported`, 'default')
 }
 
 // Teams
@@ -278,7 +278,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
       <SegmentedControl v-model="tab" :options="TABS" kind="tabs" aria-label="Members and teams" />
     </div>
 
-    <div v-show="tab === 'Members'" id="smb-members" role="tabpanel" aria-label="Members">
+    <div v-show="tab === 'Members'" id="smb-members" class="smb-panel" role="tabpanel" aria-label="Members">
       <section class="smb-stats" aria-label="Overview">
         <div>
           <span>Members</span>
@@ -343,7 +343,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
               <Button variant="primary" size="sm" icon="i-hugeicons-user-add-01" :aria-expanded="inviting" aria-controls="smb-invite" @click="openInvite">
                 Invite members
               </Button>
-              <form v-if="inviting" id="smb-invite" ref="inviteForm" class="smb-invite sl-rise" aria-label="Invite to the workspace" @submit.prevent="sendInvite" @keydown="onInviteKey">
+              <form v-if="inviting" id="smb-invite" ref="inviteForm" class="smb-invite" aria-label="Invite to the workspace" @submit.prevent="sendInvite" @keydown="onInviteKey">
                 <b>Invite to the workspace</b>
                 <small>They get an email with a link to join.</small>
                 <TextField v-model="inviteEmail" type="email" placeholder="name@company.com" aria-label="Email addresses" autocomplete="off" />
@@ -381,7 +381,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
             <span role="cell" />
           </div>
         </template>
-        <div v-for="m in shown" v-else :key="m.id" role="row" class="smb-tr" :data-selected="selected.has(m.id) || undefined">
+        <div v-for="(m, i) in shown" v-else :key="m.id" role="row" class="smb-tr smb-in" :style="{ '--i': i }" :data-selected="selected.has(m.id) || undefined">
           <span role="cell">
             <Checkbox :model-value="selected.has(m.id)" :aria-label="`Select ${nameOf(m)}`" @update:model-value="toggleOne(m.id, $event)" />
           </span>
@@ -445,7 +445,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
       </EmptyState>
     </div>
 
-    <div v-show="tab === 'Teams'" id="smb-teams" role="tabpanel" aria-label="Teams">
+    <div v-show="tab === 'Teams'" id="smb-teams" class="smb-panel" role="tabpanel" aria-label="Teams">
       <div class="smb-teams-head">
         <span v-if="!loading">{{ teams.length }} {{ teams.length === 1 ? 'team' : 'teams' }}</span>
         <Skeleton v-else :width="50" :height="8" line />
@@ -460,7 +460,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
             <span class="grid flex-1 gap-2"><Skeleton :width="80" :height="8" /><Skeleton :width="60" :height="6" /></span>
           </div>
         </template>
-        <div v-for="t in teams" v-else :key="t.id" class="smb-team">
+        <div v-for="(t, i) in teams" v-else :key="t.id" class="smb-team smb-in" :style="{ '--i': i }">
           <span class="sl-tile" data-size="sm" aria-hidden="true">{{ t.name[0] }}</span>
           <span class="grid min-w-0 flex-1">
             <b class="truncate">{{ t.name }}</b>
@@ -651,6 +651,10 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
   border-radius: 12px;
   background: var(--as-card);
   box-shadow: var(--as-shadow-card), 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+.smb-invite {
+  transform-origin: top right;
+  animation: smb-pop 220ms var(--as-ease) backwards;
 }
 .smb-invite > b {
   color: var(--as-strong);
@@ -884,6 +888,27 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
   align-items: center;
   gap: 8px;
   padding: 10px 12px 10px 14px;
+}
+
+/* Tabs rise in when shown, rows follow 35ms apart */
+.smb-panel {
+  animation: sl-rise 380ms var(--as-ease) both;
+}
+.smb-in {
+  animation: sl-rise 420ms var(--as-ease) calc(var(--i, 0) * 35ms) both;
+}
+@keyframes smb-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smb-panel,
+  .smb-in,
+  .smb-invite {
+    animation: none;
+  }
 }
 
 /* Narrow panels: numbers stack, search on its own line, plan and usage give way */

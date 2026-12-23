@@ -47,11 +47,11 @@ export const ORCHESTRATOR_ID = 'orch'
 
 export function crewAgents(): CrewAgent[] {
   return [
-    { id: ORCHESTRATOR_ID, name: 'Orchestrator', role: 'Plans and hands out', model: 'Opus 5.5', color: 'rgba(77, 141, 255, 0.85)', dots: [1, 1, 1, 1, 1, 1, 1, 1, 1], state: 'idle', steps: [], total: 3 },
-    { id: 'research', name: 'Research', role: 'Pulls the numbers', model: 'Sonnet 5.5', color: '#0190fe', dots: [1, 1, 1, 0, 1, 0, 1, 0, 1], state: 'idle', steps: [], total: 2 },
-    { id: 'analyst', name: 'Analyst', role: 'Builds the charts', model: 'Sonnet 5.5', color: '#8b5cf6', dots: [0, 1, 0, 0, 1, 0, 1, 1, 1], state: 'idle', steps: [], total: 1 },
-    { id: 'writer', name: 'Writer', role: 'Drafts the slides', model: 'Sonnet 5.5', color: '#10a37f', dots: [1, 1, 1, 0, 0, 0, 1, 1, 1], state: 'idle', steps: [], total: 2 },
-    { id: 'publisher', name: 'Publisher', role: 'Checks and sends', model: 'Haiku 5.5', color: '#e8458b', dots: [0, 0, 0, 1, 1, 1, 1, 1, 1], state: 'idle', steps: [], total: 2 },
+    { id: ORCHESTRATOR_ID, name: 'Orchestrator', role: 'Plans and hands out', model: 'Opus 5.5', color: 'rgba(77, 141, 255, 0.85)', dots: [1, 1, 1, 1, 1, 1, 1, 1, 1], state: 'idle', steps: [] },
+    { id: 'research', name: 'Research', role: 'Pulls the numbers', model: 'Sonnet 5.5', color: '#0190fe', dots: [1, 1, 1, 0, 1, 0, 1, 0, 1], state: 'idle', steps: [] },
+    { id: 'analyst', name: 'Analyst', role: 'Builds the charts', model: 'Sonnet 5.5', color: '#8b5cf6', dots: [0, 1, 0, 0, 1, 0, 1, 1, 1], state: 'idle', steps: [] },
+    { id: 'writer', name: 'Writer', role: 'Drafts the slides', model: 'Sonnet 5.5', color: '#10a37f', dots: [1, 1, 1, 0, 0, 0, 1, 1, 1], state: 'idle', steps: [] },
+    { id: 'publisher', name: 'Publisher', role: 'Checks and sends', model: 'Haiku 5.5', color: '#e8458b', dots: [0, 0, 0, 1, 1, 1, 1, 1, 1], state: 'idle', steps: [] },
   ]
 }
 
@@ -83,11 +83,11 @@ export const BLOCKS = {
   send: {
     id: 'send',
     tone: 'wait',
-    title: 'Send the deck to the board?',
-    detail: '12 slides · 6 board members',
+    title: 'Send to 6 board members?',
+    detail: 'Board deck Q4.pdf · 12 slides',
     actions: [
-      { id: 'send', short: 'Send', long: 'Send to the board', icon: 'i-hugeicons-sent' },
-      { id: 'hold', short: 'Hold', long: 'Hold it for now' },
+      { id: 'send', short: 'Send', long: 'Approve & send', icon: 'i-hugeicons-sent' },
+      { id: 'review', short: 'Review', long: 'Review first' },
     ],
   },
 } satisfies Record<string, CrewBlock>

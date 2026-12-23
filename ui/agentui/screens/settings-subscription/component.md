@@ -16,14 +16,16 @@ Events: `navigate(label)` with "Members" (Manage members, the seats' +), "Models
 ## Behaviour
 
 - Explore plans scrolls to Plans & add-ons. Show details and Compare plans are disclosure buttons with `aria-expanded`; the bill lists seats × price and the add-on when it is on.
-- Yearly takes 20% off every price. Upgrading or switching plans, the add-on and its run tier are announced in a status toast.
+- Yearly takes 20% off every price; the prices rise in again (320ms). Upgrading or switching plans and the add-on only announce that checkout opens, as the original does. Two soft blobs drift behind the highlighted cards (14 s, alternating), and the invoice rows rise in 35ms apart.
 - The address is edited inline (Escape cancels). Usage bars carry their share as a label and turn orange from 90%. Invoices use table roles.
-- Cancel asks first in a small dialog above the button; after that the bill shows "Ends on …" and the button becomes Resume subscription.
+- Cancel asks first in a small popover above the button; after that the bill shows "Ends on …" and the button becomes Resume subscription.
 - In narrow panels the plan, cards and details stack and usage goes two by two.
 
 ## Comparison with the original
 
-Checked at 1440 × 900 against the original's full-screen page in dark and light, scrolled to the end, plus its Loading and Empty states. Mean grey difference over the first 760px: 0.42 (dark) and 0.45 (light) on a 0–255 scale. What remains is icon shapes (plan, credits, agent runs, workflows) and the soft glow on the highlighted plan cards, which is our approximation.
+Checked at 1440 × 900 against the original's full-screen page in dark and light, scrolled to the end, plus its Loading and Empty states. Mean grey difference over the first 760px: 0.42 (dark) and 0.45 (light) on a 0–255 scale. What remains is icon shapes (plan, credits, agent runs, workflows).
+
+Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
 
 ## Open points
 

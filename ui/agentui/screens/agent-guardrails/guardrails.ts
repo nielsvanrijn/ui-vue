@@ -169,4 +169,4 @@ export function sampleHits(now: number): AgdHit[] {
   return hits.sort((a, b) => a.at - b.at)
 }
 
-export const PASSED_PER_SEC = 0.33
+export const PASSED_PER_SEC = 7.2

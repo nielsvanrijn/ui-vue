@@ -114,7 +114,7 @@ const SCRIPT: Script[] = [
   { id: 'a1', title: 'Look up order #1043', agent: 'research', trigger: 'Handoff', at: 7, dur: 5, after: ['t4821'], cost: 0.03, tokens: 2600, steps: ['Find order', 'Check delivery', 'Summarize'] },
   { id: 'qd', title: 'Review digest', agent: 'qa', trigger: 'Handoff', at: 9, dur: 4, after: ['digest'], cost: 0.01, tokens: 1100, steps: REVIEW },
   { id: 't4822', title: 'Ticket #4822 · Parcel missing', agent: 'triage', trigger: 'Webhook', at: 10, dur: 2, cost: 0.004, tokens: 285, steps: TRIAGE },
-  { id: 'b1', title: 'Refund $240 · order #1043', agent: 'billing', trigger: 'Handoff', at: 11, dur: 13, after: ['a1'], cost: 0.05, tokens: 4300, steps: ['Check policy', 'Approve refund', 'Issue refund'], ask: { at: 0.34, text: 'The refund is $240 – over the $200 an agent may give on its own.' } },
+  { id: 'b1', title: 'Refund $240 · order #1043', agent: 'billing', trigger: 'Handoff', at: 11, dur: 5, after: ['a1'], cost: 0.05, tokens: 4300, steps: ['Check policy', 'Approve refund', 'Issue refund'], ask: { at: 0.4, text: 'The refund is $240 – over the $200 an agent may give on its own.' } },
   { id: 'c1', title: 'Carrier tracking #4822', agent: 'research', trigger: 'Handoff', at: 12, dur: 5, after: ['t4822'], cost: 0.07, tokens: 8600, steps: ['Plan search', 'Call tools', 'Summarize'], fail: 'DHL tracking API answered 504 Gateway Timeout – gave up after 3 tries' },
   { id: 'scan', title: 'Competitor pricing scan', agent: 'research', trigger: 'Schedule', at: 19, dur: 15, cost: 0.11, tokens: 12400, steps: ['List competitors', 'Read pricing pages', 'Compare', 'Write notes'] },
   ...ticket(4826, 'Invoice copy', 17),
@@ -135,11 +135,13 @@ SCRIPT.sort((a, b) => a.at - b.at)
 for (const s of SCRIPT) if (s.id === 't4825') s.title = 'Ticket #4825 · Cancel plan'
 
 /** How far into the sample the screen opens, in seconds */
-export const SAMPLE_OFFSET = 9
+export const SAMPLE_OFFSET = 7.2
+/** The sample plays faster than real time, as the original's preview does */
+export const SAMPLE_SPEED = 1.6
 // Runs with a handoff show up this long before they start
 const LOOKAHEAD = 8000
 // A sample run that waits on you decides itself after this long, so the sample keeps playing
-export const SAMPLE_AUTO_DECIDE = 4000
+export const SAMPLE_AUTO_DECIDE = 8500
 
 interface SimRun {
   s: Script
@@ -168,8 +170,9 @@ export function createSample(t0: number) {
         const deps = (s.after ?? []).map(id => sims.get(id)!).filter(Boolean)
         if (deps.some(d => d.ended == null || d.canceled)) continue
         const ready = Math.max(planned, ...deps.map(d => d.ended!))
-        if (now >= ready) r.started = ready
-        continue
+        if (now < ready) continue
+        // Fall through, so a run that started and ended between two ticks is done at once
+        r.started = ready
       }
       if (r.failed != null) continue
       const elapsed = now - r.started - r.paused
@@ -227,9 +230,10 @@ export function createSample(t0: number) {
       if (r.started == null) {
         const planned = t0 + s.at * 1000
         const deps = (s.after ?? []).map(id => sims.get(id)!)
-        const failedDep = deps.find(d => d.failed != null || d.canceled)
+        const failedDep = deps.find(d => d.failed != null || d.canceled || d.waitingSince != null)
         if (failedDep && now >= planned - LOOKAHEAD) {
-          out.push({ ...base, start: Math.max(now, planned), end: Math.max(now, planned) + dur, status: 'blocked', progress: 0, blockedBy: `Waits on ${failedDep.s.title}, which ${failedDep.canceled ? 'was canceled' : 'failed'}`, ...share(0) })
+          const why = failedDep.waitingSince != null ? 'needs you' : failedDep.canceled ? 'was canceled' : 'failed'
+          out.push({ ...base, start: Math.max(now, planned), end: Math.max(now, planned) + dur, status: 'blocked', progress: 0, blockedBy: `Waits on ${failedDep.s.title}, which ${why}`, ...share(0) })
           continue
         }
         if (!deps.length || now < planned - LOOKAHEAD || deps.some(d => d.started == null)) continue

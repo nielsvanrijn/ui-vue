@@ -152,19 +152,15 @@ function explore() {
   plansEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
+// Plan changes go through checkout; the screen only says so
 function choose(p: Plan) {
-  const up = p.price > current.value.price
-  plan.value = p.id
-  canceled.value = false
-  announce(`${up ? 'Upgraded' : 'Switched'} to ${p.name} – we prorate the difference`)
+  announce(`${p.price > current.value.price ? 'Upgrading' : 'Switching'} to ${p.name} – opening checkout`)
 }
 function setPeriod(p: Period) {
   period.value = p
-  announce(p === 'yearly' ? 'Billed yearly from the next renewal – 20% off' : 'Billed monthly from the next renewal', 'default')
 }
 function upgradeAddon() {
-  addon.value = true
-  announce(`Workflows Business on, ${tier.value.label.split(' ')[0]} runs`)
+  announce(`Workflows Business – ${tier.value.label} – opening checkout`)
 }
 function setTier(value: string) {
   runs.value = value
@@ -248,7 +244,7 @@ function resume() {
           <Skeleton v-if="loading" :width="70" :height="12" radius="999px" />
           <b v-else class="sb-total">{{ canceled ? '$0' : money(bill.total) }}</b>
         </span>
-        <div v-if="details && !loading" id="sb-details" class="sb-details sl-rise">
+        <div v-if="details && !loading" id="sb-details" class="sb-details sb-rise-300">
           <p v-for="l in bill.lines" :key="l.label">
             <span>{{ l.label }}</span><span>{{ money(l.amount) }}</span>
           </p>
@@ -309,7 +305,7 @@ function resume() {
         <article v-for="p in others" :key="p.id" class="sb-card" :data-pick="p.id === 'business' || undefined">
           <h3>{{ p.name }}</h3>
           <p>{{ p.blurb }}</p>
-          <b class="sb-price">{{ money(priceOf(p)) }}</b>
+          <b :key="priceOf(p)" class="sb-price">{{ money(priceOf(p)) }}</b>
           <small class="sb-price-note">per member / month · models included</small>
           <span v-if="p.intro" class="sb-intro">{{ p.intro }}</span>
           <ul class="sb-list">
@@ -331,14 +327,14 @@ function resume() {
           <b>Enterprise</b>
           <small>For large rollouts: volume pricing, a dedicated deployment and personal support</small>
         </span>
-        <Button variant="secondary" size="sm" @click="announce('Sales will get back to you within a day', 'default')">
+        <Button variant="secondary" size="sm" @click="announce('We\'ll be in touch within a day')">
           Contact sales
         </Button>
       </div>
       <button type="button" class="sb-disclose sb-compare-btn" :aria-expanded="compare" aria-controls="sb-compare" @click="compare = !compare">
         <UIcon name="i-hugeicons-arrow-down-01" />Compare plans
       </button>
-      <div v-if="compare" id="sb-compare" class="sb-compare sl-rise" role="table" aria-label="Compare plans">
+      <div v-if="compare" id="sb-compare" class="sb-compare sb-rise-320" role="table" aria-label="Compare plans">
         <div role="row" class="sb-compare-row sb-compare-head">
           <span role="columnheader" />
           <span v-for="p in PLANS" :key="p.id" role="columnheader">{{ p.name }}</span>
@@ -375,7 +371,7 @@ function resume() {
         </article>
         <article class="sb-card" data-pick>
           <h3>Business</h3>
-          <b class="sb-price">{{ money(priceOf(tier)) }}</b>
+          <b :key="priceOf(tier)" class="sb-price">{{ money(priceOf(tier)) }}</b>
           <small class="sb-price-note">per workspace / month</small>
           <Select :model-value="runs" :options="RUN_TIERS" aria-label="Workflow runs" class="sb-tier" @update:model-value="setTier" />
           <ul class="sb-list">
@@ -436,7 +432,7 @@ function resume() {
             <b>Payment</b>
             <small>Charged on every renewal</small>
           </span>
-          <button type="button" class="sb-box-btn" aria-label="Add payment method" title="Add payment method" :disabled="loading" @click="announce('Adding a card opens your payment provider', 'default')">
+          <button type="button" class="sb-box-btn" aria-label="Add payment method" title="Add payment method" :disabled="loading" @click="announce('Opening a secure form to add a card')">
             <UIcon name="i-hugeicons-plus-sign" />
           </button>
         </header>
@@ -499,13 +495,13 @@ function resume() {
             </button>
           </span>
         </div>
-        <div v-for="inv in INVOICES" :key="inv.id" role="row" class="sb-tr">
+        <div v-for="(inv, i) in INVOICES" :key="inv.id" role="row" class="sb-tr sb-in" :style="{ '--i': i }">
           <span role="cell" :title="inv.id">{{ inv.id }}</span>
           <span role="cell">{{ money(inv.total) }}</span>
           <span role="cell">{{ inv.date }}</span>
           <span role="cell" class="sb-td-end">
             <span class="sb-tag" data-tone="paid">Paid</span>
-            <button type="button" class="sl-icon-btn" :aria-label="`Download ${inv.id}`" title="Download" @click="announce(`Downloading ${inv.id}`, 'default')">
+            <button type="button" class="sl-icon-btn" :aria-label="`Download ${inv.id}`" title="Download" @click="announce(`${inv.id}.pdf downloaded`)">
               <UIcon name="i-hugeicons-download-04" />
             </button>
           </span>
@@ -521,7 +517,7 @@ function resume() {
       <Button v-else variant="secondary" size="sm" icon="i-hugeicons-cancel-01" :aria-expanded="asking" aria-controls="sb-ask" :disabled="loading" @click="asking = !asking">
         Cancel subscription
       </Button>
-      <div v-if="asking" id="sb-ask" class="sb-ask sl-rise" role="dialog" aria-label="Cancel subscription" @keydown.esc.stop="asking = false">
+      <div v-if="asking" id="sb-ask" class="sb-ask" role="dialog" aria-label="Cancel subscription" @keydown.esc.stop="asking = false">
         <b>Cancel your {{ current.name }} plan?</b>
         <p>You keep everything until {{ RENEWS }}. After that the workspace is read-only and no one is billed.</p>
         <span class="flex justify-end gap-2">
@@ -543,8 +539,6 @@ function resume() {
   --sb-accent-soft: var(--as-accent-soft);
   --sb-high: #e8740e;
   --sb-pick: color-mix(in srgb, var(--as-accent) 20%, transparent);
-  --sb-glow: color-mix(in srgb, #7c5cff 9%, transparent);
-  --sb-glow-2: color-mix(in srgb, var(--as-accent) 8%, transparent);
 }
 .sb-docs {
   display: flex;
@@ -652,7 +646,7 @@ function resume() {
 .sb-disclose > .iconify {
   width: 14px;
   height: 14px;
-  transition: rotate 200ms var(--as-ease);
+  transition: rotate 220ms var(--as-ease);
 }
 .sb-disclose[aria-expanded="true"] > .iconify {
   rotate: 180deg;
@@ -865,11 +859,84 @@ function resume() {
   box-shadow: var(--as-shadow-card);
 }
 .sb-card[data-pick] {
-  background:
-    radial-gradient(70% 60% at 100% 100%, var(--sb-glow), transparent),
-    radial-gradient(60% 50% at 0% 100%, var(--sb-glow-2), transparent),
-    var(--as-card);
-  box-shadow: 0 0 0 1px var(--sb-pick), 0 1px 2px rgba(0, 0, 0, 0.2);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--sb-pick), 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+/* Two soft blobs drift slowly behind the highlighted plan */
+.sb-card[data-pick]::before,
+.sb-card[data-pick]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 76%;
+  width: 80%;
+  height: 70%;
+  border-radius: 50%;
+  filter: blur(36px);
+  pointer-events: none;
+  animation: sb-drift 14s ease-in-out infinite alternate;
+}
+.sb-card[data-pick]::before {
+  left: -14%;
+  background: var(--as-accent);
+  opacity: 0.17;
+}
+.sb-card[data-pick]::after {
+  left: 38%;
+  background: #a651f0;
+  opacity: 0.13;
+  animation-delay: -7s;
+}
+:where(.dark, [data-theme="dark"]) .sb-card[data-pick]::before {
+  opacity: 0.15;
+}
+:where(.dark, [data-theme="dark"]) .sb-card[data-pick]::after {
+  opacity: 0.11;
+}
+@keyframes sb-drift {
+  from {
+    translate: -8% 6%;
+    scale: 0.92;
+  }
+  to {
+    translate: 10% -4%;
+    scale: 1.08;
+  }
+}
+.sb-price {
+  animation: sl-rise 320ms var(--as-ease) both;
+}
+.sb-in {
+  animation: sl-rise 420ms var(--as-ease) calc(var(--i, 0) * 35ms) both;
+}
+.sb-rise-300 {
+  animation: sl-rise 300ms var(--as-ease) backwards;
+}
+.sb-rise-320 {
+  animation: sl-rise 320ms var(--as-ease) backwards;
+}
+.sb-ask {
+  transform-origin: bottom left;
+  animation: sb-pop 220ms var(--as-ease) backwards;
+}
+@keyframes sb-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-card[data-pick]::before,
+  .sb-card[data-pick]::after,
+  .sb-price,
+  .sb-in,
+  .sb-rise-300,
+  .sb-rise-320,
+  .sb-ask {
+    animation: none;
+  }
 }
 .sb-card h3 {
   margin: 0;

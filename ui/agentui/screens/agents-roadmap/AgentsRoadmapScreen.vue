@@ -9,6 +9,8 @@ const NAV: ShellNavItem[] = [
   { label: 'Workflows', icon: 'i-hugeicons-flow-connection' },
 ]
 const STATES: RoadmapHealth[] = ['on-track', 'at-risk', 'off-track', 'waiting', 'done']
+// The filter's state dots, as on the original
+const STATE_DOT: Record<RoadmapHealth, string> = { 'on-track': '#1e8a4f', 'at-risk': '#f28a2e', 'off-track': '#c4320a', 'waiting': '#b25e00', 'done': '#0070d6' }
 </script>
 
 <script setup lang="ts">
@@ -18,6 +20,8 @@ import type { ShellUser } from '../app-shell/shell'
 import AgentRoadmap from '../../agents/agent-roadmap/AgentRoadmap.vue'
 import { dayOf, HEALTH, healthOf, type RoadmapHealth, type RoadmapLane } from '../../agents/agent-roadmap/roadmap'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
+import FilterMenu from '../../inputs/filter-menu/FilterMenu.vue'
+import type { FilterValue } from '../../inputs/filter-menu/FilterMenu.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 
 const props = withDefaults(defineProps<{
@@ -44,8 +48,9 @@ const health = (l: RoadmapLane) => healthOf(l, todayDay.value)
 const lanes = computed(() => (props.empty ? [] : props.lanes))
 
 // Filter: states and agents; only the ones that occur are offered
-const states = ref<RoadmapHealth[]>([])
-const agents = ref<string[]>([])
+const filter = ref<FilterValue>({})
+const states = computed(() => (filter.value.state ?? []) as RoadmapHealth[])
+const agents = computed(() => filter.value.agent ?? [])
 const stateOptions = computed(() => STATES.filter(s => lanes.value.some(l => health(l) === s)))
 const agentOptions = computed(() => {
   const seen = new Map<string, RoadmapLane['agent']>()
@@ -56,12 +61,12 @@ const filterCount = computed(() => states.value.length + agents.value.length)
 const shown = computed(() => lanes.value.filter(l =>
   (!states.value.length || states.value.includes(health(l)))
   && (!agents.value.length || agents.value.includes(l.agent.id))))
-function toggle<T>(list: T[], v: T) {
-  return list.includes(v) ? list.filter(x => x !== v) : [...list, v]
-}
+const filterGroups = computed(() => [
+  { id: 'state', label: 'State', options: stateOptions.value.map(s => ({ id: s, label: HEALTH[s].label, color: STATE_DOT[s] })) },
+  { id: 'agent', label: 'Agent', options: agentOptions.value.map(a => ({ id: a.id, label: a.name, color: a.color })) },
+])
 function clear() {
-  states.value = []
-  agents.value = []
+  filter.value = {}
 }
 const filterLabel = computed(() => {
   if (!filterCount.value) return 'Filter'
@@ -88,50 +93,14 @@ const filterLabel = computed(() => {
           Roadmap
         </h1>
         <span class="flex items-center">
-          <UPopover :content="{ align: 'end' }" :ui="{ content: 'as-vars w-60 p-1.5' }">
+          <UPopover :content="{ align: 'end', sideOffset: 6 }" :ui="{ content: 'as-vars arp-pop-in w-[300px] bg-transparent shadow-none ring-0' }">
             <button type="button" class="arp-ring as-card flex h-7 items-center gap-1.5 px-2.5 text-(--as-ink)" :class="filterCount ? 'rounded-l-md' : 'rounded-md'" :aria-label="filterCount ? `Filter: ${filterLabel}` : 'Filter'">
               <UIcon name="i-hugeicons-filter" class="size-3.5 text-(--as-muted)" />
               <span>{{ filterLabel }}</span>
               <UIcon v-if="!filterCount" name="i-hugeicons-arrow-down-01" class="size-3 text-(--as-muted)" />
             </button>
             <template #content>
-              <div class="grid gap-0.5 text-[13px]" role="group" aria-label="Filter">
-                <p class="px-2 pt-1 pb-0.5 text-xs font-medium text-muted">
-                  State
-                </p>
-                <button
-                  v-for="s in stateOptions"
-                  :key="s"
-                  type="button"
-                  role="menuitemcheckbox"
-                  class="flex h-8 items-center gap-2 rounded-md px-2 text-left hover:bg-elevated focus-visible:bg-elevated focus-visible:outline-none"
-                  :aria-checked="states.includes(s)"
-                  @click="states = toggle(states, s)"
-                >
-                  <span class="arp-health grid size-4 place-items-center rounded-full" :data-health="s"><UIcon :name="HEALTH[s].icon" class="size-2.5" /></span>
-                  <span class="flex-1 text-highlighted">{{ HEALTH[s].label }}</span>
-                  <UIcon v-if="states.includes(s)" name="i-hugeicons-tick-02" class="size-3.5 text-highlighted" />
-                </button>
-                <p class="px-2 pt-2 pb-0.5 text-xs font-medium text-muted">
-                  Agent
-                </p>
-                <button
-                  v-for="a in agentOptions"
-                  :key="a.id"
-                  type="button"
-                  role="menuitemcheckbox"
-                  class="flex h-8 items-center gap-2 rounded-md px-2 text-left hover:bg-elevated focus-visible:bg-elevated focus-visible:outline-none"
-                  :aria-checked="agents.includes(a.id)"
-                  @click="agents = toggle(agents, a.id)"
-                >
-                  <span class="size-2 rounded-full" :style="{ background: a.color }" aria-hidden="true" />
-                  <span class="flex-1 text-highlighted">{{ a.name }}</span>
-                  <UIcon v-if="agents.includes(a.id)" name="i-hugeicons-tick-02" class="size-3.5 text-highlighted" />
-                </button>
-                <button v-if="filterCount" type="button" class="mt-1 h-8 rounded-md px-2 text-left text-muted hover:bg-elevated hover:text-highlighted" @click="clear">
-                  Clear filter
-                </button>
-              </div>
+              <FilterMenu v-model="filter" :groups="filterGroups" title="Filter" :default-open="['state', 'agent']" :hints="false" />
             </template>
           </UPopover>
           <button v-if="filterCount" type="button" class="arp-ring as-card grid h-7 w-6 place-items-center rounded-r-md text-(--as-muted) hover:text-(--as-ink)" aria-label="Clear filter" @click="clear">
@@ -175,11 +144,11 @@ const filterLabel = computed(() => {
 </template>
 
 <style>
-.arp-health[data-health="on-track"] { color: #1e8a4f; background: rgb(95 200 138 / 0.18); }
-.arp-health[data-health="at-risk"] { color: #d9650b; background: rgb(242 138 46 / 0.16); }
-.arp-health[data-health="off-track"] { color: #c4320a; background: rgb(229 72 77 / 0.12); }
-.arp-health[data-health="waiting"] { color: #0070d6; background: rgb(1 144 254 / 0.1); }
-.arp-health[data-health="done"] { color: #5b5bd6; background: rgb(91 91 214 / 0.14); }
+.arp-ring { transition: box-shadow 140ms, color 140ms; }
 .arp-ring:focus { outline: none; }
+/* The filter opens like the original and closes at once */
+.arp-pop-in[data-state="open"] { animation: arp-pop-open 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.arp-pop-in[data-state="closed"] { animation: none; }
+@keyframes arp-pop-open { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
 .arp-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 </style>

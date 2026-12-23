@@ -11,6 +11,8 @@ const GROUPS: ShellGroup[] = [{ label: 'Workspace', items: [{ label: 'Settings',
 // How long "Sent" shows before the row folds out and the next item comes in
 const CONFIRM = 1100
 const NARROW = 640
+// The toast's whole life: rise in, wait, fade out
+const TOAST_MS = 2200
 
 type Tab = 'open' | 'done'
 </script>
@@ -161,7 +163,7 @@ function settle(item: InboxItem, answer: string, text: string) {
   list.value = list.value.map(i => (i.id === item.id ? { ...i, done: { answer, at: Date.now(), label: option(item) && text ? text : undefined } } : i))
   const next = openItems.value[at] ?? openItems.value[at - 1]
   selected.value = { ...selected.value, open: next?.id ?? null }
-  if (!selected.value.done) selected.value.done = item.id
+  selected.value.done = item.id
   sending.value = null
   status.value = `Sent. ${openItems.value.length} left.`
   focusHeading()
@@ -175,8 +177,17 @@ function later() {
   const next = openItems.value[at] ?? openItems.value[0]
   selected.value = { ...selected.value, open: next?.id ?? null }
   emit('later', item.id)
+  notify(L.value.moved)
   status.value = next && next.id !== item.id ? `Later. Next: ${next.question}` : 'Later.'
   focusHeading()
+}
+
+const toast = ref<{ id: number, text: string }>()
+function notify(text: string) {
+  toast.value = { id: (toast.value?.id ?? 0) + 1, text }
+  timers.push(setTimeout(() => {
+    if (toast.value?.text === text) toast.value = undefined
+  }, TOAST_MS))
 }
 
 function reopen() {
@@ -280,6 +291,15 @@ function onOptionsKey(e: KeyboardEvent, item: InboxItem) {
   nextTick(() => root.value?.querySelector<HTMLElement>(`[data-option="${next.id}"]`)?.focus())
 }
 
+// The Open / Done fill slides to the picked tab
+const segs = useTemplateRef<HTMLElement[]>('segs')
+const fill = ref<{ x: number, w: number }>()
+function placeFill() {
+  const b = segs.value?.find(el => el.dataset.tab === tab.value)
+  if (b) fill.value = { x: b.offsetLeft, w: b.offsetWidth }
+}
+watch(tab, () => nextTick(placeFill))
+
 function typing(t: EventTarget | null) {
   const el = t as HTMLElement | null
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
@@ -349,6 +369,8 @@ const optionsFor = (i: InboxItem) => i.options?.find(o => o.id === choice.value[
 const doneOption = (i: InboxItem) => i.options?.find(o => o.title === i.done?.answer)
 
 onMounted(() => {
+  placeFill()
+  document.fonts?.ready.then(placeFill)
   if (props.defaultSelected && narrow()) reading.value = true
   document.addEventListener('keydown', onKey)
 })
@@ -379,13 +401,15 @@ onBeforeUnmount(() => {
             {{ L.inbox }}
             <span v-if="!loading && openItems.length" class="font-normal text-(--as-faint) tabular-nums">{{ openItems.length }}</span>
           </h1>
-          <span class="flex gap-0.5" role="tablist" :aria-label="L.inbox" @keydown="onTabsKey">
+          <span class="relative flex gap-0.5" role="tablist" :aria-label="L.inbox" @keydown="onTabsKey">
+            <span v-if="fill" class="ibx-fill absolute inset-y-0 left-0 rounded-md" :style="{ width: `${fill.w}px`, transform: `translateX(${fill.x}px)` }" aria-hidden="true" />
             <button
               v-for="t in (['open', 'done'] as Tab[])"
+              ref="segs"
               :key="t"
               type="button"
               role="tab"
-              class="ibx-seg h-7 rounded-md px-2"
+              class="ibx-seg relative h-7 rounded-md px-2"
               :data-tab="t"
               :aria-selected="tab === t"
               :tabindex="tab === t ? 0 : -1"
@@ -409,6 +433,7 @@ onBeforeUnmount(() => {
         </p>
         <TransitionGroup
           v-else
+          :key="tab"
           tag="div"
           name="ibx-row"
           class="ibx-rows relative min-h-0 flex-1 overflow-y-auto px-2 py-1.5"
@@ -512,11 +537,11 @@ onBeforeUnmount(() => {
           <!-- Sent: a moment of confirmation before the next item -->
           <div v-if="sending?.id === current.id" class="ibx-sent mt-[30px] flex gap-3" role="status">
             <span class="ibx-check grid size-5 shrink-0 place-items-center rounded-full" aria-hidden="true">
-              <svg viewBox="0 0 12 12" class="size-2.5"><path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <svg viewBox="0 0 12 12" class="size-2.5"><path d="M2.5 6.2 5 8.6l4.5-5" pathLength="1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </span>
             <span class="grid min-w-0">
-              <span class="font-medium text-(--as-ink)">{{ L.sent }}</span>
-              <span class="truncate text-(--as-muted)">{{ sending.answer }}</span>
+              <span class="ibx-rise font-medium text-(--as-ink)">{{ L.sent }}</span>
+              <span class="ibx-rise truncate text-(--as-muted)">{{ sending.answer }}</span>
             </span>
           </div>
 
@@ -694,6 +719,13 @@ onBeforeUnmount(() => {
       <span class="sr-only" role="status" aria-live="polite">{{ status }}</span>
     </div>
 
+    <template #overlay>
+      <div v-if="toast" :key="toast.id" class="ibx-toast" aria-hidden="true">
+        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />
+        {{ toast.text }}
+      </div>
+    </template>
+
     <template #tab-task>
       <TaskPanel :name="taskName" :task="task" :decided="decided" :now="now" :labels="L" :loading="loading" @open="openArtifact" />
     </template>
@@ -701,25 +733,24 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.ibx { container-type: inline-size; }
+.ibx { container-type: inline-size; --ibx-ease: cubic-bezier(0.23, 1, 0.32, 1); }
 .ibx-list { box-shadow: 0.5px 0 0 var(--as-line-strong); position: relative; z-index: 1; }
 .ibx-head { box-shadow: 0 0.5px 0 var(--as-line-strong); }
-.ibx-seg { color: var(--as-muted); }
-.ibx-seg:hover { color: var(--as-ink); }
-.ibx-seg[aria-selected="true"] { background: var(--as-chip); color: var(--as-ink); }
+.ibx-seg { color: var(--as-muted); transition: color 200ms; }
+.ibx-seg:hover, .ibx-seg[aria-selected="true"] { color: var(--as-ink); }
+.ibx-fill { background: var(--as-chip); transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1); }
 .ibx-seg:focus-visible, .ibx-btn2:focus-visible, .ibx-ghost:focus-visible, .ibx-send:focus-visible, .ibx-sug:focus-visible, .ibx-back:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 1px; }
 
+.ibx-row { transition: background-color 140ms, opacity 200ms; }
 .ibx-row:hover { background: var(--as-hover); }
 .ibx-row[aria-selected="true"] { background: var(--as-chip); }
 .ibx-row:focus-visible { box-shadow: inset 0 0 0 2px var(--as-focus); }
-.ibx-row[data-sending] > span:not(.ibx-dot) { opacity: 0.55; transition: opacity 200ms; }
-.ibx-dot { background: var(--as-accent); transition: opacity 600ms 400ms; }
-.ibx-dot[data-seen] { opacity: 0; }
-.ibx-row-leave-active { transition: height 280ms var(--as-ease), padding 280ms var(--as-ease), opacity 180ms; overflow: hidden; }
+.ibx-row[data-sending] { opacity: 0.55; }
+/* Read after a short look at the item */
+.ibx-dot { background: var(--as-accent); transition: opacity 240ms 600ms, transform 240ms 600ms var(--ibx-ease); }
+.ibx-dot[data-seen] { opacity: 0; transform: scale(0.4); }
+.ibx-row-leave-active { transition: height 280ms var(--ibx-ease), padding 280ms var(--ibx-ease), opacity 200ms; overflow: hidden; }
 .ibx-row-leave-to { height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; }
-.ibx-row-move { transition: transform 280ms var(--as-ease); }
-.ibx-row-enter-active { transition: opacity 240ms; }
-.ibx-row-enter-from { opacity: 0; }
 
 .ibx-k-decision { color: #9b6cf0; }
 .ibx-k-pick { color: #0190fe; }
@@ -735,14 +766,15 @@ onBeforeUnmount(() => {
 .ibx [data-ibx-heading]:focus { outline: none; }
 .ibx-box { background: var(--as-card); border-radius: 10px; box-shadow: 0 0 0 0.5px var(--as-line-strong); }
 .dark .ibx-box { background: #1b1b1e; box-shadow: 0 0 0 0.5px var(--as-line); }
+.ibx-opt { transition: background-color 140ms; }
 .ibx-opt:hover { background: var(--as-hover); }
 .ibx-opt[aria-checked="true"] { background: var(--as-chip); }
 .ibx-opt:focus-visible, .ibx-var:focus-visible .ibx-tile { outline: none; box-shadow: inset 0 0 0 2px var(--as-focus); }
-.ibx-num { color: var(--as-muted); box-shadow: inset 0 0 0 1px var(--as-line-strong); }
-[aria-checked="true"] .ibx-num { background: var(--as-strong); color: var(--as-main); box-shadow: none; }
+.ibx-num { color: var(--as-muted); box-shadow: inset 0 0 0 0.5px var(--as-line-strong); transition: background-color 140ms, color 140ms, box-shadow 140ms; }
+[aria-checked="true"] .ibx-num { background: var(--as-ink); color: var(--as-card); box-shadow: none; }
 .ibx-rec { color: var(--as-accent); background: var(--as-accent-soft); }
-.ibx-fold { grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--as-ease); }
-[aria-checked="true"] .ibx-fold { grid-template-rows: 1fr; }
+.ibx-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 320ms var(--ibx-ease), opacity 220ms; }
+[aria-checked="true"] .ibx-fold { grid-template-rows: 1fr; opacity: 1; }
 .ibx-pc li { position: relative; padding-left: 16px; }
 .ibx-pc li::before { content: attr(data-sign); position: absolute; left: 0; color: var(--as-faint); }
 .ibx-tile { background: var(--as-chip); box-shadow: inset 0 0 0 0.5px var(--as-line); transition: box-shadow 150ms; }
@@ -768,17 +800,49 @@ onBeforeUnmount(() => {
 
 .ibx-since li::before { content: ""; position: absolute; left: 4px; top: 9px; width: 3px; height: 3px; border-radius: 50%; background: var(--as-faint); }
 .ibx-check { background: var(--as-chip-hover); color: var(--as-ink); }
-.ibx-check path { stroke-dasharray: 12; stroke-dashoffset: 12; animation: ibx-draw 360ms 80ms var(--as-ease) forwards; }
+.ibx-check { animation: ibx-pop 420ms var(--ibx-ease) backwards; }
+.ibx-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ibx-draw 420ms 160ms var(--ibx-ease) forwards; }
+@keyframes ibx-pop { from { opacity: 0; transform: scale(0.6); } }
 @keyframes ibx-draw { to { stroke-dashoffset: 0; } }
-.ibx-sent { animation: ibx-glide 260ms var(--as-ease) backwards; }
-.ibx-glide { animation: ibx-glide 320ms var(--as-ease) backwards; }
-@keyframes ibx-glide { from { opacity: 0; transform: translateY(6px); } }
+.ibx-sent { animation: ibx-fade 240ms backwards; }
+@keyframes ibx-fade { from { opacity: 0; } }
+.ibx-rise { animation: ibx-rise 360ms 120ms var(--ibx-ease) backwards; }
+.ibx-rise + .ibx-rise { animation-delay: 200ms; }
+@keyframes ibx-rise { from { opacity: 0; transform: translateY(3px); } }
+.ibx-glide { animation: ibx-glide 420ms var(--ibx-ease) backwards; }
+@keyframes ibx-glide { from { opacity: 0; transform: translateY(8px); } }
+
+.ibx-toast {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.88);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  white-space: nowrap;
+  translate: -50%;
+  animation: ibx-toast 2.2s var(--as-ease) both;
+}
+:where(.dark, [data-theme="dark"]) .ibx-toast {
+  background: rgba(255, 255, 255, 0.9);
+  color: #111113;
+}
+@keyframes ibx-toast {
+  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+  12%, 85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(6px); }
+}
 
 /* Below 900px of shell the sidebar and work area fold into buttons at the top corners */
-@container (max-width: 884px) {
-  .ibx-head { padding-left: 52px; }
-  .ibx-read .ibx-col { padding-top: 64px; }
-}
+.as-root[data-narrow] .ibx-head { padding-left: 52px; }
+.as-root[data-narrow] .ibx-read .ibx-col { padding-top: 64px; }
 @container (max-width: 640px) {
   .ibx-head { padding-right: 52px; }
   .ibx-list { width: 100%; box-shadow: none; }
@@ -792,7 +856,7 @@ onBeforeUnmount(() => {
   .ibx-col div:has(> .ibx-field[type="text"]) { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ibx-glide, .ibx-sent, .ibx-check path { animation: none; stroke-dashoffset: 0; }
-  .ibx-row-leave-active, .ibx-row-move, .ibx-row-enter-active, .ibx-fold, .ibx-dot { transition: none; }
+  .ibx-glide, .ibx-sent, .ibx-check, .ibx-rise, .ibx-check path { animation: none; stroke-dashoffset: 0; }
+  .ibx-row-leave-active, .ibx-fold, .ibx-dot, .ibx-fill { transition: none; }
 }
 </style>

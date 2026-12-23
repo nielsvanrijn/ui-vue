@@ -14,10 +14,10 @@ Rows are buttons with a label naming the page, its status and duration; focus or
 
 ## Checked against the original
 
-Dark frames at several points of the demo loop, take over, the hover card and a light frame compared with the original. The axis picks second, minute or hour steps so labels stay at least 80px apart and hides labels that collide with the now and start chips.
+Compared as frame sequences in dark and light: the demo loop (each step, typed character, page change and the 12.2s period within a few tens of ms of the original), the server-rendered first frame (about:blank, page hidden), take over and hand back, and the hover card. The axis picks second, minute or hour steps so labels stay at least 80px apart and hides labels that collide with the now and start chips.
 
 ## Differences and open points
 
-- The demo's timing runs a little later than the original's.
+- The fake page inside the browser is our own drawing; the original's page differs in detail.
 - Narrow cards do not keep a 16:10 page aspect; ranges longer than a day get no day row.
 - `WorkflowRunTimeline` could not be reused as is (hour-only axis); see the report.

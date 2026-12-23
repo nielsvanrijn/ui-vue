@@ -17,7 +17,7 @@ withDefaults(defineProps<{
 
 <template>
   <span class="aqm-mark" :data-busy="busy || undefined" :style="{ '--aqm-dot': `${size}px`, '--aqm-color': color }" aria-hidden="true">
-    <i v-for="(on, i) in dots" :key="i" :data-on="on ? '' : undefined" :style="{ animationDelay: `${((i % 3) + Math.floor(i / 3)) * 140}ms` }" />
+    <i v-for="(on, i) in dots" :key="i" :data-on="on ? '' : undefined" :style="{ animationDelay: `${((i % 3) + Math.floor(i / 3)) * 120}ms` }" />
   </span>
 </template>
 
@@ -38,15 +38,15 @@ withDefaults(defineProps<{
 .aqm-mark i[data-on] {
   opacity: 1;
 }
-.aqm-mark[data-busy] i {
-  animation: aqm-twinkle 1.4s ease-in-out infinite;
+.aqm-mark[data-busy] i[data-on] {
+  animation: aqm-twinkle 1.2s ease-in-out infinite both;
 }
 @keyframes aqm-twinkle {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
+  50% { opacity: 0.2; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aqm-mark[data-busy] i {
+  .aqm-mark[data-busy] i[data-on] {
     animation: none;
   }
 }

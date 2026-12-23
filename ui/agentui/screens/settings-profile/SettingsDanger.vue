@@ -47,14 +47,14 @@ function go() {
 <template>
   <div ref="root" @keydown.esc="asking && cancel()">
     <SettingsRow :title="title" :description="description" inline>
-      <template v-if="asking && !confirmText">
+      <span v-if="asking && !confirmText" class="sl-confirm sl-rise">
         <Button variant="secondary" size="sm" @click="cancel">
           Cancel
         </Button>
         <button type="button" class="sl-danger-go" @click="go">
           {{ confirmLabel }}
         </button>
-      </template>
+      </span>
       <button v-else-if="!asking" type="button" class="sl-danger" :disabled="disabled" @click="ask">
         <UIcon :name="icon" />
         {{ label }}
@@ -78,25 +78,6 @@ function go() {
 </template>
 
 <style>
-.sl-danger-go {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: #f04438;
-  color: #fff;
-  font-weight: 500;
-  transition: background-color 140ms, opacity 140ms;
-}
-.sl-danger-go:hover:not(:disabled) {
-  background: #d92d20;
-}
-.sl-danger-go:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 .sl-danger-ask {
   display: flex;
   align-items: flex-end;

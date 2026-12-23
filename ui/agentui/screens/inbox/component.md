@@ -27,13 +27,14 @@ What the orchestrator needs from you, one item at a time, inside the App Shell. 
 - L: Later. R or /: the reply field. Esc leaves the field, or goes back to the list on a narrow screen.
 - ← →: switch between Open and Done.
 
+Later moves the item to the end of the list and shows a short "Moved to the end of the list" toast.
+
 Focus moves to the item's heading after you send, choose Later or Reopen, and to "You're all caught up" once the list is empty. A polite live region reads "Sent. 4 left.", "Later. Next: …" and "Reopened. N open."
 
 ## Checked against the original
 
-Compared at 1440×900 in dark and light: the decision, pick, approval and question items, the Done list and a done item, the send moment and the next item coming in, Loading and Empty. The layout, type sizes, colours and spacing match the measured values: a 320px list with 56px rows, a 24/32 heading in a centred column and a 13px Task panel. Our own small differences:
+Compared at 1440×900 in dark and light: the decision, pick, approval and question items, the Done list and a done item, the send moment and the next item coming in, Loading and Empty. The layout, type sizes, colours and spacing match the measured values: a 320px list with 56px rows, a 24/32 heading in a centred column and a 13px Task panel. Motion was compared frame by frame against the original in dark and light (frame sequences plus the running animations): the item gliding in (420ms, 8px), the unread dot fading and shrinking after 600ms, picking an option (its pros and cons fold open), the send moment (ring pop, tick draw, text rising), the row folding out and the next item, Later with its toast, row hover and the sliding Open / Done fill. Switching Open / Done swaps the list without row animations, as on the original. Our own small differences:
 
-- The shell's work area is about 20px wider at 1440, so the reading column wraps slightly differently.
 - The kind icons come from Hugeicons and are close to the original's, not identical (pick and decision especially).
 - The original's "You're all caught up" and the Done details of the other items weren't visible. Ours are built from the docs.
 

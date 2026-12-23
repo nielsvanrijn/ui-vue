@@ -34,7 +34,10 @@ watch(() => props.agents.map(a => a.id).join(), () => {
   if (openId.value && !props.agents.some(a => a.id === openId.value)) openId.value = null
 })
 
-const waitingFor = (a: MissionAgent) => (a.started != null && props.now != null ? clock(props.now - a.started) : '')
+const waitingFor = (a: MissionAgent) => {
+  const from = a.asked ?? a.started
+  return from != null && props.now != null ? clock(props.now - from) : ''
+}
 const running = computed(() => props.agents.filter(a => a.status === 'running').length)
 const summary = computed(() => `${props.agents.length} ${props.agents.length === 1 ? 'needs' : 'need'} you, ${running.value} running`)
 </script>
@@ -69,7 +72,7 @@ const summary = computed(() => `${props.agents.length} ${props.agents.length ===
           </span>
           <span class="mci-muted block truncate pl-[26px] text-xs leading-3">{{ a.status === 'waiting' ? (a.ask ?? 'Needs your decision') : (a.error ?? 'Something went wrong') }}</span>
           <span class="mci-muted flex min-w-0 items-center gap-1.5 pl-[26px] text-[12.5px] leading-3">
-            <span class="mci-tone grid size-3 shrink-0 place-items-center" aria-hidden="true">
+            <span class="mci-tone mci-state grid size-3 shrink-0 place-items-center" aria-hidden="true">
               <svg v-if="a.status === 'failed'" class="size-3" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.8" fill="currentColor" /><path class="mci-cut" d="M6 3.6v2.8M6 8.3v.1" stroke-width="1.5" stroke-linecap="round" /></svg>
               <svg v-else class="size-3" viewBox="0 0 12 12" fill="currentColor"><path d="M6 1.6 11 10.2H1Z" /></svg>
             </span>
@@ -111,6 +114,7 @@ const summary = computed(() => `${props.agents.length} ${props.agents.length ===
   --mci-running: #4fb0fe;
   color: var(--mci-muted);
   background: var(--mci-col);
+  animation: mci-in 320ms ease;
 }
 .dark .mci, [data-theme="dark"] .mci {
   --mci-fg: #ededed;
@@ -130,13 +134,14 @@ const summary = computed(() => `${props.agents.length} ${props.agents.length ===
 .mci-dim { color: var(--mci-dim); }
 .mci-info { color: var(--mci-running); }
 .mci-badge { background: var(--mci-badge); }
+.mci-tone { transition: color 0.3s; }
 .mci-s-waiting .mci-tone { color: var(--mci-waiting); }
 .mci-s-failed .mci-tone { color: var(--mci-failed); }
 .mci-cut { stroke: var(--mci-card); }
 .mci-card {
   background: var(--mci-card);
   box-shadow: 0 0 0 1px var(--mci-line), 0 1px 2px rgb(166 81 240 / 0.04);
-  transition: box-shadow 0.2s ease, opacity 320ms cubic-bezier(0.32, 0.72, 0.24, 1);
+  transition: box-shadow 0.2s, opacity 0.24s;
 }
 .mci-card[data-open] { box-shadow: 0 0 0 1px var(--mci-line-open), var(--mci-lift); }
 .mci-card[data-dim] { opacity: 0.45; }
@@ -171,7 +176,11 @@ const summary = computed(() => `${props.agents.length} ${props.agents.length ===
 .mci-btn[data-solid] { color: var(--mci-card); background: var(--mci-fg); box-shadow: none; }
 .mci-btn[data-solid]:hover { opacity: 0.9; }
 .mci-btn:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.mci-state { animation: mci-pop 360ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+@keyframes mci-in { from { opacity: 0.4; } }
+@keyframes mci-pop { from { opacity: 0; transform: scale(0.6); } }
 @media (prefers-reduced-motion: reduce) {
+  .mci, .mci * { animation: none !important; }
   .mci *, .mci-card, .mci-fold { transition: none !important; }
 }
 </style>

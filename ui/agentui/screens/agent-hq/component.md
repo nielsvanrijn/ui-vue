@@ -18,8 +18,10 @@ Every agent on one live board inside the App Shell. It has four stat cards with 
 
 ## Checked
 
-Compared at 1440×900 with the original's full page in dark and light. The layout, stat cards, board, feed, dialog, filter and live arrivals match. The board uses AgentBoard's `size="compact"`: 36 px rows, 147 px project cards, centred 232 px leads with "3 agents · N updates", and the same row positions as the original.
+Compared at 1440×900 with the original's full page in dark and light. The layout, stat cards, board, feed, dialog, filter and live arrivals match. Motion was compared frame by frame in dark and light: updates every 2.6 s, feed rows blur in, and the header fades the content under it once the page scrolls. The board uses AgentBoard's `size="compact"`: 36 px rows, 147 px project cards, centred 232 px leads with "3 agents · N updates", and the same row positions as the original.
 
 ## Open points
+
+- The board's wire draw, port, swap and status-dot timings and the trend chart's clip differ slightly from the original; those live in AgentBoard and TrendChart.
 
 - The shell header draws a bottom border, and the original's page header has none. The screen draws its own header instead.

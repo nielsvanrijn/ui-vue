@@ -16,16 +16,14 @@ const props = defineProps<DashboardState & { layout?: OnboardingLayout }>()
 
 const sections = ref<Partial<Record<DashboardFocus, HTMLElement>>>({})
 const shift = ref(0)
-const sheen = ref(0)
-const mounted = ref(false)
 
 const rows = computed(() => Array.from({ length: ROWS }, (_, i) => props.sources?.[i]))
 const kpis = computed(() => {
   const n = props.sources?.length ?? 0
   return [
-    { sk: 64, label: 'Knowledge', value: `${n} source${n === 1 ? '' : 's'}` },
-    { sk: 52, label: 'Conversations', value: '0' },
-    { sk: 72, label: 'Status', value: 'Live' },
+    { sk: 64, label: 'Knowledge', value: `${n} source${n === 1 ? '' : 's'}`, dot: false },
+    { sk: 52, label: 'Conversations', value: '0', dot: false },
+    { sk: 72, label: 'Status', value: 'Live', dot: true },
   ]
 })
 
@@ -40,20 +38,20 @@ function measure() {
   shift.value = el ? Math.max(0, el.offsetTop - FOCUS_OFFSET) : 0
 }
 
-watch(() => props.focus, async (now, before) => {
+let started = false
+watch(() => props.focus, async () => {
+  if (!started) return
   await nextTick()
   measure()
-  if (now !== before) sheen.value++
 })
 
 let timer: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
-  mounted.value = true
   // Start at the top, then glide to the step's section
   timer = setTimeout(() => {
+    started = true
     measure()
-    if (shift.value) sheen.value++
-  }, 350)
+  }, 700)
 })
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
@@ -66,7 +64,6 @@ onBeforeUnmount(() => clearTimeout(timer))
       :data-live="live || undefined"
       :style="{ transform: `translateY(${-shift}px)` }"
     >
-      <span v-if="mounted && sheen" :key="sheen" class="obd-sheen" />
       <aside class="obd-side">
         <div class="obd-ws">
           <template v-if="brand">
@@ -108,10 +105,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 
         <div class="obd-content">
           <div :ref="setSection('top')" class="obd-kpis">
-            <div v-for="k in kpis" :key="k.label" class="obd-card obd-kpi">
+            <div v-for="(k, i) in kpis" :key="k.label" class="obd-card obd-kpi">
               <template v-if="live">
-                <span class="obd-kpi-label obd-in">{{ k.label }}</span>
-                <span class="obd-kpi-value obd-in">{{ k.value }}</span>
+                <span class="obd-kpi-label obd-in" :style="{ animationDelay: `${i * 90}ms` }">{{ k.label }}</span>
+                <span class="obd-kpi-value obd-in obd-in-slow" :style="{ animationDelay: `${120 + i * 90}ms` }"><i v-if="k.dot" class="obd-live-dot" />{{ k.value }}</span>
               </template>
               <template v-else>
                 <span class="obd-sk" :style="{ width: `${k.sk}px` }" />
@@ -128,15 +125,14 @@ onBeforeUnmount(() => clearTimeout(timer))
             </div>
             <div class="obd-card obd-agent">
               <div class="obd-agent-who">
-                <AgentMark />
+                <AgentMark :invert="!name" />
                 <span v-if="name" :key="name" class="obd-text obd-in">{{ name }}</span>
                 <span v-else class="obd-sk" style="width: 120px" />
                 <span v-if="live" class="obd-tag obd-tag-green obd-in"><i class="obd-tag-dot" />Live</span>
-                <span v-else class="obd-tag">Draft</span>
+                <span v-else class="obd-tag obd-in">Draft</span>
               </div>
-              <div class="obd-bubble">
+              <div class="obd-bubble" :data-empty="greeting ? undefined : ''">
                 <span v-if="greeting" :key="greeting" class="obd-say obd-in obd-in-slow">{{ greeting }}</span>
-                <span v-else class="obd-say-sk"><span class="obd-sk" style="width: 100%" /><span class="obd-sk" style="width: 60%" /></span>
               </div>
               <div class="obd-agent-aka">
                 <template v-if="aliases?.length">
@@ -181,21 +177,21 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <span class="obd-td"><span class="obd-sk" style="width: 40px" /></span>
                 <span class="obd-td"><span class="obd-sk" style="width: 72px" /></span>
               </div>
-              <div v-for="(row, i) in rows" :key="row ? `s-${row.domain}` : `e-${i}`" class="obd-tr" :data-filled="row ? '' : undefined">
-                <span class="obd-td obd-td-dot"><span class="obd-sk" style="width: 12px" /></span>
+              <div v-for="(row, i) in rows" :key="row ? `${i}-${row.state ?? 'learning'}` : `e-${i}`" class="obd-tr" :data-filled="row ? '' : undefined" :data-queued="row?.state === 'queued' || undefined">
+                <span class="obd-td obd-td-dot" :class="row && 'obd-in'"><span class="obd-sk" style="width: 12px" /></span>
                 <span class="obd-td" :class="row && 'obd-in'">
                   <template v-if="row">
                     <span class="obd-mono obd-mono-sm">{{ row.domain.charAt(0).toUpperCase() }}</span>
-                    <span class="obd-text">{{ row.domain }}</span>
+                    <span class="obd-text obd-in">{{ row.domain }}</span>
                   </template>
                   <template v-else><span class="obd-sk obd-sk-sq" /><span class="obd-sk" style="width: 104px" /></template>
                 </span>
-                <span class="obd-td">
+                <span class="obd-td" :class="row && 'obd-in'">
                   <span v-if="row?.state === 'queued'" class="obd-tag obd-in">Queued</span>
                   <span v-else-if="row" class="obd-tag obd-tag-blue obd-in"><i class="obd-tag-dot" />Learning</span>
                   <template v-else><span class="obd-sk obd-sk-sq" /><span class="obd-sk" style="width: 52px" /></template>
                 </span>
-                <span class="obd-td"><span class="obd-sk obd-sk-sq" /><span class="obd-sk" style="width: 104px" /></span>
+                <span class="obd-td" :class="row && 'obd-in'"><span class="obd-sk obd-sk-sq" /><span class="obd-sk" style="width: 104px" /></span>
               </div>
             </div>
           </div>
@@ -212,9 +208,9 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <span class="obd-bubble obd-bubble-q">Can I change my plan mid-month?</span>
               </div>
               <div class="obd-msg">
-                <AgentMark class="mt-[30px]" />
+                <AgentMark class="mt-[30px]" :thinking="!name" />
                 <span class="obd-reply">
-                  <span class="obd-chat-name">{{ name || 'Your assistant' }}</span>
+                  <span class="obd-chat-name">{{ name || 'Assistant' }}</span>
                   <span class="obd-bubble">
                     <span v-if="reply" :key="reply" class="obd-say obd-in obd-in-slow">{{ reply }}</span>
                     <span v-else class="obd-say-sk"><span class="obd-sk" style="width: 100%" /><span class="obd-sk" style="width: 50%" /></span>
@@ -222,8 +218,8 @@ onBeforeUnmount(() => clearTimeout(timer))
                 </span>
               </div>
               <div class="obd-hand">
-                <span v-if="handoverTo" :key="handoverTo" class="obd-say obd-in">Not sure? It hands over to <span class="obd-tag obd-tag-blue">{{ handoverTo }}</span></span>
-                <span v-else-if="handoverTo === ''" key="self" class="obd-say obd-in">It answers everything itself</span>
+                <span v-if="handoverTo" :key="handoverTo" class="obd-say obd-in obd-in-slow">Not sure? It hands over to <span class="obd-tag obd-tag-blue obd-in">{{ handoverTo }}</span></span>
+                <span v-else-if="handoverTo === ''" key="self" class="obd-say obd-in obd-in-slow">It answers everything itself</span>
                 <span v-else class="obd-sk" style="width: 160px" />
               </div>
             </div>
@@ -280,15 +276,14 @@ onBeforeUnmount(() => clearTimeout(timer))
   box-shadow: var(--ob-shadow);
   transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
 }
-.obd-sheen {
+.obd-win::after {
+  content: "";
   position: absolute;
-  z-index: 2;
   inset: 0;
   background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--ob-card) 70%, transparent) 50%, transparent 70%);
-  background-size: 300% 100%;
-  background-repeat: no-repeat;
-  opacity: 0;
-  animation: obd-sheen 3.2s ease-out;
+  pointer-events: none;
+  transform: translateX(-100%);
+  animation: obd-sheen 3.2s ease-in-out 1.2s infinite;
 }
 .obd-side {
   display: grid;
@@ -470,6 +465,9 @@ onBeforeUnmount(() => clearTimeout(timer))
   line-height: 8px;
 }
 .obd-kpi-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 18px;
   font-weight: 500;
   line-height: 16px;
@@ -494,6 +492,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   display: grid;
   align-content: start;
   gap: 14px;
+  min-height: 168px;
   padding: 16px;
 }
 .obd-agent-who {
@@ -555,6 +554,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 .obd-agent .obd-bubble {
   width: 420px;
   min-height: 60px;
+}
+.obd-agent .obd-bubble[data-empty] {
+  width: 28px;
+  min-height: 52px;
 }
 .obd-bubble-q {
   background: var(--ob-card);
@@ -635,6 +638,9 @@ onBeforeUnmount(() => clearTimeout(timer))
   justify-content: center;
   padding: 0;
 }
+.obd-tr[data-queued] .obd-td {
+  opacity: 0.45;
+}
 .obd-chat {
   display: grid;
   grid-template-columns: 400px;
@@ -690,13 +696,21 @@ onBeforeUnmount(() => clearTimeout(timer))
   animation-duration: 0.52s;
 }
 .obd-land {
-  animation: obd-land 0.6s cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  animation: obd-land 0.6s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.obd-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5fc88a;
+  animation: obd-pulse 1.6s ease-in-out infinite;
 }
 @keyframes obd-in {
-  from { opacity: 0; filter: blur(4px); transform: translateY(3px); }
+  from { opacity: 0; filter: blur(2px); transform: translateY(4px) scale(0.96); }
 }
 @keyframes obd-land {
-  from { opacity: 0; transform: scale(0.6); }
+  0% { transform: scale(0.97); }
+  45% { transform: scale(1.02); }
 }
 @keyframes obd-bar {
   from { transform: scaleY(0); }
@@ -705,12 +719,12 @@ onBeforeUnmount(() => clearTimeout(timer))
   50% { opacity: 0.35; }
 }
 @keyframes obd-sheen {
-  0% { opacity: 1; background-position: 100% 0; }
-  100% { opacity: 1; background-position: 0 0; }
+  0% { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(100%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .obd-win { transition: none; }
-  .obd-sheen { display: none; }
-  .obd-in, .obd-land, .obd-bars i, .obd-tag-dot { animation: none; }
+  .obd-win::after { display: none; }
+  .obd-in, .obd-land, .obd-bars i, .obd-tag-dot, .obd-live-dot { animation: none; }
 }
 </style>

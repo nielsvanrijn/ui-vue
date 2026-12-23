@@ -180,7 +180,7 @@ function step(by: 1 | -1) {
 /* ---------- Forget, keep, undo ---------- */
 
 const status = ref('')
-const undo = ref<{ m: AgentMemory, index: number, text: string } | null>(null)
+const undo = ref<{ m: AgentMemory, index: number, text: string, kept?: boolean } | null>(null)
 let undoTimer: ReturnType<typeof setTimeout> | undefined
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -188,6 +188,20 @@ function forget(m: AgentMemory) {
   if (leaving.value.has(m.id)) return
   leaving.value = new Set(leaving.value).add(m.id)
   status.value = `${m.review ? 'Not kept' : 'Forgotten'}: ${m.text}`
+  // The undo bar rises while the row folds away
+  undo.value = { m, index: all.value.findIndex(x => x.id === m.id), text: m.review ? 'Not kept' : 'Forgotten' }
+  clearTimeout(undoTimer)
+  undoTimer = setTimeout(() => (undo.value = null), 5000)
+  // The selection moves on to the next row, or back to the one before
+  if (selected.value === m.id) {
+    const r = rows.value.filter(x => !leaving.value.has(x.m.id) || x.m.id === m.id)
+    const i = r.findIndex(x => x.m.id === m.id)
+    const next = r[i + 1]?.m ?? r[i - 1]?.m
+    if (next) {
+      selected.value = next.id
+      if (focusKey.value === `m:${m.id}`) focusKey.value = `m:${next.id}`
+    }
+  }
   setTimeout(() => {
     const index = all.value.findIndex(x => x.id === m.id)
     if (index < 0) return
@@ -197,14 +211,18 @@ function forget(m: AgentMemory) {
     leaving.value = s
     if (selected.value === m.id) selected.value = null
     emit('forget', m.id)
-    undo.value = { m, index, text: m.review ? 'Not kept' : 'Forgotten' }
-    clearTimeout(undoTimer)
-    undoTimer = setTimeout(() => (undo.value = null), 5000)
-  }, reduced() ? 0 : 280)
+  }, reduced() ? 0 : 300)
 }
 function restore() {
   const u = undo.value
-  if (!u) return
+  if (!u || leaving.value.has(u.m.id)) return
+  if (u.kept) {
+    u.m.review = true
+    undo.value = null
+    emit('change', u.m)
+    status.value = `Back to review: ${u.m.text}`
+    return
+  }
   const next = [...all.value]
   next.splice(Math.min(u.index, next.length), 0, u.m)
   all.value = next
@@ -216,8 +234,9 @@ function keep(m: AgentMemory) {
   m.review = false
   emit('keep', m.id)
   status.value = 'Kept – it uses this from now on'
+  undo.value = { m, index: -1, text: 'Kept – it uses this from now on', kept: true }
   clearTimeout(undoTimer)
-  undo.value = null
+  undoTimer = setTimeout(() => (undo.value = null), 5000)
 }
 
 /* ---------- Edit ---------- */
@@ -321,6 +340,17 @@ function onComposeKey(e: KeyboardEvent) {
   }
 }
 
+/* ---------- Tab fill ---------- */
+
+const tabsEl = useTemplateRef<HTMLElement>('tabs')
+const fill = ref<{ x: number, w: number } | null>(null)
+function placeFill() {
+  const b = tabsEl.value?.querySelector<HTMLElement>('[aria-selected="true"]')
+  if (b) fill.value = { x: b.offsetLeft, w: b.offsetWidth }
+}
+watch([tab, reviewCount, () => props.loading], () => nextTick(placeFill))
+let tabsObserver: ResizeObserver | undefined
+
 /* ---------- Recall ---------- */
 
 const now = computed(() => clock.value)
@@ -332,11 +362,15 @@ function recall(id: string) {
     const s = new Set(recalling.value)
     s.delete(id)
     recalling.value = s
-  }, 1700))
+  }, 1600))
 }
+// The sample recalls these in turn, like the original's
+const RECALL_ORDER = ['staging', 'short', 'priya', 'british', 'friday', 'events']
+let recallStep = 0
 function sampleRecall() {
   const pool = all.value.filter(m => !m.review && !leaving.value.has(m.id))
-  const m = pool[Math.floor(Math.random() * pool.length)]
+  const order = RECALL_ORDER.map(id => pool.find(m => m.id === id)).filter(m => !!m)
+  const m = order.length ? order[recallStep++ % order.length] : pool[Math.floor(Math.random() * pool.length)]
   if (!m) return
   m.uses = (m.uses ?? 0) + 1
   m.usedAt = now.value
@@ -391,9 +425,12 @@ onMounted(() => {
     clock.value = sample.value ? clock.value + (t - last) : Date.now()
     last = t
   }, 15_000)
-  if (sample.value && !props.empty) recaller = setInterval(sampleRecall, 6500)
+  if (sample.value && !props.empty) recaller = setInterval(sampleRecall, 3200)
   window.addEventListener('keydown', onGlobalKey)
   document.addEventListener('pointerdown', onDocPointer)
+  placeFill()
+  tabsObserver = new ResizeObserver(placeFill)
+  tabsEl.value?.querySelectorAll('[role="tab"]').forEach(t => tabsObserver!.observe(t))
 })
 onBeforeUnmount(() => {
   clearInterval(ticker)
@@ -402,6 +439,7 @@ onBeforeUnmount(() => {
   recallTimers.forEach(t => clearTimeout(t))
   window.removeEventListener('keydown', onGlobalKey)
   document.removeEventListener('pointerdown', onDocPointer)
+  tabsObserver?.disconnect()
 })
 
 function rowLabel(m: AgentMemory) {
@@ -431,14 +469,15 @@ function cameFromLine(m: AgentMemory) {
         <h1 class="m-0 flex items-baseline gap-2 text-[13px]/5 font-medium text-(--as-ink)">
           {{ L.memory }}<span v-if="!loading" class="font-normal text-(--as-faint) tabular-nums" :aria-label="`${savedCount} saved`">{{ savedCount }}</span>
         </h1>
-        <div class="flex gap-0.5" role="tablist" aria-label="Show">
+        <div ref="tabs" class="amm-tabs relative flex gap-0.5" role="tablist" aria-label="Show" :data-fill="fill ? '' : undefined">
+          <span v-if="fill" class="amm-tab-fill absolute inset-y-0 left-0 rounded-md" :style="{ width: `${fill.w}px`, transform: `translateX(${fill.x}px)` }" aria-hidden="true" />
           <button
             v-for="t in (['saved', 'review'] as const)"
             :id="`amm-tab-${t}`"
             :key="t"
             type="button"
             role="tab"
-            class="amm-ring amm-tab flex h-7 items-center gap-1.5 rounded-md px-2"
+            class="amm-ring amm-tab relative flex h-7 items-center gap-1.5 rounded-md px-2"
             :aria-selected="tab === t"
             aria-controls="amm-list"
             :tabindex="tab === t ? 0 : -1"
@@ -448,7 +487,7 @@ function cameFromLine(m: AgentMemory) {
             <template v-if="t === 'saved'">{{ L.saved }}</template>
             <template v-else>
               <span class="amm-long">{{ L.review }}</span><span class="amm-short">{{ L.reviewShort }}</span>
-              <span v-if="reviewCount && !loading" class="amm-badge grid h-[18px] min-w-[18px] place-items-center rounded px-[5px] text-[11px] font-medium tabular-nums"><span aria-hidden="true">{{ reviewCount }}</span><span class="sr-only">, {{ reviewCount }} waiting</span></span>
+              <span v-if="reviewCount && !loading" :key="reviewCount" class="amm-badge grid h-[18px] min-w-[18px] place-items-center rounded px-[5px] text-[11px] font-medium tabular-nums"><span aria-hidden="true">{{ reviewCount }}</span><span class="sr-only">, {{ reviewCount }} waiting</span></span>
             </template>
           </button>
         </div>
@@ -558,20 +597,16 @@ function cameFromLine(m: AgentMemory) {
                 @focus="focusKey = `m:${m.id}`"
                 @keydown="onTreeKey($event, { key: `m:${m.id}`, kind: 'row', group: g, m })"
               >
-                <UIcon :name="SOURCE_ICON[m.source.kind]" class="amm-glyph size-3.5 shrink-0 text-(--as-muted)" />
+                <UIcon :name="m.review ? 'i-hugeicons-sparkles' : SOURCE_ICON[m.source.kind]" class="amm-glyph size-3.5 shrink-0 text-(--as-muted)" />
                 <span class="min-w-0 flex-1 truncate text-(--as-ink)" dir="auto" :title="m.text">{{ m.text }}</span>
-                <template v-if="m.review">
-                  <span class="amm-actions flex shrink-0 gap-1" aria-hidden="true">
-                    <button type="button" tabindex="-1" class="amm-mini h-6 rounded-md px-2 text-xs" @click.stop="forget(m)">{{ L.dontKeep }}</button>
-                    <button type="button" tabindex="-1" class="amm-mini amm-mini-primary h-6 rounded-md px-2 text-xs font-medium" @click.stop="keep(m)">{{ L.keep }}</button>
-                  </span>
-                  <span class="amm-src w-[92px] shrink-0 truncate text-xs text-(--as-faint)" aria-hidden="true" dir="auto">{{ sourceLabel(m) }}</span>
-                  <span class="w-7 shrink-0 text-right text-xs text-(--as-muted) tabular-nums" aria-hidden="true">{{ short(m.source.at, now) }}</span>
-                </template>
+                <span v-if="m.review" class="flex shrink-0 gap-1" aria-hidden="true">
+                  <button type="button" tabindex="-1" class="amm-mini h-6 rounded-md px-2 text-xs font-medium" @click.stop="forget(m)">{{ L.dontKeep }}</button>
+                  <button type="button" tabindex="-1" class="amm-mini amm-mini-card h-6 rounded-md px-2 text-xs font-medium" @click.stop="keep(m)">{{ L.keep }}</button>
+                </span>
                 <template v-else>
                   <span class="amm-src w-[92px] shrink-0 truncate text-xs text-(--as-faint)" aria-hidden="true" dir="auto" :title="sourceLabel(m)">{{ sourceLabel(m) }}</span>
-                  <span class="w-[46px] shrink-0 text-right text-xs text-(--as-faint) tabular-nums" aria-hidden="true"><span class="amm-uses inline-block">{{ compact(m.uses ?? 0) }} ×</span></span>
-                  <span class="w-7 shrink-0 text-right text-xs text-(--as-muted) tabular-nums" aria-hidden="true">{{ recalling.has(m.id) ? 'now' : short(m.usedAt ?? m.source.at, now) }}</span>
+                  <span class="amm-uses-col w-[46px] shrink-0 text-right text-xs text-(--as-faint) tabular-nums" aria-hidden="true"><span class="amm-uses inline-block">{{ compact(m.uses ?? 0) }}×</span></span>
+                  <span class="amm-time w-7 shrink-0 text-right text-xs text-(--as-muted) tabular-nums" aria-hidden="true">{{ recalling.has(m.id) ? 'now' : short(m.usedAt ?? m.source.at, now) }}</span>
                 </template>
               </div>
             </template>
@@ -579,9 +614,10 @@ function cameFromLine(m: AgentMemory) {
         </div>
       </div>
 
-      <div v-if="undo" class="amm-toast absolute bottom-4 left-1/2 z-10 flex h-9 -translate-x-1/2 items-center gap-3 rounded-[10px] pr-1.5 pl-3.5 text-[13px]">
-        <span class="max-w-[300px] truncate">{{ undo.text }}: {{ undo.m.text }}</span>
-        <button type="button" class="amm-ring h-6 rounded-md px-2 font-medium" @click="restore">{{ L.undo }}</button>
+      <div v-if="undo" class="amm-toast absolute bottom-4 left-1/2 z-10 flex h-9 -translate-x-1/2 items-center gap-2 rounded-lg pr-1 pl-3 text-[13px]" role="group" :aria-label="undo.text">
+        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />
+        <span class="max-w-[300px] truncate">{{ undo.text }}</span>
+        <button type="button" class="amm-ring h-7 rounded-md px-2.5 font-medium" @click="restore">{{ L.undo }}</button>
       </div>
       <span class="sr-only" role="status" aria-live="polite">{{ status }}</span>
     </div>
@@ -594,6 +630,9 @@ function cameFromLine(m: AgentMemory) {
       </div>
 
       <div v-else-if="current" class="amm-panel grid gap-5 px-1 pt-1 pb-4 text-[13px]">
+        <p v-if="current.review" class="m-0 flex items-center gap-2 text-xs text-(--as-muted)">
+          <UIcon name="i-hugeicons-sparkles" class="size-3.5 shrink-0" />It picked this up on its own and won't use it until you keep it
+        </p>
         <textarea
           v-model="draft"
           rows="1"
@@ -644,8 +683,8 @@ function cameFromLine(m: AgentMemory) {
             <span class="truncate">{{ learnedLabel(current) }}</span>
             <span class="shrink-0 text-xs whitespace-nowrap text-(--as-faint)">· {{ long(current.source.at, now) }}</span>
           </dd>
-          <dt class="text-xs text-(--as-muted)">{{ L.used }}</dt>
-          <dd class="m-0 flex items-center gap-1.5 text-(--as-ink)">
+          <dt v-if="!current.review" class="text-xs text-(--as-muted)">{{ L.used }}</dt>
+          <dd v-if="!current.review" class="m-0 flex items-center gap-1.5 text-(--as-ink)">
             <template v-if="current.uses">
               <span class="tabular-nums">{{ current.uses.toLocaleString('en-US') }} {{ current.uses === 1 ? 'time' : 'times' }}</span>
               <span v-if="current.usedAt" class="text-xs whitespace-nowrap text-(--as-faint)">· last {{ long(current.usedAt, now) }}</span>
@@ -683,7 +722,7 @@ function cameFromLine(m: AgentMemory) {
           </ul>
         </section>
 
-        <div v-if="current.review" class="flex gap-2">
+        <div v-if="current.review" class="flex justify-end gap-2">
           <button type="button" class="amm-ring amm-btn h-7 rounded-md px-3 font-medium" @click="forget(current)">{{ L.dontKeep }}</button>
           <button type="button" class="amm-ring amm-primary flex h-7 items-center gap-1.5 rounded-md px-3 font-medium" @click="keep(current)">
             <UIcon name="i-hugeicons-tick-02" class="size-3.5" />{{ L.keep }}
@@ -707,11 +746,13 @@ function cameFromLine(m: AgentMemory) {
 .amm-head { box-shadow: inset 0 -0.5px 0 var(--as-line); }
 .amm-ring:focus { outline: none; }
 .amm-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
-.amm-tab { color: var(--as-muted); }
+.amm-tab { color: var(--as-muted); transition: color 0.2s; }
 .amm-tab:hover { color: var(--as-ink); }
-.amm-tab[aria-selected="true"] { background: var(--as-chip); color: var(--as-ink); }
+.amm-tab[aria-selected="true"] { color: var(--as-ink); }
+.amm-tabs:not([data-fill]) .amm-tab[aria-selected="true"] { background: var(--as-chip); }
+.amm-tab-fill { background: var(--as-chip); transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), width 0.38s cubic-bezier(0.32, 0.72, 0, 1); }
 .amm-short { display: none; }
-.amm-badge { background: rgba(251, 106, 0, 0.1); color: #d45d00; }
+.amm-badge { background: rgba(251, 106, 0, 0.1); color: #d45d00; animation: amm-pop 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .dark .amm-badge { background: rgba(251, 106, 0, 0.145); color: #ffb35c; }
 .amm-search { background: var(--as-chip); }
 .amm-search:focus-within { box-shadow: inset 0 0 0 1px var(--as-line-strong); }
@@ -724,32 +765,39 @@ function cameFromLine(m: AgentMemory) {
 .amm-count { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--as-line); }
 .amm-chev { transition: transform 0.2s var(--as-ease); }
 .amm-chev[data-folded] { transform: rotate(-90deg); }
+.amm-row { transition: background-color 0.14s; }
 .amm-row:hover { background: var(--as-hover); }
 .amm-row[aria-selected="true"] { background: var(--as-chip); }
-.amm-row .amm-actions { display: none; }
-.amm-row:hover .amm-actions { display: flex; }
-.amm-row:hover .amm-actions + .amm-src { display: none; }
 .amm-mini { color: var(--as-muted); }
 .amm-mini:hover { background: var(--as-chip-hover); color: var(--as-ink); }
-.amm-mini-primary { background: var(--as-ink); color: var(--as-main); }
-.amm-mini-primary:hover { background: var(--as-strong); color: var(--as-main); }
+.amm-mini { transition: background-color 0.14s, color 0.14s, box-shadow 0.14s; }
+.amm-mini-card { background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-shadow-card); }
+.amm-mini-card:hover { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05); }
+.dark .amm-mini-card:hover { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.4); }
+.dark .amm-mini-card { background: #1b1b1e; }
 .amm-row[data-new] { animation: amm-in 360ms var(--as-ease) backwards; }
-.amm-row[data-leaving] { animation: amm-out 280ms var(--as-ease) forwards; pointer-events: none; }
+.amm-row[data-leaving] { animation: amm-out 300ms cubic-bezier(0.23, 1, 0.32, 1) forwards; pointer-events: none; }
+.amm-row { --amm-recall: #a651f0; isolation: isolate; }
+.dark .amm-row { --amm-recall: #b98af0; }
 .amm-row[data-recall]::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
+  border-radius: 8px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--as-accent) 10%, transparent) 70%, color-mix(in srgb, var(--as-accent) 45%, transparent) 99%, transparent 100%);
-  background-size: 40% 100%;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--amm-recall) 10%, transparent) 70%, color-mix(in srgb, var(--amm-recall) 34%, transparent) 99%, transparent 100%);
+  background-size: 45% 100%;
   background-repeat: no-repeat;
-  animation: amm-sheen 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: amm-sheen 1.6s cubic-bezier(0.45, 0, 0.25, 1) both;
 }
-.amm-row[data-recall] .amm-glyph { animation: amm-warm 1.6s ease; }
-.amm-row[data-recall] .amm-uses { animation: amm-tick 420ms var(--as-ease); }
-.amm-compose { box-shadow: inset 0 0 0 1px var(--as-line-strong); }
-.amm-toast { background: var(--as-ink); color: var(--as-main); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); animation: amm-in 240ms var(--as-ease) backwards; }
-.amm-toast button:hover { background: color-mix(in srgb, var(--as-main) 16%, transparent); }
+.amm-row[data-recall] .amm-glyph { animation: amm-warm 1.6s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.amm-row[data-recall] .amm-uses { animation: amm-tick 420ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.amm-row[data-recall] .amm-uses-col, .amm-row[data-recall] .amm-time { color: var(--as-ink); transition: color 0.6s; }
+.amm-compose { box-shadow: inset 0 0 0 1px var(--as-line-strong); animation: amm-drop 240ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+.amm-toast { background: rgba(0, 0, 0, 0.88); color: #fff; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.3); animation: amm-rise 260ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+.dark .amm-toast { background: rgba(255, 255, 255, 0.9); color: #1b1b1e; }
+.amm-toast button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .amm-title { field-sizing: content; background: transparent; }
 .amm-title:hover { background: var(--as-hover); }
 .amm-title:focus { background: transparent; box-shadow: inset 0 0 0 1px var(--as-line-strong); }
@@ -762,12 +810,15 @@ function cameFromLine(m: AgentMemory) {
 /* The menu shows focus with its active row */
 .amm-menu:focus-visible { outline: none; }
 @keyframes amm-in { from { opacity: 0; transform: translateY(-6px); } }
-@keyframes amm-out { to { opacity: 0; transform: translateX(-24px); height: 0; } }
-@keyframes amm-sheen { from { background-position: -60% 0; } to { background-position: 160% 0; opacity: 0.2; } }
-@keyframes amm-warm { 30% { color: #f2a15c; } }
+@keyframes amm-out { from { height: 40px; } to { opacity: 0; transform: translateX(8px); height: 0; } }
+@keyframes amm-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes amm-drop { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes amm-sheen { from { background-position: -60% 0; } 70% { opacity: 1; } to { background-position: 160% 0; opacity: 0; } }
+@keyframes amm-warm { 25%, 60% { color: var(--amm-recall); } }
 @keyframes amm-tick { from { transform: translateY(6px); opacity: 0; } }
+@keyframes amm-pop { from { transform: scale(0.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .amm-row[data-new], .amm-row[data-leaving], .amm-row[data-recall]::after, .amm-row[data-recall] .amm-glyph, .amm-row[data-recall] .amm-uses, .amm-toast { animation: none; }
+  .amm-row[data-new], .amm-row[data-leaving], .amm-row[data-recall]::after, .amm-row[data-recall] .amm-glyph, .amm-row[data-recall] .amm-uses, .amm-toast, .amm-badge { animation: none; }
   .amm-row[data-recall]::after { display: none; }
 }
 @media (pointer: coarse) {

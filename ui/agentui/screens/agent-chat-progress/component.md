@@ -19,6 +19,8 @@ A plain chat with what the assistant is doing beside it, as part of the page: th
 
 Full-screen page at 1440 × 900 in dark and light: thread column (680px), 16px bubbles at 80% width, tool cards, list and bold line, the panel's sections (13px heads, 12.5/18 rows, 11.5 meta), the dashed trail and done mark, the preview page and the logos match.
 
+Motion compared as frame sequences (load, tool cards opening, section folds) in dark and light: the section folds use 260ms with the head's gap closing, and the content fades.
+
 ## Open points
 
 - The bar button's icon and count are our guess; the original's closed state was not captured.

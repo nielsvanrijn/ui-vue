@@ -23,8 +23,9 @@ Dark and light screenshots of the stack, the done card and the open list (hoveri
 
 - Sizes match: 360px wide, 28px head, 108px cards with 12/14/12/12 padding and radius 10, 8px gaps in the list; the stack peeks 12px per card at scale 0.96 / 0.92 and opacity 0.85 / 0.6 from the top edge, so it is 123.36px tall.
 - Colours and shadows per theme (card #fff / #242427, title #000 / #fff, the blue ring, the green done state, the faint queued ring, the 0.5px separator) come from the computed styles.
-- Motion: 0.52 s card transitions, back-card content fading in with a 0.12 s delay, the finished card lifting 18px and fading (0.44 s) while the next moves up, new jobs fading in at the back, rolling digits and the 2.2 s shimmer.
-- Demo: the original's eight support jobs and texts, 7 done to start, a simulated clock (about 7.5× real time), a one-second beat on the check before the job leaves, and the queue held while you look.
+- Motion: 0.52 s card transitions, back-card content fading in with a 0.12 s delay when the list opens (0.24 s without delay when a card moves to the front), the finished card lifting 18px and fading (0.44 s) while the next moves up, new jobs appearing at the back without their own animation, 0.52 s rolling digits, a 0.3 s linear ring and the 2.2 s shimmer.
+- Demo: the original's eight support jobs and texts, 7 done to start, every job 3.6 s long with its clock counting up to its own eta, a 0.9 s beat on the check before the job leaves, refills cycling through jobs 4–8, and the queue held while you look.
+- Frame sequences in dark and light (a job finishing and the stack moving up, opening and closing the list) and the browser's own animation timings, side by side with the original.
 
 ## Open points
 

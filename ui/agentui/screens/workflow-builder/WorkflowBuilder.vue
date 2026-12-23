@@ -1,7 +1,9 @@
 <script lang="ts">
 const RUN_MS = 1500
-const TRAVEL_MS = 550
+const TRAVEL_MS = 525
 const MIN_RUN_H = 160
+// The card's outline from the middle of its bottom edge, for the run trace
+const TRACE_D = 'M136,110 H10 A10,10 0 0 1 0,100 V10 A10,10 0 0 1 10,0 H262 A10,10 0 0 1 272,10 V100 A10,10 0 0 1 262,110 Z'
 const PICKER_W = 240
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
@@ -477,6 +479,7 @@ const runState = reactive<Record<string, 'running' | 'done' | 'failed'>>({})
 const runText = reactive<Record<string, string>>({})
 const litEdges = reactive<Record<string, string>>({})
 const arrived = ref<string | null>(null)
+const arrivedFrom = ref('trigger')
 const running = ref(false)
 const runOpen = ref(false)
 const runTab = ref<WfRunTab>('runs')
@@ -556,11 +559,14 @@ function run() {
       Object.assign(row, { state: 'done', ms: res.ms ?? 0, credits: res.credits ?? 0 })
       announce.value = `${n.title} done in ${duration(res.ms ?? 0)}.`
       const next = steps[i + 1]
-      if (next?.via) {
+      // The curve draws as the next step starts
+      later(next?.via && !reduce ? TRAVEL_MS : 120, () => {
+        step(i + 1)
+        if (!next?.via) return
         litEdges[next.via.id] = kindOf(next.via.from)
-        later(reduce ? 0 : TRAVEL_MS - 150, () => { arrived.value = next.id })
-      }
-      later(next?.via && !reduce ? TRAVEL_MS : 120, () => step(i + 1))
+        arrivedFrom.value = kindOf(next.via.from)
+        arrived.value = next.id
+      })
     })
   }
   step(0)
@@ -836,7 +842,11 @@ const canRun = computed(() => !props.loading)
               @focus="selected !== n.id && (selected = n.id)"
             >
               <WfNodeCard :kind="item(n.type).kind" :icon="isConfigured(n) ? item(n.type).icon : 'i-hugeicons-alert-02'" :title="n.title" :face="faces.get(n.id)!" :run="runState[n.id]" :run-text="runText[n.id]" />
-              <svg v-if="runState[n.id] === 'running'" class="wfb-trace" aria-hidden="true"><rect x="0.5" y="0.5" :width="NODE_W - 1" :height="NODE_H - 1" rx="10" pathLength="1" /></svg>
+              <svg v-if="runState[n.id] === 'running'" class="wfb-trace" :viewBox="`0 0 ${NODE_W} ${NODE_H}`" aria-hidden="true">
+                <g class="wfb-trace__glow"><path v-for="k in 3" :key="k" :class="`wfb-trace__seg wfb-trace__seg--${k}`" :d="TRACE_D" pathLength="1" /></g>
+                <path v-for="k in 3" :key="k" :class="`wfb-trace__seg wfb-trace__seg--${k}`" :d="TRACE_D" pathLength="1" />
+              </svg>
+              <span v-if="arrived === n.id" class="wfb-arrive" :data-from="arrivedFrom" aria-hidden="true" />
               <span v-if="!isTrigger(n)" class="wfb-port wfb-port--in" :data-take="connecting ? (connecting.snap === n.id ? 'snap' : canTake(n.id) ? 'yes' : undefined) : undefined" :data-arrived="arrived === n.id || undefined" aria-hidden="true" />
               <template v-for="p in portsOf(n)" :key="p">
                 <span class="wfb-port wfb-port--out" :style="{ left: `${portX(p)}px` }" title="Drag to connect" aria-hidden="true" @pointerdown="onPortDown($event, n, p)" />
@@ -949,8 +959,7 @@ const canRun = computed(() => !props.loading)
       </div>
 
       <!-- Palette -->
-      <Transition name="wfb-slide-l">
-        <aside v-if="paletteOpen" class="wfb-panel wfb-pal absolute top-14 bottom-2.5 left-2.5 z-10 flex w-[216px] flex-col rounded-xl!" aria-label="Add nodes" @pointerdown.stop>
+      <aside v-if="paletteOpen" class="wfb-panel wfb-pal wfb-in-left absolute top-14 bottom-2.5 left-2.5 z-10 flex w-[216px] flex-col rounded-xl!" aria-label="Add nodes" @pointerdown.stop>
           <header class="flex h-10 shrink-0 items-center justify-between pr-1.5 pl-3.5 font-medium text-(--as-strong)">
             Nodes
             <button type="button" class="as-icon-btn" aria-label="Close nodes" @click="paletteOpen = false"><UIcon name="i-hugeicons-cancel-01" class="size-3.5" /></button>
@@ -975,14 +984,12 @@ const canRun = computed(() => !props.loading)
             </section>
           </div>
         </aside>
-      </Transition>
 
       <!-- Settings -->
-      <Transition name="wfb-slide-r">
         <WfSettings
           v-if="settingsOpen && selNode"
           :key="selNode.id"
-          class="absolute top-2.5 right-2.5 bottom-2.5 z-10"
+          class="wfb-in-right absolute top-2.5 right-2.5 bottom-2.5 z-10"
           :node="selNode"
           :item="item(selNode.type)"
           :nodes="nodes"
@@ -997,13 +1004,12 @@ const canRun = computed(() => !props.loading)
           @connect="(p, to) => connect(selNode!.id, p, to)"
           @disconnect="removeEdge"
         />
-      </Transition>
 
       <!-- Node picker -->
       <div
         v-if="picker"
         ref="pickerEl"
-        class="wfb-panel absolute z-30 flex max-h-[340px] w-[240px] flex-col overflow-hidden rounded-xl!"
+        class="wfb-panel wfb-picker-in absolute z-30 flex max-h-[340px] w-[240px] flex-col overflow-hidden rounded-xl!"
         :style="{ left: `${picker.x}px`, ...(picker.up ? { bottom: `${vpSize.h - picker.y + 14}px` } : { top: `${picker.y + 14}px` }) }"
         role="dialog"
         aria-label="Add a node here"
@@ -1050,8 +1056,8 @@ const canRun = computed(() => !props.loading)
         <UTooltip text="Reset to 100%" :portal="false"><button type="button" class="h-7 w-11 rounded-md text-xs text-(--as-muted) hover:bg-(--as-chip)" :aria-label="`Zoom ${Math.round(view.z * 100)}%, reset to 100%`" @click="glide = true; zoomTo(1)">{{ Math.round(view.z * 100) }}%</button></UTooltip>
         <UTooltip text="Zoom in  +" :portal="false"><button type="button" class="wfb-tb__btn" aria-label="Zoom in" aria-keyshortcuts="+" @click="zoomStep(0.1)"><UIcon name="i-hugeicons-plus-sign" class="size-4" /></button></UTooltip>
         <span class="wfb-tb__sep" aria-hidden="true" />
-        <UTooltip text="Run test" :portal="false">
-          <button type="button" class="wfb-tb__btn wfb-tb__run" aria-label="Run workflow" :disabled="!canRun || running" @click="run">
+        <UTooltip :text="running ? 'Running…' : 'Run test'" :portal="false">
+          <button type="button" class="wfb-tb__btn wfb-tb__run" :aria-label="running ? 'Running…' : 'Run workflow'" :disabled="!canRun" @click="run">
             <span v-if="running" class="wfb-spin size-3.5! border-white/40! border-t-white!" aria-hidden="true" />
             <UIcon v-else name="i-hugeicons-play" class="size-4" />
           </button>
@@ -1138,7 +1144,7 @@ const canRun = computed(() => !props.loading)
 }
 .wfb :focus-visible:not(input, textarea) { outline: 2px solid var(--as-focus); outline-offset: 1px; }
 .wfb-vp { background-image: radial-gradient(circle at 1px 1px, var(--wfb-dot) 0.7px, transparent 1.05px); }
-.wfb-glide { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.wfb-glide { transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
 .wfb-panel { background: var(--as-card); box-shadow: var(--wfb-float); }
 
 /* Path bar, buttons */
@@ -1158,7 +1164,7 @@ const canRun = computed(() => !props.loading)
 .wfb-pal__item:hover { background: var(--as-chip); }
 
 /* Toolbar */
-.wfb-tb__btn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--as-muted); }
+.wfb-tb__btn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--as-muted); transition: background-color 0.14s ease, color 0.14s ease; }
 .wfb-tb__btn:hover:not(:disabled) { background: var(--as-chip); color: var(--as-ink); }
 .wfb-tb__btn[aria-pressed="true"] { background: var(--as-chip); color: var(--as-ink); }
 .wfb-tb__add[aria-pressed="true"], .wfb-tb__add[aria-pressed="true"]:hover { background: var(--wfb-ks-trigger); color: var(--wfb-k-trigger); }
@@ -1178,7 +1184,7 @@ const canRun = computed(() => !props.loading)
 .wfb-chip[data-tone="warn"] { background: var(--wfb-warn-soft); color: var(--wfb-warn); }
 .wfb-chip[data-tone="ok"] { background: var(--wfb-ok-soft); color: var(--wfb-ok); }
 .wfb-chip[data-tone="accent"] { background: var(--wfb-ks-trigger); color: var(--wfb-k-trigger); }
-.wfb-chip--pop { animation: wfb-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.wfb-chip--pop { animation: wfb-swap 0.42s cubic-bezier(0.23, 1, 0.32, 1) both; }
 .wfb-node__line { height: 18px; padding-left: 32px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 18px; }
 .wfb-node__line[data-warn] { color: var(--wfb-warn); }
 .wfb-well { display: flex; align-items: center; height: 36px; margin: 0 -8px; padding: 6px 8px; border-radius: 7px; background: var(--wfb-well); overflow: hidden; }
@@ -1201,7 +1207,7 @@ const canRun = computed(() => !props.loading)
 .wfb-port--out:hover { box-shadow: 0 0 0 1px var(--wfb-k-trigger); }
 .wfb-port[data-take="yes"] { box-shadow: 0 0 0 1.5px var(--wfb-k-trigger); }
 .wfb-port[data-take="snap"] { background: var(--wfb-k-trigger); box-shadow: 0 0 0 1.5px var(--wfb-k-trigger), 0 0 0 4px var(--wfb-ks-trigger); }
-.wfb-port[data-arrived] { background: var(--wfb-k-trigger); box-shadow: 0 0 0 1px var(--wfb-k-trigger), 0 0 8px 2px var(--wfb-ks-trigger); }
+.wfb-port[data-arrived] { animation: wfb-port-glow 0.7s cubic-bezier(0.23, 1, 0.32, 1) both; }
 .wfb-stem { position: absolute; top: 114px; width: 1px; height: 6px; margin-left: -0.5px; background: var(--wfb-edge); }
 .wfb-add { position: absolute; top: 120px; display: grid; place-items: center; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--wfb-k-trigger); color: #fff; }
 .wfb-add::after { content: ""; position: absolute; inset: -6px; }
@@ -1213,18 +1219,25 @@ const canRun = computed(() => !props.loading)
 .wfb-edge[data-selected] { stroke: var(--wfb-k-trigger); stroke-width: 2; }
 .wfb-edge-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; outline: none; }
 .wfb-edge-hit:focus-visible + .wfb-edge { stroke: var(--wfb-k-trigger); stroke-width: 2.5; filter: drop-shadow(0 0 3px var(--wfb-ks-trigger)); }
-.wfb-edge--lit { stroke: var(--wfb-k-trigger); stroke-width: 1.5; stroke-dasharray: 1; animation: wfb-draw 0.55s ease-out backwards; }
+.wfb-edge--lit { stroke: var(--wfb-k-trigger); stroke-width: 1.6; stroke-dasharray: 1; animation: wfb-draw 0.52s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .wfb-edge--drag { stroke: var(--wfb-k-trigger); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .wfb-edge-tag { position: absolute; translate: -50% -50%; padding: 1px 5px; border-radius: 4px; background: var(--as-card); box-shadow: var(--as-shadow-card); color: var(--as-muted); font-size: 10px; font-weight: 500; line-height: 14px; letter-spacing: 0.5px; text-transform: uppercase; pointer-events: none; }
 
 /* Run */
-.wfb-trace { position: absolute; inset: 0; width: 272px; height: 110px; overflow: visible; pointer-events: none; }
-.wfb-trace rect { fill: none; stroke: var(--wfb-k-trigger); stroke-width: 1.5; stroke-dasharray: 0.3 0.7; animation: wfb-trace 1.4s linear backwards, wfb-fade 0.3s 1.3s forwards; }
-.wfb-node[data-kind="agent"] .wfb-trace rect { stroke: var(--wfb-k-agent); }
-.wfb-node[data-kind="logic"] .wfb-trace rect { stroke: var(--wfb-k-logic); }
-.wfb-node[data-kind="action"] .wfb-trace rect { stroke: var(--wfb-k-action); }
-.wfb-node[data-kind="tool"] .wfb-trace rect { stroke: var(--wfb-k-tool); }
-.wfb-spin { display: inline-block; flex: none; width: 10px; height: 10px; border: 1.5px solid var(--wfb-ks-trigger); border-top-color: var(--wfb-k-trigger); border-radius: 50%; animation: wfb-turn 0.7s linear infinite; }
+.wfb-trace { position: absolute; inset: 0; width: 272px; height: 110px; overflow: visible; pointer-events: none; --tc: var(--wfb-k-trigger); }
+.wfb-node[data-kind="agent"] .wfb-trace, .wfb-arrive[data-from="agent"] { --tc: var(--wfb-k-agent); }
+.wfb-node[data-kind="logic"] .wfb-trace, .wfb-arrive[data-from="logic"] { --tc: var(--wfb-k-logic); }
+.wfb-node[data-kind="action"] .wfb-trace, .wfb-arrive[data-from="action"] { --tc: var(--wfb-k-action); }
+.wfb-node[data-kind="tool"] .wfb-trace, .wfb-arrive[data-from="tool"] { --tc: var(--wfb-k-tool); }
+.wfb-trace__seg { fill: none; stroke: var(--tc); stroke-width: 1; stroke-linecap: round; opacity: 0; animation: 1.5s linear forwards; }
+.wfb-trace__glow { filter: blur(4px); }
+.wfb-trace__glow .wfb-trace__seg { stroke-width: 3.5; }
+.wfb-trace__seg--1 { stroke-dasharray: 0.22 0.78; animation-name: wfb-trace1; }
+.wfb-trace__seg--2 { stroke-dasharray: 0.14 0.86; animation-name: wfb-trace2; }
+.wfb-trace__seg--3 { stroke-dasharray: 0.06 0.94; animation-name: wfb-trace3; }
+.wfb-arrive { position: absolute; inset: 0; border-radius: 10px; pointer-events: none; opacity: 0; animation: wfb-arrive 0.7s cubic-bezier(0.2, 0, 0.25, 1) forwards; --tc: var(--wfb-k-trigger); }
+.wfb-arrive::before { content: ""; position: absolute; top: -48px; left: 88px; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle, var(--tc) 0%, transparent 66%); opacity: 0.22; }
+.wfb-spin { display: inline-block; flex: none; width: 10px; height: 10px; border: 1.5px solid var(--wfb-ks-trigger); border-top-color: var(--wfb-k-trigger); border-radius: 50%; animation: wfb-turn 0.8s linear infinite; }
 .wfb-run { position: relative; display: flex; flex: none; flex-direction: column; background: var(--as-main); box-shadow: inset 0 0.5px 0 var(--as-line-strong); }
 .wfb-row { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 10px 0 8px; border-radius: 6px; text-align: left; }
 .wfb-row:hover { background: var(--as-hover); }
@@ -1233,7 +1246,13 @@ const canRun = computed(() => !props.loading)
 .wfb-mark[data-tone="warn"] { background: var(--wfb-warn-soft); color: var(--wfb-warn); }
 .wfb-tagx { flex: none; padding: 0 6px; border-radius: 4px; font-size: 11px; line-height: 16px; background: var(--wfb-ok-soft); color: var(--wfb-ok); }
 .wfb-tagx[data-tone="warn"] { background: var(--wfb-warn-soft); color: var(--wfb-warn); }
-.wfb-step-in { animation: wfb-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.wfb-step-in { animation: wfb-rise 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wfb-step-in .wfb-mark { animation: wfb-mark-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wfb-in-left { animation: wfb-in-left 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wfb-in-right { animation: wfb-in-right 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wfb-picker-in { transform-origin: top center; animation: wfb-picker-pop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wfb-add { transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
+.wfb-add:hover, .wfb-add[aria-expanded="true"] { transform: scale(1.12); }
 .wfb-bar-run { animation: wfb-breathe 1s ease-in-out infinite alternate; }
 
 /* Settings */
@@ -1262,25 +1281,29 @@ const canRun = computed(() => !props.loading)
 .wfb-pin { position: absolute; z-index: 5; width: 26px; height: 26px; border-radius: 50% 50% 50% 4px; font-size: 10px; box-shadow: 0 0 0 1.5px var(--as-card), var(--wfb-float); translate: 0 -100%; }
 
 /* Panels slide and fade in */
-.wfb-slide-l-enter-active, .wfb-slide-r-enter-active, .wfb-up-enter-active { transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1), translate 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
-.wfb-slide-l-leave-active, .wfb-slide-r-leave-active, .wfb-up-leave-active { transition: opacity 0.16s, translate 0.16s; }
-.wfb-slide-l-enter-from, .wfb-slide-l-leave-to { opacity: 0; translate: -8px 0; }
-.wfb-slide-r-enter-from, .wfb-slide-r-leave-to { opacity: 0; translate: 8px 0; }
-.wfb-up-enter-from, .wfb-up-leave-to { opacity: 0; translate: 0 12px; }
-
-@keyframes wfb-pop { from { opacity: 0; scale: 0.85; filter: blur(1px); } }
-@keyframes wfb-draw { from { stroke: var(--c, var(--wfb-k-trigger)); stroke-dashoffset: 1; } 70% { stroke: var(--c, var(--wfb-k-trigger)); } }
-@keyframes wfb-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes wfb-fade { to { opacity: 0.35; } }
+.wfb-up-enter-active { overflow: hidden; transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease; }
+.wfb-up-enter-from { height: 0 !important; opacity: 0; }
+@keyframes wfb-swap { from { opacity: 0; transform: translateY(3px); } }
+@keyframes wfb-mark-pop { from { opacity: 0; transform: scale(0.6); } }
+@keyframes wfb-in-left { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes wfb-in-right { from { opacity: 0; transform: translateX(8px); } }
+@keyframes wfb-picker-pop { from { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+@keyframes wfb-trace1 { 0% { stroke-dashoffset: 0.11; opacity: 0; } 18%, 80% { opacity: 1; } 100% { stroke-dashoffset: -0.89; opacity: 0; } }
+@keyframes wfb-trace2 { 0% { stroke-dashoffset: 0.07; opacity: 0; } 18%, 80% { opacity: 1; } 100% { stroke-dashoffset: -0.93; opacity: 0; } }
+@keyframes wfb-trace3 { 0% { stroke-dashoffset: 0.03; opacity: 0; } 18%, 80% { opacity: 1; } 100% { stroke-dashoffset: -0.97; opacity: 0; } }
+@keyframes wfb-arrive { 22% { opacity: 1; } }
+@keyframes wfb-port-glow { from { scale: 1.4; background: var(--wfb-k-trigger); box-shadow: 0 0 0 1.5px var(--wfb-k-trigger), 0 0 8px var(--wfb-k-trigger); } }
+@keyframes wfb-draw { from { stroke-dashoffset: 1; } }
 @keyframes wfb-turn { to { rotate: 360deg; } }
 @keyframes wfb-rise { from { opacity: 0; translate: 0 4px; } }
 @keyframes wfb-breathe { to { opacity: 0.5; } }
 
 @media (prefers-reduced-motion: reduce) {
   .wfb-glide { transition: none; }
-  .wfb-edge--lit, .wfb-step-in, .wfb-chip--pop { animation: none; }
-  .wfb-trace rect { stroke-dasharray: none; animation: none; }
-  .wfb-slide-l-enter-active, .wfb-slide-r-enter-active, .wfb-up-enter-active, .wfb-slide-l-leave-active, .wfb-slide-r-leave-active, .wfb-up-leave-active { transition: opacity 0.16s; }
-  .wfb-slide-l-enter-from, .wfb-slide-l-leave-to, .wfb-slide-r-enter-from, .wfb-slide-r-leave-to, .wfb-up-enter-from, .wfb-up-leave-to { translate: none; }
+  .wfb-edge--lit, .wfb-step-in, .wfb-step-in .wfb-mark, .wfb-chip--pop, .wfb-in-left, .wfb-in-right, .wfb-picker-in, .wfb-port[data-arrived] { animation: none; }
+  .wfb-trace__seg { stroke-dasharray: none; opacity: 1; animation: none; }
+  .wfb-trace__glow, .wfb-arrive { display: none; }
+  .wfb-up-enter-active { transition: opacity 0.16s; }
+  .wfb-up-enter-from { height: auto !important; }
 }
 </style>

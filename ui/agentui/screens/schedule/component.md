@@ -33,10 +33,13 @@ Events: `navigate(label)`, `newMeeting()`.
 
 Checked against the original's full-screen page (1440 × 900) in dark and light: default week, the meeting window, Today (day view with its side panel), the range popover, the filter, loading and empty. Up next, the bar and the window match within a few pixels.
 
+Motion was compared as frame sequences in dark and light: the meeting window, the range and filter popovers (220 ms, close at once), the up next hover (the card's tint, 160 ms, no lift), the live badge, the chips and the shadow that fades in under the head as the page scrolls.
+
 The week uses Calendar's `detailed` option: full join labels ("Join on Google Meet"), 13px titles, the time next to short meetings and a 30px day header with plain ‹ ›, as on the original. Re-checked at 1440 × 900 in dark and light; the week matches within a pixel or two.
 
 ## Open points
 
 - Only the sample week has meetings; other weeks are empty.
 - The range popover and Filter teleport to `body`, so on the scaled docs stage they render at full size.
+- Calendar's motion differs from the original's: meetings enter in 320 ms with a column-heavy stagger (the original: 420 ms, (day + row) × 30 ms, `cubic-bezier(0.32, 0.72, 0.24, 1)`); ‹ › slides both weeks 28px (the original only slides the new week in from 24px, 380 ms); Today and This week also slide where the original just swaps and replays the entrance; the ‹ › buttons have no 120 ms hover fade. These live in Calendar.
 - No phone layout (sheet, swipe) beyond what Calendar and Dialog do themselves.

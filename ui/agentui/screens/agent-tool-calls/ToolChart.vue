@@ -145,6 +145,21 @@ const ordered = computed(() => {
 })
 const lit = (id: string) => !props.focusTool || props.focusTool === id
 
+// A light runs down a line once: when a call to its tool starts, and on load for a call already running
+const pulses = ref<Record<string, number>>({})
+let pulseN = 0
+watch(() => props.cards.map(c => [c.tool.id, c.state] as const), (next, prev) => {
+  const was = new Map(prev)
+  for (const [id, s] of next) {
+    if (s === 'running' && was.get(id) !== 'running') pulses.value = { ...pulses.value, [id]: ++pulseN }
+  }
+}, { immediate: true })
+function dropPulse(id: string) {
+  const rest = { ...pulses.value }
+  delete rest[id]
+  pulses.value = rest
+}
+
 /* ---------- Keyboard ---------- */
 
 const current = ref(AGENT)
@@ -219,7 +234,7 @@ function cardLabel(c: ChartCard) {
     <svg class="atc-links pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden="true">
       <g v-for="l in ordered" :key="l.id" :data-state="l.state" :data-dim="!lit(l.id) || undefined">
         <path class="atc-link" :d="l.d" :stroke-dasharray="l.state === 'empty' ? '3 3' : undefined" />
-        <path v-if="l.state === 'running'" class="atc-flow" :d="l.d" pathLength="100" />
+        <path v-if="pulses[l.id]" :key="pulses[l.id]" class="atc-flow" :d="l.d" pathLength="100" @animationend="dropPulse(l.id)" />
       </g>
       <circle v-if="dot && (count || empty)" class="atc-dot" :data-state="loading || empty ? 'quiet' : undefined" :cx="dot[0]" :cy="dot[1]" r="3" />
     </svg>
@@ -249,7 +264,7 @@ function cardLabel(c: ChartCard) {
       @focus="current = AGENT"
     >
       <span class="atc-mark size-[30px]">
-        <PixelMark :seed="agent.id" :pattern="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : undefined" color="var(--atc-pixel)" :working="agentState === 'running' || cards.some(c => c.state === 'running')" />
+        <PixelMark :seed="agent.id" :pattern="agent.id === 'ops' ? [1, 1, 1, 0, 0, 0, 1, 0, 1] : undefined" color="var(--atc-pixel)" :working="agentState === 'running'" />
       </span>
       <span class="grid min-w-0 flex-1">
         <b class="truncate text-sm/5 font-medium text-(--as-strong)" dir="auto">{{ agent.name }}</b>
@@ -330,11 +345,13 @@ function cardLabel(c: ChartCard) {
   --atc-pixel: #2f7cf6;
   --atc-line: color-mix(in srgb, #4fb0fe 55%, transparent);
   --atc-line-hot: #4fb0fe;
+  --atc-flow: #0070d6;
   row-gap: 40px;
 }
 :where(.dark, [data-theme='dark']) .atc-org {
   --atc-pixel: rgba(77, 141, 255, 0.85);
   --atc-line: color-mix(in srgb, #4fb0fe 47%, transparent);
+  --atc-flow: #90cdfe;
 }
 .atc-card {
   border-radius: 10px;
@@ -365,7 +382,7 @@ function cardLabel(c: ChartCard) {
 }
 .atc-add:hover { background: var(--as-hover); }
 .atc-add:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 2px; }
-.atc-links path { fill: none; stroke-width: 2; transition: opacity 240ms ease; }
+.atc-links path { fill: none; stroke-width: 2; transition: stroke 240ms ease, opacity 240ms ease; }
 .atc-link { stroke: var(--atc-line); }
 .atc-links [data-state='off'] .atc-link,
 .atc-links [data-state='empty'] .atc-link,
@@ -373,15 +390,16 @@ function cardLabel(c: ChartCard) {
 .atc-links [data-state='running'] .atc-link { stroke: color-mix(in srgb, var(--atc-line-hot) 80%, transparent); }
 .atc-links [data-dim] path { opacity: 0.3; }
 .atc-flow {
-  stroke: var(--atc-line-hot);
-  stroke-linecap: round;
-  stroke-dasharray: 10 110;
-  filter: drop-shadow(0 0 3px var(--atc-line-hot));
-  animation: atc-flow 1.4s linear infinite;
+  stroke: var(--atc-flow);
+  stroke-dasharray: 14 200;
+  stroke-dashoffset: -86;
+  opacity: 0;
+  animation: atc-flow 1.4s linear;
 }
 @keyframes atc-flow {
-  from { stroke-dashoffset: 110; }
-  to { stroke-dashoffset: 0; }
+  0% { stroke-dashoffset: 14; opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 1, 1); }
+  72% { stroke-dashoffset: -86; opacity: 1; animation-timing-function: ease-in; }
+  100% { stroke-dashoffset: -86; opacity: 0; }
 }
 .atc-dot { fill: var(--as-main); stroke: var(--atc-line-hot); stroke-width: 1.5; }
 .atc-dot[data-state='quiet'] { stroke: var(--as-line-strong); }

@@ -182,9 +182,9 @@ const series = computed(() => {
   return out
 })
 
-// --- List values count along with the revenue total
+// --- List values count along with the revenue total when it changes; on load they stand
 const revenue = computed(() => totals(current.value).revenue)
-const shownRevenue = ref(0)
+const shownRevenue = ref(revenue.value)
 let raf = 0
 let reduced = false
 function countTo(to: number) {
@@ -260,7 +260,6 @@ const uid = useId()
 
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  countTo(revenue.value)
   ro = new ResizeObserver(() => (narrow.value = (root.value?.clientWidth ?? 999) < 460))
   if (root.value) ro.observe(root.value)
 })
@@ -343,7 +342,7 @@ onBeforeUnmount(() => {
 
       <div class="mt-5">
         <TrendChart
-          :key="kind"
+          :key="`${kind}-${metric}`"
           :variant="kind === 'line' ? 'area' : 'bar'"
           :height="narrow ? 168 : 200"
           :labels="buckets.map(b => b.label)"
@@ -407,8 +406,9 @@ onBeforeUnmount(() => {
   --md-row: color-mix(in srgb, #4fb0fe 10%, transparent);
   --md-sh: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4);
 }
+.md { --md-ease: cubic-bezier(0.32, 0.72, 0.24, 1); }
 .md-raised { background: var(--md-bg); box-shadow: var(--md-sh); }
-.md-btn { transition: background-color 140ms; }
+.md-btn { transition: background-color 160ms; }
 .md-btn:hover { background: color-mix(in srgb, var(--md-bg), var(--md-strong) 3%); }
 .md-btn:focus-visible, .md-seg button:focus-visible, .md-compare:has(input:focus-visible) .md-switch { outline: 2px solid var(--md-accent); outline-offset: 2px; }
 
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
   color: var(--md-soft);
   font-weight: 500;
   cursor: pointer;
-  transition: color 160ms;
+  transition: color 200ms;
 }
 .md-seg button[aria-checked="true"] { color: var(--md-strong); }
 .md-thumb {
@@ -432,10 +432,10 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: var(--md-thumb);
   box-shadow: var(--md-sh);
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 380ms var(--md-ease);
 }
 
-.md-switch { position: relative; width: 28px; height: 16px; flex-shrink: 0; border-radius: 999px; background: var(--md-switch); transition: background-color 160ms; }
+.md-switch { position: relative; width: 28px; height: 16px; flex-shrink: 0; border-radius: 999px; background: var(--md-switch); transition: background-color 200ms; }
 .md-switch::after {
   content: "";
   position: absolute;
@@ -446,13 +446,13 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 300ms var(--md-ease);
 }
 .md-compare input:checked + .md-switch { background: var(--md-accent); }
 .md-compare input:checked + .md-switch::after { transform: translateX(12px); }
 .md-compare[data-disabled] { cursor: default; opacity: 0.5; }
 
-.md-row-bar { position: absolute; inset-block: 0; left: 0; border-radius: 6px; background: var(--md-row); transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+.md-row-bar { position: absolute; inset-block: 0; left: 0; border-radius: 6px; background: var(--md-row); transition: width 600ms var(--md-ease); }
 
 .md-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .md-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

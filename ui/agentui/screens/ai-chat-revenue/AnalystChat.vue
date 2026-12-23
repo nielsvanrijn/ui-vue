@@ -59,8 +59,8 @@ let reduced = false
 let alive = true
 const wait = (ms: number) => new Promise<void>(r => timers.push(setTimeout(r, reduced ? 0 : ms)))
 
-function toBottom() {
-  nextTick(() => thread.value?.scrollTo({ top: thread.value.scrollHeight, behavior: reduced ? 'auto' : 'smooth' }))
+function toBottom(instant = false) {
+  nextTick(() => thread.value?.scrollTo({ top: thread.value.scrollHeight, behavior: reduced || instant ? 'auto' : 'smooth' }))
 }
 
 const lastQuestion = (before: number) => {
@@ -72,12 +72,12 @@ async function ask(question: string, focus?: ChartFocus) {
   if (working.value || streaming.value != null || props.loading) return
   turns.value.push({ role: 'user', text: question, quote: focus ? { label: focus.label, detail: focus.detail } : undefined })
   working.value = true
-  announce.value = 'Working on an answer'
+  announce.value = 'Working on it'
   toBottom()
   let answer: AnalystAnswer<X>
   try {
     if (props.onAsk) answer = await props.onAsk(question, focus)
-    else if (props.sample) answer = (await Promise.all([props.sample(question, focus), wait(1900)]))[0]
+    else if (props.sample) answer = (await Promise.all([props.sample(question, focus), wait(1400)]))[0]
     else answer = { role: 'assistant', text: 'There is nothing to answer with yet.' }
   }
   catch {
@@ -94,13 +94,14 @@ async function stream(i: number) {
   streaming.value = i
   words.value = 0
   toBottom()
+  // One word, then two per tick
   while (words.value < total && alive) {
-    words.value += 1
-    await wait(32)
+    words.value = Math.min(total, words.value + (words.value ? 2 : 1))
+    await wait(65)
   }
   streaming.value = null
   announce.value = 'Answer ready'
-  toBottom()
+  toBottom(true)
 }
 
 function textOf(t: AnalystAnswer<X>, i: number) {
@@ -196,7 +197,7 @@ defineExpose({ ask })
         <!-- The conversation -->
         <div v-else class="flex flex-col gap-7">
           <template v-for="(t, i) in turns" :key="i">
-            <div v-if="t.role === 'user'" class="flex flex-col items-end gap-1">
+            <div v-if="t.role === 'user'" class="ac-rise ac-rise-user flex flex-col items-end gap-1">
               <p v-if="t.quote" class="ac-quote m-0 max-w-[80%] truncate text-xs leading-5 text-(--ac-muted)">
                 <b class="font-medium text-(--ac-text)">{{ t.quote.label }}</b> · {{ t.quote.detail }}
               </p>
@@ -210,8 +211,8 @@ defineExpose({ ask })
                   {{ textOf(asAnswer(t), i) }}<span v-if="streaming === i" class="ac-caret" aria-hidden="true" />
                 </p>
                 <div v-if="streaming !== i" class="ac-out -ms-7 flex flex-col gap-4">
-                  <div v-if="asAnswer(t).kpis?.length" class="ac-kpis ac-rise">
-                    <div v-for="k in asAnswer(t).kpis" :key="k.label" class="ac-kpi">
+                  <div v-if="asAnswer(t).kpis?.length" class="ac-kpis">
+                    <div v-for="(k, ki) in asAnswer(t).kpis" :key="k.label" class="ac-kpi ac-rise" :style="{ animationDelay: `${ki * 70}ms` }">
                       <span class="truncate text-xs leading-4 text-(--ac-muted)">{{ k.label }}</span>
                       <span class="truncate text-xl leading-7 font-medium text-(--ac-text) tabular-nums" :title="k.value">{{ k.value }}</span>
                       <span v-if="k.change" class="truncate text-xs leading-4 tabular-nums" :data-tone="kpiTone(k)">{{ k.change }}</span>
@@ -220,16 +221,16 @@ defineExpose({ ask })
                   </div>
                   <AnalystChart
                     v-if="builtIn(asAnswer(t))"
-                    class="ac-rise [animation-delay:80ms]"
+                    class="ac-rise ac-rise-chart"
                     :chart="builtIn(asAnswer(t))!"
                     :caption="asAnswer(t).caption"
                     :describe="describe"
                     @ask="askFromChart"
                   />
-                  <div v-else-if="custom(asAnswer(t))" class="ac-rise [animation-delay:80ms]">
+                  <div v-else-if="custom(asAnswer(t))" class="ac-rise ac-rise-chart">
                     <slot name="chart" :chart="custom(asAnswer(t))!" :answer="asAnswer(t)" :ask="askFromChart" />
                   </div>
-                  <div class="ac-rise flex min-w-0 items-center justify-between gap-2 [animation-delay:140ms]">
+                  <div class="flex min-w-0 items-center justify-between gap-2">
                     <span v-if="asAnswer(t).sources?.length" class="flex min-w-0 items-center gap-1.5 text-xs text-(--ac-muted)">
                       From
                       <span v-for="s in asAnswer(t).sources" :key="s" class="ac-source">{{ s }}</span>
@@ -242,8 +243,8 @@ defineExpose({ ask })
                       <button type="button" class="ac-icon" aria-label="Try again" title="Try again" :disabled="busy" @click="retry(i)"><UIcon name="i-hugeicons-reload" class="size-4" /></button>
                     </span>
                   </div>
-                  <div v-if="asAnswer(t).next?.length" class="ac-rise flex flex-wrap gap-1.5 [animation-delay:180ms]" role="group" aria-label="Ask next">
-                    <button v-for="q in asAnswer(t).next" :key="q" type="button" class="ac-next" :disabled="busy" @click="ask(q)">
+                  <div v-if="asAnswer(t).next?.length" class="flex flex-wrap gap-1.5" role="group" aria-label="Ask next">
+                    <button v-for="q in asAnswer(t).next" :key="q" type="button" class="ac-next ac-rise ac-rise-next" :disabled="busy" @click="ask(q)">
                       {{ q }}
                       <UIcon name="i-hugeicons-arrow-up-right-01" class="size-3.5 text-(--ac-faint)" />
                     </button>
@@ -255,7 +256,7 @@ defineExpose({ ask })
 
           <div v-if="working" class="flex items-center gap-3">
             <span class="ac-mark" data-working aria-hidden="true"><i v-for="d in 9" :key="d" /></span>
-            <span class="ac-reading text-sm text-(--ac-muted)">Reading {{ reading }}…</span>
+            <span class="ac-reading text-sm">Reading {{ reading }}…</span>
           </div>
         </div>
       </div>
@@ -344,17 +345,23 @@ defineExpose({ ask })
 .ac-mark { display: grid; flex-shrink: 0; grid-template-columns: repeat(3, 3px); gap: 1.5px; width: 16px; height: 16px; padding: 2px; }
 .ac-mark > i { width: 3px; height: 3px; border-radius: 0.75px; background: var(--ac-mark); }
 .ac-mark > i:nth-child(2), .ac-mark > i:nth-child(8) { opacity: 0; }
-.ac-mark[data-working] > i { animation: ac-twinkle 1.2s ease-in-out infinite; }
-.ac-mark[data-working] > i:nth-child(3n + 1) { animation-delay: 0.2s; }
-.ac-mark[data-working] > i:nth-child(3n + 2) { animation-delay: 0.5s; }
-.ac-mark[data-working] > i:nth-child(odd) { animation-duration: 0.9s; }
-@keyframes ac-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
-.ac-reading { animation: ac-fade 1.6s ease-in-out infinite; }
-@keyframes ac-fade { 50% { opacity: 0.55; } }
+.ac-mark[data-working] > i { animation: ac-twinkle 1.2s ease-in-out infinite both; }
+/* A diagonal wave: each step along row + column starts 120ms later */
+.ac-mark[data-working] > i:is(:nth-child(4)) { animation-delay: 120ms; }
+.ac-mark[data-working] > i:is(:nth-child(3), :nth-child(5), :nth-child(7)) { animation-delay: 240ms; }
+.ac-mark[data-working] > i:is(:nth-child(6)) { animation-delay: 360ms; }
+.ac-mark[data-working] > i:is(:nth-child(9)) { animation-delay: 480ms; }
+.ac-mark[data-working] > i:is(:nth-child(2), :nth-child(8)) { animation: none; }
+@keyframes ac-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+.ac-reading { background: linear-gradient(90deg, var(--ac-muted) 40%, var(--ac-text) 50%, var(--ac-muted) 60%) 100% 0 / 300% 100%; background-clip: text; color: transparent; animation: ac-shine 1.6s linear infinite; }
+@keyframes ac-shine { to { background-position: 0 0; } }
 .ac-caret { display: inline-block; width: 2px; height: 1em; margin-inline-start: 2px; vertical-align: -2px; background: var(--ac-text); animation: ac-blink 0.9s steps(1) infinite; }
 @keyframes ac-blink { 50% { opacity: 0; } }
-.ac-rise { animation: ac-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-@keyframes ac-rise { from { opacity: 0; transform: translateY(8px); } }
+.ac-rise { animation: ac-rise 420ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+@keyframes ac-rise { from { opacity: 0; transform: translateY(6px); } }
+.ac-rise-user { animation-duration: 320ms; }
+.ac-rise-chart { animation-delay: 120ms; }
+.ac-rise-next { animation-duration: 360ms; animation-delay: 300ms; }
 
 .ac-swatch { width: 10px; height: 3px; border-radius: 2px; background: var(--ac-accent); }
 .ac-swatch[data-dashed] { height: 0; border-radius: 0; background: none; border-top: 2px dotted var(--ac-prev); }

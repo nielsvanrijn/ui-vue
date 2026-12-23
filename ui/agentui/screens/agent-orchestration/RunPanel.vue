@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import AoChip from './AoChip.vue'
@@ -52,6 +52,19 @@ const TABS: { id: AoTab, icon: string }[] = [
 ]
 const tabEls = ref<HTMLButtonElement[]>([])
 const errors = computed(() => props.events.filter(e => e.type === 'error').length)
+// The selected tab sits on a fill that slides between tabs
+const tabsReady = ref(false)
+const fill = ref({ x: 0, w: 0 })
+function measureFill() {
+  const b = tabEls.value[TABS.findIndex(t => t.id === tab.value)]
+  if (b) fill.value = { x: b.offsetLeft, w: b.offsetWidth }
+}
+onMounted(() => {
+  measureFill()
+  tabsReady.value = true
+  document.fonts?.ready.then(measureFill)
+})
+watch([tab, errors, () => props.loading], () => nextTick(measureFill))
 function onTabKey(e: KeyboardEvent, i: number) {
   const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key]
   if (to == null) return
@@ -265,7 +278,8 @@ defineExpose({ focusTab })
       @keydown="onGripKey"
     />
     <header class="ao-run__head">
-      <div class="ao-tabs" role="tablist" aria-label="Run details">
+      <div class="ao-tabs" role="tablist" aria-label="Run details" :data-fill="tabsReady || undefined">
+        <span v-if="tabsReady" class="ao-tabs__fill" aria-hidden="true" :style="{ transform: `translateX(${fill.x}px)`, width: `${fill.w}px` }" />
         <button
           v-for="(t, i) in TABS"
           :key="t.id"

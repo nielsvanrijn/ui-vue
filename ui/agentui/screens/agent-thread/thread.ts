@@ -408,11 +408,7 @@ export function sampleReply(text: string): ThreadPart[] {
 /** The reply after a decision in the sample */
 export function decidedReply(d: ThreadDecision, answer: string): ThreadPart[] {
   if (d.id === 'queue') {
-    return [
-      { kind: 'tools', id: '', tools: [tool('', 'Deployed ingest to staging', 'i-hugeicons-rocket-01', 2200), tool('', 'Ran the smoke test', 'i-hugeicons-test-tube-01', 3100)] },
-      { kind: 'text', text: `${answer} it is. Ingest runs on staging and the smoke test passed – a day of events is kept for replay.` },
-      { kind: 'task', task: { ...ingestTask, status: 'Deploying to staging', steps: { done: 3, total: 4 } } },
-    ]
+    return [{ kind: 'text', text: `Going with ${answer} – deploying to staging now. I'll run the smoke test and tell you here when it's green.` }]
   }
   return [{ kind: 'text', text: `Thanks – going with “${answer}”. I'll pick ${d.task.toLowerCase()} back up now.` }]
 }

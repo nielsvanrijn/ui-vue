@@ -23,19 +23,30 @@ export const DETAILS = [
 ]
 export const BRIEF_FILES = ['brand-guide.md', 'launch-budget.csv', 'product-photos']
 export const ACTIVITY = [
-  { who: 'Campaign manager', what: 'Asked which selling angle to lead with', when: 'Now' },
-  { who: 'Audience research', what: 'Narrowed the audience to four segments', when: '1 min ago' },
-  { who: 'Brand research', what: 'Read brand-guide.md and pulled the palette', when: '2 min ago' },
-  { who: 'Creative pipeline', what: 'Checked formats for Instagram and TikTok', when: '3 min ago' },
-  { who: 'Orchestrator', what: 'Synced the bestseller from Shopify', when: '4 min ago' },
+  { what: 'Angle set to {angle}', when: '2 min ago', icon: 'i-hugeicons-checkmark-circle-02' },
+  { what: 'Brand research checked the palette', when: '3 min ago', icon: 'i-hugeicons-target-02' },
+  { what: 'Linen Overshirt picked as bestseller', when: '4 min ago', icon: 'i-hugeicons-shopping-bag-01' },
+  { what: 'Shopify import started', when: '6 min ago', icon: 'i-hugeicons-megaphone-01' },
+  { what: 'Brief “Summer launch” created', when: '7 min ago', icon: 'i-hugeicons-check-list' },
+]
+const INK = '#1f2328'
+const PAPER = '#f5f2e9'
+export const ADS = [
+  { headline: 'The first warm evening', format: 'Feed', channel: 'Instagram', bg: '#e3d9b8', ink: INK },
+  { headline: 'Made for July', format: 'Story', channel: 'TikTok', bg: '#e8b000', ink: PAPER },
+  { headline: 'Linen, finally', format: 'Feed', channel: 'Instagram', bg: PAPER, ink: INK },
+  { headline: '412 people can\'t be wrong', format: 'Story', channel: 'Instagram', bg: INK, ink: PAPER },
+  { headline: 'Breathe out', format: 'Banner', channel: 'Facebook', bg: '#e6c24d', ink: INK },
+  { headline: 'Summer, unbuttoned', format: 'Feed', channel: 'TikTok', bg: '#a3a77f', ink: INK },
 ]
 </script>
 
 <script setup lang="ts">
-import { ref, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import Switch from '../../inputs/switch/Switch.vue'
 import Button from '../../buttons/button/Button.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
+import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import { FILE_ICON, fileKind, useShellWorkArea } from '../app-shell/shell'
 
 // The brief beside the chat: what the agents will make, to fill in or correct before they start
@@ -71,22 +82,26 @@ function onAngleKey(e: KeyboardEvent, i: number) {
   angle.value = next.id
   ;((e.currentTarget as HTMLElement).parentElement?.children[(i + d + ANGLES.length) % ANGLES.length] as HTMLElement | undefined)?.focus()
 }
+const angleName = computed(() => ANGLES.find(a => a.id === angle.value)!.name)
 function generate() {
   generating.value = true
   clearTimeout(timer)
   timer = setTimeout(() => {
     generating.value = false
     generated.value = true
-  }, 2400)
+    tab.value = 'Assets'
+  }, 1600)
 }
+onBeforeUnmount(() => clearTimeout(timer))
 function openFile(name: string) {
   wa?.open(name, 'Summer launch')
 }
 </script>
 
 <template>
-  <div class="acb flex flex-col gap-[18px] px-0.5">
+  <div class="acb flex flex-1 flex-col gap-[18px] px-0.5">
     <div class="acb-seg" role="tablist" aria-label="Brief sections">
+      <span class="acb-fill" :style="{ '--i': TABS.indexOf(tab) }" aria-hidden="true" />
       <button
         v-for="(t, i) in TABS"
         :id="`${uid}-${t}`"
@@ -105,7 +120,7 @@ function openFile(name: string) {
     </div>
 
     <!-- Brief -->
-    <div v-show="tab === 'Brief'" :id="`${uid}-Brief-panel`" role="tabpanel" :aria-labelledby="`${uid}-Brief`" class="flex flex-col gap-[18px]">
+    <div v-show="tab === 'Brief'" :id="`${uid}-Brief-panel`" role="tabpanel" :aria-labelledby="`${uid}-Brief`" class="acb-panel flex flex-col gap-[18px]">
       <template v-if="loading">
         <div class="acb-card flex items-center gap-3 px-3 py-2.5">
           <Skeleton :width="40" :height="40" :radius="10" />
@@ -230,49 +245,57 @@ function openFile(name: string) {
 
         <div class="acb-go acb-card sticky bottom-0 flex items-center gap-2 py-2.5 pr-2.5 pl-3">
           <span class="flex gap-1">
-            <span class="acb-tag">{{ generated ? '6 ads ready' : '6 ads' }}</span>
-            <span v-if="!generated" class="acb-tag">~2 min</span>
+            <span class="acb-tag">6 ads</span>
+            <span class="acb-tag">~2 min</span>
           </span>
           <span class="flex-1" />
-          <Button size="sm" :loading="generating" @click="generated ? (tab = 'Assets') : generate()">
-            {{ generated ? 'View ads' : generating ? 'Generating' : 'Generate ads' }}
+          <Button size="sm" :disabled="generating" @click="generate">
+            {{ generating ? 'Generating…' : generated ? 'Generate again' : 'Generate ads' }}
           </Button>
         </div>
       </template>
     </div>
 
     <!-- Assets -->
-    <div v-show="tab === 'Assets'" :id="`${uid}-Assets-panel`" role="tabpanel" :aria-labelledby="`${uid}-Assets`" class="flex flex-col gap-2">
+    <div v-show="tab === 'Assets'" :id="`${uid}-Assets-panel`" role="tabpanel" :aria-labelledby="`${uid}-Assets`" class="acb-panel flex flex-1 flex-col">
       <p v-if="empty && !loading" class="acb-empty">
         Product photos, brand files and the ads it makes collect here.
       </p>
-      <template v-else>
-        <span class="acb-label">{{ generated ? 'Ads' : 'From the brief' }}</span>
-        <div v-if="generated" class="grid grid-cols-3 gap-2">
-          <span v-for="n in 6" :key="n" class="acb-ad" :style="{ background: PALETTE[n % 4]!.color }" :aria-label="`Ad ${n}`" role="img" />
-        </div>
-        <div class="acb-card flex flex-col p-1">
-          <button v-for="f in BRIEF_FILES" :key="f" type="button" class="acb-row" @click="openFile(f)">
-            <UIcon :name="FILE_ICON[fileKind(f)]" class="size-4 shrink-0" :style="{ color: `var(--as-file-${fileKind(f)})` }" />
-            <span class="truncate">{{ f }}</span>
-          </button>
+      <template v-else-if="generated">
+        <span class="acb-label px-0! pb-[30px]!">6 ads · {{ angleName }}</span>
+        <div class="grid grid-cols-2 gap-3">
+          <figure v-for="(ad, i) in ADS" :key="ad.headline" class="acb-ad acb-rise m-0" :style="{ animationDelay: `${i * 35}ms` }">
+            <span class="acb-ad-art" :style="{ background: ad.bg, color: ad.ink }">
+              <UIcon name="i-hugeicons-t-shirt" class="size-[22px]" />
+              <b>{{ ad.headline }}</b>
+            </span>
+            <figcaption>
+              <b>{{ ad.format }}</b><span>{{ ad.channel }}</span>
+            </figcaption>
+          </figure>
         </div>
       </template>
+      <EmptyState v-else bare tall class="flex-1" icon="i-hugeicons-image-01" title="No assets yet" text="Fill in the brief and generate ads – they show up here.">
+        <template #action>
+          <Button size="sm" variant="secondary" :disabled="generating" @click="generate">
+            {{ generating ? 'Generating…' : 'Generate ads' }}
+          </Button>
+        </template>
+      </EmptyState>
     </div>
 
     <!-- Activity -->
-    <div v-show="tab === 'Activity'" :id="`${uid}-Activity-panel`" role="tabpanel" :aria-labelledby="`${uid}-Activity`">
+    <div v-show="tab === 'Activity'" :id="`${uid}-Activity-panel`" role="tabpanel" :aria-labelledby="`${uid}-Activity`" class="acb-panel">
       <p v-if="empty && !loading" class="acb-empty">
         What each agent does shows up here, step by step.
       </p>
-      <ol v-else class="acb-card m-0 flex list-none flex-col p-1">
-        <li v-for="a in ACTIVITY" :key="a.what" class="flex gap-2.5 rounded-lg px-2 py-2">
-          <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-(--as-accent)" aria-hidden="true" />
-          <span class="flex min-w-0 flex-1 flex-col">
-            <span class="font-medium text-(--as-ink)">{{ a.who }}</span>
-            <span class="text-(--as-muted)">{{ a.what }}</span>
+      <ol v-else class="acb-card acb-activity m-0 flex list-none flex-col gap-[18px] px-3 pt-3.5">
+        <li v-for="(a, i) in ACTIVITY" :key="a.icon" class="acb-rise" :style="{ animationDelay: `${i * 35}ms` }">
+          <span class="acb-activity-icon"><UIcon :name="a.icon" class="size-3.5" /></span>
+          <span class="flex min-w-0 flex-col pt-[3px] text-[13px]/[19px] text-(--as-ink)">
+            {{ a.what.replace('{angle}', angleName) }}
+            <small class="text-[12.5px]/[19px] text-(--as-faint)">{{ a.when }}</small>
           </span>
-          <span class="shrink-0 text-xs text-(--as-faint)">{{ a.when }}</span>
         </li>
       </ol>
     </div>
@@ -295,6 +318,7 @@ function openFile(name: string) {
   --acb-thumb-ink: #d9cda5;
 }
 .acb-seg {
+  position: relative;
   display: flex;
   gap: 2px;
   padding: 3px;
@@ -302,16 +326,41 @@ function openFile(name: string) {
   background: var(--as-chip);
 }
 .acb-seg button {
+  position: relative;
   flex: 1;
+  transition: color 200ms ease;
   height: 26px;
   border-radius: 7px;
   color: var(--as-muted);
   font-weight: 500;
 }
 .acb-seg button[aria-selected="true"] {
+  color: var(--as-ink);
+}
+.acb-fill {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc((100% - 10px) / 3);
+  height: 26px;
+  border-radius: 7px;
   background: var(--as-card);
   box-shadow: var(--as-shadow-card);
-  color: var(--as-ink);
+  transform: translateX(calc(var(--i) * (100% + 2px)));
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.acb-panel {
+  animation: acb-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.acb-rise {
+  animation: acb-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes acb-rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .acb-panel, .acb-rise { animation: none; }
+  .acb-fill { transition: none; }
 }
 .acb-card {
   border-radius: 12px;
@@ -383,7 +432,6 @@ function openFile(name: string) {
   height: 14px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px var(--as-line-strong);
-  transition: box-shadow 160ms;
 }
 .acb-option[aria-checked="true"] .acb-radio {
   box-shadow: inset 0 0 0 4px var(--as-ink);
@@ -452,21 +500,59 @@ function openFile(name: string) {
   font-size: 12.5px;
   font-weight: 500;
 }
-.acb-row {
+.acb-activity li {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 36px;
-  padding: 0 8px;
-  border-radius: 8px;
-  text-align: left;
+  gap: 12px;
+  padding-bottom: 18px;
 }
-.acb-row:hover {
-  background: var(--as-hover);
+.acb-activity li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  bottom: 2px;
+  left: 13px;
+  width: 1px;
+  background: var(--as-line);
 }
-.acb-ad {
-  aspect-ratio: 4 / 5;
-  border-radius: 8px;
+.acb-activity li:nth-last-child(2) {
+  margin-bottom: 12px;
+}
+.acb-activity-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px var(--as-line-strong);
+  color: var(--as-muted);
+}
+.acb-ad-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 1;
+  padding: 12px;
+  border-radius: 12px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.acb-ad-art b {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.acb-ad figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--as-muted);
+  font-size: 12.5px;
+  line-height: 18.5px;
+}
+.acb-ad figcaption b {
+  color: var(--as-ink);
+  font-weight: 500;
 }
 </style>

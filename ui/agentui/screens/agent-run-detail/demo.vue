@@ -4,7 +4,7 @@ import AgentRunDetailScreen from './AgentRunDetailScreen.vue'
 import { SAMPLE_RUN, usePlayback } from './run-detail'
 
 // The sample run plays live from 42s in, holds when done and starts over
-const { run, elapsed, stop, rerun } = usePlayback(SAMPLE_RUN, { from: 42 })
+const { run, elapsed, stop, rerun } = usePlayback(SAMPLE_RUN, { from: 41, hold: 6.5 })
 
 // Like the original's preview: switch between the data, loading and empty states
 const states = ['Data', 'Loading', 'Empty'] as const

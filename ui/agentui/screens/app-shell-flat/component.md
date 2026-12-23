@@ -14,6 +14,8 @@ Flat differences from Inset: no frame gap or rounded panels, the page has hairli
 
 Checked against the original's full-screen page (1440 × 900) in dark and light. Mean grey difference is 0.43 (dark) and 0.40 (light) on a 0–255 scale. The remaining differences are the logo and name, and small icon shape differences. The narrow layout (drawers below 900px) was checked at 800px.
 
+Motion was compared frame by frame against the original in dark and light (frame sequences plus the running transitions): folding the sidebar and the work area, where flat also slides the header's actions aside over 420ms and fades the page's right hairline over 260ms, and the hover states it shares with App Shell.
+
 ## Open points
 
 The same as App Shell Inset (read-only artifacts, no chat ⋯ menu or drag, project icon).

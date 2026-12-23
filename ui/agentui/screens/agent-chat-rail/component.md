@@ -1,6 +1,6 @@
 # AI Chat / Double Sidebar
 
-An assistant chat with web search in a double sidebar: an icon column on the grey page (Chats, Tasks, Runs, Folders, Integrations; Notifications with a dot, Settings, account), a light grey chats column inside the page with an "All projects" switcher (pick one project to list only its chats), the thread with "Assistant" headers, folded tool runs ("Ran 3 tools · 3.1s", opens a list), file chips that open in the work area, and the artifacts (fabric-comparison.csv, sources.md) on the right. Sending adds an answer that searches (spinner, "Searching the web") and types in. Our own build from the public docs and the rendered live page. Reuses `../assistant-home/ChatSidebar.vue`, `ChatThread.vue` and `chat.ts`.
+An assistant chat with web search in a double sidebar: an icon column on the grey page (Chats, Tasks, Runs, Folders, Integrations; Notifications with a dot, Settings, account), a light grey chats column inside the page with an "All projects" switcher (pick one project to list only its chats), the thread with "Assistant" headers, folded tool runs ("Ran 3 tools · 3.1s", opens a list), file chips that open in the work area, and the artifacts (fabric-comparison.csv, sources.md) on the right. Sending adds your message, and about 0.7s later the answer lands whole with its search already done, as on the original. Our own build from the public docs and the rendered live page. Reuses `../assistant-home/ChatSidebar.vue`, `ChatThread.vue` and `chat.ts`.
 
 ## Props / events
 
@@ -14,7 +14,11 @@ The App Shell has no rail layout, so the screen keeps the shell folded (`:collap
 
 Full-screen page at 1440 × 900 in dark and light: chats column (272px, #111113 / #fbfbfb, hairline), sidebar rows, thread (bubbles 16px radius, avatar dots, times, tool line, 14/22.4 text, file chips), composer and work area width (420) match.
 
+Motion compared as frame sequences (load, the tool fold, sending) in dark and light: the fold opens in 460ms with its rows sliding down, and the chevron only shows on hover and turns when open.
+
 ## Open points
+
+- On the original, messages rise in (8px, 420ms) and the answer shows a blinking caret, an animated avatar and a Stop pill while it settles; these live in the shared Chat Thread / Chat Composer and are not built.
 
 - Rail: 48px (the shell's) instead of 52px; it shows the shell's letter tile (expand) and search button instead of the original's 30px logo and a line; Notifications / Settings are placed at the bottom with absolute positioning inside the slot.
 - The sheet opens in the shell's read-only table: no toolbar, formula bar, row numbers or empty rows as in the original.

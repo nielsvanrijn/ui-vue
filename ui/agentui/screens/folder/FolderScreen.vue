@@ -47,6 +47,7 @@ import AppShell from '../app-shell/AppShell.vue'
 import Button from '../../buttons/button/Button.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
+import SkeletonLoading from '../../feedback/skeleton/SkeletonLoading.vue'
 import FileCard, { FILE_KIND } from '../files/FileCard.vue'
 import FolderMark from '../files/FolderMark.vue'
 
@@ -128,15 +129,15 @@ function onFiles(e: Event) {
         </span>
       </header>
 
-      <div v-if="loading" class="fls-grid fld-grid" aria-hidden="true">
-        <div v-for="i in 5" :key="i" class="w-[239px]">
+      <SkeletonLoading v-if="loading" label="Loading files" class="fls-grid fld-grid">
+        <div v-for="i in 5" :key="i" class="w-[239px]" aria-hidden="true">
           <span class="fls-file__preview">
             <span class="fls-doc" />
           </span>
           <Skeleton class="mt-[14px]" :width="[120, 96, 112, 84, 104][i - 1]" :height="9" :radius="4" />
           <Skeleton class="mt-[9px]" :width="88" :height="7" :radius="4" />
         </div>
-      </div>
+      </SkeletonLoading>
       <EmptyState
         v-else-if="!files.length"
         icon="i-hugeicons-file-02"

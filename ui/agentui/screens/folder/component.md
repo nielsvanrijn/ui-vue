@@ -16,8 +16,8 @@ Reuses `FileCard`, `FolderMark` and `.fls-grid` from `../files`, plus Button, Em
 
 ## Check against the original
 
-Full-frame mean grey diff: 0.95 in dark and 0.89 in light. The loading and empty states were compared by eye.
+Full-frame mean grey diff: 1.78 in dark and 0.6 in light, mostly the workspace logo and name. Motion was compared frame by frame against the original in dark and light: the cards rising in, hover and the loading fade-in. The demo has the original's Data / Loading / Empty bar, so the stage is as tall as the original's.
 
 ## Open points
 
-- The docs stage is 900px tall and the original's is 848px. The sidebar cards therefore sit lower, and that accounts for most of the full-frame diff.
+- The workspace name and logo differ. They come from the shell.

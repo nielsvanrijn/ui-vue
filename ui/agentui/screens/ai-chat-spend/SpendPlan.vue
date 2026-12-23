@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, useId } from 'vue'
 import TrendChart, { TREND_STEPS_FINE, type TrendSeries } from '../../data-display/trend-chart/TrendChart.vue'
-import RollNumber from '../../data-display/model-usage/RollNumber.vue'
 import { kfmt, type ChartFocus } from '../ai-chat-revenue/analyst'
 import { leverSaves, planTotals, usd, type PlanChart } from './spend'
 
@@ -28,7 +27,7 @@ const axisK = (n: number) => (n ? `$${Math.round(n)}K` : '$0')
 const saveText = (id: string) => {
   const l = props.plan.levers.find(x => x.id === id)!
   const v = leverSaves(l, values[id])
-  return v > 0 ? `−${usd(v)}` : '$0'
+  return v > 0 ? `−${usd(v)}` : '—'
 }
 const fill = (id: string, max = 100) => `${((values[id] ?? 0) / max) * 100}%`
 
@@ -47,20 +46,20 @@ function turnIntoRules() {
 <template>
   <div class="ac-plan flex flex-col gap-3">
     <div class="ac-kpis">
-      <div class="ac-kpi">
+      <div class="ac-kpi ac-rise">
         <span class="truncate text-xs leading-4 text-(--ac-muted)">Now</span>
         <span class="truncate text-xl leading-7 font-medium tabular-nums">{{ usd(plan.now) }}</span>
         <span class="text-xs leading-4 text-(--ac-faint)">a month</span>
       </div>
-      <div class="ac-kpi">
+      <div class="ac-kpi ac-rise">
         <span class="truncate text-xs leading-4 text-(--ac-muted)">With the plan</span>
-        <span class="truncate text-xl leading-7 font-medium tabular-nums"><RollNumber :value="usd(totals.withPlan)" /></span>
+        <span :key="usd(totals.withPlan)" class="spp-roll truncate text-xl leading-7 font-medium tabular-nums">{{ usd(totals.withPlan) }}</span>
         <span class="text-xs leading-4 text-(--ac-faint)">a month</span>
       </div>
-      <div class="ac-kpi">
+      <div class="ac-kpi ac-rise">
         <span class="truncate text-xs leading-4 text-(--ac-muted)">You save</span>
-        <span class="truncate text-xl leading-7 font-medium tabular-nums"><RollNumber :value="usd(totals.saved)" /></span>
-        <span class="text-xs leading-4 tabular-nums" :data-tone="pct > 0 ? 'good' : undefined">−<RollNumber :value="`${pct}%`" /> a month</span>
+        <span :key="usd(totals.saved)" class="spp-roll truncate text-xl leading-7 font-medium tabular-nums">{{ usd(totals.saved) }}</span>
+        <span class="text-xs leading-4 tabular-nums" :data-tone="pct > 0 ? 'good' : undefined">−{{ pct }}% a month</span>
       </div>
     </div>
 
@@ -70,7 +69,7 @@ function turnIntoRules() {
           <label :for="`${uid}-${l.id}`" class="spp-label">{{ l.label }}</label>
           <span class="spp-detail">{{ l.detail }}</span>
         </div>
-        <span class="spp-save tabular-nums" :data-off="!values[l.id] || undefined"><RollNumber :value="saveText(l.id)" /></span>
+        <span class="spp-save tabular-nums" :data-off="!values[l.id] || undefined">{{ saveText(l.id) }}</span>
         <button
           v-if="l.kind === 'switch'"
           :id="`${uid}-${l.id}`"
@@ -123,7 +122,7 @@ function turnIntoRules() {
 
     <div class="flex items-center justify-between gap-x-4 gap-y-2 px-0.5">
       <span class="text-(--ac-muted)">
-        Over {{ plan.months.length }} months: <b class="font-medium text-(--ac-text) tabular-nums"><RollNumber :value="usd(totals.plannedSum)" /></b> instead of {{ usd(totals.pathSum) }}
+        Over {{ plan.months.length }} months: <b class="font-medium text-(--ac-text) tabular-nums">{{ usd(totals.plannedSum) }}</b> instead of {{ usd(totals.pathSum) }}
       </span>
       <button type="button" class="spp-apply" :disabled="!active" @click="turnIntoRules">Turn into rules</button>
     </div>
@@ -181,6 +180,8 @@ function turnIntoRules() {
 .spp-switch:focus-visible, .spp-apply:focus-visible { outline: 2px solid var(--ac-accent); outline-offset: 2px; }
 .spp-apply { height: 30px; padding: 0 14px; border-radius: 9px; background: var(--ac-text); color: var(--ac-panel); font-weight: 500; cursor: pointer; transition: opacity 140ms; }
 .spp-apply:hover { opacity: 0.88; }
+.spp-roll { display: block; animation: spp-roll 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes spp-roll { from { opacity: 0.3; transform: translateY(4px); } }
 .spp-apply:disabled { opacity: 0.4; cursor: default; }
 @media (pointer: coarse) {
   .spp-range { height: 32px; }
@@ -188,5 +189,6 @@ function turnIntoRules() {
 }
 @media (prefers-reduced-motion: reduce) {
   .spp-switch, .spp-switch > span, .spp-range::-webkit-slider-thumb { transition: none; }
+  .spp-roll { animation: none; }
 }
 </style>

@@ -53,9 +53,9 @@ export const REGIONS: BrRegion[] = [
   r('036', 'Australia', 'au', [7.4, -1.3], [8.8, 0.6], [70.2, 1.2]),
 ]
 
-export const TAGS = ['Brand', 'Competitors', 'Product', 'Pricing']
-export const TOPICS = ['AI visibility', 'SEO tools', 'Analytics', 'Content']
-export const PLATFORMS = ['ChatGPT', 'Perplexity', 'Gemini', 'Claude', 'Copilot']
+export const TAGS = ['Branded', 'Competitors', 'Pricing']
+export const TOPICS = ['AI visibility', 'SEO tools', 'Content']
+export const PLATFORMS = ['ChatGPT', 'Perplexity', 'Gemini', 'Claude']
 
 export const pct = (n: number) => `${n.toFixed(1)}%`
 export const signedPct = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(1)}%`

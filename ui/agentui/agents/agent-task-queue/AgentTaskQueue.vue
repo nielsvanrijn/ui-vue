@@ -125,7 +125,7 @@ const stageH = computed(() => {
 })
 
 function cardStyle(i: number) {
-  if (isOpen.value) return { transform: `translateY(${i * (CARD + GAP)}px)`, zIndex: props.jobs.length - i }
+  if (isOpen.value) return { transform: `translateY(${i * (CARD + GAP)}px) scale(1)`, zIndex: props.jobs.length - i }
   const k = Math.min(i, 2)
   return {
     transform: `translateY(${k * PEEK}px) scale(${SCALE[k]})`,
@@ -409,8 +409,9 @@ function remove(job: TaskQueueJob) {
   transform-origin: 50% 0;
   transition: transform 0.52s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.36s, box-shadow 0.36s;
 }
-.atq-card[data-front] { box-shadow: var(--atq-raise-front); }
+.atq:not([data-open]) .atq-card[data-front] { box-shadow: var(--atq-raise-front); }
 .atq-top, .atq-desc, .atq-foot { transition: opacity 0.28s 0.12s; }
+.atq-card[data-front] :is(.atq-top, .atq-desc, .atq-foot) { transition: opacity 0.24s; }
 .atq:not([data-open]) .atq-card:not([data-front]) :is(.atq-top, .atq-desc, .atq-foot) {
   opacity: 0;
   transition: opacity 0.24s;
@@ -479,14 +480,14 @@ function remove(job: TaskQueueJob) {
 }
 .atq-state[data-state="queued"] .atq-queued { color: var(--atq-faint); }
 .atq-state[data-state="done"] .atq-ring { color: var(--atq-green); }
-.atq-fill { opacity: 0; transition: opacity 0.3s; }
-.atq-track, .atq-arc { transition: opacity 0.2s, stroke-dasharray 0.4s cubic-bezier(0.32, 0.72, 0, 1); }
+.atq-fill { opacity: 0; transition: opacity 0.24s; }
+.atq-track, .atq-arc { transition: opacity 0.2s, stroke-dasharray 0.3s linear; }
 .atq-tick {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.4s 0.12s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: stroke-dashoffset 0.28s 0.08s ease;
 }
-.atq-state[data-state="done"] .atq-fill { opacity: 0.2; }
+.atq-state[data-state="done"] .atq-fill { opacity: 0.16; }
 .atq-state[data-state="done"] :is(.atq-track, .atq-arc) { opacity: 0; }
 .atq-state[data-state="done"] .atq-tick { stroke-dashoffset: 0; }
 .atq-state[data-state="working"] .atq-label {
@@ -562,13 +563,9 @@ function remove(job: TaskQueueJob) {
 .atq button:focus-visible { outline: 2px solid var(--atq-blue); outline-offset: 1px; }
 
 .atq-leave-active { animation: atq-gone 0.44s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-.atq-enter-active { animation: atq-new 0.44s cubic-bezier(0.32, 0.72, 0, 1) backwards; }
 
 @keyframes atq-gone {
   to { opacity: 0; translate: 0 -18px; scale: 0.97; }
-}
-@keyframes atq-new {
-  from { opacity: 0; translate: 0 10px; }
 }
 @keyframes atq-shimmer {
   from { background-position: 100% 0; }
@@ -577,7 +574,7 @@ function remove(job: TaskQueueJob) {
 
 @media (prefers-reduced-motion: reduce) {
   .atq-stage, .atq-card, .atq-chevron, .atq-top, .atq-desc, .atq-foot, .atq-fill, .atq-track, .atq-arc, .atq-tick { transition: none !important; }
-  .atq-leave-active, .atq-enter-active { animation: none; }
+  .atq-leave-active { animation: none; }
   .atq-state[data-state="working"] .atq-label { animation: none; background: none; color: var(--atq-text); }
 }
 </style>

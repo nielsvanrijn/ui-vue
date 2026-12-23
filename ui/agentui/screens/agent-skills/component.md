@@ -37,13 +37,14 @@ Emits: `toggle(id, enabled)`, `remove(id)` (yours and community skills only), `c
 
 ## Motion
 
-- Install shows a filling ring, then a check that pops in. The card leaves Discover and lands among Installed out of a blur with a blue glow, while the count ticks up.
-- The chart's bars grow in one after another.
+- Install shows a filling ring, then a check that pops in. 0.8 s later the card fades in Discover and lands among Installed out of a blur with a blue glow and a ring wave, while the count ticks up.
+- The chart's bars grow in one after another, 24 ms apart.
+- New skill fades in its backdrop and rises its box; switching how to start swaps the form in. It closes at once.
 - With reduced motion the ring is simply full, and nothing glows or grows.
 
 ## Comparison with the original
 
-Checked against the original's full-screen page in dark and light. The header, filters, 3-column tiles (233 × 118), switches, Discover cards with their install button and the whole panel match closely.
+Checked against the original's full-screen page in dark and light. The header, filters, 3-column tiles (233 × 118), switches, Discover cards with their install button and the whole panel match closely. Motion was compared frame by frame (bars, install from click to landing, hover, switches, filters, the New skill dialog) in dark and light.
 
 ## Open points
 

@@ -62,8 +62,8 @@ export interface RevenueQuestion {
 export type ChatTurn = RevenueQuestion | RevenueAnswer
 
 const WEEKS = Array.from({ length: 13 }, (_, i) => `W${27 + i}`)
-const THIS_YEAR = [80, 84, 82, 87, 89, 92, 91, 95, 134, 101, 99, 102, 104]
-const LAST_YEAR = [74, 75, 73, 77, 78, 79, 81, 80, 84, 86, 85, 88, 89]
+const THIS_YEAR = [82, 86, 84, 89, 91, 94, 93, 97, 134, 104, 102, 106, 109]
+const LAST_YEAR = [74, 75, 73, 77, 78, 79, 81, 80, 84, 86, 85, 88, 90]
 
 export const sampleTrend: RevenueTrendChart = { kind: 'trend', labels: WEEKS, current: THIS_YEAR, previous: LAST_YEAR, mark: 8 }
 
@@ -73,10 +73,10 @@ export const sampleSplit: RevenueSplitChart = {
   previous: 1_050_000,
   since: 'Q2',
   groups: [
-    { name: 'Europe', color: '#0190fe', parts: [{ name: 'Enterprise', value: 306_000 }, { name: 'Team', value: 196_000 }, { name: 'Starter', value: 111_000 }] },
-    { name: 'North America', color: '#a855f7', parts: [{ name: 'Enterprise', value: 224_000 }, { name: 'Team', value: 132_000 }, { name: 'Starter', value: 65_000 }] },
-    { name: 'Asia-Pacific', color: '#14b8a6', parts: [{ name: 'Team', value: 68_000 }, { name: 'Enterprise', value: 54_000 }, { name: 'Starter', value: 39_000 }] },
-    { name: 'Latin America', color: '#e8b000', parts: [{ name: 'Team', value: 19_000 }, { name: 'Starter', value: 15_000 }, { name: 'Enterprise', value: 10_000 }] },
+    { name: 'Europe', color: '#0190fe', parts: [{ name: 'Business', value: 318_000 }, { name: 'Pro', value: 196_000 }, { name: 'Starter', value: 99_000 }] },
+    { name: 'North America', color: '#a855f7', parts: [{ name: 'Business', value: 236_000 }, { name: 'Pro', value: 128_000 }, { name: 'Starter', value: 57_000 }] },
+    { name: 'Asia-Pacific', color: '#14b8a6', parts: [{ name: 'Pro', value: 74_000 }, { name: 'Business', value: 52_000 }, { name: 'Starter', value: 35_000 }] },
+    { name: 'Latin America', color: '#e8b000', parts: [{ name: 'Pro', value: 21_000 }, { name: 'Starter', value: 14_000 }, { name: 'Business', value: 9_000 }] },
   ],
 }
 
@@ -145,13 +145,31 @@ export function sampleAnswer(question: string, focus?: ChartFocus): RevenueAnswe
       next: ['Forecast Q4'],
     }
   }
-  if (focus && focus.chart.kind !== 'split') {
+  if (focus && focus.chart.kind === 'trend') {
+    const c = focus.chart
+    const [i, j] = [c.labels.indexOf(focus.from), c.labels.indexOf(focus.to)]
+    const now = sum(c.current.slice(i, j + 1))
+    const then = sum(c.previous.slice(i, j + 1))
+    const peak = focus.from <= 'W35' && focus.to >= 'W35'
+    return {
+      role: 'assistant',
+      text: `${focus.label} made ${money(now)} – ${signed(pct(now, then))} on the same weeks last year. ${peak ? 'Most of it is the back-to-school week, when annual Pro plans renewed early.' : 'Growth here is steady – no single week stands out.'}`,
+      kpis: [
+        { label: 'This year', value: money(now) },
+        { label: 'Last year', value: money(then) },
+        { label: 'Change', value: signed(pct(now, then)) },
+      ],
+      chart: i < j ? { kind: 'trend', labels: c.labels.slice(i, j + 1), current: c.current.slice(i, j + 1), previous: c.previous.slice(i, j + 1) } : undefined,
+      caption: `Weekly revenue · ${focus.label}`,
+      sources: ['Stripe'],
+      next: ['Split it by region', 'Forecast Q4'],
+    }
+  }
+  if (focus && focus.chart.kind === 'forecast') {
     const [amount, change] = focus.detail.split(' · ')
     return {
       role: 'assistant',
-      text: focus.chart.kind === 'trend'
-        ? `${focus.label} brought in ${amount} – ${change}. ${focus.from === 'W35' || (focus.from <= 'W35' && focus.to >= 'W35') ? 'Most of it is the back-to-school week, when annual Team plans renewed early.' : 'That is in line with the rest of the quarter.'}`
-        : `${focus.label} comes to ${amount} (${change}).`,
+      text: `${focus.label} comes to ${amount} (${change}).`,
       sources: ['Stripe'],
       next: ['Split it by region'],
     }
@@ -184,7 +202,7 @@ export function sampleAnswer(question: string, focus?: ChartFocus): RevenueAnswe
   if (q.includes('35')) {
     return {
       role: 'assistant',
-      text: 'Week 35 was back to school: 41 schools renewed their annual Team plans early, which added $38K on top of a normal week.',
+      text: 'Week 35 was back to school: 41 schools renewed their annual Pro plans early, which added $38K on top of a normal week.',
       kpis: [
         { label: 'W35 revenue', value: '$134K', change: '+59.5% vs. last year' },
         { label: 'Renewals', value: '41', change: '+28 vs. a normal week' },
@@ -197,11 +215,11 @@ export function sampleAnswer(question: string, focus?: ChartFocus): RevenueAnswe
   if (q.includes('north america') || q.includes('plans')) {
     return {
       role: 'assistant',
-      text: 'Enterprise led the way in North America – up 38% on last quarter – while Team grew 24% and Starter stayed flat.',
+      text: 'Business led the way in North America – up 38% on last quarter – while Pro grew 24% and Starter stayed flat.',
       kpis: [
-        { label: 'Enterprise', value: '$224K', change: '+38% on Q2' },
-        { label: 'Team', value: '$132K', change: '+24% on Q2' },
-        { label: 'Starter', value: '$65K', change: '+1% on Q2' },
+        { label: 'Business', value: '$236K', change: '+38% on Q2' },
+        { label: 'Pro', value: '$128K', change: '+24% on Q2' },
+        { label: 'Starter', value: '$57K', change: '+1% on Q2' },
       ],
       sources: ['Stripe'],
       next: ['Forecast Q4'],

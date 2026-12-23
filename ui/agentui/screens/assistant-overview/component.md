@@ -15,6 +15,8 @@ The start page for people who come back every day: the workspace name as a brand
 
 Full-screen page at 1440 × 900 in dark and light. Grid of four 214px columns with 8px gaps, card padding 10/12, heads 12px, rows 24px with 18px marks, meta 11px, numbers 18px, the heat colours per level measured in both themes, the meter and the trend colours match. Cards are sections named by their heading; the meter has its value text; trends carry their sign and an aria-label ("+12 on last month").
 
+Motion was compared with getAnimations() and frame sequences in dark and light. The board has no entrance animation, as in the original. Sending matches AI Chat / Start: the board fades and the composer glides about 498px down. The activity tip is inverted (ink background, 11px, "6 chats · Wed, Sep 2") and appears without a transition. The hovered day gets a ring with a gap, and the weeks run Sunday to Saturday up to Sat, Nov 7, as in the original.
+
 ## Open points
 
 - The brand line is the workspace's letter tile and name, not the original's logo.

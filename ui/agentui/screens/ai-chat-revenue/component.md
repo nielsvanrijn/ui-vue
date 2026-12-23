@@ -13,7 +13,7 @@ A chat inside the App Shell that answers revenue questions with something to loo
 
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
-| `onAsk` | `(question, focus?) => Answer \| Promise<Answer>` | | Without it the sample answers its questions and picked parts after 1.9 s |
+| `onAsk` | `(question, focus?) => Answer \| Promise<Answer>` | | Without it the sample answers its questions and picked parts after 1.4 s |
 | `turns` | `AnalystTurn[]` | sample | The conversation so far |
 | `chats` | `ShellChat[]` | "Q3 revenue review" + sample chats | Sidebar chats |
 | `loading` / `empty` | `boolean` | | Skeleton conversation / a short note with three starter questions |
@@ -27,7 +27,14 @@ Full-screen page at 1440 × 900 in dark and light: start (top of the thread), th
 
 The split chart picks bars through `ModelUsage`'s `@select` and `selected`, and is named through its `ariaLabel` (the caption, or the title). A split answer may carry `format` (`ModelUsage`'s `{ exact, short }`).
 
-Differences: the stage is 900px tall, the original's preview 848px; the original's "Reading Stripe and HubSpot…" has a moving shimmer, ours fades as a whole; the workspace is "Acme" with a letter tile.
+Differences: the stage is 900px tall, the original's preview 848px; the workspace is "Acme" with a letter tile.
+
+Motion was compared as frame sequences and text timelines in dark and light:
+- The 1.4 s "Working on it" wait with its shimmering line and twinkling mark.
+- The stream pacing: one word, then two per 65 ms tick.
+- The answer's rise (text, KPIs staggered by 70 ms, chart, next prompts) and the final scroll position.
+
+The original's first chart appears already drawn, while ours draws in through `TrendChart`. That component is shared, so it is left as is.
 
 ## Open points
 

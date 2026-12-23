@@ -5,7 +5,8 @@ import InvoiceCredit from './InvoiceCredit.vue'
 // Laid out at 760px and zoomed to the preview; narrow previews show the stacked layout at full size
 const WIDTH = 760
 const frame = ref<HTMLElement>()
-const zoom = ref(1)
+// Start at the full-width zoom so the server render matches the first frame
+const zoom = ref(624 / WIDTH)
 const fixed = ref(true)
 let ro: ResizeObserver | undefined
 onMounted(() => {

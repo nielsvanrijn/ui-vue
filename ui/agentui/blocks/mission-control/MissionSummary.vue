@@ -9,11 +9,11 @@ const props = withDefaults(defineProps<{
   since: number
   now: number
   title?: string
-  /** How long the curve draws in when it opens, in ms */
+  /** How long the curve draws in when it opens, in ms (0: it stands from the first frame) */
   replay?: number
 }>(), {
   title: 'Since you looked',
-  replay: 1800,
+  replay: 0,
 })
 const emit = defineEmits<{ point: [event: MissionEvent | null] }>()
 
@@ -149,7 +149,7 @@ const label = computed(() => `${totals.value.done} done, ${totals.value.needs} $
         <template v-for="d in chart.dots" :key="d.id">
           <span
             v-if="progress >= d.x - 0.001"
-            class="mcs-dot absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-200"
+            class="mcs-dot absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full"
             :class="active === d.id && 'scale-[1.7]'"
             :style="{ left: `${d.x * 100}%`, top: `${d.y}%`, background: DOT[d.kind] }"
           />
@@ -208,7 +208,7 @@ const label = computed(() => `${totals.value.done} done, ${totals.value.needs} $
 .mcs-muted { color: var(--mcs-muted); }
 .mcs-dim { color: var(--mcs-dim); }
 .mcs-chip { color: var(--mcs-text); background: var(--mcs-chip); }
-.mcs-dot { box-shadow: 0 0 0 1.5px var(--mcs-card); animation: mcs-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.mcs-dot { box-shadow: 0 0 0 1.5px var(--mcs-card); transition: scale 360ms cubic-bezier(0.32, 0.72, 0.24, 1), background-color 240ms; animation: mcs-pop 360ms cubic-bezier(0.32, 0.72, 0.24, 1); }
 @keyframes mcs-pop { from { scale: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .mcs *, .mcs *::before, .mcs *::after { animation: none !important; transition: none !important; }

@@ -21,10 +21,10 @@ Reuses Button, TextField, FilterMenu, EmptyState and Skeleton. The Type filter o
 
 Screenshots at 1440×900, mean grey diff (0–255):
 
-- Dark: 1.68 for the full frame, 0.25 on the page area.
-- Light: 0.5 on the page area.
+- Dark: 1.8 for the full frame, 0.25 on the page area.
+- Light: 0.61 for the full frame.
 
-The hover, list view, Type filter, loading and empty states were compared by eye.
+Motion was compared frame by frame against the original in dark and light (frame sequences plus the running animations): the cards rising in again on every tab, sort, view and search change, the sort arrow turning, the Type popover and count badge, the loading fade-in and the "No folders found" / "No templates found" states. The demo has the original's Data / Loading / Empty bar.
 
 ## Open points
 

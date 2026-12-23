@@ -39,8 +39,8 @@ Emits:
 How the presets set a rule:
 
 - A read is always on its own.
-- Careful asks before every change.
-- Balanced does changes on its own and asks about what needs care, unless the rule has a limit.
+- Careful asks before every change and never does what needs care.
+- Balanced does changes on its own and asks about what needs care.
 - Hands-off does everything on its own.
 - Red lines (`locked`) are never touched.
 
@@ -56,10 +56,11 @@ The checked preset is the one most rules already follow. Picking it again puts b
 
 ## Comparison with the original
 
-Checked against the original's full-screen page (1440 × 848) in dark and light, with Stripe open. Intro, preset tiles and gliding thumb, the count line and its bar, the app rows with their mini bars and words, the red lines and the whole panel match position for position.
+Checked against the original's full-screen page (1440 × 848) in dark and light, with Stripe open. Intro, preset tiles and gliding thumb, the count line and its bar, the app rows with their mini bars and words, the red lines and the whole panel match position for position. Motion was compared frame by frame (the preset thumb, the bar segments, tile colours, the level menu) in dark and light.
 
 ## Open points
 
 - The work-area tab shows Stripe's logo as a one-colour icon; the original draws the app's tile there (the shell only takes an Iconify name).
 - Below 620px the original opens an app in the shell's sheet. Ours relies on the shell's own drawer below 900px.
+- The level menu is the shared Dropdown Menu; the original also highlights the checked item when the menu opens by pointer.
 - No per-rule Reset menu item; `defaultLevel` is kept on the rules for a host to use.

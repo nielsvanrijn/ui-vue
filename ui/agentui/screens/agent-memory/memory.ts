@@ -89,7 +89,7 @@ export function sourceLabel(m: AgentMemory) {
 }
 export function learnedLabel(m: AgentMemory) {
   const s = m.source
-  return s.kind === 'file' ? `From ${s.file ?? 'a file'}` : ({ thread: 'From a thread', decision: 'From a decision', told: 'You told it' } as const)[s.kind]
+  return s.kind === 'file' ? `From ${s.file ?? 'a file'}` : ({ thread: 'From the Thread', decision: 'From a decision', told: 'You told it' } as const)[s.kind]
 }
 
 const MIN = 60_000
@@ -137,8 +137,8 @@ export function sampleMemories(now: number): AgentMemory[] {
     { id: 'staging', text: 'Staging gets a deploy only once every test passes – no skipping, not even for a hotfix', project: 'Platform', source: { kind: 'told', at: ago(35 * DAY), quote: 'Never skip the tests for staging. Not even for a hotfix.' }, uses: 14, usedAt: ago(6 * MIN), usedIn: [{ task: 'Hotfix 2.14.1', how: 'Waited for the last test before deploying', at: ago(6 * MIN) }] },
     { id: 'v1', text: 'Two clients still call API v1 – write to them before anything changes', project: 'Platform', source: { kind: 'file', at: ago(8 * DAY), file: 'v1-traffic.csv' }, uses: 2, usedAt: ago(3 * HOUR), usedIn: [{ task: 'Deprecation plan', how: 'Added a heads-up email to both clients', at: ago(3 * HOUR) }] },
     { id: 'decimal', text: 'Scores show one decimal – 87.4, never 87.38', project: 'Evalkit', source: { kind: 'decision', at: ago(27 * DAY), question: 'How many decimals on the score cards?', quote: 'One. 87.4, not 87.38.' }, uses: 4, usedAt: ago(2 * DAY), usedIn: [{ task: 'Leaderboard', how: 'Rounded every score to one decimal', at: ago(2 * DAY) }] },
-    { id: 'bullets', text: 'Prefers weekly updates as short bullets, not prose', source: { kind: 'thread', at: ago(3 * HOUR), quote: 'Bullets are easier to scan on my phone.' }, uses: 0, review: true },
-    { id: 'fiscal', text: 'Northwind\'s fiscal year starts in April', project: 'Northwind', source: { kind: 'file', at: ago(1 * DAY), file: 'northwind-contract.pdf' }, uses: 0, review: true },
+    { id: 'tom', text: 'Priya is away until Nov 17 – her questions go to Tom Becker meanwhile', project: 'Northwind', source: { kind: 'thread', at: ago(3 * HOUR), quote: 'Priya\'s out for two weeks, Tom covers for her.' }, uses: 0, review: true },
+    { id: 'ping', text: 'Wants a line in the Thread whenever staging is up', project: 'Platform', source: { kind: 'thread', at: ago(35 * MIN), quote: 'Can you ping me here when staging is up?' }, uses: 0, review: true },
   ]
 }
 

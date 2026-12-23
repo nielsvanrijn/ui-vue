@@ -105,9 +105,9 @@ export function presetLevel(rule: PermissionRule, preset: PermissionPreset): Per
   const kind = rule.kind ?? 'write'
   if (preset === 'handsoff') return 'allow'
   if (kind === 'read') return 'allow'
-  if (preset === 'cautious') return 'ask'
-  // Balanced: changes on its own; what needs care asks, unless a limit caps it
-  return kind === 'write' || rule.limit ? 'allow' : 'ask'
+  // Careful asks before changes and leaves what needs care alone; Balanced does changes and asks about the rest
+  if (preset === 'cautious') return kind === 'risky' ? 'never' : 'ask'
+  return kind === 'write' ? 'allow' : 'ask'
 }
 
 export const SAMPLE_APPS: PermissionApp[] = [
@@ -128,7 +128,7 @@ export const SAMPLE_RULES: PermissionRule[] = [
   { id: 'gmail-delete', app: 'gmail', action: 'Delete email', kind: 'risky', locked: true, level: 'never', week: { blocked: 1 } },
   { id: 'slack-read', app: 'slack', action: 'Read channels', icon: 'i-hugeicons-bubble-chat', kind: 'read', level: 'allow', week: { done: 340 } },
   { id: 'slack-thread', app: 'slack', action: 'Post in threads', icon: 'i-hugeicons-bubble-chat-add', kind: 'write', level: 'allow', week: { done: 41 } },
-  { id: 'slack-dm', app: 'slack', action: 'Send direct messages', icon: 'i-hugeicons-sent', kind: 'risky', level: 'ask', week: { asked: 3 } },
+  { id: 'slack-dm', app: 'slack', action: 'Send direct messages', icon: 'i-hugeicons-sent', kind: 'write', level: 'ask', week: { asked: 3 } },
   { id: 'slack-general', app: 'slack', action: 'Post in #general', detail: '1,284 members', kind: 'risky', locked: true, level: 'never' },
   { id: 'github-read', app: 'github', action: 'Read code', icon: 'i-hugeicons-code', kind: 'read', level: 'allow', week: { done: 128 } },
   { id: 'github-pr', app: 'github', action: 'Open pull requests', icon: 'i-hugeicons-git-pull-request', kind: 'write', level: 'allow', week: { done: 14 } },

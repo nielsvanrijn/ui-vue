@@ -80,6 +80,14 @@ const nav = computed<ShellNavItem[]>(() => {
 /* ---------- The list ---------- */
 
 const view = ref<View>(props.defaultTab)
+// Sliding fill behind the Active / Done tabs; measured on the client only
+const tabEls = reactive<Partial<Record<View, HTMLElement>>>({})
+const fill = ref<{ x: number, w: number } | null>(null)
+const measureFill = () => {
+  const el = tabEls[view.value]
+  if (el) fill.value = { x: el.offsetLeft, w: el.offsetWidth }
+}
+watch(view, () => nextTick(measureFill))
 const folded = ref(new Set<string>())
 const projectList = computed(() => {
   const seen = [...(props.projects ?? [])]
@@ -287,6 +295,8 @@ const decisionText = (t: AgentTask) => (needsOf(t) === 1 ? L.value.decisionOne :
 let clock: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   mounted.value = true
+  measureFill()
+  document.fonts?.ready.then(measureFill)
   clock = setInterval(() => (now.value = Date.now()), 30_000)
   document.addEventListener('keydown', onDocKey)
 })
@@ -315,15 +325,17 @@ onBeforeUnmount(() => {
           {{ L.tasks }}
           <span v-if="!loading" class="font-normal text-(--as-faint) tabular-nums" :aria-label="`${activeCount} active`">{{ activeCount }}</span>
         </h1>
-        <div class="flex gap-0.5" role="tablist" aria-label="Show" @keydown="onViewKey">
+        <div class="relative flex gap-0.5" role="tablist" aria-label="Show" @keydown="onViewKey">
+          <span v-if="fill" class="agt-seg-fill" aria-hidden="true" :style="{ width: `${fill.w}px`, transform: `translateX(${fill.x}px)` }" />
           <button
             v-for="v in VIEWS"
             :id="`agt-tab-${v}`"
+            :ref="el => { tabEls[v] = (el as HTMLElement | null) ?? undefined }"
             :key="v"
             type="button"
             role="tab"
-            class="h-7 rounded-md px-2 text-[13px]"
-            :class="view === v ? 'bg-(--as-chip) text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)'"
+            class="agt-seg-tab relative h-7 rounded-md px-2 text-[13px]"
+            :class="[view === v ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', view === v && !fill && 'bg-(--as-chip)']"
             :aria-selected="view === v"
             aria-controls="agt-list"
             :tabindex="view === v ? 0 : -1"
@@ -589,6 +601,9 @@ onBeforeUnmount(() => {
 
 <style>
 .agt, .agt-vars {
+  --agt-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --agt-shadow-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --agt-row-h: 40px;
   --agt-c-orange: #f28a2e;
   --agt-c-yellow: #e8b000;
   --agt-c-teal: #13b3a0;
@@ -599,6 +614,7 @@ onBeforeUnmount(() => {
   --agt-steps-bg: color-mix(in srgb, var(--as-strong) 2%, var(--as-card));
 }
 :where(.dark, [data-theme="dark"]) :is(.agt, .agt-vars) {
+  --agt-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 6px rgba(0, 0, 0, 0.4);
   --agt-c-orange: #f2a15c;
   --agt-c-yellow: #e6c24d;
   --agt-c-teal: #4fc3b4;
@@ -623,7 +639,21 @@ onBeforeUnmount(() => {
   background: var(--as-card);
   box-shadow: var(--as-shadow-card);
 }
-.agt-btn:hover { background: var(--as-chip-hover); }
+.agt-btn { transition: box-shadow 140ms, background-color 140ms, filter 140ms, opacity 140ms; }
+.agt-btn:hover { box-shadow: var(--agt-shadow-hover); }
+.agt-btn--dark:hover:not(:disabled) { filter: brightness(1.15); }
+.agt-btn:active:not(:disabled) { transform: scale(0.97); }
+.agt-seg-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--as-chip);
+  pointer-events: none;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.agt-seg-tab { transition: color 200ms; }
 .agt-btn--dark, .agt-btn--dark:hover { padding: 0 10px; color: var(--as-card); background: var(--as-ink); box-shadow: none; }
 .agt-btn--dark:disabled { opacity: 0.4; }
 .agt-btn:focus-visible, .agt-item:focus-visible, .agt-link:focus-visible, .agt-pick:focus-visible, .agt-menu__item:focus-visible {
@@ -631,9 +661,10 @@ onBeforeUnmount(() => {
   outline-offset: -2px;
 }
 .agt-item { cursor: default; outline: none; }
+.agt-ghead, .agt-row { transition: background-color 140ms; }
 .agt-ghead:hover, .agt-row:hover { background: var(--as-hover); }
 .agt-row[aria-selected="true"] { background: var(--as-select); }
-.agt-chev { transition: transform 180ms var(--as-ease); }
+.agt-chev { transition: transform 200ms var(--agt-out); }
 .agt-chev[data-folded] { transform: rotate(-90deg); }
 .agt-badge {
   border-radius: 4px;
@@ -644,9 +675,10 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .agt-needs { color: var(--agt-needs); background: var(--agt-needs-bg); }
-button.agt-needs:hover { filter: brightness(1.1); }
-.agt-row[data-fresh] { animation: agt-grow 360ms var(--as-ease) backwards; overflow: hidden; }
-.agt-compose { background: var(--as-card); box-shadow: var(--as-shadow-field); animation: agt-drop 220ms var(--as-ease) backwards; }
+button.agt-needs { transition: filter 140ms; }
+button.agt-needs:hover { filter: saturate(1.4) brightness(0.96); }
+.agt-row[data-fresh] { animation: agt-glide 420ms var(--agt-out) both; overflow: hidden; }
+.agt-compose { background: var(--as-card); box-shadow: var(--as-shadow-field); transition: box-shadow 140ms; animation: agt-drop 240ms var(--agt-out) both; }
 .agt-compose:focus-within { box-shadow: inset 0 0 0 0.5px var(--as-line-strong), var(--as-shadow-card); }
 .agt-pick {
   display: flex;
@@ -712,16 +744,21 @@ button.agt-needs:hover { filter: brightness(1.1); }
   font-size: 12px;
   color: var(--as-faint);
 }
+.agt-link { transition: color 140ms, background-color 140ms; }
 .agt-link:hover { color: var(--as-ink); background: var(--as-chip); }
 
-@keyframes agt-grow { from { height: 0; opacity: 0; } }
+@keyframes agt-glide {
+  0% { height: 0; opacity: 0; transform: translateY(-6px); }
+  60% { opacity: 1; }
+  100% { height: var(--agt-row-h); transform: none; }
+}
 @keyframes agt-drop { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
   .agt-row[data-fresh], .agt-compose { animation: none; }
-  .agt-chev { transition: none; }
+  .agt-chev, .agt-seg-fill { transition: none; }
 }
 @container (max-width: 560px) {
-  .agt-row { height: 52px; }
+  .agt-row { --agt-row-h: 52px; height: 52px; }
   .agt-row > span:nth-of-type(1) { flex-direction: column; gap: 0; }
   .agt-status { font-size: 12px; line-height: 16px; }
   .agt-cols > span:not(:last-child) { display: none; }

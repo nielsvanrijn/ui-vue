@@ -17,6 +17,8 @@ The root is a carousel section. The strip has three copies of the items so it ne
 
 ## Checked against the original
 
+Load and glide compared as frame sequences and `getAnimations()` timings in dark and light: the screen leaves to `translate(28px, 14px) scale(0.98)` and comes back after the glide, far panels sit at 10% saturation with a muted label, a folded panel's label fades in after 200ms, the caption fades on change, and the arrows lift on hover and shrink on press like the original. The preview starts at its desktop zoom, so nothing jumps after hydration.
+
 Screenshots of the live page and ours in dark and light, mid-glide and after keyboard wrap-around; sizes, colors, texts and the gradient artwork follow the live page. The demo lays it out at 1200px and zooms it to the preview, bleeding into the stage padding like the original.
 
 Differences:

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { FleetResolveAction } from '../../agents/agent-fleet/fleet'
 import MissionFleet from './MissionFleet.vue'
 import MissionInbox from './MissionInbox.vue'
@@ -134,6 +134,22 @@ function onPoint(e: MissionEvent | null) {
 /* ---------- the row keeps its height when a filter empties it ---------- */
 const row = ref<HTMLElement>()
 const rowMin = ref(0)
+
+// The white fill slides to the picked chip and takes its width; before mount the chip itself is filled
+const seg = ref<HTMLElement>()
+const fill = ref<{ x: number, w: number } | null>(null)
+function placeFill() {
+  const el = chips.value[FILTERS.findIndex(f => f.id === filter.value)]
+  if (el) fill.value = { x: el.offsetLeft, w: el.offsetWidth }
+}
+let segRo: ResizeObserver | undefined
+onMounted(() => {
+  placeFill()
+  segRo = new ResizeObserver(placeFill)
+  if (seg.value) segRo.observe(seg.value)
+  watch([filter, counts], () => nextTick(placeFill))
+})
+onBeforeUnmount(() => segRo?.disconnect())
 watch(filter, f => f === 'all' && (rowMin.value = 0))
 </script>
 
@@ -141,7 +157,8 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
   <section class="mcc @container flex w-full min-w-0 flex-col gap-4" :aria-label="title">
     <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 class="m-0 min-w-0 truncate text-[15px] leading-[17px] font-medium text-highlighted">{{ title }}</h2>
-      <div class="mcc-seg flex rounded-[9px] p-0.5" role="radiogroup" aria-label="Show agents">
+      <div ref="seg" class="mcc-seg relative flex rounded-[9px] p-0.5" role="radiogroup" aria-label="Show agents" :data-fill="fill ? '' : undefined">
+        <span v-if="fill" class="mcc-fill" aria-hidden="true" :style="{ width: `${fill.w}px`, transform: `translateX(${fill.x}px)` }" />
         <button
           v-for="(f, i) in FILTERS"
           :key="f.id"
@@ -151,7 +168,7 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
           :aria-checked="filter === f.id"
           :aria-label="`${f.label}, ${counts[f.id]}`"
           :tabindex="filter === f.id ? 0 : -1"
-          class="mcc-chip flex h-[22px] items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] leading-4 font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          class="mcc-chip relative flex h-[22px] items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] leading-4 font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-primary"
           :data-on="filter === f.id || undefined"
           @click="pick(f.id)"
           @keydown="onChipKey($event, i)"
@@ -169,7 +186,7 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
           :agents="shownAgents"
           :open="open"
           :highlight="pointed"
-          :now="ticking"
+          :now="ticking ?? now ?? null"
           title="Agents"
           @update:open="openState = $event"
           @resolve="answer"
@@ -179,7 +196,7 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
       </div>
       <MissionInbox
         :agents="inbox"
-        :now="ticking"
+        :now="ticking ?? now ?? null"
         :highlight="pointed"
         @approve="answer($event, 'approve')"
         @reject="answer($event, 'reject')"
@@ -212,9 +229,20 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
   --mcc-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.4);
 }
 .mcc-seg { gap: 2px; background: var(--mcc-seg); }
-.mcc-chip { color: var(--mcc-text); transition: background-color 160ms, color 160ms; }
+.mcc-chip { color: var(--mcc-text); transition: color 200ms; }
 .mcc-chip:hover, .mcc-chip[data-on] { color: var(--mcc-fg); }
-.mcc-chip[data-on] { background: var(--mcc-on); box-shadow: var(--mcc-on-shadow); }
+.mcc-seg:not([data-fill]) .mcc-chip[data-on], .mcc-fill { background: var(--mcc-on); box-shadow: var(--mcc-on-shadow); }
+.mcc-fill {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  height: 22px;
+  border-radius: 7px;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcc-fill { transition: none; }
+}
 .mcc-n { color: var(--mcc-dim); }
 .mcc-fleet { background: var(--mcc-card); box-shadow: var(--mcc-shadow); }
 .mcc-row { grid-template-columns: minmax(0, 1fr); }

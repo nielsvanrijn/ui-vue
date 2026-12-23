@@ -194,22 +194,20 @@ onBeforeUnmount(() => {
               {{ period }}
               <UIcon name="i-hugeicons-arrow-down-01" class="size-[13px] text-(--as-muted)" />
             </button>
-            <Transition name="anl-pop">
-              <div v-if="periodOpen" class="anl-menu" role="menu" aria-label="Period" @keydown="onMenuKey">
-                <button
-                  v-for="p in PERIODS"
-                  :key="p"
-                  type="button"
-                  role="menuitemradio"
-                  class="anl-menu__item"
-                  :aria-checked="p === period"
-                  @click="pickPeriod(p)"
-                >
-                  {{ p }}
-                  <UIcon v-if="p === period" name="i-hugeicons-tick-02" class="size-3.5" />
-                </button>
-              </div>
-            </Transition>
+            <div v-if="periodOpen" class="anl-menu" role="menu" aria-label="Period" @keydown="onMenuKey">
+              <button
+                v-for="p in PERIODS"
+                :key="p"
+                type="button"
+                role="menuitemradio"
+                class="anl-menu__item"
+                :aria-checked="p === period"
+                @click="pickPeriod(p)"
+              >
+                {{ p }}
+                <svg v-if="p === period" class="anl-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14 8.5 17.5 19 6.5" pathLength="1" /></svg>
+              </button>
+            </div>
           </span>
           <Button variant="secondary" size="sm" icon="i-hugeicons-download-04" @click="emit('export', period)">
             Export
@@ -235,7 +233,8 @@ onBeforeUnmount(() => {
             </Button>
           </template>
         </EmptyState>
-        <template v-else>
+        <!-- Keyed on the period, so a new period plays the entrance again -->
+        <div v-else :key="period" class="contents">
           <div class="anl-stats">
             <StatCard
               v-for="(s, i) in stats"
@@ -345,7 +344,7 @@ onBeforeUnmount(() => {
               :loading="loading"
             />
           </div>
-        </template>
+        </div>
       </div>
     </div>
   </AppShell>
@@ -400,6 +399,10 @@ onBeforeUnmount(() => {
 .anl-period:hover,
 .anl-period[aria-expanded="true"] {
   color: var(--as-ink);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+:where(.dark, [data-theme="dark"]) .anl-period:is(:hover, [aria-expanded="true"]) {
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 6px 0 rgba(0, 0, 0, 0.4);
 }
 .anl-menu {
   position: absolute;
@@ -407,18 +410,35 @@ onBeforeUnmount(() => {
   right: 0;
   z-index: 30;
   display: grid;
+  gap: 1px;
   width: 168px;
   padding: 4px;
   border-radius: 12px;
   background: var(--as-card);
   box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 12px 32px -8px rgba(0, 0, 0, 0.16);
+  transform-origin: top right;
+  animation: anl-pop 220ms var(--as-ease) both;
+}
+:where(.dark, [data-theme="dark"]) .anl-menu {
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+}
+.anl-tick {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: anl-tick 280ms var(--as-ease) 40ms both;
 }
 .anl-menu__item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 30px;
-  padding: 0 8px;
+  height: 32px;
+  padding: 0 10px;
   border-radius: 8px;
   color: var(--as-text);
   text-align: left;
@@ -433,14 +453,16 @@ onBeforeUnmount(() => {
   background: var(--as-chip);
   color: var(--as-ink);
 }
-.anl-pop-enter-active,
-.anl-pop-leave-active {
-  transition: opacity 0.16s ease, transform 0.2s var(--as-ease);
+@keyframes anl-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
 }
-.anl-pop-enter-from,
-.anl-pop-leave-to {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+@keyframes anl-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 .anl-content {
   display: flex;
@@ -460,6 +482,13 @@ onBeforeUnmount(() => {
 }
 .anl-rise {
   animation: anl-rise 0.42s var(--as-ease) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anl-rise,
+  .anl-menu,
+  .anl-tick {
+    animation: none;
+  }
 }
 .anl-stats {
   display: grid;

@@ -195,14 +195,17 @@ export function sampleCalls(running: boolean): ToolCall[] {
   ]
 }
 
-const WEB_RESULT = '7 results · Downdetector shows Commerzbank card problems since 09:05; no statement from the bank yet'
+const WEB_RESULT = '5 results – Downdetector shows a spike since 09:05, a post from Commerzbank support'
 
 /** What the sample agent does next: each starts a call that finishes after `ms` */
 export const SAMPLE_STEPS: Omit<ToolCall, 'id' | 'at' | 'run'>[] = [
-  { tool: 'web', ms: 2700, status: 'done', input: { url: 'https://allestoerungen.de/stoerung/commerzbank/' }, output: '312 reports in the last hour, mostly "card payment declined"', tokens: 1100 },
-  { tool: 'files', ms: 1260, status: 'done', input: { path: 'exports/failed-payments-last-15-min.csv' }, output: '17 rows · all do_not_honor · all BIN 4155 51', tokens: 400 },
-  { tool: 'notion', ms: 940, status: 'done', input: { query: 'issuer outage customer message', top_k: 3 }, output: '1 article · "When a bank is down"', tokens: 1000 },
-  { tool: 'stripe', ms: 610, status: 'done', input: { payment_id: 'pi_3QK9aB2eZvKYlo2D4' }, output: 'requires_payment_method · card_declined (do_not_honor)', tokens: 380 },
-  { tool: 'web', ms: 3100, status: 'done', input: { query: 'commerzbank störung karte heute' }, output: '4 results · the bank confirms a card outage on its X account', tokens: 1300 },
+  { tool: 'web', ms: 2700, status: 'done', input: { url: 'https://allestoerungen.de/stoerung/commerzbank/' }, output: 'Reports since 09:05 – mostly card payments and the app', tokens: 1100 },
+  { tool: 'files', ms: 1300, status: 'done', input: { path: 'exports/failed-payments-last-15-min.csv' }, output: '10 rows – Commerzbank 9, ING 1', tokens: 410 },
+  { tool: 'notion', ms: 1800, status: 'done', input: { query: 'reply template issuer outage', top_k: 2 }, output: '1 article – When the customer\'s bank is down', tokens: 760 },
+  { tool: 'stripe', ms: 1300, status: 'failed', input: { payment_id: 'pi_3QK9a7L2eZvKYlo2D4' }, error: '429 – Rate limited, try again in 20s', tokens: 50 },
+  { tool: 'stripe', ms: 1700, status: 'done', input: { payment_id: 'pi_3QK9a7L2eZvKYlo2D4' }, output: 'Declined by the issuer – do_not_honor · Commerzbank', tokens: 400 },
+  { tool: 'linear', ms: 1900, status: 'done', input: { title: 'Pause card retries for Commerzbank until they recover', team: 'Payments', priority: 'High' }, output: 'LIN-483 created and assigned to Payments', tokens: 140 },
+  { tool: 'slack', status: 'done', input: { channel: '#ops', text: 'Update: still only Commerzbank (93% of failures). Their status page is down too – watching.' } },
+  { tool: 'web', ms: 3100, status: 'done', input: { query: 'commerzbank störung kartenzahlung' }, output: '5 results – Commerzbank confirms a fault with card payments', tokens: 1600 },
 ]
 export const SAMPLE_FIRST_DONE = { ms: 4420, output: WEB_RESULT, tokens: 1840 }

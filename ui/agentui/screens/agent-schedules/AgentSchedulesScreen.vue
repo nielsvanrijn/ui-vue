@@ -79,6 +79,8 @@ const runningOf = (s: AgentSchedule) => s.runs.find(r => r <= now.value && now.v
 const upcoming = (s: AgentSchedule) => (s.paused ? [] : s.runs.filter(r => r > now.value))
 const nextOf = (s: AgentSchedule) => upcoming(s).find(r => !isSkipped(s.id, r))
 const progress = (s: AgentSchedule, r: number) => Math.min(1, Math.max(0, (now.value - r) / durOf(s)))
+// Rows follow the next run; paused and finished schedules go last
+const sorted = computed(() => [...list.value].sort((a, b) => (nextOf(a) ?? Infinity) - (nextOf(b) ?? Infinity)))
 const activeCount = computed(() => list.value.filter(s => !s.paused).length)
 
 function tone(t?: string) {
@@ -147,6 +149,14 @@ function activity(t: number) {
     const d = durOf(s)
     for (const r of s.runs) {
       if (r > t || isSkipped(s.id, r)) continue
+      if (d < MIN) {
+        // A short run only lifts the live head while it runs, and leaves no trace after
+        if (t === now.value && t < r + d) {
+          const k = (t - r) / d
+          v += 0.8 * smooth(Math.min(1, k / 0.15)) * smooth(Math.min(1, (1 - k) / 0.12))
+        }
+        continue
+      }
       const peak = r + d + 12 * MIN
       const amp = 0.42 + (r / MIN % 7) * 0.03
       if (t <= peak) {
@@ -160,6 +170,7 @@ function activity(t: number) {
   }
   return v
 }
+const smooth = (k: number) => k * k * (3 - 2 * k)
 const yOf = (v: number) => Math.max(TOP_Y + 8, Math.min(BASE_Y - 2, BASE_Y - 8 - v * 44))
 
 const linePts = computed(() => {
@@ -176,7 +187,7 @@ const areaPath = computed(() => {
   return `${linePath.value}L${p.at(-1)![0].toFixed(1)},${BASE_Y}L${p[0]![0].toFixed(1)},${BASE_Y}Z`
 })
 const head = computed<[number, number]>(() => linePts.value.at(-1) ?? [0, BASE_Y])
-const actions = computed(() => Math.max(1, Math.round(activity(now.value) * 9)))
+const actions = computed(() => Math.max(1, Math.round(1 + activity(now.value) * 6)))
 
 const ticks = computed(() => {
   const out: { x: number, label: string }[] = []
@@ -185,7 +196,7 @@ const ticks = computed(() => {
   for (let t = first.getTime(); t <= start.value + BEFORE + AFTER; t += HOUR) {
     if (new Date(t).getHours() % 2 || t < start.value) continue
     const px = x(t)
-    if (px > 12 && px < width.value - 12) out.push({ x: px, label: clock(t) })
+    if (px >= 0 && px <= width.value) out.push({ x: px, label: clock(t) })
   }
   return out
 })
@@ -204,6 +215,7 @@ const markers = computed<Marker[]>(() => {
   return out.sort((a, b) => a.at - b.at)
 })
 const running = computed(() => markers.value.find(m => m.state === 'running'))
+const nextStart = computed(() => Math.min(...list.value.flatMap(s => s.runs.filter(r => r > now.value))))
 const nextUp = computed(() => {
   let best: { s: AgentSchedule, at: number } | undefined
   for (const s of list.value) {
@@ -216,7 +228,6 @@ function markLabel(m: Marker) {
   const state = m.state === 'running' ? `${L.value.runningNow}, ${Math.round(m.p * 100)}%` : m.state === 'next' ? until(m.at - now.value) : outcomeName(m.s.history?.find(h => Math.abs(h.at - m.at) < 60 * MIN)?.outcome ?? 'done')
   return `${m.s.name}, ${clock(m.at)}, ${state}`
 }
-const RING = 2 * Math.PI * 4.5
 
 /* ---------- Keyboard ---------- */
 
@@ -256,7 +267,10 @@ onMounted(() => {
   now.value = Date.now()
   sample.value = sampleSchedules(now.value)
   mounted.value = true
-  clockTimer = setInterval(() => (now.value = Date.now()), 1000)
+  clockTimer = setInterval(() => {
+    const t = Date.now()
+    if (running.value || t - now.value >= 1000 || t >= nextStart.value) now.value = t
+  }, 100)
   ro = new ResizeObserver(([e]) => { if (e) width.value = Math.max(240, e.contentRect.width) })
   watch(chartEl, (el, old) => {
     if (old) ro?.unobserve(old)
@@ -355,11 +369,7 @@ onBeforeUnmount(() => {
                     <line class="ags-base" x1="0" :x2="width" :y1="BASE_Y" :y2="BASE_Y" />
                     <g v-for="m in markers" :key="m.key" class="ags-marker" :data-state="m.state" :style="{ '--ags-tone': tone(m.s.tone) }">
                       <line :x1="m.x" :x2="m.x" :y1="TOP_Y" :y2="BASE_Y" />
-                      <rect v-if="m.state === 'ran'" :x="m.x - 2.5" :y="TOP_Y - 2.5" width="5" height="5" rx="1" />
-                      <template v-else-if="m.state === 'running'">
-                        <circle class="ags-marker__track" :cx="m.x" :cy="TOP_Y" r="4.5" />
-                        <circle class="ags-marker__fill" :cx="m.x" :cy="TOP_Y" r="4.5" :stroke-dasharray="`${RING * m.p} ${RING}`" :transform="`rotate(-90 ${m.x} ${TOP_Y})`" />
-                      </template>
+                      <rect v-if="m.state !== 'next'" :x="m.x - 2.5" :y="TOP_Y - 2.5" width="5" height="5" rx="1" />
                       <circle v-else :cx="m.x" :cy="TOP_Y" r="3" />
                     </g>
                     <path class="ags-area" :d="areaPath" />
@@ -378,12 +388,13 @@ onBeforeUnmount(() => {
                     :title="`${m.s.name} · ${clock(m.at)}`"
                     @click="openFromMark(m)"
                   />
-                  <span v-if="running" class="ags-chip" :style="{ left: `${head[0] + 14}px`, top: `${head[1]}px`, '--ags-tone': tone(running.s.tone) }" aria-hidden="true">
-                    <span class="ags-chip__dot" />{{ running.s.name }} <span class="text-(--as-faint) tabular-nums">· {{ Math.round(running.p * 100) }}%</span>
+                  <span v-if="running" class="ags-chip" :data-flip="head[0] > width - 240 || undefined" :style="{ left: `${head[0]}px`, top: `${head[1] - 46}px` }" aria-hidden="true">
+                    <span class="ags-live" /><span class="truncate font-medium">{{ running.s.name }}</span><span class="text-(--as-faint) tabular-nums">{{ Math.round(running.p * 100) }}%</span>
                   </span>
                 </div>
                 <p class="m-0 flex min-w-0 items-center gap-1.5 text-[13px]/5" role="status">
                   <template v-if="running">
+                    <span class="ags-live" aria-hidden="true" />
                     <b class="shrink-0 font-medium text-(--as-ink)">{{ L.runningNow }}:</b>
                     <span class="truncate">{{ running.s.name }}</span>
                     <span class="shrink-0 text-(--as-faint) tabular-nums">· {{ Math.round(running.p * 100) }}%</span>
@@ -403,7 +414,7 @@ onBeforeUnmount(() => {
               </h2>
               <ul class="-mx-2.5 m-0 grid list-none gap-0.5 p-0">
                 <li
-                  v-for="s in list"
+                  v-for="s in sorted"
                   :key="s.id"
                   class="ags-row flex h-[42px] items-center gap-2 rounded-[10px] pr-2.5"
                   :data-selected="selected === s.id || undefined"
@@ -424,10 +435,7 @@ onBeforeUnmount(() => {
                       <span class="truncate text-(--as-muted)" dir="auto" :title="s.cadence">{{ s.cadence }}</span>
                     </span>
                     <span class="ags-next flex w-[190px] shrink-0 items-baseline justify-end gap-1.5 text-[13px]/5 text-(--as-ink) tabular-nums">
-                      <template v-if="runningOf(s)">
-                        <span>{{ L.runningNow }}</span><span class="text-xs text-(--as-faint)">{{ Math.round(progress(s, runningOf(s)!) * 100) }}%</span>
-                      </template>
-                      <span v-else-if="s.paused" class="text-(--as-faint)">{{ L.paused }}</span>
+                      <span v-if="s.paused" class="text-(--as-faint)">{{ L.paused }}</span>
                       <template v-else-if="nextOf(s)">
                         <span>{{ when(nextOf(s)!, now) }}</span><span class="text-xs text-(--as-faint)">{{ until(nextOf(s)! - now) }}</span>
                       </template>
@@ -507,7 +515,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="-mt-2 flex items-center gap-2">
             <button type="button" class="ags-btn ags-btn--dark" :disabled="!!runningOf(current)" @click="runNow(current)">
-              <UIcon name="i-hugeicons-play" class="size-3.5" />{{ runningOf(current) ? `${Math.round(progress(current, runningOf(current)!) * 100)}%` : L.runNow }}
+              <UIcon name="i-hugeicons-play" class="size-3.5" />{{ runningOf(current) ? L.runningNow : L.runNow }}
             </button>
             <button type="button" class="ags-btn" @click="setPaused(current, !current.paused)">
               <UIcon :name="current.paused ? 'i-hugeicons-play-circle' : 'i-hugeicons-pause'" class="size-3.5 text-(--as-muted)" />{{ current.paused ? L.resume : L.pause }}
@@ -570,6 +578,7 @@ onBeforeUnmount(() => {
 
 <style>
 .ags, .ags-vars {
+  --ags-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ags-blue: #0190fe;
   --ags-c-orange: #f28a2e;
   --ags-c-purple: #a651f0;
@@ -598,6 +607,7 @@ onBeforeUnmount(() => {
 .ags-label { margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--as-muted); }
 .ags-card { border-radius: 10px; background: var(--as-card); box-shadow: var(--as-shadow-card); }
 .ags-empty { border-radius: 10px; }
+.ags-row { transition: background-color 140ms; }
 .ags-row:hover { background: var(--as-hover); }
 .ags-row[data-selected] { background: var(--as-select); }
 .ags-row[data-paused] .ags-name { color: var(--as-text); }
@@ -627,7 +637,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   border-radius: 9px;
   background: var(--ags-switch-off);
-  transition: background 160ms ease;
+  transition: background-color 200ms;
 }
 .ags-switch[aria-checked="true"] { background: var(--ags-blue); }
 .ags-switch__knob {
@@ -639,7 +649,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform 200ms var(--as-ease);
+  transition: transform 240ms var(--ags-out);
 }
 .ags-switch[aria-checked="true"] .ags-switch__knob { transform: translateX(12px); }
 
@@ -648,15 +658,14 @@ onBeforeUnmount(() => {
 .ags-base { stroke: var(--as-line); stroke-width: 1; }
 .ags-tick { fill: var(--as-faint); font-size: 11px; }
 .ags-area { fill: url(#ags-fade); }
-.ags-line { fill: none; stroke: var(--ags-blue); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
-.ags-headdot { fill: var(--ags-blue); }
-.ags-glow { fill: var(--ags-blue); opacity: 0.2; transform-box: fill-box; transform-origin: center; animation: ags-breathe 2.4s ease-in-out infinite; }
-.ags-marker line { stroke: var(--ags-tone); stroke-width: 1; opacity: 0.7; }
+.ags-line { fill: none; stroke: var(--ags-blue); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.ags-headdot { fill: var(--ags-blue); stroke: var(--as-card); stroke-width: 1.5; }
+.ags-glow { fill: var(--ags-blue); opacity: 0.18; transform-box: fill-box; transform-origin: center; animation: ags-breathe 2.2s ease-in-out infinite; }
+.ags-marker line { stroke: var(--ags-tone); stroke-width: 1; opacity: 0.55; }
 .ags-marker rect { fill: var(--ags-tone); }
-.ags-marker[data-state="next"] line, .ags-marker[data-state="running"] line { stroke-dasharray: 1.5 3; opacity: 0.8; }
+.ags-marker[data-state="next"] line { stroke-dasharray: 2 3; opacity: 0.45; }
 .ags-marker circle { fill: var(--as-card); stroke: var(--ags-tone); stroke-width: 1.5; }
-.ags-marker .ags-marker__track { opacity: 0.35; }
-.ags-marker .ags-marker__fill { fill: none; stroke-width: 2; transition: stroke-dasharray 900ms linear; }
+.ags-marker[data-state="running"] line { opacity: 0.9; }
 .ags-mark {
   position: absolute;
   width: 20px;
@@ -664,25 +673,27 @@ onBeforeUnmount(() => {
   margin: -10px 0 0 -10px;
   border-radius: 6px;
 }
-.ags-mark:hover { background: var(--as-chip); }
+.ags-mark:hover { background: color-mix(in srgb, var(--as-ink) 6%, transparent); }
 .ags-chip {
   position: absolute;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 6px;
+  max-width: 220px;
+  padding: 3px 9px 3px 8px;
+  border-radius: 7px;
   white-space: nowrap;
   font-size: 12px;
+  line-height: 18px;
   color: var(--as-ink);
   background: var(--as-card);
-  box-shadow: var(--as-shadow-card);
-  transform: translateY(-50%);
+  box-shadow: 0 0 0 0.5px var(--as-line), 0 6px 16px -6px rgba(0, 0, 0, 0.2);
+  transform: translateX(10px);
   pointer-events: none;
-  animation: ags-chip-in 260ms var(--as-ease) backwards;
+  animation: ags-chip-in 320ms var(--ags-out) both;
 }
-.ags-chip__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ags-tone); animation: ags-blink 1.2s ease-in-out infinite; }
+.ags-chip[data-flip] { transform: translateX(calc(-100% - 10px)); }
+.ags-live { width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: var(--ags-blue); animation: ags-blink 1.2s ease-in-out infinite; }
 
 /* Panel */
 .ags-btn {
@@ -698,9 +709,12 @@ onBeforeUnmount(() => {
   background: var(--as-card);
   box-shadow: var(--as-shadow-card);
 }
-.ags-btn:hover { background: var(--as-chip-hover); }
+.ags-btn { transition: box-shadow 140ms, background-color 140ms, filter 140ms, opacity 140ms; }
+.ags-btn:hover { box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 2px 4px rgba(0, 0, 0, 0.06); }
+.ags-btn:active:not(:disabled) { transform: scale(0.97); }
+.ags-btn:disabled { opacity: 0.55; }
 .ags-btn--dark, .ags-btn--dark:hover { color: var(--as-card); background: var(--as-ink); box-shadow: none; }
-.ags-btn--dark:hover:not(:disabled) { background: var(--as-strong); }
+.ags-btn--dark:hover:not(:disabled) { filter: brightness(1.15); }
 .ags-btn:disabled { cursor: default; }
 .ags-prompt { box-shadow: inset 2px 0 0 0 var(--as-line); }
 .ags-li + .ags-li { box-shadow: inset 0 0.5px 0 0 var(--as-line); }
@@ -713,15 +727,18 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   font-size: 12px;
   color: var(--as-muted);
+  transition: background-color 140ms, color 140ms;
 }
 .ags-link:hover { background: var(--as-chip); color: var(--as-ink); }
 
-@keyframes ags-breathe { 50% { transform: scale(0.7); opacity: 0.12; } }
+@keyframes ags-breathe {
+  0%, 100% { transform: scale(0.7); opacity: 0.25; }
+  50% { transform: scale(1.25); opacity: 0.08; }
+}
 @keyframes ags-blink { 50% { opacity: 0.35; } }
-@keyframes ags-chip-in { from { opacity: 0; transform: translate(-4px, -50%); } }
+@keyframes ags-chip-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .ags-glow, .ags-chip, .ags-chip__dot { animation: none; }
-  .ags-marker .ags-marker__fill { transition: none; }
+  .ags-glow, .ags-chip, .ags-live { animation: none; }
 }
 @container (max-width: 640px) {
   .ags-last, .ags-cost { display: none; }

@@ -4,14 +4,14 @@ import AgentIsland, { type IslandStatus, type IslandStep } from './AgentIsland.v
 
 const SCRIPT: [number, IslandStep][] = [
   [0, { id: 'think', kind: 'think', label: 'Thinking about the logout bug' }],
-  [1.6, { id: 'search', kind: 'search', label: 'Searching for “session expired”', detail: '7 hits' }],
-  [4.6, { id: 'read-session', kind: 'read', label: 'Reading session.ts', detail: '212 lines' }],
-  [6.2, { id: 'read-middleware', kind: 'read', label: 'Reading middleware.ts', detail: '88 lines' }],
-  [8.2, { id: 'edit', kind: 'edit', label: 'Editing session.ts', detail: '+12 −4' }],
-  [10.2, { id: 'test', kind: 'run', label: 'Running the tests', detail: '48 passed' }],
+  [2.2, { id: 'search', kind: 'search', label: 'Searching for “session expired”', detail: '7 hits' }],
+  [4.4, { id: 'read-session', kind: 'read', label: 'Reading session.ts', detail: '212 lines' }],
+  [6.6, { id: 'read-middleware', kind: 'read', label: 'Reading middleware.ts', detail: '88 lines' }],
+  [8.8, { id: 'edit', kind: 'edit', label: 'Editing session.ts', detail: '+12 −4' }],
+  [11, { id: 'test', kind: 'run', label: 'Running the tests', detail: '48 passed' }],
 ]
-const DONE_AT = 12.6
-const LOOP = 16.6
+const DONE_AT = 13.2
+const LOOP = 17.4
 const TICK = 100
 
 const steps = ref<IslandStep[]>([SCRIPT[0]![1]])

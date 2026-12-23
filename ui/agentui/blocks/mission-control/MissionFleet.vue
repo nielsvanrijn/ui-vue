@@ -334,7 +334,8 @@ watch(() => props.open, () => (answerFor.value = null))
 .mcf .mcf-strong { color: color-mix(in srgb, var(--ui-text-highlighted) var(--mcf-strong-mix), transparent); }
 .mcf .mcf-mark { color: var(--mcf-mark); }
 .mcf .mcf-card, .mcf .mcf-tile { background: var(--mcf-card); box-shadow: var(--mcf-edge); }
-.mcf .mcf-card { transition: box-shadow 200ms, opacity 320ms var(--mcf-ease); }
+.mcf .mcf-card { transition: box-shadow 200ms, opacity 240ms; }
+.mcf .mcf-main { transition: box-shadow 200ms, opacity 320ms var(--mcf-ease); }
 .mcf .mcf-card[tabindex="0"]:hover, .mcf .mcf-card-active { box-shadow: var(--mcf-edge), 0 0 0 1px color-mix(in srgb, var(--ui-text-highlighted) 8%, transparent); }
 .mcf .mcf-card[data-dim] { opacity: 0.45; }
 .mcf .mcf-main[data-dim]:hover, .mcf .mcf-main[data-dim]:focus-visible { opacity: 1; }
@@ -345,9 +346,9 @@ watch(() => props.open, () => (answerFor.value = null))
 .mcf-badge[data-tone="waiting"] { color: var(--mcf-waiting); background: var(--mcf-waiting-bg); }
 .mcf-badge[data-tone="failed"] { color: var(--mcf-failed); background: var(--mcf-failed-bg); }
 
-.mcf-link { stroke: var(--mcf-link); stroke-dasharray: 1; animation: mcf-draw 420ms var(--mcf-ease) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
+.mcf-link { stroke: var(--mcf-link); transition: stroke 240ms; stroke-dasharray: 1; animation: mcf-draw 420ms var(--mcf-ease) backwards; animation-delay: calc(var(--i, 0) * 50ms); }
 .mcf-link[data-muted] { stroke: var(--mcf-link-muted); }
-.mcf-dot { fill: var(--mcf-card); stroke: var(--mcf-link); stroke-width: 1.5; animation: mcf-fade 200ms linear backwards; }
+.mcf-dot { fill: var(--mcf-card); stroke: var(--mcf-link); transition: stroke 240ms; stroke-width: 1.5; animation: mcf-fade 200ms linear backwards; }
 .mcf-rise { transition: top 500ms var(--mcf-ease); animation: mcf-rise 360ms var(--mcf-ease) backwards; animation-delay: calc(90ms + var(--i, 0) * 50ms); }
 .mcf-window { animation: mcf-drop 240ms var(--mcf-ease) backwards; }
 

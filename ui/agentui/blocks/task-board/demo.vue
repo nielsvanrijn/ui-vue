@@ -53,7 +53,8 @@ onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div ref="box" class="flex w-full justify-center">
+  <!-- A fixed height with the board at the top, so filtering doesn't move it -->
+  <div ref="box" class="flex h-[520px] w-full items-start justify-center py-8">
     <div :style="{ width: `${WIDTH}px`, zoom }" class="shrink-0">
       <TaskBoard v-model:tasks="tasks" :statuses="statuses" :labels="labels" :people="people" :path="['Northwind', 'Launch', 'Sprint 12']" />
     </div>

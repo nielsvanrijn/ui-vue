@@ -65,7 +65,8 @@ function setFocus(id: string | null) {
 
 // From 860px the stream sits beside the side column and takes its height
 const root = ref<HTMLElement>()
-const wide = ref(false)
+// Starts wide so the server render already has the side-by-side height
+const wide = ref(true)
 let ro: ResizeObserver | undefined
 onMounted(() => {
   ro = new ResizeObserver(([e]) => (wide.value = (e?.contentRect.width ?? 0) >= 860))

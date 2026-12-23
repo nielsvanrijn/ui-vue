@@ -129,7 +129,7 @@ const SKELETON = [62, 48, 54, 40, 66, 50, 58, 44, 64, 52]
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import Button from '../../buttons/button/Button.vue'
 import DataTable from '../../data-display/data-table/DataTable.vue'
@@ -175,12 +175,25 @@ const roleItems = computed<DropdownMenuItem[]>(() =>
   ROLES_MENU.map(r => ({ ...r, checked: role.value === r.label, onSelect: () => (role.value = r.label) })),
 )
 const starred = ref(false)
+const toast = ref<{ n: number, text: string } | null>(null)
+let toastTimer: ReturnType<typeof setTimeout> | undefined
 function toggleStar() {
   starred.value = !starred.value
   emit('favorite', starred.value)
+  toast.value = { n: (toast.value?.n ?? 0) + 1, text: starred.value ? 'Added to favorites' : 'Removed from favorites' }
+  clearTimeout(toastTimer)
+  // Matches the length of the crm-toast animation
+  toastTimer = setTimeout(() => (toast.value = null), 2200)
 }
+onBeforeUnmount(() => clearTimeout(toastTimer))
 
 const tabEls = ref<HTMLElement[]>([])
+// The selected tab's fill slides; until it is measured the tab paints its own
+const fill = ref<{ x: number, w: number } | null>(null)
+watch([tabEls, tab], () => {
+  const el = tabEls.value[VIEWS.findIndex(v => v.id === tab.value)]
+  fill.value = el ? { x: el.offsetLeft, w: el.offsetWidth } : null
+}, { flush: 'post', deep: true })
 function onTabKey(e: KeyboardEvent, i: number) {
   const n = VIEWS.length
   const to = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1
@@ -227,7 +240,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
             </template>
           </DropdownMenu>
         </span>
-        <button type="button" class="as-icon-btn crm-star" aria-label="Add to favorites" :aria-pressed="starred" @click="toggleStar">
+        <button type="button" class="as-icon-btn crm-star" :aria-label="starred ? 'Remove from favorites' : 'Add to favorites'" :aria-pressed="starred" @click="toggleStar">
           <UIcon name="i-hugeicons-star" class="size-[15px]" />
         </button>
       </header>
@@ -240,7 +253,8 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
           <UIcon name="i-hugeicons-grid-view" class="size-4" />
         </button>
         <span class="crm-sep" aria-hidden="true" />
-        <span class="crm-tablist" role="tablist" aria-label="Views">
+        <span class="crm-tablist" role="tablist" aria-label="Views" :data-fill="fill ? '' : undefined">
+          <span v-if="fill" class="crm-fill" :style="{ width: `${fill.w}px`, transform: `translateX(${fill.x}px)` }" aria-hidden="true" />
           <button
             v-for="(v, i) in VIEWS"
             :id="`crm-tab-${i}`"
@@ -316,7 +330,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
         <KeepAlive v-else>
           <DataTable
             :key="tab"
-            class="crm-table"
+            class="crm-table crm-rise"
             :title="tab"
             :columns="COLUMNS[tab]"
             :rows="rows"
@@ -334,6 +348,10 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
           </DataTable>
         </KeepAlive>
       </div>
+      <div v-if="toast" :key="toast.n" class="crm-toast" role="status">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14 8.5 17.5 19 6.5" /></svg>
+        {{ toast.text }}
+      </div>
     </div>
   </AppShell>
 </template>
@@ -343,6 +361,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   color: #4fb0fe;
 }
 .crm {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -387,7 +406,45 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   height: 26px;
 }
 .crm-star[aria-pressed="true"] {
-  color: #f5a524;
+  color: #e8b000;
+}
+.crm-toast {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.88);
+  color: #fff;
+  font-size: 13px;
+  translate: -50%;
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: crm-toast 2.2s var(--as-ease) both;
+}
+:where(.dark, [data-theme="dark"]) .crm-toast {
+  background: rgba(255, 255, 255, 0.9);
+  color: rgb(17 17 19);
+}
+@keyframes crm-toast {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  12%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 .crm-tabs {
   display: flex;
@@ -408,6 +465,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   background: var(--as-line);
 }
 .crm-tablist {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -421,7 +479,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   border-radius: 9px;
   color: var(--as-muted);
   font-weight: 500;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: color 0.2s ease;
 }
 .crm-tab:hover {
   color: var(--as-text);
@@ -429,6 +487,38 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
 .crm-tab[aria-selected="true"] {
   background: var(--as-chip);
   color: var(--as-ink);
+}
+.crm-tablist[data-fill] > .crm-tab {
+  position: relative;
+  background: none;
+}
+.crm-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--as-chip);
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), width 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* Each view's table rises in when it opens */
+.crm-rise {
+  animation: crm-rise 0.38s var(--as-ease) both;
+}
+@keyframes crm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crm-rise,
+  .crm-toast {
+    animation: none;
+  }
+  .crm-fill {
+    transition: none;
+  }
 }
 .crm-tab__logo {
   display: grid;

@@ -107,6 +107,8 @@ function measure() {
     if (!set || !view) return 2
     const w = set.getBoundingClientRect().width
     const s = (state[i] ??= { x: i * w * 0.5, v: 0, w, drag: null, seek: 0 })
+    const track = tracks[i]
+    if (track && !raf) track.style.transform = `translate3d(${-mod(s.x, w)}px, 0, 0)`
     // Keep the same spot within the set when the width changes
     if (s.w > 0 && w > 0 && s.w !== w) s.x = (s.x / s.w) * w
     s.w = w
@@ -339,7 +341,8 @@ function setRef(list: (HTMLElement | null)[], i: number) {
         @pointerup="onPointerUp(i, $event)"
         @pointercancel="onPointerUp(i, $event)"
       >
-        <div :ref="setRef(tracks, i)" class="lmq__track">
+        <!-- Later rows start half a set along; this holds that spot until the first measure -->
+        <div :ref="setRef(tracks, i)" class="lmq__track" :style="i ? 'transform: translate3d(-25%, 0, 0)' : undefined">
           <!-- Only the first set is read out and reachable by Tab; the copies are decoration -->
           <ul
             v-for="c in Math.max(2, copies[i] ?? 2)"

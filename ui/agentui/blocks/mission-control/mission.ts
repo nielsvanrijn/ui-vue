@@ -6,6 +6,8 @@ export type MissionFilter = 'all' | 'running' | 'waiting' | 'failed'
 
 export interface MissionAgent extends Omit<FleetAgent, 'children' | 'status'> {
   status: MissionStatus
+  /** When it started waiting on you (epoch ms); the inbox counts from here, else from `started` */
+  asked?: number
   children?: MissionAgent[]
 }
 
