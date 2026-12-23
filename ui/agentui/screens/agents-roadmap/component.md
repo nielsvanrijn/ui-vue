@@ -45,4 +45,4 @@ Motion was compared as frame sequences in dark and light (entrance, the filter o
 
 ## Open points
 
-- The entrance stagger lives in Agent Roadmap: the original caps it after the ninth lane (bars at most 660 ms, names 760 ms, milestones 1260 ms late), ours keeps adding 70 ms per lane, so the lower lanes come in later.
+- None known.

@@ -170,7 +170,8 @@ watch([active, open, place], async () => {
   if (!open.value || active.value < 0) return
   await nextTick()
   const row = list.value?.querySelector<HTMLElement>(`[data-index="${active.value}"]`)
-  if (!row) return
+  // Before the popover shows, rows measure 0 – a glow placed then would grow in
+  if (!row || !row.offsetHeight) return
   glow.value = { top: row.offsetTop, height: row.offsetHeight }
   row.scrollIntoView({ block: 'nearest' })
 })

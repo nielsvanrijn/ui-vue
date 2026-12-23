@@ -127,8 +127,9 @@ const local = computed(() => T.value - run.value * P.value)
 const shown = computed(() => Math.min(local.value, D.value))
 
 let lastEmitted = -1
+// Throttled to 0.1 s steps, but the start and end of a run always go out
 watch(shown, (s) => {
-  if (Math.abs(s - lastEmitted) < 0.1) return
+  if (Math.abs(s - lastEmitted) < 0.1 && s !== D.value && s !== 0) return
   lastEmitted = s
   emit('time', s)
 })
@@ -515,7 +516,7 @@ function labelFor(l: Label) {
             :aria-valuetext="c.n == null ? 'not started' : `${tokens(c.n)} of ${tokens(contextLimit)}${c.over ? ', over the window' : ''}`"
           >
             <i
-              class="absolute inset-y-0 left-0 rounded-[3px]"
+              class="abr-fill absolute inset-y-0 left-0 rounded-[3px]"
               :style="{ width: `${Math.min(1, c.share) * 100}%`, background: `color-mix(in srgb, ${c.over ? 'var(--ui-error)' : toneOf.get(c.agent.id)} 70%, transparent)` }"
             />
           </span>
@@ -572,6 +573,7 @@ function labelFor(l: Label) {
 }
 .abr-card { background: var(--abr-card); box-shadow: var(--abr-shadow); }
 .abr-bar { border-bottom: 1px solid var(--abr-line); }
+.abr-fill { transition: width 240ms linear; }
 .abr-sep { background: var(--abr-line); }
 .abr-tick { border-left: 1px dashed var(--abr-line); }
 .abr-tray { background: var(--abr-tray); border: 1px solid var(--abr-line); }
@@ -639,5 +641,6 @@ function labelFor(l: Label) {
 @media (prefers-reduced-motion: reduce) {
   .abr-block[data-running]::after, .abr-comet { display: none; }
   .abr-spin, .abr-node { animation: none; }
+  .abr-fill { transition: none; }
 }
 </style>

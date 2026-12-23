@@ -15,11 +15,10 @@ A chat with an orchestrating agent: breadcrumb bar with the chat's name and opti
 
 Full-screen page at 1440 × 900 in dark and light. Bar, thread column (680px), bubble, "Worked for 3m 38s", agent chips (30px, active one filled), Orchestrator line, the work area at 380px with the brief's sizes (segmented control, 12px cards, 46px options with signal bars, pills, 44px channel rows, swatches, details, file chips, sticky bar) match.
 
-Motion compared as frame sequences on load, tab switches and Generate ads, in dark and light: the segmented control's thumb slides, each section rises in (8px, 380ms), activity rows and ads rise with a 35ms stagger, and Generate ads goes disabled ("Generating…") for 1.6s, then opens Assets with six ads and reads "Generate again".
+Motion compared as frame sequences on load, tab switches and Generate ads, in dark and light: the segmented control's thumb slides, each section rises in (8px, 380ms), activity rows and ads rise with a 35ms stagger, new messages rise like the original's (12px over 480ms, the answer 160ms later; the thread already there on load does not), its thinking folds as soon as it finishes, and Generate ads goes disabled ("Generating…") for 1.6s, then opens Assets with six ads and reads "Generate again".
 
 ## Open points
 
 - Generate ads is simulated; the ads are fixed samples.
-- The sidebar's "Getting started" card rises in on the original (shared App Shell side cards, not changed here).
 - Files open in the shell's read-only viewers; the original's editable document, sheet with formulas and folder with Quick Look are not built (shell request).
 - The product thumbnail colours in light mode are a guess.

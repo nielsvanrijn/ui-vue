@@ -276,7 +276,8 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
           @blur="setActive(null)"
         >
           <span class="mus-value tabular-nums" :style="{ bottom: `calc(${pctOf(b.sum)} + 6px)` }"><RollNumber :value="fmtShort(metric, b.sum)" /></span>
-          <span :ref="(el) => { if (el) slotBars[i] = el as HTMLElement }" class="mus-bar" :style="{ height: pctOf(b.sum) }">
+          <span v-if="selected != null && selected === b.company.id" class="mus-ring" :style="{ height: `calc(${pctOf(b.sum)} + 12px)` }" aria-hidden="true" />
+          <span :ref="(el) => { if (el) slotBars[i] = el as HTMLElement }" class="mus-bar" :style="{ height: pctOf(b.sum), animationDelay: `${i * 60}ms` }">
             <template v-for="m in b.models" :key="m.id">
               <i v-if="m.value" class="mus-seg" :style="{ flexGrow: m.value, background: shadeOf(b.color, m.shade) }" />
             </template>
@@ -447,7 +448,18 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
 .mus-slot:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-primary); }
 .mus-slot[data-dim] { opacity: 0.35; }
 .mus-slot[data-selectable] { cursor: pointer; }
-.mus-slot[data-selected] .mus-bar { outline: 2px solid var(--mus-accent); outline-offset: 2px; }
+/* The picked bar's ring: 6px around the bar, below the baseline too */
+.mus-ring {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: calc(min(64px, 100%) + 12px);
+  translate: -50% 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1.5px var(--mus-accent);
+  pointer-events: none;
+  transition: height 0.76s cubic-bezier(0.65, 0, 0.35, 1);
+}
 .mus-value {
   position: absolute;
   left: 50%;
@@ -467,7 +479,9 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
   border-radius: 5px 5px 0 0;
   overflow: hidden;
   transition: height 0.76s cubic-bezier(0.65, 0, 0.35, 1);
+  animation: mus-rise 760ms cubic-bezier(0.32, 0.72, 0.24, 1) both;
 }
+@keyframes mus-rise { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
 .mus-seg { flex-basis: 0; min-height: 0; transition: flex-grow 0.76s cubic-bezier(0.65, 0, 0.35, 1); }
 
 .mus-logo { display: inline-grid; flex-shrink: 0; width: 14px; height: 14px; place-items: center; color: var(--mus-strong); }
@@ -543,5 +557,6 @@ const emptyText = computed(() => `No usage ${props.title.toLowerCase()}`)
 }
 @media (prefers-reduced-motion: reduce) {
   .mus * { transition: none !important; }
+  .mus-bar { animation: none; }
 }
 </style>

@@ -307,9 +307,9 @@ const deltaText = computed(() => (props.delta === undefined ? '' : `${props.delt
 .kpic-delta[data-tone='down'] { color: var(--kpic-down); background: var(--kpic-down-bg); }
 .kpic-grid { border-top: 1px solid var(--kpic-line); }
 .kpic-line { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.kpic-lines { animation: kpic-draw 1100ms both; }
+.kpic-lines { animation: kpic-draw 1100ms var(--kpic-ease) both; }
 @keyframes kpic-draw {
-  from { clip-path: inset(-10% 100% -10% 0); animation-timing-function: var(--kpic-ease); }
+  from { clip-path: inset(-10% 100% -10% 0); }
   to { clip-path: inset(-10% -2% -10% 0); }
 }
 .kpic-plot:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 4px; }

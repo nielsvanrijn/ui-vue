@@ -40,7 +40,7 @@ Latency Range now looks frame-identical to the original in dark mode. The light-
   - Every fourth label from now is shown. The others are hidden with `visibility`, so they swap instantly while all labels slide.
   - The last label is shifted to sit right-aligned.
 - **Motion:**
-  - On mount, the bars grow in from 20% height and 0 opacity, 520ms each, staggered by 30ms.
+  - The bars grow in from 20% height and 0 opacity, 520ms each, staggered by 30ms. The animation is plain CSS and plays from the server render, so the bars are there from the first frame instead of appearing only after hydration.
   - A new hour's bar uses the same animation with its index delay (450ms), so it appears after the others have moved over.
 - **Hover:**
   - The hour is picked from the pointer x, not per bar.

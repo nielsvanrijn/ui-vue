@@ -24,7 +24,11 @@ const props = withDefaults(defineProps<{
   onEdit?: () => void
   /** Shows a close button in the header */
   onClose?: () => void
-}>(), { title: 'Setup guide' })
+  /** Shows the minimize button in the header */
+  minimizable?: boolean
+  /** No card surface of its own and tighter insets, for a guide inside another card (a sidebar) */
+  embedded?: boolean
+}>(), { title: 'Setup guide', minimizable: true, embedded: false })
 
 const emit = defineEmits<{
   /** The ids of all finished tasks */
@@ -73,8 +77,13 @@ onBeforeUnmount(() => clearTimeout(advance))
 </script>
 
 <template>
-  <section class="sgd w-[320px] max-w-full overflow-hidden rounded-[10px] text-[13px] leading-5" :aria-label="title">
-    <header class="flex items-start justify-between gap-2 pt-3 pr-2.5 pl-4">
+  <section
+    class="sgd overflow-hidden rounded-[10px] text-[13px] leading-5"
+    :class="embedded ? 'w-full px-1 pt-3 pb-1' : 'w-[320px] max-w-full'"
+    :data-embedded="embedded || undefined"
+    :aria-label="title"
+  >
+    <header class="flex items-start justify-between gap-2 pt-3 pr-2.5" :class="embedded ? 'pl-3' : 'pl-4'">
       <h3 class="sgd-strong mt-0.5 truncate text-[15px] leading-6 font-medium">
         {{ title }}
       </h3>
@@ -83,6 +92,7 @@ onBeforeUnmount(() => clearTimeout(advance))
           Edit
         </button>
         <button
+          v-if="minimizable"
           type="button"
           class="sgd-btn sgd-icon grid size-7 place-items-center rounded-md"
           :aria-label="minimized ? 'Expand setup guide' : 'Minimize setup guide'"
@@ -103,7 +113,7 @@ onBeforeUnmount(() => clearTimeout(advance))
       </div>
     </header>
 
-    <div class="flex items-center gap-2.5 px-4 pt-2 pb-3">
+    <div class="flex items-center gap-2.5 pt-2 pb-3" :class="embedded ? 'px-3' : 'px-4'">
       <span
         role="progressbar"
         :aria-label="`${title} progress`"
@@ -129,7 +139,8 @@ onBeforeUnmount(() => clearTimeout(advance))
             <button
               :id="`${id}-${g.id}-head`"
               type="button"
-              class="sgd-head flex w-full items-center justify-between gap-2 rounded-lg py-2 pr-2 pl-3 text-left"
+              class="sgd-head flex w-full items-center justify-between gap-2 rounded-lg py-2 pr-2 text-left"
+              :class="embedded ? 'pl-2.5' : 'pl-3'"
               :aria-expanded="open === g.id"
               :aria-controls="`${id}-${g.id}`"
               @click="open = open === g.id ? null : g.id"
@@ -197,6 +208,7 @@ onBeforeUnmount(() => clearTimeout(advance))
   box-shadow: var(--sgd-ring);
   color: var(--sgd-text);
 }
+.sgd[data-embedded] { background: transparent; box-shadow: none; }
 .dark .sgd, [data-theme='dark'] .sgd {
   --sgd-bg: #1c1c1e;
   --sgd-ring: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);

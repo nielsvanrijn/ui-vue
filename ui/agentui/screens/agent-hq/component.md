@@ -22,6 +22,4 @@ Compared at 1440×900 with the original's full page in dark and light. The layou
 
 ## Open points
 
-- The board's wire draw, port, swap and status-dot timings and the trend chart's clip differ slightly from the original; those live in AgentBoard and TrendChart.
-
 - The shell header draws a bottom border, and the original's page header has none. The screen draws its own header instead.

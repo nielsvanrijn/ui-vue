@@ -75,6 +75,7 @@ import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import ChatThread from '../assistant-home/ChatThread.vue'
+import PixelMark from '../ai-chat-agents/PixelMark.vue'
 import { useChatThread, type ScreenUser } from '../assistant-home/chat'
 
 const props = withDefaults(defineProps<{
@@ -125,6 +126,8 @@ const busy = ref(false)
 const tools = reactive<Record<string, RailTools>>({ ...RAIL_TOOLS })
 const openTools = ref(new Set<string>())
 const pending = ref<string>()
+// The answer that just landed: caret, pulsing avatar and Stop until it settles
+const settling = ref<string>()
 const scroller = useTemplateRef<HTMLElement>('scroller')
 let n = 0
 
@@ -148,8 +151,14 @@ function ask(text: string) {
       { slot: 'tools' },
       { p: 'Here\'s what I found: the sources agree on the main point, and the comparison sheet has the numbers side by side. Want me to turn it into a short brief for the supplier?' },
     ] }]
-    doneTimer = setTimeout(() => (busy.value = false), 2500)
+    settling.value = id
+    doneTimer = setTimeout(settle, 2500)
   }, 720)
+}
+function settle() {
+  clearTimeout(doneTimer)
+  busy.value = false
+  settling.value = undefined
 }
 watch(() => props.loading, (v) => {
   if (!v && pending.value && !props.empty) {
@@ -316,10 +325,10 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
               <div><Skeleton :height="10" line="22px" /><Skeleton :height="10" line="22px" /><Skeleton width="30%" :height="10" line="22px" /></div>
             </div>
           </div>
-          <ChatThread v-else class="acr-thread mx-auto max-w-[680px]" :messages="messages" role="log" aria-live="polite" :aria-busy="busy" aria-label="Conversation">
-            <template #assistant-head="{ message }">
+          <ChatThread v-else class="acr-thread mx-auto max-w-[680px]" :messages="messages" rise="quick" :streaming="settling" role="log" aria-live="polite" :aria-busy="busy" aria-label="Conversation">
+            <template #assistant-head="{ message, streaming }">
               <span class="flex items-center gap-2 font-medium text-(--as-ink)">
-                <span class="acr-avatar" aria-hidden="true"><i v-for="i in 9" :key="i" :data-on="i % 2 === 1 || undefined" /></span>
+                <span class="grid size-4 place-items-center"><PixelMark :dots="[1, 0, 1, 0, 1, 0, 1, 0, 1]" color="var(--acr-violet)" :busy="streaming" :stagger="90" :dim="0.35" :off-opacity="0.16" /></span>
                 Assistant
                 <time class="text-xs text-(--as-faint) tabular-nums">{{ times[message.id] ?? now }}</time>
               </span>
@@ -355,6 +364,11 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
           </ChatThread>
         </div>
         <div class="shrink-0 px-6 pt-1 pb-5">
+          <div v-if="settling" class="mx-auto flex max-w-[680px] justify-end px-0.5 pb-2">
+            <button type="button" class="acr-stop" @click="settle">
+              <span class="size-[9px] rounded-[2px] bg-current" aria-hidden="true" />Stop
+            </button>
+          </div>
           <ChatComposer class="mx-auto max-w-[680px]!" placeholder="Ask anything – it searches the web" :tray="false" @send="ask" />
         </div>
       </section>
@@ -366,7 +380,7 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
 .acr {
   --acr-list: #fbfbfb;
   --acr-good: #1e8a4f;
-  --acr-violet: #9a6ae0;
+  --acr-violet: #a651f0;
 }
 :where(.dark, [data-theme="dark"]) .acr {
   --acr-list: #111113;
@@ -416,22 +430,28 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
   align-items: stretch;
   gap: 12px;
 }
-.acr-avatar {
-  display: grid;
-  grid-template-columns: repeat(3, 3px);
-  gap: 1.5px;
-  width: 16px;
-  justify-content: center;
+.acr-stop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--as-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.05);
+  animation: acr-fade 200ms ease backwards;
 }
-.acr-avatar i {
-  width: 3px;
-  height: 3px;
-  border-radius: 0.75px;
-  background: var(--acr-violet);
-  opacity: 0;
+:where(.dark, [data-theme="dark"]) .acr-stop {
+  background: #1b1b1e;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
 }
-.acr-avatar i[data-on] {
-  opacity: 1;
+.acr-stop:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+@keyframes acr-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .acr-stop { animation: none; }
 }
 .acr-tools-head {
   display: flex;

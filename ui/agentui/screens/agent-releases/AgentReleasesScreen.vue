@@ -20,6 +20,7 @@ const JITTER_MS = 1400
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea } from '../app-shell/shell'
 import AgentMark from '../../agents/agent-board/AgentMark.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -494,9 +495,7 @@ const status = ref('')
     </template>
 
     <template #overlay>
-      <div v-if="toast" :key="toast.id" class="arl-toast" role="status">
-        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />{{ toast.text }}
-      </div>
+      <ShellToast v-if="toast" :key="toast.id">{{ toast.text }}</ShellToast>
     </template>
   </AppShell>
 </template>
@@ -606,26 +605,6 @@ const status = ref('')
 .arl-line[data-type="remove"] > span:first-child { color: var(--arl-bad); }
 .arl-line[data-type="remove"] > span:last-child { text-decoration: line-through; }
 .arl-line[data-type="add"] { background: var(--arl-good-line); }
-.arl-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  color: #fff;
-  font-size: 13px;
-  white-space: nowrap;
-  translate: -50%;
-  animation: arl-toast 2.2s var(--as-ease) both;
-}
-.dark .arl-toast { background: rgba(255, 255, 255, 0.9); color: #111113; }
 .arl-line[data-type="add"] > span:first-child { color: var(--arl-good); }
 @keyframes arl-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes arl-glow {
@@ -634,14 +613,9 @@ const status = ref('')
 }
 @keyframes arl-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes arl-head-fade { to { opacity: 1; } }
-@keyframes arl-toast {
-  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
-  12%, 85% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(6px); }
-}
 @media (prefers-reduced-motion: reduce) {
   .arl-fill, .arl-stage, .arl-tone, .arl-li { transition: none; }
-  .arl-li, .arl-step, .arl-line, .arl-change, .arl-toast, .arl-fill[data-moving]::after { animation: none; }
+  .arl-li, .arl-step, .arl-line, .arl-change, .arl-fill[data-moving]::after { animation: none; }
   .arl-fill[data-moving]::before { animation: none; display: none; }
 }
 @container (max-width: 700px) {

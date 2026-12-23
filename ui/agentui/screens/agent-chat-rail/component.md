@@ -14,12 +14,10 @@ The App Shell has no rail layout, so the screen keeps the shell folded (`:collap
 
 Full-screen page at 1440 × 900 in dark and light: chats column (272px, #111113 / #fbfbfb, hairline), sidebar rows, thread (bubbles 16px radius, avatar dots, times, tool line, 14/22.4 text, file chips), composer and work area width (420) match.
 
-Motion compared as frame sequences (load, the tool fold, sending) in dark and light: the fold opens in 460ms with its rows sliding down, and the chevron only shows on hover and turns when open.
+Motion compared as frame sequences (load, the tool fold, sending) in dark and light: the fold opens in 460ms with its rows sliding down, and the chevron only shows on hover and turns when open. Messages rise in (8px, 420ms, cubic-bezier(.23,1,.32,1); Chat Thread's `rise="quick"`), also on load. For 2.5s after the answer lands it settles like the original: a blinking caret after its text (Chat Thread's `streaming`), the avatar dots pulsing (PixelMark, 90ms stagger) and a Stop pill 8px above the composer (fades in over 200ms; Stop ends the settle). The light avatar violet is now #a651f0.
 
 ## Open points
 
-- On the original, messages rise in (8px, 420ms) and the answer shows a blinking caret, an animated avatar and a Stop pill while it settles; these live in the shared Chat Thread / Chat Composer and are not built.
-
 - Rail: 48px (the shell's) instead of 52px; it shows the shell's letter tile (expand) and search button instead of the original's 30px logo and a line; Notifications / Settings are placed at the bottom with absolute positioning inside the slot.
 - The sheet opens in the shell's read-only table: no toolbar, formula bar, row numbers or empty rows as in the original.
-- No Stop button while an answer types (Chat Composer has no busy state); times of the sample answers are fixed.
+- Times of the sample answers are fixed.

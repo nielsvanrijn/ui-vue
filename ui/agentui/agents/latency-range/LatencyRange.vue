@@ -18,7 +18,7 @@ const hourLabel = (l: string) => (/^\d{1,2}$/.test(l) ? `${l.padStart(2, '0')}:0
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 
 export interface LatencyRangeProps {
   /** Oldest first, the last one is now */
@@ -121,11 +121,6 @@ function onKey(e: KeyboardEvent) {
   active.value = next
 }
 
-// Bars grow in once the card is on screen
-const ready = ref(false)
-onMounted(() => requestAnimationFrame(() => (ready.value = true)))
-onBeforeUnmount(() => (ready.value = false))
-
 const tipStyle = computed(() => {
   const i = active.value
   const p = activePoint.value
@@ -172,7 +167,6 @@ const tipStyle = computed(() => {
         :aria-label="`${title}, ${n} hours${target !== undefined ? `, target ${formatMs(target)}` : ''}`"
         :aria-describedby="`${uid}-d`"
         :data-active="active !== null || undefined"
-        :data-ready="ready || undefined"
         @keydown="onKey"
         @blur="active = null"
       >
@@ -275,8 +269,8 @@ const tipStyle = computed(() => {
   background: linear-gradient(to top, var(--ltrc-now) var(--cut), var(--ltrc-pink) var(--cut), var(--ltrc-orange));
   box-shadow: 0 0 10px -2px color-mix(in srgb, var(--ltrc-now) 60%, transparent);
 }
-.ltrc-chart:not([data-ready]) .ltrc-bar { opacity: 0; }
-.ltrc-chart[data-ready] .ltrc-bar { animation: ltrc-grow 520ms cubic-bezier(0.32, 0.72, 0.24, 1) var(--d) backwards; }
+/* Plays from the server render, so the bars grow on the first frame instead of after hydration */
+.ltrc-bar { animation: ltrc-grow 520ms cubic-bezier(0.32, 0.72, 0.24, 1) var(--d) backwards; }
 @keyframes ltrc-grow { from { opacity: 0; transform: scaleY(0.2); } }
 /* A bar past the scale gets a small slanted break near its top */
 .ltrc-bar[data-clip]::after {

@@ -28,7 +28,7 @@ function hasContent(nodes: VNode[] | undefined): boolean {
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, onUpdated, ref, useSlots } from 'vue'
+import { computed, nextTick, onMounted, onUpdated, ref, useSlots } from 'vue'
 
 export interface ButtonProps {
   /** primary: a dark chip · secondary: white with a hairline shadow · ghost: text only · destructive: a light red fill, for deleting */
@@ -42,6 +42,8 @@ export interface ButtonProps {
   iconRight?: string
   type?: 'button' | 'submit' | 'reset'
   disabled?: boolean
+  /** Icon and label blur in on mount; false shows them at once (changes still animate) */
+  appear?: boolean
 }
 
 const props = withDefaults(defineProps<ButtonProps>(), {
@@ -50,6 +52,7 @@ const props = withDefaults(defineProps<ButtonProps>(), {
   loading: false,
   type: 'button',
   disabled: false,
+  appear: true,
 })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const slots = useSlots()
@@ -93,6 +96,11 @@ function morph() {
 onMounted(() => {
   ready.value = true
   morph()
+  if (!props.appear) {
+    nextTick(() => abtn.value?.getAnimations({ subtree: true }).forEach((a) => {
+      if (/^abtn-(label|icon)-in$/.test((a as CSSAnimation).animationName)) a.finish()
+    }))
+  }
 })
 onUpdated(morph)
 

@@ -22,7 +22,3 @@ Screenshots of the live page and ours in dark and light; Orders tab, bar chart, 
 The y-axis reads $0 / $8K / $16K like the original, using `TrendChart`'s `TREND_STEPS_FINE`.
 
 Frame sequences and the browser's animation list compared in dark and light (load, Week, bar chart, Orders tab): the KPI numbers roll up on load while the list values stand, the lists count along on a period switch, the chart redraws on a metric switch, and the switches use the original's 380 ms / 300 ms / 600 ms timings. The demo starts at its desktop zoom, so the server render doesn't jump.
-
-## Open points
-
-- Bars grow all at once; the original staggers them by 18 ms per bar. Guide and dot moves on hover have no 90 ms glide. Both live in the shared `TrendChart`.

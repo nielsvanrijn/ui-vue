@@ -38,6 +38,7 @@ The only gaps left are timing in mid-transition frames and the docs-page backgro
 
 - `compact`: one tight card, as the original's AI Chat / Run screen draws its approval in the side panel. The first row holds the label (or the `label` slot, e.g. "Step 4" and a code chip) and the risk badge, which always reads "Medium risk". Then come a 28px icon tile, a 13px title, the details on a tinted 10px panel, and small right-aligned buttons: an outlined Deny and Approve with a tick, without shortcut hints. Left out, the card is unchanged. AI Chat / Run uses it.
 - `label` slot: rich content for the label (the tray label, or the first row when compact).
+- `resolved="note"` (default `row`): once decided, the card keeps its header and details and a 12.5px line replaces the buttons, swapped at once with no height glide: a check circle and `approvedNote` ("You approved this step", #1e8a4f), or a cancel circle and `deniedNote` / `expiredNote` (#c4320a). Measured on the original's AI Chat / Run screen; AI Chat / Run uses it with "You denied this step – the run stopped".
 
 Our default card was checked again against the original's own Approval Card page: it already says "Medium risk" there. The shorter "Medium" in AI Chat / Run came from the card's own rule that drops "risk" below 340px.
 

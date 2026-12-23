@@ -45,11 +45,14 @@ export interface ThinkingStateProps {
   loop?: boolean
   /** Folds the steps away by themselves once it's finished – the header stays */
   collapseOnDone?: boolean
+  /** Wait before that fold, in ms; 0 folds as the last step finishes */
+  collapseDelay?: number
 }
 
 const props = withDefaults(defineProps<ThinkingStateProps>(), {
   doneLabel: 'Finished thinking',
   stepMs: 1300,
+  collapseDelay: 900,
 })
 const emit = defineEmits<{ done: [seconds: number] }>()
 
@@ -78,7 +81,10 @@ function finish() {
   seconds.value = Math.max(1, Math.round((performance.now() - t0) / 1000))
   done.value = true
   emit('done', seconds.value)
-  if (props.collapseOnDone) foldTimer = setTimeout(() => (open.value = false), 900)
+  if (props.collapseOnDone) {
+    if (props.collapseDelay > 0) foldTimer = setTimeout(() => (open.value = false), props.collapseDelay)
+    else open.value = false
+  }
   if (props.loop) loopTimer = setTimeout(restart, 4000)
 }
 
@@ -239,7 +245,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
   --ths-line: rgba(0, 0, 0, 0.1);
   --ths-blue: rgba(0, 96, 226, 0.765);
   --ths-pixel: rgba(0, 96, 226, 0.765);
-  --ths-sheen: #fff;
+  --ths-sheen: rgba(255, 255, 255, 0.82);
   --ths-chip: #fff;
   --ths-chip-hover: #f7f7f7;
   --ths-chip-sh: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -258,7 +264,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
   --ths-line: rgba(255, 255, 255, 0.1);
   --ths-blue: #4fb0fe;
   --ths-pixel: #4fb0fe;
-  --ths-sheen: rgba(255, 255, 255, 0.95);
+  --ths-sheen: #fff;
   --ths-chip: #1c1c1e;
   --ths-chip-hover: #242427;
   --ths-chip-sh: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -291,7 +297,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
   overflow: hidden;
   white-space: nowrap;
   color: transparent;
-  background: linear-gradient(90deg, transparent 38%, var(--ths-sheen) 50%, transparent 62%) 0 0 / 250% 100% no-repeat;
+  background: linear-gradient(90deg, transparent 38%, var(--ths-sheen) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
   animation: ths-sweep 1.6s linear infinite;
@@ -357,7 +363,7 @@ a.ths-chip:hover { background: var(--ths-chip-hover); }
 @keyframes ths-pixel { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
 @keyframes ths-settle { from { opacity: 0.3; transform: scale(0.6); } }
 @keyframes ths-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.7); } }
-@keyframes ths-sweep { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@keyframes ths-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes ths-pop { from { transform: scale(0.3); opacity: 0; } }
 @keyframes ths-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {

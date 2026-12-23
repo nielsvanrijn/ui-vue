@@ -29,7 +29,7 @@ Fit, zoom in and out, and drag to pan. The dot grid scales with the zoom. Arrow 
 - `pane.ts`: `PaneMessage` (text with `**bold**` and `` `code` ``, plus an optional block), `usePaneThread()` (`say` streams three words per tick; `ask`, `reset`, `streaming`; timers stop on unmount), and `paneChats()`.
 - `AssistantPane.vue`: header with the mark, History and New chat, then the thread (a live region) and the Chat Composer. The thread scrolls down on new messages, and also when its content grows below them (blocks, the `after` slot), unless you scrolled up. Props: `messages`, `placeholder`, `busy`, `loading`, `mark`. Events: `send`, `history`, `newChat`. Slots: `block` (`{ message }`) and `after`.
 - `ChatSplit.vue`: chat column (380px, or 330 under a 1100px container) next to the work pane. It can be resizable, with a separator that works by pointer and by keyboard (arrows, Shift, Home/End; double-click resets). Under a 640px container it becomes a Chat / `label` switch with an amber `dot`. Slots: `chat`, `work`.
-- `PixelMark.vue`: the 3 × 3 dot mark (`dots`, `color`, `busy` twinkle, `size`).
+- `PixelMark.vue`: the 3 × 3 dot mark (`dots`, `color`, `busy` twinkle, `size`). The twinkle is 1.2 s, 1 → 0.2 with a 120 ms diagonal stagger by default; `stagger`, `dim` and `offOpacity` (off dots that twinkle too while busy) tune it for other screens, e.g. Agent Thread and AI Chat / Double Sidebar (90 ms, 0.35, 0.16).
 - `crew.ts` and `CrewCanvas.vue`: the team, the blocks and the canvas (exposes `open(agentId)`).
 
 ## Checked against the original
@@ -47,4 +47,4 @@ Motion was compared as frame sequences in dark and light, against the original's
 
 - The canvas does not glide to a card that is off screen when its block appears. Fit shows all of them.
 - The shell has no slot for a header inside the sidebar, so the screen uses the collapsed `ChatSidebar` rail.
-- Small static differences remain. The waiting/failed step icon is slightly smaller than the original's, and the stage sits about 4px off. The original's composer also shows a "Request approval" control, which belongs to the shared Chat Composer.
+- Small static differences remain. The waiting/failed step icon is slightly smaller than the original's, and the stage sits about 4px off.

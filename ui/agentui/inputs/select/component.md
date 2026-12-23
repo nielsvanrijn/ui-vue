@@ -30,6 +30,8 @@ Final averages on the component area:
 
 Nothing else needed changing. The trigger, label, hint, error text, list card, option rows, two-line options, disabled option, keyboard focus ring and the open/close motion already matched.
 
+**Shared fix (first open):** on the very first open the highlight grew in from 0 px (height and `translateY`, 180 ms), because it was placed while the popover still measured 0. The original places it without motion. It now waits until the rows have a height, so it appears in place; `getAnimations()` on open now lists the same four animations as the original (trigger ring, chevron, list, tick).
+
 ## Open points
 
 - The Founder and Product icons still differ in shape. The original has an upright rocket and a bar chart on a baseline. Lucide has only a diagonal `rocket`, and `chart-column` has an L-shaped axis. These were the closest Lucide icons, and they are where the leftover still diff (about 0.15) on the open Role list comes from.

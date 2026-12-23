@@ -18,7 +18,8 @@ Agent Branches now matches the original frame for frame in dark mode, and the li
   - Agent marks are 14px, and while an agent works all nine squares twinkle in a diagonal wave.
   - A sub-agent counts as "at work" from its fork onward.
 - **Fonts:** every text in the original uses `tabular-nums`, which changes widths, e.g. "Check 18 clai…". Ours now does too.
-- **Context panel:** fixed two-column grid (mark, 104px name, bar, 30px value). Bar colours, track and opacities match.
+- **Context panel:** fixed two-column grid (mark, 104px name, bar, 30px value). Bar colours, track and opacities match. The bars ease their width over 240ms linear, as measured on the original.
+- **`time` event:** emitted in 0.1 s steps, but the start (0) and the end of a run always go out, so a listener sees the exact final time.
 - **Demo data:** re-measured from the live page. "Write the draft" runs 35–46, the second fork is at 46.5, "Tighten the prose" is now "Tone", and the token counts and summaries are re-fitted so the context numbers match the live readout.
 - **New fields:** agents get an optional `mark` (their 3×3 pattern) so the patterns match the original.
 

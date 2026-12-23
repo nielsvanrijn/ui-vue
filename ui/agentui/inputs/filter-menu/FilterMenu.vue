@@ -320,6 +320,8 @@ const countIn = (g: FilterGroup) => new Set(pickedIn(g.id).filter(id => g.option
   width: 100%;
   max-width: 400px;
   container-type: inline-size;
+  /* Containment zeroes the content width; in a shrink-wrapped popover this is the width */
+  contain-intrinsic-inline-size: 300px;
   overflow: hidden;
   border-radius: 10px;
   background: var(--fmc-card);

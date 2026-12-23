@@ -228,8 +228,9 @@ function stepState(i: number) {
   --cuse-work-bg: rgb(1 144 254 / 0.12);
   --cuse-done: #1f8a52;
   --cuse-done-bg: rgb(31 160 90 / 0.12);
-  --cuse-you: #b45309;
-  --cuse-you-bg: rgb(245 158 11 / 0.14);
+  --cuse-you: rgb(0 0 0 / 0.88);
+  --cuse-you-icon: rgb(0 0 0 / 0.45);
+  --cuse-you-bg: rgb(0 0 0 / 0.04);
   --cuse-fail: #d93036;
   --cuse-fail-bg: rgb(239 68 68 / 0.1);
   --cuse-raise: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);
@@ -258,8 +259,9 @@ function stepState(i: number) {
   --cuse-work: #6cbcff;
   --cuse-done: #7dcf9f;
   --cuse-done-bg: rgb(95 200 138 / 0.14);
-  --cuse-you: #fbbf24;
-  --cuse-you-bg: rgb(251 191 36 / 0.14);
+  --cuse-you: rgb(255 255 255 / 0.9);
+  --cuse-you-icon: rgb(255 255 255 / 0.46);
+  --cuse-you-bg: rgb(255 255 255 / 0.06);
   --cuse-fail: #f87171;
   --cuse-fail-bg: rgb(248 113 113 / 0.13);
   --cuse-raise: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.4);
@@ -297,6 +299,7 @@ function stepState(i: number) {
 .cuse-badge[data-tone='working'] { background: var(--cuse-work-bg); color: var(--cuse-work); }
 .cuse-badge[data-tone='done'] { background: var(--cuse-done-bg); color: var(--cuse-done); }
 .cuse-badge[data-tone='you'] { background: var(--cuse-you-bg); color: var(--cuse-you); }
+.cuse-badge[data-tone='you'] > :first-child { color: var(--cuse-you-icon); }
 .cuse-badge[data-tone='failed'] { background: var(--cuse-fail-bg); color: var(--cuse-fail); }
 .cuse-spin { width: 12px; height: 12px; flex-shrink: 0; animation: cuse-spin 0.9s linear infinite; }
 .cuse-window { position: relative; border-radius: 6px; background: var(--cuse-card); box-shadow: var(--cuse-window-shadow); }

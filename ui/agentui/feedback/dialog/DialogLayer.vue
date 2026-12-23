@@ -17,6 +17,9 @@ const props = defineProps<{
   alert?: boolean
   busy?: boolean
   closeLabel?: string
+  motion?: 'default' | 'fade'
+  enterFrom?: string
+  scrim?: string
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const slots = useSlots()
@@ -39,6 +42,9 @@ watch(() => props.open, (now) => {
   if (now) {
     shown.value = true
     leaving.value = false
+  }
+  else if (shown.value && props.motion === 'fade') {
+    shown.value = false
   }
   else if (shown.value) {
     leaving.value = true
@@ -137,7 +143,11 @@ function onClick(e: MouseEvent) {
   if (!reduced()) panel.value?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.012)' }, { transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' })
 }
 
-const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof props.width === 'number' ? `${props.width}px` : props.width } as CSSProperties) : undefined))
+const panelStyle = computed(() => ({
+  ...(props.width != null && { '--dlg-w': typeof props.width === 'number' ? `${props.width}px` : props.width }),
+  ...(props.enterFrom && { '--dlg-from': props.enterFrom }),
+}) as CSSProperties)
+const layerStyle = computed(() => (props.scrim ? ({ '--dlg-scrim': props.scrim } as CSSProperties) : undefined))
 </script>
 
 <template>
@@ -153,6 +163,8 @@ const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof pr
     :aria-busy="busy || undefined"
     :data-contained="contained || undefined"
     :data-leaving="leaving || undefined"
+    :data-motion="motion === 'fade' ? 'fade' : undefined"
+    :style="layerStyle"
     @pointerdown="onPointerDown"
     @click="onClick"
   >
@@ -376,13 +388,17 @@ const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof pr
 
 .dlg :is(.dlg-close, .dlg-btn):focus-visible { outline: 2px solid var(--dlg-focus); outline-offset: 2px; }
 
+/* The screens' variant: the layer itself fades in, the backdrop colour is there from the start */
+.dlg[data-motion="fade"] { animation: dlg-fade 180ms ease backwards; }
+
 /* The way out: the backdrop fades, the card shrinks a little as it goes */
 .dlg[data-leaving] { pointer-events: none; animation: dlg-scrim-out 200ms ease both; }
 .dlg[data-leaving] .dlg-panel { animation: dlg-out 150ms ease-in both; }
 
 @keyframes dlg-scrim { from { background-color: transparent; } }
 @keyframes dlg-scrim-out { to { background-color: transparent; } }
-@keyframes dlg-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+@keyframes dlg-in { from { opacity: 0; transform: var(--dlg-from, translateY(6px) scale(0.97)); } }
+@keyframes dlg-fade { from { opacity: 0; } }
 @keyframes dlg-out { to { opacity: 0; transform: scale(0.98); } }
 @keyframes dlg-sheet-in { from { transform: translateY(100%); } }
 @keyframes dlg-sheet-out { to { transform: translateY(100%); } }
@@ -410,7 +426,7 @@ const panelStyle = computed(() => (props.width != null ? ({ '--dlg-w': typeof pr
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dlg, .dlg-panel, .dlg[data-leaving], .dlg[data-leaving] .dlg-panel { animation-duration: 1ms; }
+  .dlg, .dlg-panel, .dlg[data-leaving], .dlg[data-motion="fade"], .dlg[data-leaving] .dlg-panel { animation-duration: 1ms; }
   .dlg-spin { animation-duration: 1.6s; }
 }
 </style>

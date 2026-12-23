@@ -26,7 +26,7 @@ The light-mode screenshot of theirs comes from an earlier run; I re-shot ours af
 
 ## Options beyond the original
 
-- `fill`: the stream takes its parent's height instead of `maxHeight`. The root becomes a flex column, the messages scroll and the tabs and composer keep their size. Live Session uses it beside its side column.
+- `fill`: the stream takes its parent's height when the parent has one. The root becomes a flex column, the messages scroll and the tabs and composer keep their size. It is plain CSS (the stream's flex basis is `maxHeight`), so without a set height it stays `maxHeight` tall and the server render is right at any width. Live Session uses it beside its side column and under it.
 
 ## Open points
 

@@ -28,5 +28,4 @@ The chart axes read 3k / 1.5k and $160 / $80 like the original (`TrendChart`'s `
 
 ## Open points
 
-- The original staggers each chart's bars by 18 ms; TrendChart grows them all at once.
 - ChartCard is a separate card because StatCard puts its footer inside the body, while the original's chart cards put it under a full-width hairline.

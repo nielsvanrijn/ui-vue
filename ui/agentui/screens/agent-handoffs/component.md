@@ -42,6 +42,5 @@ Checked against the original's full-screen page in dark and light, at the same s
 
 ## Open points
 
-- The diagram's node entrance, knock and comet timings differ slightly from the original; they live in Handoff Swimlanes.
 - With reduced motion the sample doesn't play; it holds at its first approval.
 - ⋯ → Copy link has no handler; wire it in the host.

@@ -33,5 +33,4 @@ Default state (step 2) at 1440 × 900: mean grey difference 0.62 (dark) and 0.64
 - The breadcrumb bar is our own, not the shell's `header` (even with `border: false`): the shell's bar has 18px left padding and a title button, ours 20px and a breadcrumb `nav`.
 - The role picker is a styled native select; the original's menu wasn't inspected.
 - Linear's mark is monochrome; the original shows a blue one.
-- On load the original also slides in the shell's "Getting started" card; that belongs to App Shell.
 - From step 3 on, the original's checklist sits 6px higher than on step 2; ours stays put.

@@ -25,6 +25,8 @@ The whole 0.30 comes from the chip row. Headless Chrome switches between two way
 
   Ours used `py-16` padding, so the card stayed where it was and grew downwards. The demo is now a 430px grid with `place-items: safe center` and a `clip-path` that cuts off 45px below the frame. Now the card moves and grows the same way.
 
+**Shared fix (width in popovers):** the card uses `container-type: inline-size`, so in a shrink-wrapped parent (a popover) its content counted as 0 px wide and the card collapsed. `contain-intrinsic-inline-size: 300px` now gives it the 300 px the original's filter popovers have; in a parent with a width it still takes `width: 100%` up to 400 px. Checked in Schedule, Agents Roadmap, Accounts Database, Mail Inbox and Files (all 300 px, as on the originals).
+
 ## Open points
 
 - The docs-page background behind the stage differs slightly (#1d1d1d vs #1f1f21). That's outside this folder, and I left it out of the comparison.

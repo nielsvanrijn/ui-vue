@@ -275,7 +275,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
     </template>
 
     <div class="smb-tabs">
-      <SegmentedControl v-model="tab" :options="TABS" kind="tabs" aria-label="Members and teams" />
+      <SegmentedControl v-model="tab" :options="TABS" kind="tabs" motion="slide" aria-label="Members and teams" />
     </div>
 
     <div v-show="tab === 'Members'" id="smb-members" class="smb-panel" role="tabpanel" aria-label="Members">
@@ -312,7 +312,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
             <UIcon name="i-hugeicons-search-01" />
           </template>
         </TextField>
-        <DropdownMenu :items="roleFilterItems" title="Role" :width="200" aria-label="Filter by role">
+        <DropdownMenu click-focus="item" :items="roleFilterItems" title="Role" :width="200" aria-label="Filter by role">
           <template #trigger="{ triggerProps }">
             <button type="button" class="smb-filter" v-bind="triggerProps" :data-on="roleFilter.size || undefined">
               <UIcon name="i-hugeicons-filter" />
@@ -327,7 +327,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
             <Button variant="ghost" size="sm" @click="selected = new Set()">
               Clear
             </Button>
-            <DropdownMenu :items="bulkItems" align="end" :width="220" aria-label="Change selected">
+            <DropdownMenu click-focus="item" :items="bulkItems" align="end" :width="220" aria-label="Change selected">
               <template #trigger="{ triggerProps }">
                 <Button variant="secondary" size="sm" icon-right="i-hugeicons-arrow-down-01" v-bind="triggerProps">
                   Change
@@ -398,7 +398,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
             </span>
           </span>
           <span role="cell">
-            <DropdownMenu :items="roleItems(m)" :width="232" :aria-label="`Role of ${nameOf(m)}`">
+            <DropdownMenu click-focus="item" :items="roleItems(m)" :width="232" :aria-label="`Role of ${nameOf(m)}`">
               <template #trigger="{ triggerProps }">
                 <button type="button" class="smb-role" v-bind="triggerProps" :aria-label="`Role of ${nameOf(m)}`">
                   <UIcon :name="roleIcon(m.role)" />{{ m.role }}
@@ -407,7 +407,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
             </DropdownMenu>
           </span>
           <span role="cell" class="smb-wide">
-            <DropdownMenu :items="planItems(m)" :width="160" :aria-label="`Plan of ${nameOf(m)}`">
+            <DropdownMenu click-focus="item" :items="planItems(m)" :width="160" :aria-label="`Plan of ${nameOf(m)}`">
               <template #trigger="{ triggerProps }">
                 <button type="button" class="smb-plan" :data-plan="m.plan" v-bind="triggerProps" :aria-label="`Plan of ${nameOf(m)}`">
                   {{ m.plan }}<UIcon name="i-hugeicons-arrow-down-01" />
@@ -423,7 +423,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
             </template>
           </span>
           <span role="cell">
-            <DropdownMenu :items="moreItems(m)" align="end" :width="200" :aria-label="`More for ${nameOf(m)}`">
+            <DropdownMenu click-focus="item" :items="moreItems(m)" align="end" :width="200" :aria-label="`More for ${nameOf(m)}`">
               <template #trigger="{ triggerProps }">
                 <button type="button" class="sl-icon-btn" v-bind="triggerProps" :aria-label="`More for ${nameOf(m)}`">
                   <UIcon name="i-hugeicons-more-horizontal" />
@@ -471,7 +471,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
               <span v-if="memberById(id)" class="smb-avatar" :style="{ '--h': hue(id) }">{{ initials(memberById(id)!) }}</span>
             </template>
           </span>
-          <DropdownMenu :items="teamItems(t)" align="end" :width="180" :aria-label="`More for ${t.name}`">
+          <DropdownMenu click-focus="item" :items="teamItems(t)" align="end" :width="180" :aria-label="`More for ${t.name}`">
             <template #trigger="{ triggerProps }">
               <button type="button" class="sl-icon-btn" v-bind="triggerProps" :aria-label="`More for ${t.name}`">
                 <UIcon name="i-hugeicons-more-horizontal" />

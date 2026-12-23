@@ -18,6 +18,7 @@ export const DEFAULT_GUIDE: ShellGuideSection[] = [
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import SetupGuide, { type SetupGroup } from '../../feedback/setup-guide/SetupGuide.vue'
 
 const props = withDefaults(defineProps<{
   news?: ShellNews[]
@@ -35,21 +36,15 @@ const uid = useId()
 const dismissed = ref(0)
 const stack = computed(() => props.news.slice(dismissed.value))
 
-// Steps are keyed "section-step"; each one unlocks the next in its section
+// Steps are keyed "section-step"; the guide keeps its own state while open and reports back
 const done = ref(new Set(props.guide.flatMap((s, i) => s.steps.flatMap((t, j) => (t.done ? [`${i}-${j}`] : [])))))
 const total = computed(() => props.guide.reduce((n, s) => n + s.steps.length, 0))
 const count = computed(() => done.value.size)
 const pct = computed(() => (total.value ? Math.round((count.value / total.value) * 100) : 0))
-const sectionDone = (i: number) => props.guide[i]!.steps.length > 0 && props.guide[i]!.steps.every((_, j) => done.value.has(`${i}-${j}`))
-const unlocked = (i: number, j: number) => j === 0 || done.value.has(`${i}-${j}`) || done.value.has(`${i}-${j - 1}`)
-function toggle(i: number, j: number) {
-  const next = new Set(done.value)
-  const key = `${i}-${j}`
-  if (next.has(key)) next.delete(key)
-  else next.add(key)
-  done.value = next
-}
-const section = ref(Math.max(0, props.guide.findIndex((_, i) => !sectionDone(i))))
+// Taken when the card opens, so the guide isn't reset by its own changes
+const groups = ref<SetupGroup[]>([])
+const toGroups = (): SetupGroup[] => props.guide.map((s, i) => ({ id: `${i}`, title: s.title, tasks: s.steps.map((t, j) => ({ id: `${i}-${j}`, label: t.label, done: done.value.has(`${i}-${j}`) })) }))
+const onGuideChange = (ids: string[]) => (done.value = new Set(ids))
 
 // The card grows out of the compact one over the news stack: its height follows the content,
 // and only animates while it opens or closes
@@ -59,7 +54,6 @@ const morph = ref(false)
 const height = ref<number>()
 const inner = useTemplateRef<HTMLElement>('inner')
 const compactBtn = useTemplateRef<HTMLButtonElement>('compactBtn')
-const closeBtn = useTemplateRef<HTMLButtonElement>('closeBtn')
 const compactH = ref(70)
 let timer: ReturnType<typeof setTimeout> | undefined
 let observer: ResizeObserver | undefined
@@ -70,10 +64,11 @@ function startMorph() {
 }
 async function openGuide() {
   startMorph()
+  groups.value = toGroups()
   guideOpen.value = true
   view.value = 'full'
   await nextTick()
-  closeBtn.value?.focus({ preventScroll: true })
+  inner.value?.querySelector<HTMLElement>('[aria-label="Close setup guide"]')?.focus({ preventScroll: true })
   timer = setTimeout(() => (morph.value = false), 480)
 }
 function closeGuide() {
@@ -154,68 +149,12 @@ onBeforeUnmount(() => {
             </span>
           </button>
 
-          <section v-else :id="`${uid}-guide`" class="as-sg pt-2.5 pr-1 pb-[3px] pl-[3px]" :class="view === 'closing' ? 'as-guide-out' : 'as-guide-in'" aria-label="Getting started" :inert="view === 'closing' || undefined">
-            <!-- The Setup Guide's own metrics, zoomed down to the sidebar -->
-            <div class="as-sg-zoom text-[13px]/5">
-              <header class="flex items-start justify-between gap-2 pt-3 pr-2.5 pl-[13px]">
-                <h3 class="mt-0.5 truncate text-[15px]/6 font-medium text-(--as-strong)">
-                  Getting started
-                </h3>
-                <button ref="closeBtn" type="button" class="as-sg-btn grid size-7 shrink-0 place-items-center rounded-md" aria-label="Close setup guide" @click="closeGuide">
-                  <svg viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true">
-                    <path d="m4 4 8 8M12 4l-8 8" />
-                  </svg>
-                </button>
-              </header>
-              <div class="flex items-center gap-2.5 pt-2 pr-4 pb-3 pl-[13px]">
-                <span role="progressbar" aria-label="Getting started progress" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="pct" class="as-sg-track relative h-1 flex-1 overflow-hidden rounded-sm">
-                  <span class="as-sg-fill absolute inset-0 origin-left rounded-sm" :style="{ transform: `scaleX(${total ? count / total : 0})` }" />
-                </span>
-                <span class="as-sg-muted text-xs tabular-nums" aria-hidden="true">{{ count }}/{{ total }}</span>
-              </div>
-              <div class="as-sg-line flex flex-col gap-0.5 p-1">
-                <div v-for="(s, i) in guide" :key="s.title" class="as-sg-group rounded-lg" :data-open="section === i || undefined">
-                  <button
-                    :id="`${uid}-${i}-head`"
-                    type="button"
-                    class="as-sg-head flex w-full items-center justify-between gap-2 rounded-lg py-2 pr-2 pl-3 text-left"
-                    :aria-expanded="section === i"
-                    :aria-controls="`${uid}-${i}`"
-                    @click="section = section === i ? -1 : i"
-                  >
-                    <span class="as-sg-title relative truncate font-medium" :data-done="sectionDone(i) || undefined">{{ s.title }}</span>
-                    <svg viewBox="0 0 16 16" class="as-sg-chev as-sg-icon size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="m4.5 6.25 3.5 3.5 3.5-3.5" />
-                    </svg>
-                  </button>
-                  <div :id="`${uid}-${i}`" role="region" :aria-labelledby="`${uid}-${i}-head`" class="as-sg-fold grid" :data-open="section === i || undefined" :inert="section !== i || undefined">
-                    <ul class="min-h-0 overflow-hidden px-1">
-                      <li v-for="(step, j) in s.steps" :key="step.label" :class="j === s.steps.length - 1 && 'pb-1.5'">
-                        <button
-                          type="button"
-                          class="as-sg-task flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left"
-                          :aria-pressed="done.has(`${i}-${j}`)"
-                          :disabled="!unlocked(i, j)"
-                          @click="toggle(i, j)"
-                        >
-                          <span class="as-sg-check grid size-4 shrink-0 place-items-center rounded-full" :data-state="done.has(`${i}-${j}`) ? 'done' : unlocked(i, j) ? 'open' : 'locked'" aria-hidden="true">
-                            <svg v-if="done.has(`${i}-${j}`)" viewBox="0 0 16 16" class="as-sg-pop size-4">
-                              <circle cx="8" cy="8" r="7" fill="currentColor" />
-                              <path d="m5.2 8.2 1.9 1.9 3.7-3.9" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                            <svg v-else-if="!unlocked(i, j)" viewBox="0 0 16 16" class="size-4">
-                              <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 2" />
-                            </svg>
-                          </span>
-                          <span class="as-sg-label truncate" :data-done="done.has(`${i}-${j}`) || undefined">{{ step.label }}</span>
-                        </button>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
+          <div v-else :id="`${uid}-guide`" :class="view === 'closing' ? 'as-guide-out' : 'as-guide-in'" :inert="view === 'closing' || undefined">
+            <!-- The Setup Guide itself, zoomed down to the sidebar -->
+            <div class="as-sg-zoom">
+              <SetupGuide embedded :minimizable="false" title="Getting started" :groups="groups" :on-close="closeGuide" @change="onGuideChange" />
             </div>
-          </section>
+          </div>
         </div>
       </div>
     </div>
@@ -255,61 +194,8 @@ onBeforeUnmount(() => {
   from { opacity: 1; }
 }
 
-/* The setup guide inside the card (the Setup Guide component's clean look, sized for the sidebar) */
-.as-sg {
-  --as-sg-icon: rgba(0, 0, 0, 0.447);
-  --as-sg-circle: rgba(0, 0, 0, 0.2);
-  --as-sg-track: rgba(0, 0, 0, 0.06);
-  --as-sg-fill: rgba(0, 96, 226, 0.765);
-  --as-sg-layer: rgba(0, 0, 0, 0.024);
-  --as-sg-hover: rgba(0, 0, 0, 0.03);
-  color: var(--as-ink);
-}
-:where(.dark, [data-theme="dark"]) .as-sg {
-  --as-sg-icon: rgba(255, 255, 255, 0.5);
-  --as-sg-circle: rgba(255, 255, 255, 0.26);
-  --as-sg-track: rgba(255, 255, 255, 0.08);
-  --as-sg-fill: rgb(79, 176, 254);
-  --as-sg-layer: rgba(255, 255, 255, 0.03);
-  --as-sg-hover: rgba(255, 255, 255, 0.04);
-}
+/* The Setup Guide, sized for the sidebar */
 .as-sg-zoom { zoom: 0.86; }
-.as-sg-muted { color: var(--as-muted); }
-.as-sg-icon { color: var(--as-sg-icon); }
-.as-sg-line { border-top: 1px solid var(--as-line); }
-.as-sg-btn { color: var(--as-sg-icon); transition: background-color 0.1s, color 0.1s; }
-.as-sg-btn:hover { background: var(--as-sg-hover); color: var(--as-ink); }
-.as-sg-track { background: var(--as-sg-track); }
-.as-sg-fill { background: var(--as-sg-fill); transition: transform 0.7s var(--as-ease); }
-.as-sg-group { transition: background-color 0.2s; }
-.as-sg-group[data-open] { background: var(--as-sg-layer); }
-.as-sg-head { transition: background-color 0.1s; }
-.as-sg-group:not([data-open]) .as-sg-head:hover { background: var(--as-sg-hover); }
-.as-sg-title { color: var(--as-strong); transition: color 0.3s; }
-.as-sg-title[data-done] { color: var(--as-muted); text-decoration: line-through; }
-.as-sg-chev { transition: transform 0.32s var(--as-ease); }
-.as-sg-group[data-open] .as-sg-chev { transform: rotate(180deg); }
-.as-sg-fold { grid-template-rows: 0fr; transition: grid-template-rows 0.38s var(--as-ease); }
-.as-sg-fold[data-open] { grid-template-rows: 1fr; }
-.as-sg-task {
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity 0.26s, transform 0.32s var(--as-ease), background-color 0.1s;
-}
-.as-sg-fold[data-open] .as-sg-task { opacity: 1; transform: none; transition-delay: 0.08s, 0.08s, 0s; }
-.as-sg-task:not(:disabled):hover { background: var(--as-sg-hover); }
-.as-sg-label { color: var(--as-ink); transition: color 0.26s; }
-.as-sg-task:disabled .as-sg-label, .as-sg-label[data-done] { color: var(--as-muted); }
-.as-sg-label[data-done] { text-decoration: line-through; }
-.as-sg-check { transition: box-shadow 0.16s; }
-.as-sg-check[data-state="open"] { box-shadow: inset 0 0 0 1px var(--as-sg-circle); }
-.as-sg-task:not(:disabled):hover .as-sg-check[data-state="open"] { box-shadow: inset 0 0 0 1px var(--as-sg-fill); }
-.as-sg-check[data-state="locked"] { color: var(--as-faint); }
-.as-sg-check[data-state="done"] { color: var(--as-sg-fill); }
-.as-sg-pop { animation: as-sg-pop 0.42s var(--as-ease); }
-@keyframes as-sg-pop {
-  from { transform: scale(0.5); opacity: 0; }
-}
 @media (prefers-reduced-motion: reduce) {
   .as-guide, .as-guide * { transition: none !important; animation: none !important; }
 }

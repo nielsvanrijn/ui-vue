@@ -26,7 +26,7 @@ The remaining diff is mostly anti-aliasing at edges. Our card sits at x=465.59 o
   - Status text is muted while thinking, tinted during a tool call and orange while waiting.
   - Text uses opacity steps of the highlight colour (90/62/46/32%).
 - **Colours:** the dark and light palettes now use the measured values, including the wait colour, now-line colour and light-mode grid.
-- **Pixel marks:** each mark is a 16 px box of 3 px cells with on/off patterns and a diagonal shimmer while the agent works. Participants got a new optional `mark` prop (`"000111101"`); without it the pattern still comes from the id.
+- **Pixel marks:** each mark is a 16 px box of 3 px cells with on/off patterns and a diagonal shimmer while the agent works (1.2 s loop, 120 ms per diagonal step, as measured on the original). Participants got a new optional `mark` prop (`"000111101"`); without it the pattern still comes from the id.
 
 The pair at 0:41 in light mode was captured before I lowered the now-line opacity (light 47%, dark 51%, matching their measured values), so in that shot our now line is a little stronger.
 

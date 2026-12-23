@@ -16,10 +16,11 @@ Inline Diff now looks frame-identical to the original in dark mode, and the ligh
 - **Popover motion:**
   - It no longer jumps straight to the next change on a decision. It hides, and the demo highlights the next change 450ms later.
   - Hidden, it is scaled to 0.96 and offset 4px. The offset is upward when it sits below the change and downward when above, and it keeps the last placement's offset, as the original does.
-  - Opacity takes 140ms ease-out and transform 230ms with a quart ease-out.
-- **Decisions:** the removed side now collapses its font size over 330ms with a cubic ease-out. The highlight tint goes to 22% (it was 21%) and fades over 350ms ease.
+  - Opacity takes 160ms ease; transform takes 280ms in and 240ms out with `cubic-bezier(0.22, 1, 0.36, 1)` (read from the original's running transitions).
+- **Decisions:** the removed side collapses its font size, padding and margin over 460ms `cubic-bezier(0.22, 1, 0.36, 1)` and fades over 300ms ease. The highlight tint goes to 22% and fades over 360ms ease.
 - **Footer:**
-  - The tools row and the "All changes reviewed" row both drop 4px when hidden and cross-fade over 210ms ease-out. The row that appears waits 100ms.
+  - The row that hides fades and blurs (2px) over 260ms ease and drops 4px over 420ms. The row that appears waits 80ms, then fades and unblurs over 320ms and rises over 460ms. The check draws over 420ms after 220ms. Bar buttons fade to 40% over 160ms.
+  - The server render shows the tools row (every change counts as pending before mount), so "All changes reviewed" no longer flashes on load.
   - Buttons in the hidden tools row, and Undo with nothing to undo, are disabled and shown at 40% opacity.
 - **Icons:**
   - Chevrons are now 18px lucide icons, so the glyph matches the original's larger, lighter chevrons.
@@ -30,7 +31,6 @@ Inline Diff now looks frame-identical to the original in dark mode, and the ligh
 ## Open points
 
 - Lucide icons render as CSS masks with a fixed stroke width. The chevrons, check and x match the original's size, but their strokes can be a hair heavier. The left chevron lands about 1 screen px to the right of the original's.
-- Easing curves are fitted from sampled computed styles, not known values, so mid-transition frames differ slightly. The worst case is a collapsing change, where the original's box stays wider while its text has already faded.
 - The original may move to the next change by itself after a decision (the gap was a constant ~446ms). Ours leaves that to the demo. With keyboard focus, ours still moves focus to the next change.
 - Not checked: hover and focus-visible styles, touch (coarse pointer) sizing, the reduced-motion path, and the undo flow driven by hand.
 - On the docs page the stage is 882px wide against the original's 804px. The card is centred, so only empty stage differs.

@@ -28,9 +28,9 @@ Compared at 1440×900 with the original in dark and light, board and list, and t
 - Columns, cards and list rows rise in 35ms apart; scope tabs and Board/List have a sliding fill; after Approve the card settles in place and then glides to its column.
 - Approve, Reject and a new task show a short toast at the bottom ("Approved “…”"); Retry shows none, as on the original.
 - The sample has the original's four agents (Builder, Reviewer, Ops, Writer); the list view has the original's group headers and row layout.
+- New task is the shared Dialog with its screen options, contained at the screen's root. The layer fades in over 180ms over a 16% / 40% black backdrop, the card rises from `translateY(8px) scale(.98)`, and it closes at once. Its buttons use `:appear="false"`, so nothing blurs in. As measured on the original.
+- The Board/List labels are the shared Tooltip below the button: 120ms `ease` fade and 2px drift after 400ms, 3px 7px padding and no shadow, as on the original.
 
 ## Open points
 
-- The New task window uses the shared Dialog: it opens inside the panel and animates out, where the original fades a page-wide overlay in 180ms and closes at once.
-- The toast is drawn by this screen; the original takes it from its shell.
-- The Board/List tooltip is Nuxt UI's, not the original's (fade after 400ms).
+- Between Board and List the second label shows at once (the Tooltip's skip-delay window); the original waits 400ms for each.

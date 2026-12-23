@@ -30,11 +30,10 @@ Events: `navigate(label)` with a settings page, "Usage & limits" or "Back to app
 
 Checked at 1440 × 900 against the original's full-screen page in dark and light, the invite form, the Teams tab, and the Loading and Empty states. Mean grey difference over the first 760px: 0.39 (dark) and 0.44 (light) on a 0–255 scale. The rest is avatar hues (ours come from a hash of the id) and icon shapes.
 
-Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
+Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original. The Members / Teams tabs use the Segmented Control's `motion="slide"` (one 340 ms slide, as measured), and the menus open by click with the checked item highlighted (`clickFocus="item"`).
 
 ## Open points
 
 - The row menus are our own (the docs name them only).
 - Team editing beyond create and delete is not built.
-- The Members / Teams tabs are the shared Segmented Control; the original's tab pill slides with transform and width over 340ms (ours left/right 220/160ms).
 - The role filter is a Dropdown Menu; the original opens a filter popover with chips.

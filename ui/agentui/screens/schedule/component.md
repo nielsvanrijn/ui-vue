@@ -41,5 +41,5 @@ The week uses Calendar's `detailed` option: full join labels ("Join on Google Me
 
 - Only the sample week has meetings; other weeks are empty.
 - The range popover and Filter teleport to `body`, so on the scaled docs stage they render at full size.
-- Calendar's motion differs from the original's: meetings enter in 320 ms with a column-heavy stagger (the original: 420 ms, (day + row) × 30 ms, `cubic-bezier(0.32, 0.72, 0.24, 1)`); ‹ › slides both weeks 28px (the original only slides the new week in from 24px, 380 ms); Today and This week also slide where the original just swaps and replays the entrance; the ‹ › buttons have no 120 ms hover fade. These live in Calendar.
+- After ‹ › the original seems to keep the Monday of the week, so a later Today slides in; ours keeps the weekday, so when the week lands on today, Today replays the entrance instead.
 - No phone layout (sheet, swipe) beyond what Calendar and Dialog do themselves.

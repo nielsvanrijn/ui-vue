@@ -28,6 +28,10 @@ The menu itself was already pixel-identical in size and colour: panel 186×225, 
 - **Icons:** the original draws Hugeicons, and the demo now uses the same glyphs through normal icon rendering: `clock-01`, `timer-02`, `coins-01`, `sorting-a-z-01` (sort), `repeat`, `copy-01`, `link-01`, `folder-01`, `notification-03`, `delete-02` (menu), `target-02`, `test-tube-01`, `archive-04` (folders), `arrow-down-01` and `more-horizontal`. The inline-SVG stroke override is gone, and the submenu chevron in `DropdownMenuLevel.vue` is `i-hugeicons-arrow-right-01` instead of an inline copy.
 - **Demo data:** the "Move to" submenu now lists Evals, Agents, Experiments and Archive (it had Evals, Docs and Archive). Docs sync and Release notes start in Agents. A run's tile icon now follows its folder, as in the original: moving a run to Experiments shows the test tube.
 
+## Options beyond the original demo
+
+- `clickFocus="item"`: a pointer click opens the menu with the focus (and the highlight) on the checked item, or on the first one, as the keys do. Left out, a click focuses the menu itself, as in the original component. The original's screens open their menus this way (checked with the focused element after a click), so Agent Permissions, Settings Members, Settings Notifications, CRM, Kanban, Agent Inbox Board and Brand Regions use it.
+
 ## Open points
 
 - The original's plain folder and its Archive glyph (stacked trays) are not in the free Hugeicons set; `folder-01` and `archive-04` are the closest. The trigger chevron and "⋯" are 1.8 strokes in the original, 1.5 in ours.

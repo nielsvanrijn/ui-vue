@@ -27,6 +27,7 @@ const SKELETON_ROWS = [[120, 0, 0.09], [90, 0.1, 0.06], [110, 0.22, 0.14], [140,
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea, type ShellUser, type WorkAreaTab } from '../app-shell/shell'
 import AgentMark from '../../agents/handoff-swimlanes/AgentMark.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -322,11 +323,11 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
       </div>
       <span class="sr-only" aria-live="polite">{{ announce }}</span>
     </div>
+    </div>
 
-    <div v-if="toast" :key="toast.n" class="ard-toast" role="status" @animationend="toast = null">
-      <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />{{ toast.text }}
-    </div>
-    </div>
+    <template #overlay>
+      <ShellToast v-if="toast" :key="toast.n" @animationend="toast = null">{{ toast.text }}</ShellToast>
+    </template>
 
     <template #tab-step>
       <div v-if="loading" class="grid gap-7 px-2 pt-2 pb-7" aria-busy="true">
@@ -441,10 +442,6 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 .ard-copy:hover { color: var(--as-ink); background: var(--as-hover); }
 .ard-ring:focus { outline: none; }
 .ard-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
-/* Inverted ink pill, as the original's preview toast */
-.ard-toast { position: absolute; bottom: 20px; left: 50%; z-index: 10; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.88); color: #fff; font-size: 13px; white-space: nowrap; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35); translate: -50% 0; animation: ard-toast 2.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
-:where(.dark, [data-theme="dark"]) .ard-toast { background: rgba(255, 255, 255, 0.9); color: #111113; }
-@keyframes ard-toast { 0% { opacity: 0; transform: translateY(12px) scale(0.96); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(6px); } }
 @keyframes ard-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes ard-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }
 @keyframes ard-sweep { from { background-position: -60px 0; } to { background-position: calc(100% + 60px) 0; } }

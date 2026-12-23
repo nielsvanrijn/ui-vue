@@ -121,6 +121,12 @@ const title = computed(() => {
 })
 const onToday = computed(() => cur.value === todayKey.value)
 const rangeKey = computed(() => `${view.value}:${view.value === 'week' ? dayKey(weekDays.value[0]!) : view.value === 'month' ? cur.value.slice(0, 7) : view.value === 'year' ? cur.value.slice(0, 4) : cur.value}`)
+// A new range: a new date slides in from its side; a new view on the same date replays the meetings' entrance
+const slide = ref(false)
+watch([rangeKey, cur], ([k, c], [pk, pc]) => {
+  if (k !== pk) slide.value = c !== pc
+})
+const slideClass = computed(() => (slide.value ? (dir.value > 0 ? 'cal-from-right' : 'cal-from-left') : undefined))
 
 // Time grid
 const hours = computed(() => Array.from({ length: props.endHour - props.startHour }, (_, i) => props.startHour + i))
@@ -233,172 +239,169 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
     </div>
 
     <div class="relative min-h-0 flex-1 overflow-hidden">
-      <Transition :name="dir > 0 ? 'cal-next' : 'cal-prev'">
-        <!-- Week and day -->
-        <div v-if="view === 'week' || view === 'day'" :key="rangeKey" class="absolute inset-0 flex">
-          <div ref="scroller" class="cal-scroll relative min-w-0 flex-1 overflow-auto overscroll-contain">
-            <div class="relative" :style="{ minWidth: view === 'week' ? `${80 + gridDays.length * 113}px` : undefined }">
-              <div v-if="view === 'week'" class="sticky top-0 z-20 flex border-b border-default bg-default" :class="detailed ? 'h-[30px]' : 'h-9'">
-                <div class="sticky left-0 z-10 w-20 shrink-0 bg-default">
-                  <div v-if="!bar" class="flex h-full items-center gap-0.5" :class="detailed ? 'pl-[15px]' : 'pl-2'">
-                    <button type="button" :class="detailed ? 'cal-icon' : 'cal-nav w-7'" aria-label="Previous week" @click="step(-1)">
-                      <UIcon name="i-lucide-chevron-left" :class="detailed ? 'size-4' : 'size-[18px]'" />
-                    </button>
-                    <button type="button" :class="detailed ? 'cal-icon' : 'cal-nav w-7'" aria-label="Next week" @click="step(1)">
-                      <UIcon name="i-lucide-chevron-right" :class="detailed ? 'size-4' : 'size-[18px]'" />
-                    </button>
-                  </div>
-                </div>
-                <button
-                  v-for="d in gridDays"
-                  :key="dayKey(d)"
-                  type="button"
-                  class="cal-dayhead flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden text-xs whitespace-nowrap tabular-nums"
-                  :class="dayKey(d) === todayKey ? 'text-highlighted' : isWeekend(d) ? 'cal-faint' : 'text-dimmed'"
-                  :aria-label="`${WEEKDAYS[(d.getDay() + 6) % 7]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${count(dayKey(d))} meetings`"
-                  @click="openDay(dayKey(d))"
-                >
-                  <span>{{ pad2(d.getDate()) }}</span>{{ dayName(d) }}
-                </button>
-              </div>
-
-              <div class="grid" :style="{ height: `${gridH}px`, gridTemplateColumns: `80px repeat(${gridDays.length}, minmax(0, 1fr))` }">
-                <div class="sticky left-0 z-10 w-20 shrink-0 border-r border-default bg-default" aria-hidden="true">
-                  <div class="relative h-full">
-                    <template v-for="(h, i) in hours" :key="h">
-                      <span v-if="i" class="absolute left-4 -translate-y-1/2 text-xs whitespace-nowrap text-dimmed tabular-nums" :style="{ top: `${i * HOUR}px` }">{{ hourLabel(h) }}</span>
-                    </template>
-                  </div>
-                </div>
-                <div
-                  v-for="(d, di) in gridDays"
-                  :key="dayKey(d)"
-                  class="relative min-w-0"
-                  :class="[di > 0 && 'border-l border-default', view === 'week' && isWeekend(d) && 'bg-muted']"
-                >
-                  <div class="absolute inset-x-0 top-0" :style="{ height: `${gridH}px` }">
-                    <template v-for="(h, i) in hours" :key="h">
-                      <span v-if="i" class="absolute inset-x-0 border-t border-default" :style="{ top: `${i * HOUR}px` }" aria-hidden="true" />
-                    </template>
-                    <CalendarCard
-                      v-for="(c, ci) in cards(dayKey(d))"
-                      :key="c.p.ev.id"
-                      :p="c.p"
-                      :compact="isCompact(c.p.from, c.p.to)"
-                      :wide="view === 'day' || detailed"
-                      :selected="view === 'day' && pickedEvent?.ev.id === c.p.ev.id"
-                      :pickable="view === 'day'"
-                      :title-button="view === 'week' && !!onEventClick"
-                      class="cal-in"
-                      :style="{ ...cardStyle(c), animationDelay: `${ci * 40 + di * 30}ms` }"
-                      @pick="picked = c.p.ev.id; onEventClick?.(c.p.ev)"
-                      @title="onEventClick?.(c.p.ev)"
-                    />
-                    <div v-if="dayKey(d) === todayKey && nowTop != null" class="cal-now pointer-events-none absolute inset-x-0 z-30" :style="{ top: `${nowTop}px` }" aria-hidden="true">
-                      <span class="absolute -top-[3.75px] -left-[3px] size-1.5 rounded-full" />
-                    </div>
-                  </div>
+      <!-- Week and day -->
+      <div v-if="view === 'week' || view === 'day'" :key="rangeKey" class="absolute inset-0 flex" :class="slideClass">
+        <div ref="scroller" class="cal-scroll relative min-w-0 flex-1 overflow-auto overscroll-contain">
+          <div class="relative" :style="{ minWidth: view === 'week' ? `${80 + gridDays.length * 113}px` : undefined }">
+            <div v-if="view === 'week'" class="sticky top-0 z-20 flex border-b border-default bg-default" :class="detailed ? 'h-[30px]' : 'h-9'">
+              <div class="sticky left-0 z-10 w-20 shrink-0 bg-default">
+                <div v-if="!bar" class="flex h-full items-center gap-0.5" :class="detailed ? 'pl-[15px]' : 'pl-2'">
+                  <button type="button" :class="detailed ? 'cal-icon cal-corner' : 'cal-nav w-7'" aria-label="Previous week" @click="step(-1)">
+                    <UIcon name="i-lucide-chevron-left" :class="detailed ? 'size-4' : 'size-[18px]'" />
+                  </button>
+                  <button type="button" :class="detailed ? 'cal-icon cal-corner' : 'cal-nav w-7'" aria-label="Next week" @click="step(1)">
+                    <UIcon name="i-lucide-chevron-right" :class="detailed ? 'size-4' : 'size-[18px]'" />
+                  </button>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <!-- Side panel -->
-          <aside v-if="view === 'day'" class="w-[264px] shrink-0 overflow-y-auto border-l border-default px-4 pt-1 pb-4 @max-[660px]:hidden" aria-label="Day details">
-            <div class="mb-1 flex h-7 items-center justify-between">
-              <span class="text-[13px]/5 font-medium text-highlighted">{{ MONTHS[miniMonth.m] }} {{ miniMonth.y }}</span>
-              <span class="flex gap-0.5">
-                <button type="button" class="cal-icon" aria-label="Previous month" @click="miniStep(-1)"><UIcon name="i-lucide-chevron-left" class="size-4" /></button>
-                <button type="button" class="cal-icon" aria-label="Next month" @click="miniStep(1)"><UIcon name="i-lucide-chevron-right" class="size-4" /></button>
-              </span>
-            </div>
-            <CalendarMini class="gap-y-0.5" :year="miniMonth.y" :month="miniMonth.m" :today="todayKey" :selected="cur" :count="count" @pick="setDate" />
-
-            <div v-if="pickedEvent" :key="pickedEvent.ev.id" class="cal-panel cal-fade relative mt-4 rounded-[10px] p-3 pl-[19px]" :class="`cal-t-${pickedEvent.ev.tone ?? 'blue'}`">
-              <span class="cal-bar" aria-hidden="true" />
-              <p class="m-0 text-[13px]/[18px] font-medium text-highlighted" dir="auto">
-                {{ pickedEvent.ev.title }}
-              </p>
-              <p class="m-0 mt-0.5 text-xs/[18px] text-muted">
-                {{ dayName(curDate) }}, {{ MONTHS[curDate.getMonth()]!.slice(0, 3) }} {{ curDate.getDate() }} · {{ span(pickedEvent.from, pickedEvent.to) }}
-              </p>
-              <ul v-if="pickedEvent.ev.people?.length" class="m-0 mt-3 grid list-none gap-1.5 p-0">
-                <li v-for="x in pickedEvent.ev.people" :key="x.name" class="flex min-w-0 items-center gap-2 text-xs/[18px] text-highlighted">
-                  <img v-if="x.avatar" :src="x.avatar" alt="" class="size-[22px] shrink-0 rounded-full object-cover">
-                  <span v-else class="cal-ini grid size-[22px] shrink-0 place-items-center rounded-full text-[9px] font-semibold">{{ initials(x.name) }}</span>
-                  <bdi class="truncate">{{ x.name }}</bdi>
-                </li>
-              </ul>
-              <a v-if="pickedEvent.ev.link" :href="pickedEvent.ev.link.href" target="_blank" rel="noopener" class="cal-joinbtn mt-3.5 flex h-7 items-center justify-center gap-1.5 rounded-lg bg-default px-2.5 text-xs font-medium text-highlighted ring ring-default">
-                <UIcon v-if="!pickedEvent.ev.link.icon || typeof pickedEvent.ev.link.icon === 'string'" :name="(pickedEvent.ev.link.icon as string) || 'i-lucide-video'" class="size-3.5" />
-                <component :is="pickedEvent.ev.link.icon" v-else class="size-3.5" />
-                <span class="truncate">{{ pickedEvent.ev.link.label ?? 'Join' }}</span>
-              </a>
-            </div>
-            <p v-else class="m-0 mt-4 text-[13px] text-dimmed">
-              No meetings this day
-            </p>
-          </aside>
-        </div>
-
-        <!-- Month -->
-        <div v-else-if="view === 'month'" :key="rangeKey" class="flex flex-col">
-          <div class="grid shrink-0 border-b border-default" :style="{ gridTemplateColumns: `repeat(${days}, minmax(0, 1fr))` }" aria-hidden="true">
-            <span v-for="d in monthDays.slice(0, days)" :key="dayKey(d)" class="truncate py-[9.5px] pr-2.5 pl-2.5 text-right text-xs" :class="isWeekend(d) ? 'cal-faint' : 'text-dimmed'">{{ dayName(d) }}</span>
-          </div>
-          <div class="grid auto-rows-[120px]" :style="{ gridTemplateColumns: `repeat(${days}, minmax(0, 1fr))` }">
-            <div
-              v-for="(d, i) in monthDays"
-              :key="dayKey(d)"
-              class="flex min-w-0 flex-col border-default p-1.5"
-              :class="[i % days !== 0 && 'border-l', i >= days && 'border-t', isWeekend(d) && 'bg-muted', d.getMonth() !== curDate.getMonth() && 'cal-out']"
-            >
               <button
+                v-for="d in gridDays"
+                :key="dayKey(d)"
                 type="button"
-                class="cal-mnum self-end rounded-md px-1 text-xs/5 tabular-nums"
-                :class="dayKey(d) === todayKey ? 'cal-today-txt font-semibold' : 'cal-strong'"
-                :aria-label="`${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}, ${count(dayKey(d))} meetings`"
+                class="cal-dayhead flex min-w-0 flex-1 items-center justify-center gap-1 overflow-hidden text-xs whitespace-nowrap tabular-nums"
+                :class="dayKey(d) === todayKey ? 'text-highlighted' : isWeekend(d) ? 'cal-faint' : 'text-dimmed'"
+                :aria-label="`${WEEKDAYS[(d.getDay() + 6) % 7]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${count(dayKey(d))} meetings`"
                 @click="openDay(dayKey(d))"
               >
-                {{ d.getDate() === 1 ? `${MONTHS[d.getMonth()]!.slice(0, 3)} 1` : d.getDate() }}
+                <span>{{ pad2(d.getDate()) }}</span>{{ dayName(d) }}
               </button>
-              <ul class="m-0 mt-0.5 grid list-none gap-0.5 p-0">
-                <li
-                  v-for="(p, pi) in (placed.get(dayKey(d)) ?? []).slice(0, (placed.get(dayKey(d))?.length ?? 0) > MAX_ROWS ? MAX_ROWS - 1 : MAX_ROWS)"
-                  :key="p.ev.id"
-                  class="cal-in flex h-[18px] min-w-0 items-center gap-1.5 pr-0.5 pl-1 text-[11px]"
-                  :class="`cal-t-${p.ev.tone ?? 'blue'}`"
-                  :style="{ animationDelay: `${pi * 30}ms` }"
-                >
-                  <span class="cal-mbar h-[11px] w-[3px] shrink-0 rounded-[2px]" aria-hidden="true" />
-                  <span class="cal-strong min-w-0 flex-1 truncate" dir="auto">{{ p.ev.title }}</span>
-                  <span class="shrink-0 text-dimmed tabular-nums @max-[750px]:hidden">{{ clock(p.from) }}</span>
-                </li>
-                <li v-if="(placed.get(dayKey(d))?.length ?? 0) > MAX_ROWS" class="pl-[13px] text-[11px]/4 text-dimmed">
-                  {{ (placed.get(dayKey(d))?.length ?? 0) - MAX_ROWS + 1 }} more
-                </li>
-              </ul>
+            </div>
+
+            <div class="grid" :style="{ height: `${gridH}px`, gridTemplateColumns: `80px repeat(${gridDays.length}, minmax(0, 1fr))` }">
+              <div class="sticky left-0 z-10 w-20 shrink-0 border-r border-default bg-default" aria-hidden="true">
+                <div class="relative h-full">
+                  <template v-for="(h, i) in hours" :key="h">
+                    <span v-if="i" class="absolute left-4 -translate-y-1/2 text-xs whitespace-nowrap text-dimmed tabular-nums" :style="{ top: `${i * HOUR}px` }">{{ hourLabel(h) }}</span>
+                  </template>
+                </div>
+              </div>
+              <div
+                v-for="(d, di) in gridDays"
+                :key="dayKey(d)"
+                class="relative min-w-0"
+                :class="[di > 0 && 'border-l border-default', view === 'week' && isWeekend(d) && 'bg-muted']"
+              >
+                <div class="absolute inset-x-0 top-0" :style="{ height: `${gridH}px` }">
+                  <template v-for="(h, i) in hours" :key="h">
+                    <span v-if="i" class="absolute inset-x-0 border-t border-default" :style="{ top: `${i * HOUR}px` }" aria-hidden="true" />
+                  </template>
+                  <CalendarCard
+                    v-for="(c, ci) in cards(dayKey(d))"
+                    :key="c.p.ev.id"
+                    :p="c.p"
+                    :compact="isCompact(c.p.from, c.p.to)"
+                    :wide="view === 'day' || detailed"
+                    :selected="view === 'day' && pickedEvent?.ev.id === c.p.ev.id"
+                    :pickable="view === 'day'"
+                    :title-button="view === 'week' && !!onEventClick"
+                    :class="!slide && 'cal-in'"
+                    :style="{ ...cardStyle(c), animationDelay: `${(di + ci) * 30}ms` }"
+                    @pick="picked = c.p.ev.id; onEventClick?.(c.p.ev)"
+                    @title="onEventClick?.(c.p.ev)"
+                  />
+                  <div v-if="dayKey(d) === todayKey && nowTop != null" class="cal-now pointer-events-none absolute inset-x-0 z-30" :style="{ top: `${nowTop}px` }" aria-hidden="true">
+                    <span class="absolute -top-[3.75px] -left-[3px] size-1.5 rounded-full" />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Year -->
-        <div v-else :key="rangeKey" class="px-5 pt-3 pb-6">
-          <div class="grid grid-cols-4 gap-x-7 gap-y-6 @max-[750px]:grid-cols-2">
-            <section v-for="(m, mi) in MONTHS" :key="m" class="min-w-0">
-              <button
-                type="button"
-                class="cal-mnum mb-1.5 ml-1.5 block rounded-md px-1 text-[13px]/[22px] font-medium"
-                :class="curDate.getFullYear() === Number(todayKey.slice(0, 4)) && mi === Number(todayKey.slice(5, 7)) - 1 ? 'cal-today-soft' : 'text-highlighted'"
-                @click="setDate(`${curDate.getFullYear()}-${pad2(mi + 1)}-01`); setView('month')"
+        <!-- Side panel -->
+        <aside v-if="view === 'day'" class="w-[264px] shrink-0 overflow-y-auto border-l border-default px-4 pt-1 pb-4 @max-[660px]:hidden" aria-label="Day details">
+          <div class="mb-1 flex h-7 items-center justify-between">
+            <span class="text-[13px]/5 font-medium text-highlighted">{{ MONTHS[miniMonth.m] }} {{ miniMonth.y }}</span>
+            <span class="flex gap-0.5">
+              <button type="button" class="cal-icon" aria-label="Previous month" @click="miniStep(-1)"><UIcon name="i-lucide-chevron-left" class="size-4" /></button>
+              <button type="button" class="cal-icon" aria-label="Next month" @click="miniStep(1)"><UIcon name="i-lucide-chevron-right" class="size-4" /></button>
+            </span>
+          </div>
+          <CalendarMini class="gap-y-0.5" :year="miniMonth.y" :month="miniMonth.m" :today="todayKey" :selected="cur" :count="count" @pick="setDate" />
+
+          <div v-if="pickedEvent" :key="pickedEvent.ev.id" class="cal-panel cal-fade relative mt-4 rounded-[10px] p-3 pl-[19px]" :class="`cal-t-${pickedEvent.ev.tone ?? 'blue'}`">
+            <span class="cal-bar" aria-hidden="true" />
+            <p class="m-0 text-[13px]/[18px] font-medium text-highlighted" dir="auto">
+              {{ pickedEvent.ev.title }}
+            </p>
+            <p class="m-0 mt-0.5 text-xs/[18px] text-muted">
+              {{ dayName(curDate) }}, {{ MONTHS[curDate.getMonth()]!.slice(0, 3) }} {{ curDate.getDate() }} · {{ span(pickedEvent.from, pickedEvent.to) }}
+            </p>
+            <ul v-if="pickedEvent.ev.people?.length" class="m-0 mt-3 grid list-none gap-1.5 p-0">
+              <li v-for="x in pickedEvent.ev.people" :key="x.name" class="flex min-w-0 items-center gap-2 text-xs/[18px] text-highlighted">
+                <img v-if="x.avatar" :src="x.avatar" alt="" class="size-[22px] shrink-0 rounded-full object-cover">
+                <span v-else class="cal-ini grid size-[22px] shrink-0 place-items-center rounded-full text-[9px] font-semibold">{{ initials(x.name) }}</span>
+                <bdi class="truncate">{{ x.name }}</bdi>
+              </li>
+            </ul>
+            <a v-if="pickedEvent.ev.link" :href="pickedEvent.ev.link.href" target="_blank" rel="noopener" class="cal-joinbtn mt-3.5 flex h-7 items-center justify-center gap-1.5 rounded-lg bg-default px-2.5 text-xs font-medium text-highlighted ring ring-default">
+              <UIcon v-if="!pickedEvent.ev.link.icon || typeof pickedEvent.ev.link.icon === 'string'" :name="(pickedEvent.ev.link.icon as string) || 'i-lucide-video'" class="size-3.5" />
+              <component :is="pickedEvent.ev.link.icon" v-else class="size-3.5" />
+              <span class="truncate">{{ pickedEvent.ev.link.label ?? 'Join' }}</span>
+            </a>
+          </div>
+          <p v-else class="m-0 mt-4 text-[13px] text-dimmed">
+            No meetings this day
+          </p>
+        </aside>
+      </div>
+
+      <!-- Month -->
+      <div v-else-if="view === 'month'" :key="rangeKey" class="flex flex-col" :class="slideClass">
+        <div class="grid shrink-0 border-b border-default" :style="{ gridTemplateColumns: `repeat(${days}, minmax(0, 1fr))` }" aria-hidden="true">
+          <span v-for="d in monthDays.slice(0, days)" :key="dayKey(d)" class="truncate py-[9.5px] pr-2.5 pl-2.5 text-right text-xs" :class="isWeekend(d) ? 'cal-faint' : 'text-dimmed'">{{ dayName(d) }}</span>
+        </div>
+        <div class="grid auto-rows-[120px]" :style="{ gridTemplateColumns: `repeat(${days}, minmax(0, 1fr))` }">
+          <div
+            v-for="(d, i) in monthDays"
+            :key="dayKey(d)"
+            class="flex min-w-0 flex-col border-default p-1.5"
+            :class="[i % days !== 0 && 'border-l', i >= days && 'border-t', isWeekend(d) && 'bg-muted', d.getMonth() !== curDate.getMonth() && 'cal-out']"
+          >
+            <button
+              type="button"
+              class="cal-mnum self-end rounded-md px-1 text-xs/5 tabular-nums"
+              :class="dayKey(d) === todayKey ? 'cal-today-txt font-semibold' : 'cal-strong'"
+              :aria-label="`${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}, ${count(dayKey(d))} meetings`"
+              @click="openDay(dayKey(d))"
+            >
+              {{ d.getDate() === 1 ? `${MONTHS[d.getMonth()]!.slice(0, 3)} 1` : d.getDate() }}
+            </button>
+            <ul class="m-0 mt-0.5 grid list-none gap-0.5 p-0">
+              <li
+                v-for="(p, pi) in (placed.get(dayKey(d)) ?? []).slice(0, (placed.get(dayKey(d))?.length ?? 0) > MAX_ROWS ? MAX_ROWS - 1 : MAX_ROWS)"
+                :key="p.ev.id"
+                class="flex h-[18px] min-w-0 items-center gap-1.5 pr-0.5 pl-1 text-[11px]"
+                :class="`cal-t-${p.ev.tone ?? 'blue'}`"
               >
-                {{ m }}
-              </button>
-              <CalendarMini class="gap-y-0.5" :year="curDate.getFullYear()" :month="mi" :today="todayKey" :count="count" dots @pick="openDay" />
-            </section>
+                <span class="cal-mbar h-[11px] w-[3px] shrink-0 rounded-[2px]" aria-hidden="true" />
+                <span class="cal-strong min-w-0 flex-1 truncate" dir="auto">{{ p.ev.title }}</span>
+                <span class="shrink-0 text-dimmed tabular-nums @max-[750px]:hidden">{{ clock(p.from) }}</span>
+              </li>
+              <li v-if="(placed.get(dayKey(d))?.length ?? 0) > MAX_ROWS" class="pl-[13px] text-[11px]/4 text-dimmed">
+                {{ (placed.get(dayKey(d))?.length ?? 0) - MAX_ROWS + 1 }} more
+              </li>
+            </ul>
           </div>
         </div>
-      </Transition>
+      </div>
+
+      <!-- Year -->
+      <div v-else :key="rangeKey" class="px-5 pt-3 pb-6" :class="slideClass">
+        <div class="grid grid-cols-4 gap-x-7 gap-y-6 @max-[750px]:grid-cols-2">
+          <section v-for="(m, mi) in MONTHS" :key="m" class="min-w-0">
+            <button
+              type="button"
+              class="cal-mnum mb-1.5 ml-1.5 block rounded-md px-1 text-[13px]/[22px] font-medium"
+              :class="curDate.getFullYear() === Number(todayKey.slice(0, 4)) && mi === Number(todayKey.slice(5, 7)) - 1 ? 'cal-today-soft' : 'text-highlighted'"
+              @click="setDate(`${curDate.getFullYear()}-${pad2(mi + 1)}-01`); setView('month')"
+            >
+              {{ m }}
+            </button>
+            <CalendarMini class="gap-y-0.5" :year="curDate.getFullYear()" :month="mi" :today="todayKey" :count="count" dots @pick="openDay" />
+          </section>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -415,6 +418,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
   --cal-faint: rgb(0 0 0 / 0.27);
   --cal-strong: rgb(0 0 0 / 0.88);
   --cal-raise: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.06);
+  --cal-nav-hover: color-mix(in srgb, var(--ui-bg), #000 4%);
+  --cal-corner-hover: rgb(0 0 0 / 0.03);
   --ui-cal-now: #f0529c;
   --ui-cal-today: #f0529c;
   border-radius: 14px;
@@ -430,6 +435,8 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
   --cal-faint: rgb(255 255 255 / 0.28);
   --cal-strong: rgb(255 255 255 / 0.9);
   --cal-raise: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.4);
+  --cal-nav-hover: color-mix(in srgb, var(--ui-bg), #fff 4%);
+  --cal-corner-hover: rgb(255 255 255 / 0.05);
   --ui-cal-now: #f799c8;
   --ui-cal-today: #f799c8;
   box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.4);
@@ -492,7 +499,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
   font-weight: 500;
   color: var(--ui-text-muted);
   cursor: pointer;
-  transition: color 150ms, background-color 150ms;
+  transition: background-color 160ms, color 160ms, box-shadow 160ms;
 }
 .cal-seg:hover { color: var(--ui-text-highlighted); }
 
@@ -508,27 +515,28 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
   background: var(--ui-bg);
   box-shadow: var(--cal-raise);
   cursor: pointer;
+  transition: background-color 140ms, color 140ms;
 }
-.cal-nav:hover:not(:disabled) { color: var(--ui-text-highlighted); }
+.cal-nav:hover:not(:disabled) { background: var(--cal-nav-hover); color: var(--ui-text-highlighted); }
 .cal-nav:disabled { color: var(--ui-text-dimmed); cursor: default; }
 .cal-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--ui-text-muted); cursor: pointer; }
 .cal-icon:hover, .cal-mday:hover, .cal-mnum:hover { background: var(--ui-bg-elevated); }
+.cal-corner { transition: background-color 120ms, color 120ms; }
+.cal-corner:hover { background: var(--cal-corner-hover); color: var(--cal-strong); }
 .cal-dayhead { cursor: pointer; }
 .cal-dayhead:hover { color: var(--ui-text-highlighted); }
 .cal-seg:focus-visible, .cal-nav:focus-visible, .cal-icon:focus-visible, .cal-mday:focus-visible, .cal-mnum:focus-visible, .cal-dayhead:focus-visible, .cal-join:focus-visible, .cal-joinbtn:focus-visible {
   outline: 2px solid var(--ui-primary);
   outline-offset: -2px;
 }
-.cal-in { animation: cal-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.cal-fade { animation: cal-in 240ms ease-out backwards; }
+.cal-in { animation: cal-in 420ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.cal-fade { animation: cal-in 320ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.cal-from-right { animation: cal-from-right 380ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.cal-from-left { animation: cal-from-left 380ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 @keyframes cal-in { from { opacity: 0; transform: translateY(4px); } }
-.cal-next-enter-active, .cal-next-leave-active, .cal-prev-enter-active, .cal-prev-leave-active { transition: opacity 220ms, transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
-/* Month and year size the card, so the leaving view floats on top */
-.cal-next-leave-active, .cal-prev-leave-active { position: absolute; inset: 0 auto auto 0; width: 100%; }
-.cal-next-enter-from, .cal-prev-leave-to { opacity: 0; transform: translateX(28px); }
-.cal-next-leave-to, .cal-prev-enter-from { opacity: 0; transform: translateX(-28px); }
+@keyframes cal-from-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes cal-from-left { from { opacity: 0; transform: translateX(-24px); } }
 @media (prefers-reduced-motion: reduce) {
-  .cal-in, .cal-fade { animation: none; }
-  .cal-next-enter-active, .cal-next-leave-active, .cal-prev-enter-active, .cal-prev-leave-active { transition: none; }
+  .cal-in, .cal-fade, .cal-from-right, .cal-from-left { animation: none; }
 }
 </style>

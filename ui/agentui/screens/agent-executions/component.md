@@ -19,6 +19,8 @@ Every run of a team of agents as one waterfall on a shared timeline, inside the 
 | `loading`, `empty` | | Gray rows and panel / "Nothing has run yet" |
 | `workspace`, `user`, `active` | `active: 'Executions'` | Passed to the shell |
 
+Run now is the shared Button (secondary, with its icon and label entrance on mount, as the original).
+
 Emits: `approve(run)`, `reject(run)`, `retry(run)`, `runNow()`, `navigate(label)`. With your own `runs` the screen only emits; with the sample it also plays the result (approving or retrying starts the runs behind it, Run now adds a run).
 
 Bars: done / running / waiting / failed in the agent's colour (running with a sweeping sheen and a breathing edge, waiting in amber up to now, failed in red), queued as an outline, blocked hatched. A run wholly left of the window keeps its time pinned to the left edge ("1m ago · 9s"); one past the right edge is pinned right. Labels flip in front of the bar near the right edge.
@@ -39,7 +41,6 @@ Compared at 1440×900 with the original's full-screen page in dark and light: th
 
 - The sample is our own script with the original's runs and titles; it runs 1.6× faster than real time, as the original's preview does. A run that waits on you in the sample decides itself after about 5 s so the sample keeps playing (the original's preview does the same); real runs never do.
 - Refund and Carrier show as queued before they start; the original only adds them when they start.
-- The Run now button has no icon and label entrance; that is the shared Button's behaviour.
 - Rows reorder by start time; a blocked run sits at now and so stays at the bottom.
 - Running agent marks twinkle all nine squares (Handoff Swimlanes' `AgentMark`), as the original does.
 - On narrow widths the names column slims (container query) and below 480px only "needs you" and "failed" keep their label; not compared against the original at those sizes.

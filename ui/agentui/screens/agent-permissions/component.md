@@ -62,5 +62,4 @@ Checked against the original's full-screen page (1440 × 848) in dark and light,
 
 - The work-area tab shows Stripe's logo as a one-colour icon; the original draws the app's tile there (the shell only takes an Iconify name).
 - Below 620px the original opens an app in the shell's sheet. Ours relies on the shell's own drawer below 900px.
-- The level menu is the shared Dropdown Menu; the original also highlights the checked item when the menu opens by pointer.
 - No per-rule Reset menu item; `defaultLevel` is kept on the rules for a host to use.

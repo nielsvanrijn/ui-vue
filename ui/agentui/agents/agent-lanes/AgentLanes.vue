@@ -91,20 +91,25 @@ const FADE = 40
 
 const track = ref<HTMLElement>()
 const width = ref(0)
+const mounted = ref(false)
+// With a controlled clock the blocks are placed in the server render too; real time waits for the client
+const placed = computed(() => mounted.value || props.now != null)
 const from = computed(() => nowMs.value - props.span)
-function px(t: number) {
-  return ((t - from.value) / props.span) * width.value
+// Percent of the track, rounded so server and client agree
+function pct(t: number) {
+  return Math.round(((t - from.value) / props.span) * 100_000) / 1000
 }
 function place(t: LaneTask) {
-  const l = px(t.start)
-  const r = px(t.end ?? nowMs.value)
-  return { left: l, width: Math.max(r - l, MIN_W), gone: r < 0 }
+  const l = pct(t.start)
+  const r = pct(t.end ?? nowMs.value)
+  return { left: l, width: r - l, gone: r < 0 }
 }
-// Blocks fade in over the first pixels of the track; per block, so open popovers stay unmasked
+// Blocks fade in over the first pixels of the track; per block, so open popovers stay unmasked.
+// The track is a size container, so 1cqw is 1% of it and the mask needs no measuring.
 function fade(t: LaneTask) {
-  const x = place(t).left
-  if (x >= FADE) return undefined
-  const g = `linear-gradient(to right, transparent ${-x}px, #000 ${FADE - x}px)`
+  const l = place(t).left
+  if (width.value ? (l * width.value) / 100 >= FADE : l >= 10) return undefined
+  const g = `linear-gradient(to right, transparent calc(${-l} * 1cqw), #000 calc(${FADE}px - ${l} * 1cqw))`
   return { maskImage: g, WebkitMaskImage: g }
 }
 const ticks = computed(() => [1, 2, 3, 4, 5].map(k => ({ at: (k / 6) * 100, label: Math.round((props.span * (6 - k)) / 6 / MIN) })))
@@ -118,9 +123,9 @@ const lanes = computed(() => props.agents.map((a) => {
 const running = computed(() => all.value.filter(t => t.status === 'running' && !t.end).length)
 const needs = computed(() => all.value.filter(t => t.status === 'waiting').length)
 
-// Hand-off curves: from the end of one block to the start of the next agent's block
+// Hand-off curves: from the end of one block to the start of the next agent's block, in percent across
 const curves = computed(() => {
-  if (!width.value) return []
+  if (!placed.value) return []
   const laneOf = new Map(props.agents.map((a, i) => [a.id, i]))
   const out: { id: string, d: string }[] = []
   for (const t of all.value) {
@@ -129,11 +134,11 @@ const curves = computed(() => {
     const a = laneOf.get(t.agentId)
     const b = laneOf.get(to.agentId)
     if (a == null || b == null) continue
-    const x1 = px(t.end ?? nowMs.value)
-    const x2 = px(to.start)
+    const x1 = pct(t.end ?? nowMs.value)
+    const x2 = pct(to.start)
     const y1 = a * LANE_H + LANE_H / 2
     const y2 = b * LANE_H + LANE_H / 2
-    const k = 0.024 * width.value
+    const k = 2.4
     out.push({ id: t.id, d: `M${x1} ${y1} C${x1 + k} ${y1} ${x2 - k} ${y2} ${x2} ${y2}` })
   }
   return out
@@ -166,6 +171,7 @@ function onDocDown(e: PointerEvent) {
 
 let ro: ResizeObserver | undefined
 onMounted(() => {
+  mounted.value = true
   clock.value = Date.now()
   timer = setInterval(() => (clock.value = Date.now()), 1000)
   document.addEventListener('pointerdown', onDocDown)
@@ -207,7 +213,7 @@ function label(a: LaneAgent, t: LaneTask) {
       <span class="aln-pill shrink-0 rounded-md px-2 py-0.5 text-xs leading-4 font-medium">Last {{ Math.round(span / MIN) }}m</span>
     </header>
 
-    <div class="grid grid-cols-[168px_1fr] pt-[26px] pr-4 pb-3 @max-[520px]:grid-cols-[56px_1fr]">
+    <div class="aln-body grid grid-cols-[168px_1fr] pt-[26px] pr-4 pb-3 @max-[520px]:grid-cols-[56px_1fr]">
       <!-- Names -->
       <ul class="m-0 list-none p-0">
         <li v-for="lane in lanes" :key="lane.agent.id" class="aln-fade flex items-center gap-2.5 ps-4" :data-faded="faded(lane.agent.id)" :style="{ height: `${LANE_H}px` }">
@@ -242,8 +248,8 @@ function label(a: LaneAgent, t: LaneTask) {
         <span class="aln-info aln-info-bg absolute -top-5 right-0 rounded px-[5px] text-[10px] leading-[14px] font-medium">now</span>
 
         <div class="aln-clip absolute inset-0">
-          <svg v-if="width" class="pointer-events-none absolute inset-0 overflow-visible" :width="width" :height="LANE_H * lanes.length" aria-hidden="true">
-            <path v-for="c in curves" :key="c.id" class="aln-curve" :d="c.d" fill="none" stroke-width="1" stroke-dasharray="3 3" />
+          <svg class="pointer-events-none absolute inset-0 size-full overflow-visible" :viewBox="`0 0 100 ${LANE_H * lanes.length}`" preserveAspectRatio="none" aria-hidden="true">
+            <path v-for="c in curves" :key="c.id" class="aln-curve" :d="c.d" fill="none" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" />
           </svg>
 
           <ul
@@ -255,12 +261,11 @@ function label(a: LaneAgent, t: LaneTask) {
             :style="{ top: `${li * LANE_H}px`, height: `${LANE_H}px` }"
             :aria-label="lane.agent.name"
           >
-            <!-- Placed once the track is measured: positions follow the client clock, so SSR leaves them out -->
             <li
-              v-for="t in (width ? lane.tasks : [])"
+              v-for="t in (placed ? lane.tasks : [])"
               :key="t.id"
               class="absolute top-2.5 h-7"
-              :style="{ left: `${place(t).left}px`, width: `${place(t).width}px` }"
+              :style="{ left: `${place(t).left}%`, width: `max(${MIN_W}px, ${place(t).width}%)` }"
             >
               <button
                 :id="`aln-block-${t.id}`"
@@ -292,8 +297,8 @@ function label(a: LaneAgent, t: LaneTask) {
                 class="aln-pop absolute z-20 text-[12.5px] shadow-lg"
                 :class="[
                   li >= lanes.length / 2 ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
-                  t.status === 'waiting' ? 'w-74 max-w-[80cqw] rounded-[10px] bg-default p-4 text-[13px] text-muted ring ring-default' : 'w-64 rounded-lg bg-inverted p-3 text-inverted',
-                  place(t).left + place(t).width / 2 > width * 0.6 ? 'end-0' : 'start-0',
+                  t.status === 'waiting' ? 'w-74 max-w-[calc(var(--aln-cw)*0.8)] rounded-[10px] bg-default p-4 text-[13px] text-muted ring ring-default' : 'w-64 rounded-lg bg-inverted p-3 text-inverted',
+                  place(t).left + place(t).width / 2 > 60 ? 'end-0' : 'start-0',
                 ]"
               >
                 <template v-if="t.status === 'waiting'">
@@ -415,7 +420,10 @@ function label(a: LaneAgent, t: LaneTask) {
   pointer-events: none;
 }
 .aln-tick { border-left: 1px dashed var(--aln-line); }
-.aln-clip { overflow-x: clip; }
+.aln-clip { overflow-x: clip; container-type: inline-size; }
+/* The card's width, fixed here before the track becomes the nearest container */
+@property --aln-cw { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.aln-body { --aln-cw: 100cqw; }
 .aln-curve {
   stroke: var(--aln-info-edge);
   animation: aln-flow 0.9s linear infinite;

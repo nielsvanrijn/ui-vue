@@ -41,8 +41,7 @@ Checked against the original's full-screen page (1440 × 900) in dark and light:
 Differences:
 - The attachment glyph is Hugeicons `attachment`; the original's paperclip is not in the free set.
 - The New task window's Status and Priority show no icons, and its expand button is left out.
-- The New task window uses the shared Dialog: it opens inside the panel and animates out; the original fades a page-wide overlay and closes at once.
-- The toast is drawn by this screen; the original takes it from its shell.
+- The New task window is the shared Dialog with its screen options: contained at the screen's root, so the overlay covers the whole screen. The layer fades in over 180ms, the card drops in from `translateY(-6px) scale(.98)`, and it closes at once, as measured on the original.
 - Your own activity is signed with `user.name` ("moved it to high priority · just now"); the original's wording for these lines wasn't checked.
 
 ## Open points

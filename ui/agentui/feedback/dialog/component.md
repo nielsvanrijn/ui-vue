@@ -21,6 +21,14 @@ The dialog components themselves (layer, panel, header, body, footer, AlertDialo
   - The row then stays in place as "<name> was deleted" with a ghost Undo button. It isn't removed any more.
   - The header count drops, the focus moves to Undo once the alert has gone, and Undo brings the agent back.
 
+## Screen options
+
+Three opt-in props, for screens whose original draws its own modal (Kanban's Create task, Agent Inbox Board's New task). Measured there in dark and light: the layer fades in as a whole over 180ms, the card comes from `translateY(-6px) scale(.98)` (Kanban) or `translateY(8px) scale(.98)` (Inbox) over 240ms, and Escape closes it at once. The component's own original keeps the defaults, which are unchanged.
+
+- `motion="fade"`: the whole layer fades in (opacity, 180ms ease) and closes at once, without a way out.
+- `enterFrom`: the card's starting transform; default `translateY(6px) scale(0.97)`.
+- `scrim`: the backdrop colour; by default 0.16 black, 0.5 in dark mode.
+
 ## Open points
 
 - **Icon stroke:** the original draws its Hugeicons with a heavier stroke (1.6 on the row icons, 1.9 on the close cross) than the Iconify glyphs (1.5).

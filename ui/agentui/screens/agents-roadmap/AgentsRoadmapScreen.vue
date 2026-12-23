@@ -93,7 +93,7 @@ const filterLabel = computed(() => {
           Roadmap
         </h1>
         <span class="flex items-center">
-          <UPopover :content="{ align: 'end', sideOffset: 6 }" :ui="{ content: 'as-vars arp-pop-in w-[300px] bg-transparent shadow-none ring-0' }">
+          <UPopover :content="{ align: 'end', sideOffset: 6 }" :ui="{ content: 'as-vars arp-pop-in bg-transparent shadow-none ring-0' }">
             <button type="button" class="arp-ring as-card flex h-7 items-center gap-1.5 px-2.5 text-(--as-ink)" :class="filterCount ? 'rounded-l-md' : 'rounded-md'" :aria-label="filterCount ? `Filter: ${filterLabel}` : 'Filter'">
               <UIcon name="i-hugeicons-filter" class="size-3.5 text-(--as-muted)" />
               <span>{{ filterLabel }}</span>

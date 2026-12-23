@@ -25,6 +25,5 @@ Differences:
 
 ## Open points
 
-- The split chart's bars don't rise in on mount and the picked bar's ring is tighter than the original's; both live in `ModelUsage`.
 - The original answers only its sample questions and its forecast answer is a monthly chart with a target; ours answers more questions and keeps a weekly forecast.
 - While dragging, the original fades its chart tooltip out; ours hides it at once.

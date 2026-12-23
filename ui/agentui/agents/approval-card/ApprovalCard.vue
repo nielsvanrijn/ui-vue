@@ -50,6 +50,11 @@ export interface ApprovalCardProps {
   actions?: 'tray' | 'card'
   /** One tight card for side panels: label and risk in its first row, details on a tinted panel, small buttons without hints */
   compact?: boolean
+  /** Once decided: a one-line `row`, or the same card with a `note` line in place of the buttons */
+  resolved?: 'row' | 'note'
+  approvedNote?: string
+  deniedNote?: string
+  expiredNote?: string
 }
 
 const props = withDefaults(defineProps<ApprovalCardProps>(), {
@@ -63,6 +68,10 @@ const props = withDefaults(defineProps<ApprovalCardProps>(), {
   editLabel: 'Edit',
   shortcuts: true,
   actions: 'tray',
+  resolved: 'row',
+  approvedNote: 'You approved this step',
+  deniedNote: 'You denied this step',
+  expiredNote: 'This request expired',
 })
 const emit = defineEmits<{
   'update:status': [status: ApprovalStatus]
@@ -179,6 +188,8 @@ const when = computed(() => {
   const m = Math.floor(Math.max(0, now.value - decidedAt.value) / 60_000)
   return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : `${Math.floor(m / 60)}h ago`
 })
+const keepCard = computed(() => current.value === 'pending' || props.resolved === 'note')
+const noteText = computed(() => (current.value === 'approved' ? props.approvedNote : reason.value === 'timeout' ? props.expiredNote : props.deniedNote))
 const resolvedLabel = computed(() => (current.value === 'approved' ? 'Approved' : reason.value === 'timeout' ? 'Expired' : 'Denied'))
 const urgent = computed(() => left.value != null && left.value <= 10)
 const countdownText = computed(() => (left.value == null ? '' : `Expires in ${left.value} seconds unless approved or denied.`))
@@ -231,18 +242,18 @@ const rounded = computed(() => (tray.value ? 'rounded-xl' : 'rounded-2xl'))
     <span v-if="left != null && current === 'pending'" :id="`${id}-count`" class="sr-only">{{ countdownText }}</span>
 
     <div
-      class="overflow-hidden rounded-2xl transition-[height] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-      :class="tray && 'bg-muted ring ring-default'"
+      class="overflow-hidden rounded-2xl"
+      :class="[tray && 'bg-muted ring ring-default', resolved === 'row' && 'transition-[height] duration-[520ms] ease-[cubic-bezier(0.22,1,0.36,1)]']"
       :style="height ? { height: `${height}px` } : undefined"
     >
       <div ref="inner" :class="tray && 'p-1'">
-        <div v-if="tray && label && current === 'pending'" class="truncate px-2.5 pt-1 pb-1.5 text-xs text-dimmed">
+        <div v-if="tray && label && keepCard" class="truncate px-2.5 pt-1 pb-1.5 text-xs text-dimmed">
           {{ label }}
         </div>
 
         <div class="relative">
         <Transition name="apc-swap">
-          <div v-if="current === 'pending'" key="card">
+          <div v-if="keepCard" key="card">
             <div class="apc-surface" :class="[rounded, compact ? 'p-3.5' : 'p-4']">
               <div v-if="compact && (label || $slots.label || risk)" class="mb-3 flex min-h-5 items-center gap-2 text-xs/5 text-(--apc-dim)">
                 <span class="flex min-w-0 flex-1 items-center gap-1.5 truncate"><slot name="label">{{ label }}</slot></span>
@@ -289,7 +300,17 @@ const rounded = computed(() => (tray.value ? 'rounded-xl' : 'rounded-2xl'))
                 </dl>
               </div>
 
-              <div v-if="compact" class="mt-3">
+              <p
+                v-if="current !== 'pending'"
+                ref="resolvedRow"
+                tabindex="-1"
+                class="m-0 flex items-center gap-1.5 text-[12.5px]/[18.5px] outline-none focus-visible:outline-2 focus-visible:outline-primary"
+                :class="[current === 'approved' ? 'apc-note-ok' : 'apc-note-no', compact ? 'mt-3' : 'mt-3.5']"
+              >
+                <UIcon :name="current === 'approved' ? 'i-hugeicons-checkmark-circle-02' : 'i-hugeicons-cancel-circle'" class="size-3.5 shrink-0" />
+                <span class="truncate">{{ noteText }}</span>
+              </p>
+              <div v-else-if="compact" class="mt-3">
                 <ApprovalCardActions v-bind="barProps" v-model:always="always" @approve="approve" @deny="deny('user')" @edit="onEdit?.()" />
               </div>
               <div v-else-if="actions === 'card'" class="mt-4 border-t border-(--apc-ring) pt-3.5">
@@ -297,7 +318,7 @@ const rounded = computed(() => (tray.value ? 'rounded-xl' : 'rounded-2xl'))
               </div>
             </div>
 
-            <div v-if="actions === 'tray' && !compact" class="px-2.5 pt-2 pb-1.5">
+            <div v-if="actions === 'tray' && !compact && current === 'pending'" class="px-2.5 pt-2 pb-1.5">
               <ApprovalCardActions v-bind="barProps" v-model:always="always" tray @approve="approve" @deny="deny('user')" @edit="onEdit?.()" />
             </div>
           </div>
@@ -356,6 +377,8 @@ const rounded = computed(() => (tray.value ? 'rounded-xl' : 'rounded-2xl'))
 .apc-risk-medium { color: #8f6c00; background: #fbf5e2; }
 .apc-risk-high { color: #b42318; background: #fdecea; }
 .apc-ok { color: #1e8a4f; background: #e9f6ee; }
+.apc-note-ok { color: #1e8a4f; }
+.apc-note-no { color: #c4320a; }
 .dark .apc-risk-medium { color: rgb(230 194 77); background: rgb(230 194 77 / 0.12); }
 .dark .apc-risk-high { color: rgb(240 120 110); background: rgb(240 120 110 / 0.12); }
 .dark .apc-ok { color: rgb(95 200 138); background: rgb(125 207 159 / 0.13); }

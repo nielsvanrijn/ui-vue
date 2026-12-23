@@ -31,7 +31,7 @@ agent-roadmap now matches the original in dark mode. The final average frame dif
   - Milestones are 8px rotated squares with a ring in the card colour.
 - **Dependency lines:** they now leave from the end of the lane's late tail, have an 8px corner radius, turn 20px before the next lane, and are 1.25px with the original's colours.
 - **Card frame:** 14px radius, the original's background and shadows, 48px edge fades on both sides, and the scrollbar is hidden.
-- **Entrance motion:** bars reveal with a clip, names fade in, milestones and lines draw in, all with the original's delays (70ms stagger) and easing.
+- **Entrance motion:** bars reveal with a clip, names fade in, milestones and lines draw in, all with the original's delays (70ms stagger) and easing. The stagger stops growing after the ninth lane (bars at most 660ms, names 760ms, milestones 1260ms late), as the original does on its Agents / Roadmap screen; checked with `getAnimations()` there.
 - **Demo:** dates, progress, colours and agents now match what the original shows (Translate and the release notes both belong to Writer). The wrapper is 804px wide with 16px side padding, which makes the card 772px like theirs.
 
 **Small differences left**

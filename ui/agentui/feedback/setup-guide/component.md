@@ -20,6 +20,12 @@ The idle demo is pixel-identical in dark mode: the average diff over 151 matched
 - **Base text:** the card's base text is now 13px/20px.
 - **Demo:** the card is now top-aligned 40px below the top of the stage, as in the original. Before, it was centred, which put it on a half pixel and made it jump when groups folded.
 
+## Options
+
+- `minimizable` (default true): `false` hides the minimize button.
+- `embedded`: no card surface of its own, full width, and the insets of the original's App Shell sidebar (12px 4px 4px around it; 12px header and progress insets, 10px group heads).
+- App Shell's Getting started card uses both, zoomed to 0.86. Every box matched the original's sidebar guide in dark and light (diff 0.26 dark, 0.13 light).
+
 ## Open points
 
 - The idle demo is static on both sides. Motion was compared with a scripted click-through, not with an autoplaying loop.

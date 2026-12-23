@@ -234,7 +234,7 @@ function onRowFocus(i: number, r: BrRegion) {
             </button>
           </div>
           <div class="br-tabsrow__end">
-            <DropdownMenu :items="moreItems" align="end" aria-label="More">
+            <DropdownMenu click-focus="item" :items="moreItems" align="end" aria-label="More">
               <template #trigger="{ triggerProps }">
                 <button type="button" class="br-icon" aria-label="More" v-bind="triggerProps">
                   <UIcon name="i-hugeicons-more-horizontal" class="size-4" />
@@ -267,6 +267,7 @@ function onRowFocus(i: number, r: BrRegion) {
         <div class="br-filters">
           <DropdownMenu
             v-for="f in FILTERS"
+            click-focus="item"
             :key="f.kind"
             :title="f.label"
             align="end"
@@ -287,7 +288,7 @@ function onRowFocus(i: number, r: BrRegion) {
       <section class="br-card" aria-label="Regions">
         <div class="br-map" :data-shade="shading || undefined" :data-state="loading ? 'loading' : empty ? 'empty' : undefined">
           <div class="br-map__bar">
-            <DropdownMenu title="Chart config" :items="configItems">
+            <DropdownMenu click-focus="item" title="Chart config" :items="configItems">
               <template #trigger="{ triggerProps }">
                 <button type="button" class="br-btn" v-bind="triggerProps">
                   Chart config

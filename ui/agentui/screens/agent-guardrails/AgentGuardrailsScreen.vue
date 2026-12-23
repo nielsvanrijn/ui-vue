@@ -44,6 +44,7 @@ function laneLeft(x: number) {
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea } from '../app-shell/shell'
 import AgentMark from '../../agents/agent-board/AgentMark.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -650,9 +651,7 @@ function tryExample() {
     </template>
 
     <template #overlay>
-      <div v-if="toast" :key="toast.id" class="agd-toast" role="status">
-        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />{{ toast.text }}
-      </div>
+      <ShellToast v-if="toast" :key="toast.id">{{ toast.text }}</ShellToast>
     </template>
   </AppShell>
 </template>
@@ -772,26 +771,6 @@ function tryExample() {
 .agd-catch, .agd-wait { animation: agd-in 260ms var(--agd-ease) backwards; }
 .agd-catch[data-lit] { animation: agd-in 260ms var(--agd-ease) backwards, agd-pick 1.4s var(--agd-ease); }
 .agd-wait[data-lit] { animation: agd-in 260ms var(--agd-ease) backwards, agd-lit 1.2s ease; }
-.agd-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  color: #fff;
-  font-size: 13px;
-  white-space: nowrap;
-  translate: -50%;
-  animation: agd-toast 2.2s var(--as-ease) both;
-}
-.dark .agd-toast { background: rgba(255, 255, 255, 0.9); color: #111113; }
 @keyframes agd-drop {
   0% { opacity: 0; transform: translateY(-7px) scale(0.4); }
   60% { opacity: 1; transform: translateY(1px) scale(1.15); }
@@ -804,13 +783,8 @@ function tryExample() {
 @keyframes agd-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes agd-pick { from { background-color: var(--agd-pick); } }
 @keyframes agd-lit { 30% { box-shadow: inset 0 0 0 1.5px var(--agd-amber); } }
-@keyframes agd-toast {
-  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
-  12%, 85% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(6px); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .agd-dot, .agd-seg, .agd-live-dot::after, .agd-tip, .agd-catch, .agd-wait, .agd-result, .agd-modes-fill, .agd-toast { animation: none !important; transition: none !important; }
+  .agd-dot, .agd-seg, .agd-live-dot::after, .agd-tip, .agd-catch, .agd-wait, .agd-result, .agd-modes-fill { animation: none !important; transition: none !important; }
 }
 @container (max-width: 760px) {
   .agd-cols { grid-template-columns: minmax(0, 1fr) 168px 64px 76px; }

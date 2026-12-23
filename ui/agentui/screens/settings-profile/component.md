@@ -7,7 +7,7 @@ This folder also holds the settings frame that Settings / General, Privacy, Secu
 ## Files
 
 - `SettingsProfile.vue`: the screen.
-- `SettingsLayout.vue`: the shared frame. App Shell with a "‹ Settings" back button (the shell's `back`) at the top, the Personal and Workspace lists, no side cards, the page heading and the status pill (a toast at the bottom centre of the page that rises in, holds and drops out in 2.2 s, as in the original). It also holds the shared `sl-*` CSS.
+- `SettingsLayout.vue`: the shared frame. App Shell with a "‹ Settings" back button (the shell's `back`) at the top, the Personal and Workspace lists, no side cards, the page heading and the status pill (the shell's `ShellToast` in its `overlay` slot: rises in, holds and drops out in 2.2 s, as in the original). It also holds the shared `sl-*` CSS.
 - `SettingsRow.vue`: one labelled row (title, description, control on the right).
 - `SettingsHeading.vue`: a section's heading (`h2`, a muted line, actions at the end).
 - `SettingsDanger.vue`: a danger zone row that asks once more inline, optionally by typing a name.

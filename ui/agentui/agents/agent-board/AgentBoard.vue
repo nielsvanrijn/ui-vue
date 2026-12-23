@@ -5,9 +5,21 @@ const SIZES = {
   compact: { small: 36, project: 147, rowGap: 84, colGap: 8, fixed: 232 },
 }
 const SLOTS = 14
-const HOP = 1000
-// Stacked dashes sharing one head: dense at the head, thin at the end of the tail
-const TAIL = [0.03, 0.07, 0.12, 0.18]
+// A spark is ten short dashes in a row, fading towards the tail; it takes 5.5ms per px it descends
+const TAIL = Array.from({ length: 10 }, (_, i) => i)
+const SPARK_MS_PER_PX = 5.5
+
+// The spark eases in and out (quad); the inverse gives when its head passes a point
+function easeInv(p: number) {
+  return p < 0.5 ? Math.sqrt(p / 2) : 1 - Math.sqrt((1 - p) / 2)
+}
+// Length of an elbow from elbow() below, close enough to time the spark
+function elbowLength(x0: number, y0: number, x1: number, y1: number) {
+  const dx = Math.abs(x1 - x0)
+  if (dx < 1) return Math.abs(y1 - y0)
+  const r = Math.min(6, dx / 2)
+  return Math.abs(y1 - y0) + dx - 4 * r + 2 * 1.148 * r
+}
 </script>
 
 <script setup lang="ts">
@@ -138,17 +150,19 @@ const links = computed(() => {
   const project = rowOf('project')!
   const output = rowOf('output')
   const dest = rowOf('destination')
-  const lift = (i: number, n: number) => (i - (n - 1) / 2) * 14.4
+  // Lanes split the gap between rows evenly: n lanes, n + 1 spaces
+  const lift = (i: number, n: number) => (i - (n - 1) / 2) * S.value.rowGap / (n + 1)
   // The first update on a line keeps its colour
   const link = (key: string, x0: number, y0: number, x1: number, y1: number, l: number, color: string, ends: string[], endColor = color) => {
     if (out.has(key)) return
     out.set(key, { key, d: elbow(x0, y0, x1, y1, l), color: endColor, ends, asks: endColor === NEEDS, from: { x: x0, y: y0, color }, to: { x: x1, y: y1, color: endColor } })
   }
 
-  props.leads.forEach((l) => {
-    l.agents.forEach((a, i) => {
+  // A lead's lines share one lane, as do the lines out of one output
+  props.leads.forEach((l, li) => {
+    l.agents.forEach((a) => {
       if (!lead || !agent.x.has(a)) return
-      link(`${l.id}>${a}`, lead.x.get(l.id)!, lead.top + lead.h, agent.x.get(a)!, agent.top, lift(i, l.agents.length), toneOf.value.get(l.id)!, [l.id, a])
+      link(`${l.id}>${a}`, lead.x.get(l.id)!, lead.top + lead.h, agent.x.get(a)!, agent.top, lift(li, props.leads.length), toneOf.value.get(a) ?? NEUTRAL, [l.id, a])
     })
   })
   props.agents.forEach((a, ai) => {
@@ -171,9 +185,12 @@ const links = computed(() => {
   }
   if (output && dest) {
     props.destinations.forEach((d) => {
-      d.from.forEach((o, i) => {
+      d.from.forEach((o) => {
         if (!output.x.has(o)) return
-        link(`${o}>${d.id}`, output.x.get(o)!, output.top + output.h, dest.x.get(d.id)!, dest.top, lift(i, d.from.length), NEUTRAL, [o, d.id])
+        const oi = props.outputs.findIndex(x => x.id === o)
+        // Coloured like the line into the output: by the first update that reached it
+        const first = props.updates.find(u => u.output === o)
+        link(`${o}>${d.id}`, output.x.get(o)!, output.top + output.h, dest.x.get(d.id)!, dest.top, lift(oi, props.outputs.length), first ? toneOf.value.get(first.agent)! : NEUTRAL, [o, d.id])
       })
     })
   }
@@ -229,7 +246,7 @@ const linkLit = (l: Link) => !!lit.value && l.ends.includes(lit.value)
 
 /* ---------- Sparks ---------- */
 
-type Spark = { key: string, d: string, color: string, delay: number }
+type Spark = { key: string, d: string, color: string, ms: number }
 const sparks = ref<Spark[]>([])
 const announce = ref('')
 const seen = new Set<string>()
@@ -253,14 +270,28 @@ function arrive(u: BoardUpdate) {
     landedOutput.value = new Set([...landedOutput.value, u.id])
     return
   }
-  const leadHops = lead && links.value.has(`${lead.id}>${u.agent}`) ? 1 : 0
+  const land = () => {
+    landedProject.value = new Set([...landedProject.value, u.id])
+    landedOutput.value = new Set([...landedOutput.value, u.id])
+  }
+  if (!hops.length) return land()
+  // One spark runs the whole way, straight through the cards; the project counts it once its head passes, outputs when it ends
+  let total = 0
+  const ends: number[] = []
   hops.forEach((h, i) => {
-    const key = `${u.id}-${i}`
-    sparks.value = [...sparks.value, { key, d: h.d, color, delay: i * HOP }]
-    later((i + 1) * HOP + 200, () => (sparks.value = sparks.value.filter(s => s.key !== key)))
+    if (i) total += Math.abs(h.from.y - hops[i - 1]!.to.y)
+    total += elbowLength(h.from.x, h.from.y, h.to.x, h.to.y)
+    ends.push(total)
   })
-  later((leadHops + 1) * HOP - 60, () => (landedProject.value = new Set([...landedProject.value, u.id])))
-  later((leadHops + 2) * HOP - 60, () => (landedOutput.value = new Set([...landedOutput.value, u.id])))
+  const ms = Math.max(600, SPARK_MS_PER_PX * (hops.at(-1)!.to.y - hops[0]!.from.y))
+  const at = (hop: number) => ms * easeInv(Math.min(1, ends[hop]! / total))
+  const key = u.id
+  const d = hops.map((h, i) => (i ? h.d.replace(/^M/, 'L') : h.d)).join('')
+  sparks.value = [...sparks.value, { key, d, color, ms }]
+  later(ms + 100, () => (sparks.value = sparks.value.filter(s => s.key !== key)))
+  const toProject = hops.findIndex(h => h.ends.includes(u.project) && h.ends.includes(u.agent))
+  later(toProject < 0 ? 0 : at(toProject), () => (landedProject.value = new Set([...landedProject.value, u.id])))
+  later(ms, () => (landedOutput.value = new Set([...landedOutput.value, u.id])))
 }
 
 onMounted(() => {
@@ -345,7 +376,7 @@ const K = computed(() => compact.value
 </script>
 
 <template>
-  <section class="abd @container min-w-0 text-[13px] tabular-nums" :aria-label="title" :data-lit="lit || undefined" :data-size="compact ? 'compact' : undefined">
+  <section class="abd @container min-w-0 text-[13px] tabular-nums" :aria-label="title" :data-lit="lit || undefined" :data-size="compact ? 'compact' : undefined" :data-drawing="drawing || undefined">
     <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
 
     <div ref="host" class="relative">
@@ -362,22 +393,22 @@ const K = computed(() => compact.value
             :key="l.key"
             class="abd-line"
             :data-asks="l.asks || undefined"
-            :data-fresh="fresh.has(l.key) || undefined"
+            :data-fresh="drawing || fresh.has(l.key) || undefined"
             :data-lit="linkLit(l) || undefined"
             :data-dim="(lit && !linkLit(l)) || undefined"
             :d="l.d"
             :stroke="l.color"
+            pathLength="1"
           />
-          <g v-for="s in sparks" :key="s.key" :style="{ color: s.color }">
+          <g v-for="s in sparks" :key="s.key" :style="{ 'color': s.color, '--abd-run': `${s.ms}ms` }">
             <path
-              v-for="len in TAIL"
-              :key="len"
+              v-for="k in TAIL"
+              :key="k"
               class="abd-spark"
               :d="s.d"
               stroke="currentColor"
-              :stroke-width="len === TAIL[0] ? 2.25 : 1.75"
-              :stroke-dasharray="`0 ${0.2 - len} ${len} 2`"
-              :style="{ animationDelay: `${s.delay}ms` }"
+              :stroke-dasharray="`0 ${0.144 - k * 0.016} 0.016 2`"
+              :stroke-opacity="1 - k / 10"
               pathLength="1"
             />
           </g>
@@ -392,7 +423,7 @@ const K = computed(() => compact.value
             <AgentMark v-else :id="l.id" :size="14" :color="toneOf.get(l.id)" />
             <span v-if="compact" :class="K.who">
               <span :class="K.name" :title="l.name">{{ l.name }}</span>
-              <span :class="K.count"><span :key="perLead(l)" class="abd-tick block truncate">{{ leadCount(l) }}</span></span>
+              <span :class="K.count"><Transition name="abd-swap"><span :key="perLead(l)" class="block truncate">{{ leadCount(l) }}</span></Transition></span>
             </span>
             <span v-else class="truncate font-medium text-highlighted" :title="l.name">{{ l.name }}</span>
           </li>
@@ -423,7 +454,9 @@ const K = computed(() => compact.value
               <span :class="K.who" aria-hidden="true">
                 <span :class="K.name" :title="a.name">{{ a.name }}</span>
                 <span :class="K.count">
-                  <span :key="perAgent.get(a.id)" class="abd-tick block truncate">{{ plural(perAgent.get(a.id) ?? 0, 'update') }}</span>
+                  <Transition name="abd-swap">
+                    <span :key="perAgent.get(a.id)" class="block truncate">{{ plural(perAgent.get(a.id) ?? 0, 'update') }}</span>
+                  </Transition>
                 </span>
               </span>
               <span class="abd-dot shrink-0 rounded-full" :class="K.dot" :data-working="a.status === 'working' || undefined" aria-hidden="true" />
@@ -459,11 +492,12 @@ const K = computed(() => compact.value
               </span>
 
               <span class="abd-note relative shrink-0 overflow-hidden" :class="K.note" :data-needs="p.needs ? '' : undefined" aria-hidden="true">
-                <span
-                  :key="p.needs ? 'needs' : (perProject.get(p.id)?.at(-1)?.id ?? 'none')"
-                  class="abd-in absolute inset-0 flex flex-col"
-                  :class="[K.noteIn, !compact && 'gap-0.5']"
-                >
+                <Transition name="abd-swap">
+                  <span
+                    :key="p.needs ? 'needs' : (perProject.get(p.id)?.at(-1)?.id ?? 'none')"
+                    class="absolute inset-0 flex flex-col"
+                    :class="[K.noteIn, !compact && 'gap-0.5']"
+                  >
                   <template v-if="p.needs">
                     <span class="truncate text-[11px] font-medium text-error" :class="K.noteWho">{{ agentById.get(p.needs.agent ?? '')?.name ?? 'An agent' }} asks</span>
                     <span class="line-clamp-2 text-xs leading-[18px] text-error" :title="p.needs.text">{{ p.needs.text }}</span>
@@ -475,7 +509,8 @@ const K = computed(() => compact.value
                     <span class="abd-body line-clamp-2 text-xs leading-[18px]" :title="perProject.get(p.id)!.at(-1)!.text">{{ perProject.get(p.id)!.at(-1)!.text }}</span>
                   </template>
                   <span v-else class="abd-dim m-auto text-xs">No updates yet</span>
-                </span>
+                  </span>
+                </Transition>
               </span>
 
               <span class="grid shrink-0 grid-cols-14" :class="K.bars" aria-hidden="true">
@@ -488,10 +523,11 @@ const K = computed(() => compact.value
                 />
               </span>
 
-              <span :key="p.needs ? 'needs' : 'calm'" class="flex shrink-0 items-center gap-1" :class="[K.foot, p.needs && 'abd-in']">
-                <span v-if="p.needs" class="min-w-0 flex-1 truncate text-xs leading-5 font-medium text-error" aria-hidden="true">Needs you</span>
+              <Transition name="abd-needs" :duration="{ enter: 480, leave: 0 }">
+              <span :key="p.needs ? 'needs' : 'calm'" class="flex shrink-0 items-center gap-1" :class="K.foot">
+                <span v-if="p.needs" class="abd-needs-word min-w-0 flex-1 truncate text-xs leading-5 font-medium text-error" aria-hidden="true">Needs you</span>
                 <span v-else class="flex min-w-0 flex-1 items-center -space-x-[5px]" aria-hidden="true">
-                  <span v-for="w in workers(p)" :key="w.id" class="abd-face abd-in grid shrink-0 place-items-center rounded-full" :class="K.face">
+                  <span v-for="w in workers(p)" :key="w.id" class="abd-face grid shrink-0 place-items-center rounded-full" :class="K.face">
                     <slot name="agent-icon" :agent="w" :size="compact ? 12 : 14">
                       <UIcon v-if="w.logo" :name="w.logo" class="text-highlighted" :class="K.faceIcon" />
                       <AgentMark v-else :id="w.id" :size="K.faceMark" :color="toneOf.get(w.id)" />
@@ -503,13 +539,16 @@ const K = computed(() => compact.value
                   label="Review"
                   color="neutral"
                   size="xs"
-                  class="h-6 rounded-[7px] px-2.5 text-xs font-medium"
+                  class="abd-review h-6 rounded-[7px] px-2.5 text-xs font-medium"
                   @click.stop="emit('review', p)"
                 />
                 <span v-else class="abd-dim relative mr-px block overflow-hidden" :class="K.pcount" aria-hidden="true">
-                  <span :key="perProject.get(p.id)?.length" class="abd-tick block">{{ plural(perProject.get(p.id)?.length ?? 0, 'update') }}</span>
+                  <Transition name="abd-swap">
+                    <span :key="perProject.get(p.id)?.length" class="block">{{ plural(perProject.get(p.id)?.length ?? 0, 'update') }}</span>
+                  </Transition>
                 </span>
               </span>
+              </Transition>
             </component>
           </li>
         </ul>
@@ -538,8 +577,12 @@ const K = computed(() => compact.value
               </svg>
               <span :class="K.who" aria-hidden="true">
                 <span :class="K.name" :title="o.name">{{ o.name }}</span>
-                <span :key="perOutput.get(o.id)?.length" class="abd-in truncate" :class="compact ? 'abd-dim min-w-0 text-[11px] leading-[15px]' : 'abd-dim text-xs leading-4'">
-                  {{ perOutput.get(o.id)?.length ?? 0 }} today<template v-if="perOutput.get(o.id)?.at(-1)?.ref">{{ ' ' }}<span class="abd-soft">· {{ perOutput.get(o.id)!.at(-1)!.ref }}</span></template>
+                <span class="abd-dim relative block min-w-0" :class="compact ? 'text-[11px] leading-[15px]' : 'text-xs leading-4'">
+                  <Transition name="abd-swap">
+                    <span :key="perOutput.get(o.id)?.length" class="block truncate">
+                      {{ perOutput.get(o.id)?.length ?? 0 }} today<template v-if="perOutput.get(o.id)?.at(-1)?.ref">{{ ' ' }}<span class="abd-soft">· {{ perOutput.get(o.id)!.at(-1)!.ref }}</span></template>
+                    </span>
+                  </Transition>
                 </span>
               </span>
             </component>
@@ -582,7 +625,7 @@ const K = computed(() => compact.value
 
 <style>
 .abd {
-  --abd-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --abd-draw-ease: cubic-bezier(0.32, 0.72, 0.24, 1);
   --abd-fg: var(--ui-text-highlighted);
   --abd-card: color-mix(in oklab, var(--ui-bg), var(--ui-bg-muted) 30%);
   --abd-neutral: color-mix(in srgb, var(--abd-fg) 27.5%, transparent);
@@ -618,67 +661,68 @@ const K = computed(() => compact.value
 .abd-soft { color: color-mix(in srgb, var(--abd-fg) 62%, transparent); }
 .abd-body { color: color-mix(in srgb, var(--abd-fg) 90%, transparent); }
 .abd-who { color: color-mix(in srgb, var(--tone), var(--abd-fg) 18%); }
-.abd-dot { background: color-mix(in srgb, var(--abd-fg) 18%, transparent); transition: background-color 300ms ease, box-shadow 300ms ease; }
-.abd-dot[data-working] { background: var(--abd-live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--abd-live) 22%, transparent); }
+.abd-dot { background: color-mix(in srgb, var(--abd-fg) 30%, transparent); opacity: 0.6; transition: background-color 240ms ease, box-shadow 240ms ease, opacity 240ms ease; }
+.abd-dot[data-working] { background: var(--abd-live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--abd-live) 22%, transparent); opacity: 1; }
 .abd-alert { margin-top: 4px; margin-right: 6.5px; background: var(--ui-error); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-error) 18%, transparent); }
 .abd-note {
   background: color-mix(in srgb, var(--abd-fg) var(--abd-note), transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--abd-fg) var(--abd-note-ring), transparent);
+  transition: background-color 240ms ease, box-shadow 240ms ease;
 }
 .abd-note[data-needs] {
   background: color-mix(in srgb, var(--ui-error) 6%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--ui-error) 22%, transparent);
 }
 .abd-slot { background: color-mix(in srgb, var(--abd-fg) 7%, transparent); }
-.abd-bar { background: color-mix(in srgb, var(--tone) 70%, transparent); animation: abd-grow 420ms var(--abd-ease) backwards; transform-origin: bottom; }
+.abd-bar { background: color-mix(in srgb, var(--tone) 70%, transparent); transform-origin: bottom; }
+/* Entrance only: bars and faces that arrive later just appear */
+.abd[data-drawing] .abd-bar { animation: abd-grow 420ms var(--abd-draw-ease) backwards; }
+.abd[data-drawing] .abd-face { animation: abd-pop 300ms ease backwards; }
 .abd-face {
   background: var(--abd-card);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--abd-fg) var(--abd-face-ring), transparent), 0 0 0 1.5px var(--abd-card), 0 1.5px 2px -0.5px rgb(0 0 0 / 0.12);
 }
 .abd-line {
   stroke-opacity: 0.42;
-  transition: stroke-opacity 200ms ease;
+  transition: stroke-opacity 200ms ease, stroke 200ms ease;
 }
 .abd-line[data-asks] { stroke-opacity: 0.55; }
 .abd-line[data-lit] { stroke-opacity: 1; }
 .abd-line[data-dim] { stroke-opacity: 0.12; }
-.abd-line[data-fresh] { animation: abd-draw 900ms var(--abd-ease) both; }
+.abd-line[data-fresh] { stroke-dasharray: 1; animation: abd-draw 700ms var(--abd-draw-ease) both; }
 .abd-port { fill: var(--abd-card); transition: opacity 200ms ease; }
 .abd-port[data-tone] { stroke-opacity: 0.6; }
-.abd-port[data-fresh] { animation: abd-pop 420ms var(--abd-ease) 300ms backwards; }
+.abd-port[data-fresh] { animation: abd-pop 300ms ease 200ms backwards; }
 .abd-port[data-dim] { opacity: 0.35; }
-/* Each layer is one dash ending at the shared head, 0.2 along the path */
-.abd-spark {
-  stroke-dashoffset: 0.2;
-  stroke-opacity: 0.4;
-  opacity: 0;
-  animation: abd-run 1000ms linear both;
-}
-.abd-spark:first-child { stroke-opacity: 1; filter: drop-shadow(0 0 3px currentColor); }
-.abd-in { animation: abd-in 420ms var(--abd-ease) backwards; }
-.abd-tick { animation: abd-tick 420ms var(--abd-ease) backwards; }
+/* Each dash trails the one before by its own length; the head runs from just before the start to past the end */
+.abd-spark { animation: abd-run var(--abd-run) cubic-bezier(0.455, 0.03, 0.515, 0.955) both; }
+/* A changed text blurs out upwards while the new one blurs in from below */
+.abd-swap-leave-active { position: absolute; inset-inline: 0; top: 0; animation: abd-out 260ms ease both; }
+.abd-swap-enter-active { animation: abd-in 460ms var(--abd-draw-ease) 80ms both; }
+.abd-needs-enter-active .abd-needs-word { animation: abd-in 420ms var(--abd-draw-ease) both; }
+.abd-needs-enter-active .abd-review { animation: abd-in 420ms var(--abd-draw-ease) 60ms both; }
 
 @keyframes abd-draw {
-  from { stroke-dasharray: 1200; stroke-dashoffset: 1200; }
-  to { stroke-dasharray: 1200; stroke-dashoffset: 0; }
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 @keyframes abd-run {
-  0% { opacity: 0; stroke-dashoffset: 0.2; }
-  10%, 85% { opacity: 1; }
-  100% { opacity: 0; stroke-dashoffset: -1; }
+  from { stroke-dashoffset: 0.16; }
+  to { stroke-dashoffset: -1.016; }
 }
 @keyframes abd-in {
-  from { opacity: 0; filter: blur(3px); }
-  to { opacity: 1; filter: none; }
-}
-@keyframes abd-tick {
-  from { opacity: 0; transform: translateY(6px); filter: blur(2px); }
+  from { opacity: 0; transform: translateY(6px); filter: blur(6px); }
   to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes abd-out {
+  from { opacity: 1; transform: none; filter: none; }
+  to { opacity: 0; transform: translateY(-6px); filter: blur(6px); }
 }
 @keyframes abd-pop { from { opacity: 0; } to { opacity: 1; } }
 @keyframes abd-grow { from { transform: scaleY(0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .abd-line, .abd-in, .abd-tick, .abd-bar, .abd-port { animation: none; }
+  .abd-line, .abd .abd-bar, .abd .abd-face, .abd-port, .abd-swap-enter-active, .abd-needs-enter-active * { animation: none !important; }
+  .abd-swap-leave-active { display: none; }
   .abd-spark { display: none; }
 }
 </style>

@@ -47,6 +47,7 @@ const defaults = { versions: () => EVAL_VERSIONS, cases: () => EVAL_CASES, chang
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import KpiChart from '../../data-display/kpi-chart/KpiChart.vue'
 import InlineDiff from '../../agents/inline-diff/InlineDiff.vue'
 import SegmentedControl from '../../navigation/segmented-control/SegmentedControl.vue'
@@ -103,7 +104,7 @@ function showToast(text: string) {
   toast.value = text
   toastN.value++
   clearTimeout(toastTimer)
-  // Matches the length of the evs-toast animation
+  // Matches the length of the shell toast's animation
   toastTimer = setTimeout(() => { toast.value = '' }, 2200)
 }
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -393,11 +394,10 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
         </section>
       </div>
 
-      <div v-if="toast" :key="toastN" class="evs-toast" role="status">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14 8.5 17.5 19 6.5" /></svg>
-        {{ toast }}
-      </div>
     </div>
+    <template #overlay>
+      <ShellToast v-if="toast" :key="toastN">{{ toast }}</ShellToast>
+    </template>
   </AppShell>
 </template>
 
@@ -410,7 +410,6 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   --evs-bad: #f04438;
   --evs-bad-bg: color-mix(in srgb, #f04438 9%, transparent);
 
-  /* No position: the toast anchors to the shell's scroll area, so it sits at the bottom of the view */
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -859,35 +858,6 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   text-align: center;
 }
 
-.evs-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  color: #fff;
-  font-size: 13px;
-  white-space: nowrap;
-  translate: -50%;
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  animation: evs-toast 2.2s var(--as-ease) both;
-}
-:where(.dark, [data-theme="dark"]) .evs-toast {
-  background: rgba(255, 255, 255, 0.9);
-  color: rgb(17 17 19);
-}
-@keyframes evs-toast {
-  from { opacity: 0; transform: translateY(12px) scale(0.96); }
-  12%, 85% { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(6px); }
-}
 
 @keyframes evs-rise {
   from { opacity: 0; transform: translateY(8px); }
@@ -900,8 +870,7 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
 }
 @media (prefers-reduced-motion: reduce) {
   .evs-stat,
-  .evs-pill,
-  .evs-toast { animation: none; }
+  .evs-pill { animation: none; }
 }
 @media (max-width: 1000px) {
   .evs-content { grid-template-columns: minmax(0, 1fr); }

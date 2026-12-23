@@ -22,7 +22,7 @@ Event `navigate(label)`: a sidebar item, project or chat.
 
 - `chat.ts`: types (`ChatMessage`, `ChatBlock`), sample nav / projects / chats / artifacts, `greeting()`, `promptReply()`, `useChatThread()` (send, think, stream, stop; timers stop on unmount).
 - `ChatSidebar.vue`: the chat sidebar for the shell's `sidebar` slot (menu, Pinned, Projects as folders with their chats, Chats; options menu and pin on hover; icon rail when collapsed).
-- `ChatThread.vue`: the conversation (user bubbles, answers with live thinking or a "Worked for" line, paragraphs, bold lines, lists, and `block-<name>` slots for custom pieces such as tool cards or agent chips; `assistant-head` slot). Props `stepMs` (650 by default) and `rise` (messages rise in) are opt-in, so the other screens keep their behaviour.
+- `ChatThread.vue`: the conversation (user bubbles, answers with live thinking or a "Worked for" line, paragraphs, bold lines, lists, and `block-<name>` slots for custom pieces such as tool cards or agent chips; `assistant-head` slot). Props `stepMs` (650 by default), `rise` (`true`: 12px over 480ms with the answer 160ms later; `'quick'`: 8px over 420ms), `riseInitial` (off: messages present on mount stay put) and `streaming` (id of an answer still settling: a blinking caret after its text, and `streaming` in the `assistant-head` slot) are opt-in, so the other screens keep their behaviour. Thinking folds as soon as it finishes, as on the original.
 - `ChatStart.vue`: start → chat phases with `title` and `below` slots; exposes `ask`, `reset`, `focus`.
 
 ## Checked against the original
@@ -34,7 +34,7 @@ Motion was compared with getAnimations() and frame sequences in dark and light:
 - The message rise (480 ms, 12px, the answer 160 ms later) and the composer glide (720 ms, cubic-bezier(.22,1,.36,1)).
 - The thinking step times (within about 50 ms of the original) and the stream pace.
 
-The original folds the thinking steps as soon as they finish; ours stays open for 0.9 s, because that delay is set by the shared Thinking State.
+The thinking steps fold as soon as they finish, like the original (Thinking State's `collapseDelay` 0).
 
 ## Open points
 

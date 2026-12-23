@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, shallowRef, useTemplateRef } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import { SETTINGS_GROUPS, settingsToast, type SettingsUser } from './settings'
 import type { ShellGroup } from '../app-shell/shell'
 
@@ -39,16 +39,10 @@ defineSlots<{
   actions?: () => unknown
 }>()
 
-// The status pill sits at the bottom of the page card, so it moves into the shell's main
-const root = useTemplateRef<HTMLElement>('root')
-const main = shallowRef<HTMLElement | null>(null)
-onMounted(() => {
-  main.value = root.value?.querySelector<HTMLElement>('.as-main') ?? null
-})
 </script>
 
 <template>
-  <div ref="root" class="sl-root relative h-full w-full">
+  <div class="sl-root relative h-full w-full">
     <AppShell
       :active="active"
       back="Settings"
@@ -77,15 +71,10 @@ onMounted(() => {
         </p>
         <slot />
       </div>
+      <template #overlay>
+        <ShellToast v-if="settingsToast" :key="settingsToast.id" :icon="settingsToast.type === 'error' ? 'i-hugeicons-alert-circle' : undefined">{{ settingsToast.title }}</ShellToast>
+      </template>
     </AppShell>
-    <Teleport v-if="main" :to="main">
-      <div role="status" class="sl-toast-host">
-        <div v-if="settingsToast" :key="settingsToast.id" class="sl-toast">
-          <UIcon :name="settingsToast.type === 'error' ? 'i-hugeicons-alert-circle' : 'i-hugeicons-tick-02'" class="sl-toast-icon" />
-          <span>{{ settingsToast.title }}</span>
-        </div>
-      </div>
-    </Teleport>
   </div>
 </template>
 
@@ -362,55 +351,6 @@ onMounted(() => {
 }
 
 /* Status pill: rises in, holds, drops out */
-.sl-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  max-width: calc(100% - 40px);
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  color: #fff;
-  font-size: 13px;
-  translate: -50%;
-  pointer-events: none;
-  animation: sl-toast 2200ms var(--as-ease) both;
-}
-:where(.dark, [data-theme="dark"]) .sl-toast {
-  background: rgba(255, 255, 255, 0.9);
-  color: #111113;
-}
-.sl-toast-icon {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-}
-.sl-toast > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@keyframes sl-toast {
-  0% {
-    opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
-  12%,
-  85% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
 
 /* Rows that appear with their switch rise in */
 .sl-rise {
@@ -425,20 +365,6 @@ onMounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .sl-rise {
     animation: none;
-  }
-  .sl-toast {
-    animation-name: sl-toast-fade;
-  }
-}
-
-@keyframes sl-toast-fade {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  12%,
-  85% {
-    opacity: 1;
   }
 }
 

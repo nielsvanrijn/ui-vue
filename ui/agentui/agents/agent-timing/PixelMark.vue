@@ -39,7 +39,7 @@ const cells = computed(() => cellsFor(props.id, props.full, props.pattern))
           left: `${2 + (i % 3) * 4.5}px`,
           top: `${2 + Math.floor(i / 3) * 4.5}px`,
           background: color,
-          animationDelay: twinkle ? `${(Math.floor(i / 3) + (i % 3)) * 140}ms` : undefined,
+          animationDelay: twinkle ? `${(Math.floor(i / 3) + (i % 3)) * 120}ms` : undefined,
         }"
       />
     </template>
@@ -47,7 +47,7 @@ const cells = computed(() => cellsFor(props.id, props.full, props.pattern))
 </template>
 
 <style>
-.pxm-twinkle i { animation: pxm-wave 1.4s ease-in-out infinite; }
+.pxm-twinkle i { animation: pxm-wave 1.2s ease-in-out infinite; }
 @keyframes pxm-wave { 50% { opacity: .2; } }
 @media (prefers-reduced-motion: reduce) {
   .pxm-twinkle i { animation: none; }

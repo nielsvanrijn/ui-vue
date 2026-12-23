@@ -439,7 +439,7 @@ const origin = computed(() => {
           <button
             :ref="setButton('approval')"
             type="button"
-            class="chc-btn chc-label min-w-0 gap-1.5 pr-2.5 pl-2"
+            class="chc-btn chc-label min-w-0 gap-1.5 pr-2.5 pl-2 @max-[400px]:px-1.5"
             :class="[menu === 'approval' && 'chc-open', mode === 'full' && 'chc-danger']"
             :aria-label="`Approval: ${MODES[mode].label}`"
             aria-haspopup="listbox"

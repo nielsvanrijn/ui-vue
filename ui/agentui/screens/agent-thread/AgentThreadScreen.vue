@@ -983,7 +983,7 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
               <!-- The orchestrator -->
               <div v-else class="ath-agent" :data-msg="m.id">
                 <span v-if="!isContinuation(i)" class="ath-who">
-                  <span class="grid size-4 place-items-center"><PixelMark :dots="[1, 0, 1, 0, 1, 0, 1, 0, 1]" color="var(--ath-purple)" :busy="m.streaming" /></span>
+                  <span class="grid size-4 place-items-center"><PixelMark :dots="[1, 0, 1, 0, 1, 0, 1, 0, 1]" color="var(--ath-purple)" :busy="m.streaming" :stagger="90" :dim="0.35" :off-opacity="0.16" /></span>
                   {{ L.orchestrator }}
                   <time class="ath-num text-xs font-normal text-(--as-faint)" :datetime="ready ? new Date(m.at).toISOString() : undefined">{{ ready ? clock(m.at) : '' }}</time>
                 </span>

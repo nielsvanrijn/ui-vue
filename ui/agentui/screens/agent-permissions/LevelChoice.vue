@@ -45,6 +45,7 @@ const items = computed<DropdownMenuItem[]>(() => {
     :width="locked ? undefined : 320"
     :title="locked ? 'A red line – it can\'t do this on its own' : undefined"
     :aria-label="name"
+    click-focus="item"
   >
     <template #trigger="{ triggerProps }">
       <button

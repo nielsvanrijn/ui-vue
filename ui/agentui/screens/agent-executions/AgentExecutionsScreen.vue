@@ -23,6 +23,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea, type ShellUser, type WorkAreaTab } from '../app-shell/shell'
 import AgentMark from '../../agents/handoff-swimlanes/AgentMark.vue'
+import Button from '../../buttons/button/Button.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import { SAMPLE_AGENTS, SAMPLE_OFFSET, SAMPLE_SPEED, STATUS_LABEL, ago, clock, createSample, duration, tokens, usd, type AexAgent, type AexRun, type AexStepState } from './executions'
@@ -328,9 +329,9 @@ function runNow() {
           <button type="button" class="aex-ring flex h-7 items-center gap-[7px] rounded-lg px-[9px] text-[12.5px] text-(--as-muted) hover:text-(--as-ink)" :aria-pressed="live" @click="live = !live">
             <i class="aex-live size-1.5 rounded-full" aria-hidden="true" />Live
           </button>
-          <button type="button" class="aex-ring as-card flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 leading-5 font-medium text-(--as-ink)" @click="runNow">
-            <UIcon name="i-hugeicons-play" class="size-4 text-(--as-muted)" />Run now
-          </button>
+          <Button variant="secondary" icon="i-hugeicons-play" @click="runNow">
+            Run now
+          </Button>
         </span>
       </header>
 

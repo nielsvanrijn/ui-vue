@@ -17,6 +17,10 @@ The component itself (`Tooltip.vue`, `place.ts`) already matched the original's 
 - **Copy:** a click now copies the reply. For 1.6 s the button is named "Copied", shows a check icon, and its tooltip reads "Copied ⌘C", as in the original.
 - **Icons:** the original draws Hugeicons; the demo now uses the same glyphs: `search-01`, `filter-horizontal`, `pin`, `share-08`, `copy-01` / `tick-02`, `thumbs-up`, `refresh` and `more-horizontal` (all `i-hugeicons-*`).
 
+## Variables
+
+`--tipc-duration` (default 140ms) joins the colour and easing variables on `.tipc`, so a screen can tune the entrance through `class`. Agent Inbox Board uses it for its Board/List labels (120ms `ease` after 400ms, measured on the original screen).
+
 ## Open points
 
 - **Icon stroke:** the original draws its Hugeicons with a 1.9 stroke; the Iconify glyphs are 1.5, so ours look slightly lighter.

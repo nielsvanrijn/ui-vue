@@ -122,6 +122,9 @@ const later = (ms: number, fn: () => void) => {
 }
 const current = computed(() => props.steps.findIndex(s => ['active', 'waiting'].includes(runs[s.id]!.state)))
 const waitingStep = computed(() => props.steps.find(s => runs[s.id]!.state === 'waiting'))
+// The approval stays in the work area once decided, with a note in place of its buttons
+const askStep = computed(() => (phase.value === 'waiting' ? waitingStep.value : undefined) ?? props.steps.find(s => s.id === decided.value?.stepId))
+const askStatus = computed(() => (decided.value && decided.value.stepId === askStep.value?.id ? (decided.value.approved ? 'approved' : 'denied') : 'pending'))
 
 function start() {
   reset()
@@ -446,31 +449,28 @@ function go(label: string) {
             <Skeleton :height="86" :radius="10" />
             <span class="flex justify-end gap-1.5"><Skeleton :width="62" :height="26" :radius="7" /><Skeleton :width="92" :height="26" :radius="7" /></span>
           </div>
-          <div v-else-if="waitingStep && phase === 'waiting'" class="arn-ask">
+          <div v-else-if="askStep" class="arn-ask" :data-open="askStatus === 'pending' || undefined">
             <ApprovalCard
-              :key="waitingStep.id"
-              :title="waitingStep.approval!.title"
-              :description="waitingStep.approval!.description"
-              :risk="waitingStep.approval!.risk"
-              :icon="waitingStep.approval!.icon"
-              :details="waitingStep.approval!.details"
-              :label="`Step ${steps.indexOf(waitingStep) + 1} · ${waitingStep.tool}`"
+              :key="askStep.id"
+              :title="askStep.approval!.title"
+              :description="askStep.approval!.description"
+              :risk="askStep.approval!.risk"
+              :icon="askStep.approval!.icon"
+              :details="askStep.approval!.details"
+              :label="`Step ${steps.indexOf(askStep) + 1} · ${askStep.tool}`"
               compact
+              resolved="note"
+              denied-note="You denied this step – the run stopped"
+              :status="askStatus"
               :allow-always="false"
               :on-approve="approve"
               @deny="deny"
             >
               <template #label>
-                Step {{ steps.indexOf(waitingStep) + 1 }}
-                <code class="arn-tool">{{ waitingStep.tool }}</code>
+                Step {{ steps.indexOf(askStep) + 1 }}
+                <code class="arn-tool">{{ askStep.tool }}</code>
               </template>
             </ApprovalCard>
-          </div>
-          <div v-else-if="decided" class="arn-card flex items-center gap-2.5 px-3.5 py-3 text-[13px] text-(--as-ink)" role="status">
-            <span class="arn-num" :data-state="decided.approved ? 'done' : 'failed'" aria-hidden="true">
-              <UIcon :name="decided.approved ? 'i-hugeicons-tick-02' : 'i-hugeicons-cancel-01'" class="size-2.5" />
-            </span>
-            {{ decided.approved ? 'Approved – the draft went to Maya' : 'Denied – nothing was sent' }}
           </div>
           <div v-else class="px-3 py-7">
             <EmptyState bare title="Nothing needs you yet" text="The agent asks here before it sends or books anything." icon="i-hugeicons-notification-01" />
@@ -691,9 +691,11 @@ function go(label: string) {
   box-shadow: var(--as-shadow-card);
 }
 .arn-ask {
-  border-radius: 18px;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--arn-warn) 45%, transparent);
+  border-radius: 19px;
   animation: arn-ask-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.arn-ask[data-open] {
+  box-shadow: 0 0 0 3px rgb(242 138 46 / 0.12);
 }
 @keyframes arn-ask-in {
   from {

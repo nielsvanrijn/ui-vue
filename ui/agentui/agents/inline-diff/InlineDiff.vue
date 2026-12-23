@@ -53,6 +53,8 @@ const changeAt = computed(() => segments.value.flatMap((s, i) => (s.type === 'ch
 const total = computed(() => changeAt.value.length)
 
 const decisions = ref<Decision[]>([])
+// Before mounting, every change is pending
+const stateOf = (i: number): Decision => decisions.value[i] ?? 'pending'
 /** Each step: the changes one decision, Accept all or Reject all decided */
 const history = ref<number[][]>([])
 const reset = () => {
@@ -67,7 +69,7 @@ const highlighted = ref<number | null>(null)
 const focused = ref<number | null>(null)
 const announce = ref('')
 
-const pending = computed(() => decisions.value.flatMap((d, i) => (d === 'pending' ? [i] : [])))
+const pending = computed(() => changeAt.value.flatMap((_, i) => (stateOf(i) === 'pending' ? [i] : [])))
 const left = computed(() => pending.value.length)
 const allDone = computed(() => total.value > 0 && left.value === 0)
 
@@ -244,8 +246,6 @@ defineExpose<InlineDiffHandle>({
   reset,
 })
 
-// Before mounting, every change is pending
-const stateOf = (i: number): Decision => decisions.value[i] ?? 'pending'
 </script>
 
 <template>
@@ -368,8 +368,7 @@ const stateOf = (i: number): Decision => decisions.value[i] ?? 'pending'
   --ui-text-dimmed: rgb(0 0 0 / 0.45);
   --ui-bg: #fff;
   --idf-ring: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.05);
-  --idf-ease: cubic-bezier(0.25, 1, 0.5, 1);
-  --idf-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --idf-out: cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow: var(--idf-ring);
 }
 .dark .idf {
@@ -396,7 +395,7 @@ const stateOf = (i: number): Decision => decisions.value[i] ?? 'pending'
   padding: 1px 2px;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  transition: background-color 350ms ease, color 350ms ease, text-decoration-color 350ms ease, font-size 330ms var(--idf-out), opacity 240ms ease, padding 330ms var(--idf-out), margin 330ms var(--idf-out);
+  transition: background-color 360ms ease, color 360ms ease, text-decoration-color 300ms ease, font-size 460ms var(--idf-out), opacity 300ms ease, padding 460ms var(--idf-out), margin 460ms var(--idf-out);
 }
 .idf-del {
   color: var(--ui-text-dimmed);
@@ -435,11 +434,18 @@ const stateOf = (i: number): Decision => decisions.value[i] ?? 'pending'
 .dark .idf-primary { background: rgb(255 255 255 / 0.9); color: #1c1c1e; }
 .dark .idf-primary:hover { background: #fff; }
 
-.idf-tools, .idf-done { transition: opacity 210ms ease-out 100ms, transform 210ms ease-out 100ms; }
-.idf-tools[data-hidden], .idf-done:not([data-shown]) { opacity: 0; transform: translateY(4px); pointer-events: none; transition-delay: 0s; }
+.idf-tools, .idf-done { transition: opacity 320ms ease 80ms, filter 320ms ease 80ms, transform 460ms var(--idf-out) 80ms; }
+.idf-tools[data-hidden], .idf-done:not([data-shown]) {
+  opacity: 0;
+  filter: blur(2px);
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 260ms ease, filter 260ms ease, transform 420ms var(--idf-out);
+}
+.idf-bar button { transition: opacity 160ms ease; }
 .idf-bar button:disabled { opacity: 0.4; }
 .idf-check { fill: none; stroke: var(--ui-idf-check); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.idf-done[data-shown] .idf-check { animation: idf-draw 360ms var(--idf-ease) 160ms forwards; }
+.idf-done[data-shown] .idf-check { animation: idf-draw 420ms var(--idf-out) 220ms forwards; }
 @keyframes idf-draw { to { stroke-dashoffset: 0; } }
 
 .idf-pop {
@@ -449,7 +455,7 @@ const stateOf = (i: number): Decision => decisions.value[i] ?? 'pending'
   transform: translateY(4px) scale(0.96);
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 140ms ease-out, transform 230ms var(--idf-ease), visibility 0s 230ms;
+  transition: opacity 160ms ease, transform 240ms var(--idf-out), visibility 0s 240ms;
 }
 .idf-pop[data-below] { transform: translateY(-4px) scale(0.96); }
 .dark .idf-pop { background: #232326; box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 28px -10px rgb(0 0 0 / 0.6); }
@@ -459,7 +465,7 @@ const stateOf = (i: number): Decision => decisions.value[i] ?? 'pending'
   visibility: visible;
   transform: none;
   pointer-events: auto;
-  transition: opacity 140ms ease-out, transform 230ms var(--idf-ease), visibility 0s;
+  transition: opacity 160ms ease, transform 280ms var(--idf-out), visibility 0s;
 }
 .idf-kbd {
   display: inline-flex;
@@ -484,7 +490,7 @@ const stateOf = (i: number): Decision => decisions.value[i] ?? 'pending'
   .idf-pb .idf-kbd { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .idf-del, .idf-ins, .idf-tools, .idf-done, .idf-pop, .idf-pop[data-shown] { transition: none; animation: none; }
+  .idf-del, .idf-ins, .idf-tools, .idf-done, .idf-tools[data-hidden], .idf-done:not([data-shown]), .idf-pop, .idf-pop[data-shown], .idf-bar button { transition: none; animation: none; }
   .idf-done[data-shown] .idf-check { animation: none; stroke-dashoffset: 0; }
 }
 </style>

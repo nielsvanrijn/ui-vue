@@ -34,7 +34,7 @@ Motion was compared as frame sequences and text timelines in dark and light:
 - The stream pacing: one word, then two per 65 ms tick.
 - The answer's rise (text, KPIs staggered by 70 ms, chart, next prompts) and the final scroll position.
 
-The original's first chart appears already drawn, while ours draws in through `TrendChart`. That component is shared, so it is left as is.
+The first chart draws in through `TrendChart` (1100 ms clip), as the original's does.
 
 ## Open points
 

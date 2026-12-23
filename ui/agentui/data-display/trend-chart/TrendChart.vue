@@ -312,6 +312,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
                 :style="{
                   height: `${100 - (drawn[si]?.[i] ?? 100)}%`,
                   width: barW,
+                  animationDelay: `${i * 18}ms`,
                   background: s.stroke,
                   opacity: (s.previous ? 0.32 : 1) * (shown != null && active != null && shown !== i ? 0.55 : 1) * (s.faded ? 0.22 : 1),
                 }"
@@ -371,7 +372,8 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
           role="status"
           aria-live="polite"
           :data-on="tipOpen || undefined"
-          :style="shown == null ? undefined : flip ? { right: `calc(${100 - xCenter(shown)}% + 14px)` } : { left: `calc(${xCenter(shown)}% + 14px)` }"
+          :data-flip="flip || undefined"
+          :style="shown == null ? undefined : { left: `${xCenter(shown)}%` }"
         >
           <template v-if="shown != null">
             <p class="m-0 text-[13px] leading-5 font-medium text-(--trc-strong)">
@@ -462,7 +464,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   inset-inline: 0;
   border-top: 1px solid var(--trc-line);
 }
-.trc-svg { animation: trc-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+.trc-svg { animation: trc-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .trc-svg path { transition: opacity 0.2s ease; }
 .trc-svg [data-faded], .trc-dot[data-faded] { opacity: 0.22; }
 .trc-bar {
@@ -470,7 +472,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   border-radius: 3px 3px 1px 1px;
   transform-origin: bottom;
   transition: opacity 160ms;
-  animation: trc-grow 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: trc-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .trc-marks { opacity: 0; transition: opacity 140ms; }
 .trc-marks[data-on] { opacity: 1; }
@@ -503,9 +505,12 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   box-shadow: var(--trc-tip-shadow);
   pointer-events: none;
   opacity: 0;
+  translate: 14px 0;
   transform: translateY(3px) scale(0.98);
-  transition: left 90ms ease-out, right 90ms ease-out, opacity 140ms, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: left 90ms ease-out, opacity 140ms, translate 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Flips through translate, so crossing the middle slides instead of jumping */
+.trc-tip[data-flip] { translate: calc(-100% - 14px) 0; }
 .trc-tip[data-on] { opacity: 1; transform: none; }
 .trc-tip-row {
   display: flex;
@@ -537,7 +542,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 }
 .trc-tag[data-on] { opacity: 1; transform: none; }
 
-@keyframes trc-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes trc-draw { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
 @keyframes trc-grow { from { transform: scaleY(0); } }
 
 @container (max-width: 320px) {

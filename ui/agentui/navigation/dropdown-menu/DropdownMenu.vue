@@ -36,7 +36,9 @@ const props = withDefaults(defineProps<{
   empty?: string
   /** Names the menu when there is no title */
   ariaLabel?: string
-}>(), { align: 'start', side: 'bottom', open: undefined, defaultOpen: false, empty: 'Nothing here yet' })
+  /** Where a pointer click puts the focus: on the menu, or on the checked (else first) item, highlighted as with the keys */
+  clickFocus?: 'menu' | 'item'
+}>(), { align: 'start', side: 'bottom', open: undefined, defaultOpen: false, empty: 'Nothing here yet', clickFocus: 'menu' })
 const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 defineSlots<{
   /** Draws the trigger – spread triggerProps on it, or call toggle yourself */
@@ -108,7 +110,7 @@ function attach() {
   // The focus moves in: onto the checked item (or the first, or the last after ↑), or onto the menu after a click
   const menu = el.querySelector<HTMLElement>(':scope > .dmc__list')
   if (menu && wasClosed) {
-    if (start === 'menu') menu.focus({ preventScroll: true })
+    if (start === 'menu' && props.clickFocus !== 'item') menu.focus({ preventScroll: true })
     else {
       const rows = itemsOf(menu)
       const checked = rows.find(r => r.getAttribute('aria-checked') === 'true')

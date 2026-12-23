@@ -176,12 +176,12 @@ const edges = computed(() => {
   return out
 })
 
-// A light runs along each live handoff; the ones after the first start a beat later
+// A light runs along each live handoff, 6ms per px within 0.7–1.6s; the ones after the first start a beat later
 const comets = computed(() => {
   let i = 0
   return new Map(edges.value.filter(e => e.state === 'live').map(e => [e.key, {
-    dur: `${Math.round(414 + 2.3 * (e.len + 56))}ms`,
-    delay: `${285 + 300 * i++}ms`,
+    dur: `${Math.round(Math.min(1600, Math.max(700, 6 * e.len)))}ms`,
+    delay: `${300 * i++}ms`,
   }]))
 })
 
@@ -390,7 +390,7 @@ watch(() => props.tasks, () => {
             :data-state="e.state"
             :style="{ '--hs-ec': e.color }"
           >
-            <path class="hs-path" :d="e.d" pathLength="1" :style="{ animationDelay: `${e.col * 70 + 110}ms` }" />
+            <path class="hs-path" :d="e.d" pathLength="1" :style="{ animationDelay: `${e.col * 70 + 120}ms` }" />
             <g v-if="e.state === 'live'" class="hs-comet" :style="{ '--hs-cd': comets.get(e.key)?.dur, '--hs-cl': comets.get(e.key)?.delay }">
               <path
                 v-for="k in 8"
@@ -400,7 +400,7 @@ watch(() => props.tasks, () => {
               />
             </g>
           </g>
-          <g v-for="e in edges" :key="`h${e.key}`" class="hs-edge" :data-state="e.state" :style="{ '--hs-ec': e.color }">
+          <g v-for="e in edges" :key="`h${e.key}`" class="hs-edge hs-heads" :data-state="e.state" :data-seen="seen || undefined" :style="{ '--hs-ec': e.color, '--hs-hd': `${e.col * 70 + 520}ms` }">
             <path class="hs-knock" :d="`M${e.tx - 8} ${e.ty - 4}L${e.tx - 1} ${e.ty}L${e.tx - 8} ${e.ty + 4}Z`" />
             <path class="hs-head" :d="`M${e.tx - 8} ${e.ty - 4}L${e.tx - 1} ${e.ty}L${e.tx - 8} ${e.ty + 4}Z`" />
           </g>
@@ -593,25 +593,27 @@ watch(() => props.tasks, () => {
 .hs-edges { will-change: transform; }
 .hs-edge { color: var(--hs-faint); transition: color 300ms ease; }
 .hs-edge[data-state="done"] { color: var(--hs-ink); }
-.hs-edge[data-state="live"] { color: color-mix(in srgb, var(--hs-ec) 70%, transparent); }
+.hs-edge[data-state="live"] { color: color-mix(in oklab, var(--hs-ec) 70%, transparent); }
 .hs-path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* Dashes scale with the line: the path is one unit long */
 .hs-edge[data-state="next"] .hs-path { stroke-dasharray: 0.012 0.018; }
 .hs-edge:not([data-state="next"]) .hs-path { stroke-dasharray: 1; animation: hs-draw 520ms var(--hs-ease) backwards; }
 .hs-head { fill: currentColor; }
 .hs-knock { fill: var(--ui-bg); stroke: var(--ui-bg); stroke-width: 3; stroke-linejoin: round; }
+.hs-heads[data-seen] path { animation: hs-fade 240ms ease var(--hs-hd) backwards; }
 /* A short light with a fading tail: eight stacked dashes that end at the same point */
 .hs-comet path {
   fill: none;
   stroke: var(--hs-ec);
   stroke-width: 1.5;
+  stroke-opacity: 0.24;
   stroke-dashoffset: var(--hs-a);
   filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--hs-ec) 35%, transparent));
-  animation: hs-comet var(--hs-cd) cubic-bezier(0.5, 0, 0.3, 1) var(--hs-cl) infinite backwards;
+  animation: hs-comet var(--hs-cd) cubic-bezier(0.45, 0, 0.3, 1) var(--hs-cl) infinite backwards;
 }
 .hs-dot { fill: var(--hs-box); stroke-width: 1.5; stroke: var(--hs-faint); transition: stroke 300ms ease; }
 .hs-dot[data-state="done"] { stroke: var(--hs-ink); }
-.hs-dot[data-state="live"] { stroke: color-mix(in srgb, var(--hs-ec) 70%, transparent); }
+.hs-dot[data-state="live"] { stroke: color-mix(in oklab, var(--hs-ec) 70%, transparent); }
 .hs-dot[data-seen] { animation: hs-fade 240ms ease backwards; }
 
 /* Boxes */
@@ -630,7 +632,7 @@ watch(() => props.tasks, () => {
   overflow-wrap: anywhere;
 }
 .hs-glyph { display: inline-grid; width: 12px; height: 12px; margin: 1.5px 5px 0 0; vertical-align: top; }
-.hs-box[data-seen] { animation: hs-settle 360ms var(--hs-ease) backwards; }
+.hs-box[data-seen] { animation: hs-in 360ms var(--hs-ease) backwards; }
 .hs-box[data-status="done"] {
   color: var(--ui-text-muted);
   background:
@@ -686,7 +688,7 @@ watch(() => props.tasks, () => {
 .hs-gate-ico { color: var(--ui-text); }
 .hs-gate[data-status="waiting"] .hs-gate-ico { color: var(--ui-hs-amber-ink); }
 .hs-gate[data-status="failed"] .hs-gate-ico { color: var(--ui-hs-red); }
-.hs-gate[data-seen], .hs-circle[data-seen] { animation: hs-settle 360ms var(--hs-ease) backwards; }
+.hs-gate[data-seen], .hs-circle[data-seen] { animation: hs-in 360ms var(--hs-ease) backwards; }
 .hs-pill { background: var(--hs-box); box-shadow: var(--hs-ring); color: var(--ui-text-dimmed); }
 .hs-gate[data-status="waiting"] .hs-pill { background: linear-gradient(var(--ui-hs-amber-bg), var(--ui-hs-amber-bg)), var(--hs-box); box-shadow: none; color: var(--ui-hs-amber-ink); }
 .hs-gate[data-status="done"] .hs-pill { color: var(--ui-text-muted); }
@@ -714,7 +716,8 @@ watch(() => props.tasks, () => {
 .dark .hs-primary { background: rgb(255 255 255 / 0.9); color: #1c1c1e; }
 
 @keyframes hs-fade { from { opacity: 0; } }
-@keyframes hs-settle { from { opacity: 0; translate: 0 3px; scale: 0.97; } }
+/* Nodes sit centred on their lane with translateY(-50%) inline */
+@keyframes hs-in { from { opacity: 0; transform: translateY(-50%) scale(0.94); } to { opacity: 1; transform: translateY(-50%); } }
 @keyframes hs-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes hs-comet { from { stroke-dashoffset: var(--hs-a); } to { stroke-dashoffset: var(--hs-b); } }
 @keyframes hs-sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
@@ -725,7 +728,7 @@ watch(() => props.tasks, () => {
 }
 @keyframes hs-lift { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) {
-  .hs-path, .hs-dot, .hs-box, .hs-gate, .hs-circle, .hs-box::after, .hs-diamond::before, .hs-run-dot, .hs-card { animation: none !important; }
+  .hs-path, .hs-dot, .hs-heads path, .hs-box, .hs-gate, .hs-circle, .hs-box::after, .hs-diamond::before, .hs-run-dot, .hs-card { animation: none !important; }
   .hs-comet { display: none; }
 }
 </style>

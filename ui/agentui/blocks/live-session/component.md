@@ -30,7 +30,7 @@ Screenshots of the live page and ours in dark and light at 1400px, the Researche
 - Same parts and data: tabs, messages, Team plan (4 agents, Step 3 of 5, Running · 9m 03s), Shared context with Opus 5.5, 200K tokens, 30 × 4 cells, pink Memory.
 - Picking an agent fades the other messages and the other steps (opacity 0.4), as in the original.
 - The demo loops like the original's (about 18 s): it opens on the Writer typing its question (Step 2 of 5, 51.7K), each message types for 0.65 s with 0.79 s between, the context grows as an agent starts writing, the Orchestrator's preview-deploy message ends the loop on Step 5 and a new loop starts fresh after 5.25 s. Answering from the composer finishes your step.
-- Frame sequences of the loop and its first frame, dark and light, side by side with the original. The plan's clocks are rendered on the server too, and the stream starts at its side-by-side height, so nothing jumps on hydration.
+- Frame sequences of the loop and its first frame, dark and light, side by side with the original. The plan's clocks are rendered on the server too, and the layout is CSS only (the container query plus Collaboration Stream's `fill`), so the server render matches the hydrated one at every width (checked with JavaScript off at 1440, 1100, 700 and 420).
 
 Differences:
 - The plan is our own compact card (styled like Agent Steering's plan), because Agent Steering always shows its steering composer.

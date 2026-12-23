@@ -339,7 +339,7 @@ function pace(r: Row) {
             :class="openId && openId !== r.lane.id && 'opacity-35'"
             :style="{ left: `${x(r.start)}px`, top: `${top(r)}px`, width: `${geo(r).full}px`, height: `${BAR_TOP + BAR_H}px` }"
           >
-            <span class="rmp-name absolute top-0 left-0 flex h-5 items-center whitespace-nowrap" :style="{ animationDelay: `${r.i * 70 + 200}ms` }">
+            <span class="rmp-name absolute top-0 left-0 flex h-5 items-center whitespace-nowrap" :style="{ animationDelay: `${Math.min(r.i, 8) * 70 + 200}ms` }">
               <UIcon
                 v-if="r.lane.icon"
                 :name="r.lane.icon"
@@ -359,7 +359,7 @@ function pace(r: Row) {
             </span>
 
             <!-- Bar -->
-            <span class="rmp-bar absolute left-0" :style="{ top: `${BAR_TOP}px`, height: `${BAR_H}px`, width: `${geo(r).full}px`, animationDelay: `${r.i * 70 + 100}ms` }">
+            <span class="rmp-bar absolute left-0" :style="{ top: `${BAR_TOP}px`, height: `${BAR_H}px`, width: `${geo(r).full}px`, animationDelay: `${Math.min(r.i, 8) * 70 + 100}ms` }">
               <span
                 class="rmp-rest absolute inset-y-0 left-0"
                 :class="late(r) ? 'rounded-l-[4px]' : 'rounded-[4px]'"
@@ -389,7 +389,7 @@ function pace(r: Row) {
               :key="m.date"
               class="rmp-mark absolute size-2 rotate-45 rounded-[1.5px]"
               :class="m.done && 'rmp-mark-done'"
-              :style="{ left: `${x(dayOf(m.date) ?? r.start) - x(r.start) - 4}px`, top: `${BAR_TOP + BAR_H / 2 - 4}px`, animationDelay: `${r.i * 70 + 700}ms` }"
+              :style="{ left: `${x(dayOf(m.date) ?? r.start) - x(r.start) - 4}px`, top: `${BAR_TOP + BAR_H / 2 - 4}px`, animationDelay: `${Math.min(r.i, 8) * 70 + 700}ms` }"
               :title="`${m.label} – ${fmtDay(dayOf(m.date) ?? r.start)}`"
             />
             <button

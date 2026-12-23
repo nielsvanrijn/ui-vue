@@ -21,6 +21,7 @@ function userMenu(user: ShellUser, pick: (label: string) => void): DropdownMenuI
     icon,
     onSelect: () => pick(label),
     children: children && [children.map(c => ({ label: c, onSelect: () => pick(`${label}: ${c}`) }))],
+    ui: children && { content: 'as-vars as-menu-sub' },
   })
   return [
     [{ type: 'label', slot: 'account' as const, label: user.name }],
@@ -37,6 +38,7 @@ function workspaceMenu(workspace: string, pick: (label: string) => void): Dropdo
     icon,
     onSelect: () => pick(label),
     children: children && [children.map(c => ({ label: c, onSelect: () => pick(`${label}: ${c}`) }))],
+    ui: children && { content: 'as-vars as-menu-sub' },
   })
   return [
     [item('Invite people', 'i-hugeicons-user-add-01')],
@@ -463,7 +465,7 @@ onBeforeUnmount(() => {
             </template>
           </slot>
         </nav>
-        <UDropdownMenu :items="userItems" :content="{ side: 'right', align: 'end' }" :ui="{ content: 'as-vars w-[320px]' }">
+        <UDropdownMenu :items="userItems" :content="{ side: 'right', align: 'end' }" :ui="{ content: 'as-vars as-menu w-[320px]' }">
           <button type="button" class="mt-auto grid size-[30px] place-items-center rounded-lg hover:bg-(--as-chip)" :aria-label="`Account: ${user.name}`">
             <img v-if="user.avatar" :src="user.avatar" alt="" class="size-[21px] rounded-full object-cover">
             <span v-else class="as-initials">{{ initials(user.name) }}</span>
@@ -485,7 +487,7 @@ onBeforeUnmount(() => {
               <UIcon name="i-hugeicons-arrow-left-01" class="size-[15px] shrink-0 text-(--as-muted)" />
               <span class="truncate">{{ back }}</span>
             </button>
-            <UDropdownMenu v-else :items="workspaceItems" :content="{ align: 'start' }" :ui="{ content: 'as-vars min-w-[240px]' }">
+            <UDropdownMenu v-else :items="workspaceItems" :content="{ align: 'start' }" :ui="{ content: 'as-vars as-menu min-w-[240px]' }">
               <button type="button" class="flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg px-1.5 text-sm font-medium text-(--as-ink) hover:bg-(--as-chip) data-[state=open]:bg-(--as-chip)">
                 <span class="as-logo mr-px"><slot name="logo">{{ workspace[0] }}</slot></span>
                 <span class="truncate" :title="workspace">{{ workspace }}</span>
@@ -567,7 +569,7 @@ onBeforeUnmount(() => {
           <slot name="sidebar-cards">
             <SideCards v-if="sideCards" @changelog="emit('menu', 'Changelog')" />
           </slot>
-          <UDropdownMenu :items="userItems" :content="{ side: 'top', align: 'start' }" :ui="{ content: 'as-vars w-[320px]' }">
+          <UDropdownMenu :items="userItems" :content="{ side: 'top', align: 'start' }" :ui="{ content: 'as-vars as-menu w-[320px]' }">
             <button type="button" class="flex h-[34px] w-full items-center gap-[7px] rounded-lg px-1.5 text-left font-medium text-(--as-ink) hover:bg-(--as-chip) data-[state=open]:bg-(--as-chip)">
               <img v-if="user.avatar" :src="user.avatar" alt="" class="size-[21px] shrink-0 rounded-full object-cover">
               <span v-else class="as-initials">{{ initials(user.name) }}</span>
@@ -673,7 +675,7 @@ onBeforeUnmount(() => {
         <header class="as-panel-head flex h-12 shrink-0 items-center justify-between gap-1 pr-1.5 pl-1">
           <div class="flex min-w-0 items-center gap-0.5">
             <div class="as-tabs flex min-w-0 items-center gap-0.5 overflow-x-auto p-0.5" role="tablist" :aria-label="panelTitle">
-              <UContextMenu v-for="tab in wa.tabs.value" :key="tab.key" :items="tabMenu(tab)">
+              <UContextMenu v-for="tab in wa.tabs.value" :key="tab.key" :items="tabMenu(tab)" :ui="{ content: 'as-vars as-menu' }">
                 <span class="as-tab relative flex h-7 max-w-[156px] min-w-[92px] shrink rounded-[7px]" :data-on="wa.active.value === tab.key || undefined">
                   <button
                     :ref="el => setTabRef(tab.key, el)"
@@ -755,7 +757,7 @@ onBeforeUnmount(() => {
       </aside>
     </template>
 
-    <UModal v-model:open="searchOpen" title="Search" :ui="{ content: 'max-w-lg' }">
+    <UModal v-model:open="searchOpen" title="Search" :ui="{ overlay: 'as-vars as-cmd-overlay', content: 'as-vars as-cmd max-w-lg' }">
       <template #content>
         <UCommandPalette :groups="searchGroups" placeholder="Search…" class="h-80" @update:open="searchOpen = $event" />
       </template>
@@ -1050,6 +1052,41 @@ onBeforeUnmount(() => {
 /* Long names fade out instead of ending in an ellipsis */
 .as-tab-name {
   mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+}
+
+/* Menus and the search palette open as the original's (scale in and drift over 220ms) and close at once */
+.as-menu[data-state="open"] {
+  animation: as-menu-in 0.22s var(--as-ease);
+}
+.as-menu[data-side="top"] {
+  --as-menu-dy: 4px;
+}
+.as-menu-sub[data-state="open"] {
+  animation: as-menu-sub-in 0.16s var(--as-ease);
+}
+.as-cmd-overlay[data-state="open"] {
+  animation: as-fade-in 0.2s ease;
+}
+.as-cmd[data-state="open"] {
+  animation: as-cmd-in 0.26s var(--as-ease);
+}
+:is(.as-menu, .as-menu-sub, .as-cmd-overlay, .as-cmd)[data-state="closed"] {
+  animation: none;
+}
+@keyframes as-menu-in {
+  from { opacity: 0; transform: scale(0.96) translateY(var(--as-menu-dy, -4px)); }
+}
+@keyframes as-menu-sub-in {
+  from { opacity: 0; transform: scale(0.98); }
+}
+@keyframes as-cmd-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+@keyframes as-fade-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.as-menu, .as-menu-sub, .as-cmd-overlay, .as-cmd)[data-state="open"] { animation: none; }
 }
 
 /* Page layout helpers for screens inside the shell */

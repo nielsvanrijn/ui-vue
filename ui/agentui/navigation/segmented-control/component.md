@@ -13,6 +13,10 @@ The port already matched the original closely. Final average diff over 150 match
 
 - **Board icon:** the original draws its own icons (stroke 1.6). For "Board" it shows a tall column next to a short one. Ours used `i-lucide-columns-2`, a split square, which looked clearly different. No lucide icon has that exact shape, so the demo now uses `i-lucide-pause`, two separate columns, which is the closest in outline.
 
+## Options beyond the original demo
+
+- `motion="slide"`: the pill moves as one piece, `transform` and `width` over 340 ms `cubic-bezier(0.22, 1, 0.36, 1)`, without the edge stretch or the press shrink. This is how the original's Settings · Members tabs move (measured with `getAnimations()`). Left out, the stretch stays as in the original component. Settings Members uses it.
+
 ## Open points
 
 - **Icon stroke:** the original's icons use stroke 1.6, while lucide icons are drawn at 2. Our List, Board and Calendar icons look slightly bolder, which shows in both modes.

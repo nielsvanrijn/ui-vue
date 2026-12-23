@@ -310,7 +310,7 @@ const longDate = (k: string) => {
                   </template>
                 </UPopover>
               </div>
-              <UPopover :content="{ align: 'end', sideOffset: 6 }" :ui="{ content: 'as-vars sdl-root sdl-pop-in w-[300px] bg-transparent shadow-none ring-0' }">
+              <UPopover :content="{ align: 'end', sideOffset: 6 }" :ui="{ content: 'as-vars sdl-root sdl-pop-in bg-transparent shadow-none ring-0' }">
                 <button type="button" class="sdl-filter">
                   <UIcon name="i-hugeicons-filter" class="size-[15px] text-(--as-muted)" />
                   {{ picked.length ? `Filter · ${picked.length}` : 'Filter' }}

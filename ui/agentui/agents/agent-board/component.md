@@ -21,17 +21,19 @@ Our Agent Board now looks the same as the original's frame by frame in dark mode
   - The folder icon is now theirs: a two-tone blue folder.
   - The OpenAI/Codex logo is already white, so I didn't touch it.
 - **New options on the component:** an `agent-icon` slot and a `project-icon` slot (the agent one gives you the size), and a `color` on a project's source. The demo uses these for the badges and logos.
-- **Motion:**
-  - An agent's update count now goes up when the spark reaches the project, not when it starts.
-  - Counts slide up and blur in.
-  - When a project starts needing you, the whole card content blurs in, including the footer.
+- **Motion** (re-checked against the original's `getAnimations()` timings and frame sequences, dark and light, here and on Agent / HQ):
+  - Entrance: lines draw over 700ms `cubic-bezier(.32,.72,.24,1)` (dash offset 1 → 0), ports fade in over 300ms after 200ms, bars grow over 420ms and the faces on project cards fade over 300ms. Texts have no entrance.
+  - A new update runs one spark along its whole route, straight through the cards: ten short dashes fading towards the tail, easing in and out, 5.5ms per px it descends. The agent, lead and project count it once the spark's head passes into the project; outputs when it ends.
+  - A changed text blurs out upwards (260ms) while the new one blurs in from below (460ms after 80ms).
+  - When a project starts needing you, "Needs you" and Review blur in over 420ms (Review 60ms later); the note box and lines change colour over 240ms and 200ms.
+  - Status dots change over 240ms.
   - Numbers use fixed-width digits; this is also what puts the spaces around hyphens, as in "billing - api".
 - **Demo:** it now runs their sequence:
   - Same starting state, then their 10 updates in the same order, one every 1.7 s, then a reset.
   - Claude asks for a sign-off on billing-api, and the question is cleared just before "Merged #603 after your sign-off".
   - An agent shows as working for 4.2 s after each of its updates.
 
-Two small differences remain. The Intercom bars are a little thicker than theirs, because I used the installed Simple Icons logo on a white backing. Their spark is a lit stretch of the line, ours is a glowing dash, which only shows during the moment it travels.
+One small difference remains: the Intercom bars are a little thicker than theirs, because I used the installed Simple Icons logo on a white backing.
 
 ## Options
 
@@ -40,10 +42,10 @@ Two small differences remain. The Intercom bars are a little thicker than theirs
   - Counts sit beside the names. Leads show "3 agents · N updates" (the updates of the agents they lead).
   - Leads and destinations are 232px wide and centred.
   - Leads only show their count in `compact`, where it fits on the line. The default demo is unchanged.
+- Lines between two rows split the gap evenly: n lanes, n + 1 spaces. A lead's lines share one lane, as do the lines out of one output. Lines from a lead take the colour of the agent they reach, and lines into a destination the colour of the output's first update.
 
 ## Open points
 
 - The Intercom bars are slightly thicker than the original's (Simple Icons logo on a white backing).
-- The spark is a glowing dash that only shows while it travels; the original lights up a stretch of the line.
 - Some colours are hard-coded; consider moving them to theme tokens or component-scoped CSS variables.
 - The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

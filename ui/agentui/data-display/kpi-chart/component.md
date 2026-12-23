@@ -29,7 +29,7 @@ KPI Chart now looks frame-identical to the original in dark mode. The original d
   - The footer has 10px × 16px padding under a 1px divider.
 - **Axis:** y labels are left-aligned, not right-aligned. Gridlines are 1px borders at the exact tick rows instead of SVG lines, which landed 2px higher.
 - **Delta badge:** corners are 5px, text is `#5fc88a` on a 14% green tint (`#1e8a4f` on 8% in light), and the badge no longer uses the theme's success tokens.
-- **Line draw:** the reveal now runs over 1100ms with an ease-out-expo curve and ends at a slightly negative right inset. It used to run over 900ms.
+- **Line draw:** the reveal runs over 1100ms with `cubic-bezier(0.22, 1, 0.36, 1)` and ends at a slightly negative right inset, as `getAnimations()` reports on the original (and in evals). The curve now sits on the animation itself: set inside the keyframe through a custom property it fell back to `ease`.
 - **Hover cursor:**
   - The guide is a 1px border from 4px above to 4px below the plot.
   - The dots are 8px with a 2px ring in the card colour. They were 7px with a 1.5px ring.

@@ -37,6 +37,8 @@ export interface SegmentedControlProps<V extends string = string> {
   fullWidth?: boolean
   /** radio: a radiogroup · tabs: a tablist that switches panels */
   kind?: 'radio' | 'tabs'
+  /** stretch: the edges glide apart and the pill shrinks while pressed · slide: one 340ms slide of position and width, no press shrink */
+  motion?: 'stretch' | 'slide'
   disabled?: boolean
   ariaLabel?: string
   ariaLabelledby?: string
@@ -48,6 +50,7 @@ const props = withDefaults(defineProps<SegmentedControlProps<T>>(), {
   variant: 'buttons',
   fullWidth: false,
   kind: 'radio',
+  motion: 'stretch',
   disabled: false,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: T], 'change': [value: T] }>()
@@ -127,11 +130,23 @@ function place(animate: boolean) {
     w = content.offsetWidth
   }
   const instant = !p.dataset.ready || (!animate && !gliding)
+  p.style.opacity = '1'
+  if (props.motion === 'slide') {
+    if (instant) p.style.transition = 'none'
+    p.style.left = p.style.right = ''
+    p.style.transform = `translateX(${x}px)`
+    p.style.width = `${w}px`
+    if (instant) {
+      p.dataset.ready = '1'
+      void p.offsetWidth
+      p.style.transition = ''
+    }
+    return
+  }
   const prev = Number.parseFloat(p.style.left) || 0
   // The edge facing the target leads, the other trails – the stretch
   if (!instant && x !== prev) p.dataset.dir = x > prev ? 'right' : 'left'
   if (instant) p.style.transition = 'none'
-  p.style.opacity = '1'
   p.style.left = `${x}px`
   p.style.right = `${t.clientWidth - x - w}px`
   if (instant) {
@@ -190,7 +205,7 @@ onMounted(() => {
   // Width transitions only after the first measure, so nothing grows in on load
   readyFrame = requestAnimationFrame(() => root.value?.setAttribute('data-ready', ''))
 })
-watch(() => [options.value.length, props.fullWidth, variant.value, size.value], () => nextTick(observe))
+watch(() => [options.value.length, props.fullWidth, variant.value, size.value, props.motion], () => nextTick(observe))
 onBeforeUnmount(() => {
   ro?.disconnect()
   cancelAnimationFrame(frame)
@@ -202,7 +217,7 @@ onBeforeUnmount(() => {
 watch(current, async () => {
   gliding = true
   clearTimeout(glideTimer)
-  glideTimer = setTimeout(() => (gliding = false), 240)
+  glideTimer = setTimeout(() => (gliding = false), props.motion === 'slide' ? 360 : 240)
   await nextTick()
   place(true)
   reveal(true)
@@ -286,6 +301,7 @@ function onPointerup(e: PointerEvent) {
     class="segc"
     :data-size="size"
     :data-variant="variant"
+    :data-motion="motion === 'slide' ? 'slide' : undefined"
     :data-full="fullWidth || undefined"
     :data-disabled="disabled || undefined"
   >
@@ -504,7 +520,8 @@ function onPointerup(e: PointerEvent) {
 }
 .segc-pill[data-dir="right"] { transition-duration: 220ms, 160ms, 120ms, 120ms; }
 .segc-pill[data-dir="left"] { transition-duration: 160ms, 220ms, 120ms, 120ms; }
-.segc[data-pressed]:not([data-variant="underline"]) .segc-pill { scale: 0.97; }
+.segc[data-pressed]:not([data-variant="underline"]):not([data-motion]) .segc-pill { scale: 0.97; }
+.segc[data-motion="slide"] .segc-pill { right: auto; transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 120ms ease; }
 
 /* Buttons: reaches a few px past its box so focus rings are never clipped, yet lines up with its neighbours */
 .segc[data-variant="buttons"] { --segc-pad: var(--segc-ring); margin: calc(var(--segc-ring) * -1); max-width: calc(100% + var(--segc-ring) * 2); }

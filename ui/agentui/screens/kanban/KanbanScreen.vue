@@ -35,6 +35,7 @@ export interface KanbanScreenProps {
 <script setup lang="ts">
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import { initials } from '../app-shell/shell'
 import Dialog from '../../feedback/dialog/Dialog.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -309,342 +310,343 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
 </script>
 
 <template>
-  <AppShell
-    :active="active"
-    :workspace="workspace"
-    :user="user"
-    :nav="KANBAN_NAV"
-    :groups="KANBAN_GROUPS"
-    @navigate="active = $event; emit('navigate', $event)"
-  >
-    <template #overlay>
-      <div v-if="toast" :key="toast.id" class="kbn-toast" role="status">
-        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />{{ toast.text }}
-      </div>
-    </template>
-    <div ref="bar" class="kbn">
-      <!-- An open issue takes the page -->
-      <template v-if="issue">
-        <header class="kbn-bar">
-          <span class="kbn-path">
-            <span>Inbox</span><i>/</i><button type="button" class="kbn-crumb" @click="openId = null">Overview</button><i>/</i>
-            <b><span class="kbn-num">#{{ issue.number }}</span> {{ issue.title }}</b>
-            <button type="button" class="as-icon-btn kbn-star" :aria-pressed="starred" aria-label="Add to favorites" @click="starred = !starred">
-              <UIcon :name="starred ? 'i-hugeicons-star' : 'i-hugeicons-star'" class="size-[15px]" />
-            </button>
-          </span>
-          <span class="kbn-tools">
-            <span class="kbn-pos">{{ issueIndex + 1 }} / {{ ordered.length }}</span>
-            <button type="button" class="as-icon-btn" aria-label="Previous issue" :disabled="issueIndex <= 0" @click="step(-1)"><UIcon name="i-hugeicons-arrow-up-01" class="size-4" /></button>
-            <button type="button" class="as-icon-btn" aria-label="Next issue" :disabled="issueIndex >= ordered.length - 1" @click="step(1)"><UIcon name="i-hugeicons-arrow-down-01" class="size-4" /></button>
-            <button type="button" class="as-icon-btn" aria-label="Close issue" @click="openId = null"><UIcon name="i-hugeicons-multiplication-sign" class="size-4" /></button>
-          </span>
-        </header>
-        <div class="kbn-issue">
-          <div class="kbn-main">
-            <input v-model="issue.title" class="kbn-title" aria-label="Title" dir="auto">
-            <textarea v-model="issue.description" class="kbn-desc" aria-label="Description" placeholder="Add a description…" rows="2" dir="auto" />
-            <div class="kbn-acts">
-              <button type="button" class="kbn-ghost"><UIcon name="i-hugeicons-attachment" class="size-3.5" />Attach</button>
-              <button type="button" class="kbn-ghost" @click="copyLink"><UIcon name="i-hugeicons-link-01" class="size-3.5" />Copy link</button>
-            </div>
-            <section class="kbn-block" aria-labelledby="kbn-subs">
-              <h2 id="kbn-subs">Sub-issues <span class="kbn-pill">{{ issue.subs.filter(s => s.done).length }}/{{ issue.subs.length }}</span></h2>
-              <ul class="kbn-subs">
-                <li v-for="(s, i) in issue.subs" :key="i">
-                  <button type="button" role="checkbox" :aria-checked="s.done" class="kbn-check" :aria-label="s.title" @click="s.done = !s.done">
-                    <UIcon v-if="s.done" name="i-hugeicons-checkmark-circle-02" class="size-4" />
-                  </button>
-                  <span :class="s.done && 'kbn-done'">{{ s.title }}</span>
-                </li>
-                <li v-if="addingSub">
-                  <span class="kbn-check" aria-hidden="true" />
-                  <input v-model="newSub" class="kbn-subin" placeholder="Sub-issue title" aria-label="New sub-issue" autofocus @keydown.enter="addSub" @keydown.esc="addingSub = false" @blur="addSub">
-                </li>
-              </ul>
-              <button type="button" class="kbn-ghost kbn-add" @click="addingSub = true"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" />Add sub-issue</button>
-            </section>
-            <section class="kbn-block" aria-labelledby="kbn-act">
-              <h2 id="kbn-act">Activity <button type="button" class="kbn-unsub">Unsubscribe</button></h2>
-              <ul class="kbn-activity" aria-live="polite">
-                <template v-for="(a, i) in issue.activity" :key="i">
-                  <li v-if="a.comment" class="kbn-comment" :data-new="a.when === 'just now' || undefined">
-                    <span class="kbn-who"><span class="kbn-av">{{ initials(a.who) }}</span><b>{{ a.who }}</b><span class="kbn-when">{{ a.when }}</span></span>
-                    <p dir="auto">{{ a.text }}</p>
-                  </li>
-                  <li v-else class="kbn-event">
-                    <span class="kbn-av">{{ initials(a.who) }}</span><span><b>{{ a.who }}</b> {{ a.text }} · {{ a.when }}</span>
-                  </li>
-                </template>
-              </ul>
-              <div class="kbn-composer">
-                <textarea v-model="comment" placeholder="Leave a comment…" aria-label="Comment" rows="2" @keydown.enter.meta.prevent="send" @keydown.enter.ctrl.prevent="send" />
-                <span class="kbn-composer-bar">
-                  <button type="button" class="as-icon-btn" aria-label="Attach a file"><UIcon name="i-hugeicons-attachment" class="size-3.5" /></button>
-                  <button type="button" class="kbn-send" aria-label="Send comment" :disabled="!comment.trim()" @click="send"><UIcon name="i-hugeicons-arrow-up-02" class="size-3.5" /></button>
-                </span>
-              </div>
-            </section>
-          </div>
-          <aside class="kbn-details" aria-label="Details">
-            <p class="kbn-details-cap">Details</p>
-            <dl>
-              <div>
-                <dt>Status</dt>
-                <dd>
-                  <UDropdownMenu :items="statusItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
-                    <button type="button" class="kbn-prop">
-                      <svg v-if="issue.status" class="kbn-status" :data-status="issue.status" viewBox="0 0 14 14" aria-hidden="true">
-                        <template v-if="issue.status === 'attention'"><path d="M7 2.2 12.4 11.4H1.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /></template>
-                        <circle v-else-if="issue.status === 'fixed'" cx="7" cy="7" r="3.5" fill="currentColor" />
-                        <template v-else><circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3" /><path :d="issue.status === 'review' ? 'M7 3.4A3.6 3.6 0 0 1 7 10.6Z' : 'M7 3.4A3.6 3.6 0 0 1 10.6 7H7Z'" fill="currentColor" /></template>
-                      </svg>
-                      {{ issue.status ? STATUS_LABEL[issue.status] : 'None' }}
-                    </button>
-                  </UDropdownMenu>
-                </dd>
-              </div>
-              <div>
-                <dt>Priority</dt>
-                <dd>
-                  <UDropdownMenu :items="priorityItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
-                    <button type="button" class="kbn-prop">
-                      <svg class="kbn-mark" :data-tone="toneOf(issue.column)" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[toneOf(issue.column)] || undefined" /></svg>
-                      {{ colLabel(issue.column) }}
-                    </button>
-                  </UDropdownMenu>
-                </dd>
-              </div>
-              <div>
-                <dt>Assignee</dt>
-                <dd>
-                  <UDropdownMenu :items="assigneeItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
-                    <button type="button" class="kbn-prop"><span v-if="issue.assignee" class="kbn-av">{{ initials(issue.assignee) }}</span>{{ issue.assignee ?? 'Nobody' }}</button>
-                  </UDropdownMenu>
-                </dd>
-              </div>
-              <div>
-                <dt>Labels</dt>
-                <dd>
-                  <span v-for="l in issue.labels" :key="l" class="kbn-label">{{ l }}</span>
-                  <UDropdownMenu :items="labelItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
-                    <button type="button" class="as-icon-btn size-6!" aria-label="Edit labels"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" /></button>
-                  </UDropdownMenu>
-                </dd>
-              </div>
-              <div>
-                <dt>Project</dt>
-                <dd>
-                  <UDropdownMenu :items="projectItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
-                    <button type="button" class="kbn-prop"><UIcon name="i-hugeicons-cube" class="size-3.5 text-(--as-muted)" />{{ issue.project ?? 'None' }}</button>
-                  </UDropdownMenu>
-                </dd>
-              </div>
-            </dl>
-            <p class="kbn-meta">#{{ issue.number }} · created 3 days ago</p>
-          </aside>
-        </div>
+  <div class="as-vars relative h-full w-full">
+    <AppShell
+      :active="active"
+      :workspace="workspace"
+      :user="user"
+      :nav="KANBAN_NAV"
+      :groups="KANBAN_GROUPS"
+      @navigate="active = $event; emit('navigate', $event)"
+    >
+      <template #overlay>
+        <ShellToast v-if="toast" :key="toast.id">{{ toast.text }}</ShellToast>
       </template>
-
-      <template v-else>
-        <header class="kbn-bar">
-          <span class="kbn-path">
-            <span>Inbox</span><i>/</i><b>Overview</b>
-            <button type="button" class="as-icon-btn kbn-star" :aria-pressed="starred" aria-label="Add to favorites" @click="starred = !starred">
-              <UIcon name="i-hugeicons-star" class="size-[15px]" />
-            </button>
-          </span>
-          <span class="kbn-tools">
-            <DropdownMenu :items="filterItems" align="end" title="Show columns" :width="205">
-              <template #trigger="{ open: o, triggerProps }">
-                <button type="button" class="kbn-tool" :data-state="o ? 'open' : undefined" v-bind="triggerProps"><UIcon name="i-hugeicons-filter" class="size-[15px]" />Filter</button>
-              </template>
-            </DropdownMenu>
-            <DropdownMenu :items="sortItems" align="end" title="Sort cards" :width="204">
-              <template #trigger="{ open: o, triggerProps }">
-                <button type="button" class="kbn-tool" :data-state="o ? 'open' : undefined" v-bind="triggerProps"><UIcon name="i-hugeicons-sorting-a-z-01" class="size-[15px]" />Sort by<UIcon name="i-hugeicons-arrow-down-01" class="size-3.5" /></button>
-              </template>
-            </DropdownMenu>
-            <span class="kbn-seg" role="radiogroup" aria-label="View">
-              <span v-if="segFill" class="kbn-fill kbn-seg-fill" :style="segFill" aria-hidden="true" />
-              <button v-for="v in (['board', 'list'] as const)" :key="v" type="button" role="radio" :aria-checked="view === v" :tabindex="view === v ? 0 : -1" @click="view = v" @keydown.left.right.prevent="view = view === 'board' ? 'list' : 'board'">
-                {{ v === 'board' ? 'Board' : 'List' }}
+      <div ref="bar" class="kbn">
+        <!-- An open issue takes the page -->
+        <template v-if="issue">
+          <header class="kbn-bar">
+            <span class="kbn-path">
+              <span>Inbox</span><i>/</i><button type="button" class="kbn-crumb" @click="openId = null">Overview</button><i>/</i>
+              <b><span class="kbn-num">#{{ issue.number }}</span> {{ issue.title }}</b>
+              <button type="button" class="as-icon-btn kbn-star" :aria-pressed="starred" aria-label="Add to favorites" @click="starred = !starred">
+                <UIcon :name="starred ? 'i-hugeicons-star' : 'i-hugeicons-star'" class="size-[15px]" />
               </button>
             </span>
-          </span>
-        </header>
-        <div class="kbn-toolbar">
-          <span class="kbn-scopes" role="tablist" aria-label="Issues">
-            <span v-if="scopeFill" class="kbn-fill kbn-scope-fill" :style="scopeFill" aria-hidden="true" />
-            <button v-for="s in (['all', 'open', 'done'] as const)" :key="s" type="button" role="tab" :aria-selected="scope === s" :tabindex="scope === s ? 0 : -1" @click="scope = s">
-              {{ { all: 'All tasks', open: 'Open', done: 'Completed' }[s] }}<span v-if="!loading && !empty">{{ counts[s] }}</span>
-            </button>
-          </span>
-          <button type="button" class="kbn-new" @click="startNew()"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" />New task</button>
-        </div>
+            <span class="kbn-tools">
+              <span class="kbn-pos">{{ issueIndex + 1 }} / {{ ordered.length }}</span>
+              <button type="button" class="as-icon-btn" aria-label="Previous issue" :disabled="issueIndex <= 0" @click="step(-1)"><UIcon name="i-hugeicons-arrow-up-01" class="size-4" /></button>
+              <button type="button" class="as-icon-btn" aria-label="Next issue" :disabled="issueIndex >= ordered.length - 1" @click="step(1)"><UIcon name="i-hugeicons-arrow-down-01" class="size-4" /></button>
+              <button type="button" class="as-icon-btn" aria-label="Close issue" @click="openId = null"><UIcon name="i-hugeicons-multiplication-sign" class="size-4" /></button>
+            </span>
+          </header>
+          <div class="kbn-issue">
+            <div class="kbn-main">
+              <input v-model="issue.title" class="kbn-title" aria-label="Title" dir="auto">
+              <textarea v-model="issue.description" class="kbn-desc" aria-label="Description" placeholder="Add a description…" rows="2" dir="auto" />
+              <div class="kbn-acts">
+                <button type="button" class="kbn-ghost"><UIcon name="i-hugeicons-attachment" class="size-3.5" />Attach</button>
+                <button type="button" class="kbn-ghost" @click="copyLink"><UIcon name="i-hugeicons-link-01" class="size-3.5" />Copy link</button>
+              </div>
+              <section class="kbn-block" aria-labelledby="kbn-subs">
+                <h2 id="kbn-subs">Sub-issues <span class="kbn-pill">{{ issue.subs.filter(s => s.done).length }}/{{ issue.subs.length }}</span></h2>
+                <ul class="kbn-subs">
+                  <li v-for="(s, i) in issue.subs" :key="i">
+                    <button type="button" role="checkbox" :aria-checked="s.done" class="kbn-check" :aria-label="s.title" @click="s.done = !s.done">
+                      <UIcon v-if="s.done" name="i-hugeicons-checkmark-circle-02" class="size-4" />
+                    </button>
+                    <span :class="s.done && 'kbn-done'">{{ s.title }}</span>
+                  </li>
+                  <li v-if="addingSub">
+                    <span class="kbn-check" aria-hidden="true" />
+                    <input v-model="newSub" class="kbn-subin" placeholder="Sub-issue title" aria-label="New sub-issue" autofocus @keydown.enter="addSub" @keydown.esc="addingSub = false" @blur="addSub">
+                  </li>
+                </ul>
+                <button type="button" class="kbn-ghost kbn-add" @click="addingSub = true"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" />Add sub-issue</button>
+              </section>
+              <section class="kbn-block" aria-labelledby="kbn-act">
+                <h2 id="kbn-act">Activity <button type="button" class="kbn-unsub">Unsubscribe</button></h2>
+                <ul class="kbn-activity" aria-live="polite">
+                  <template v-for="(a, i) in issue.activity" :key="i">
+                    <li v-if="a.comment" class="kbn-comment" :data-new="a.when === 'just now' || undefined">
+                      <span class="kbn-who"><span class="kbn-av">{{ initials(a.who) }}</span><b>{{ a.who }}</b><span class="kbn-when">{{ a.when }}</span></span>
+                      <p dir="auto">{{ a.text }}</p>
+                    </li>
+                    <li v-else class="kbn-event">
+                      <span class="kbn-av">{{ initials(a.who) }}</span><span><b>{{ a.who }}</b> {{ a.text }} · {{ a.when }}</span>
+                    </li>
+                  </template>
+                </ul>
+                <div class="kbn-composer">
+                  <textarea v-model="comment" placeholder="Leave a comment…" aria-label="Comment" rows="2" @keydown.enter.meta.prevent="send" @keydown.enter.ctrl.prevent="send" />
+                  <span class="kbn-composer-bar">
+                    <button type="button" class="as-icon-btn" aria-label="Attach a file"><UIcon name="i-hugeicons-attachment" class="size-3.5" /></button>
+                    <button type="button" class="kbn-send" aria-label="Send comment" :disabled="!comment.trim()" @click="send"><UIcon name="i-hugeicons-arrow-up-02" class="size-3.5" /></button>
+                  </span>
+                </div>
+              </section>
+            </div>
+            <aside class="kbn-details" aria-label="Details">
+              <p class="kbn-details-cap">Details</p>
+              <dl>
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    <UDropdownMenu :items="statusItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
+                      <button type="button" class="kbn-prop">
+                        <svg v-if="issue.status" class="kbn-status" :data-status="issue.status" viewBox="0 0 14 14" aria-hidden="true">
+                          <template v-if="issue.status === 'attention'"><path d="M7 2.2 12.4 11.4H1.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /></template>
+                          <circle v-else-if="issue.status === 'fixed'" cx="7" cy="7" r="3.5" fill="currentColor" />
+                          <template v-else><circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3" /><path :d="issue.status === 'review' ? 'M7 3.4A3.6 3.6 0 0 1 7 10.6Z' : 'M7 3.4A3.6 3.6 0 0 1 10.6 7H7Z'" fill="currentColor" /></template>
+                        </svg>
+                        {{ issue.status ? STATUS_LABEL[issue.status] : 'None' }}
+                      </button>
+                    </UDropdownMenu>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Priority</dt>
+                  <dd>
+                    <UDropdownMenu :items="priorityItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
+                      <button type="button" class="kbn-prop">
+                        <svg class="kbn-mark" :data-tone="toneOf(issue.column)" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[toneOf(issue.column)] || undefined" /></svg>
+                        {{ colLabel(issue.column) }}
+                      </button>
+                    </UDropdownMenu>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Assignee</dt>
+                  <dd>
+                    <UDropdownMenu :items="assigneeItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
+                      <button type="button" class="kbn-prop"><span v-if="issue.assignee" class="kbn-av">{{ initials(issue.assignee) }}</span>{{ issue.assignee ?? 'Nobody' }}</button>
+                    </UDropdownMenu>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Labels</dt>
+                  <dd>
+                    <span v-for="l in issue.labels" :key="l" class="kbn-label">{{ l }}</span>
+                    <UDropdownMenu :items="labelItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
+                      <button type="button" class="as-icon-btn size-6!" aria-label="Edit labels"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" /></button>
+                    </UDropdownMenu>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Project</dt>
+                  <dd>
+                    <UDropdownMenu :items="projectItems" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
+                      <button type="button" class="kbn-prop"><UIcon name="i-hugeicons-cube" class="size-3.5 text-(--as-muted)" />{{ issue.project ?? 'None' }}</button>
+                    </UDropdownMenu>
+                  </dd>
+                </div>
+              </dl>
+              <p class="kbn-meta">#{{ issue.number }} · created 3 days ago</p>
+            </aside>
+          </div>
+        </template>
 
-        <div v-if="empty" class="kbn-empty">
-          <EmptyState bare icon="i-hugeicons-layers-01" title="No tasks yet" text="Issues you and your team open land here, sorted by priority.">
-            <template #action>
-              <button type="button" class="kbn-new" @click="startNew()"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" />New task</button>
-            </template>
-          </EmptyState>
-        </div>
+        <template v-else>
+          <header class="kbn-bar">
+            <span class="kbn-path">
+              <span>Inbox</span><i>/</i><b>Overview</b>
+              <button type="button" class="as-icon-btn kbn-star" :aria-pressed="starred" aria-label="Add to favorites" @click="starred = !starred">
+                <UIcon name="i-hugeicons-star" class="size-[15px]" />
+              </button>
+            </span>
+            <span class="kbn-tools">
+              <DropdownMenu click-focus="item" :items="filterItems" align="end" title="Show columns" :width="205">
+                <template #trigger="{ open: o, triggerProps }">
+                  <button type="button" class="kbn-tool" :data-state="o ? 'open' : undefined" v-bind="triggerProps"><UIcon name="i-hugeicons-filter" class="size-[15px]" />Filter</button>
+                </template>
+              </DropdownMenu>
+              <DropdownMenu click-focus="item" :items="sortItems" align="end" title="Sort cards" :width="204">
+                <template #trigger="{ open: o, triggerProps }">
+                  <button type="button" class="kbn-tool" :data-state="o ? 'open' : undefined" v-bind="triggerProps"><UIcon name="i-hugeicons-sorting-a-z-01" class="size-[15px]" />Sort by<UIcon name="i-hugeicons-arrow-down-01" class="size-3.5" /></button>
+                </template>
+              </DropdownMenu>
+              <span class="kbn-seg" role="radiogroup" aria-label="View">
+                <span v-if="segFill" class="kbn-fill kbn-seg-fill" :style="segFill" aria-hidden="true" />
+                <button v-for="v in (['board', 'list'] as const)" :key="v" type="button" role="radio" :aria-checked="view === v" :tabindex="view === v ? 0 : -1" @click="view = v" @keydown.left.right.prevent="view = view === 'board' ? 'list' : 'board'">
+                  {{ v === 'board' ? 'Board' : 'List' }}
+                </button>
+              </span>
+            </span>
+          </header>
+          <div class="kbn-toolbar">
+            <span class="kbn-scopes" role="tablist" aria-label="Issues">
+              <span v-if="scopeFill" class="kbn-fill kbn-scope-fill" :style="scopeFill" aria-hidden="true" />
+              <button v-for="s in (['all', 'open', 'done'] as const)" :key="s" type="button" role="tab" :aria-selected="scope === s" :tabindex="scope === s ? 0 : -1" @click="scope = s">
+                {{ { all: 'All tasks', open: 'Open', done: 'Completed' }[s] }}<span v-if="!loading && !empty">{{ counts[s] }}</span>
+              </button>
+            </span>
+            <button type="button" class="kbn-new" @click="startNew()"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" />New task</button>
+          </div>
 
-        <div v-else-if="view === 'board'" class="kbn-board">
-          <section
-            v-for="(col, ci) in visibleColumns"
-            :key="col.id"
-            class="kbn-col"
-            :aria-label="col.label"
-            :data-over="drop?.column === col.id || undefined"
-            :style="{ animationDelay: `${ci * 35}ms` }"
-            @dragover="onDragOver($event, col.id)"
-            @drop="onDrop"
-          >
-            <header class="kbn-col-head">
-              <svg v-if="col.tone === 'done'" class="kbn-mark kbn-mark--done" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              <svg v-else class="kbn-mark" :data-tone="col.tone" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[col.tone] || undefined" /></svg>
-              <span class="kbn-col-label" :title="col.label">{{ col.label }}</span>
-              <span v-if="!loading" class="kbn-count">{{ inColumn(col.id).length }}</span>
-            </header>
-            <div class="kbn-cards">
+          <div v-if="empty" class="kbn-empty">
+            <EmptyState bare icon="i-hugeicons-layers-01" title="No tasks yet" text="Issues you and your team open land here, sorted by priority.">
+              <template #action>
+                <button type="button" class="kbn-new" @click="startNew()"><UIcon name="i-hugeicons-plus-sign" class="size-3.5" />New task</button>
+              </template>
+            </EmptyState>
+          </div>
+
+          <div v-else-if="view === 'board'" class="kbn-board">
+            <section
+              v-for="(col, ci) in visibleColumns"
+              :key="col.id"
+              class="kbn-col"
+              :aria-label="col.label"
+              :data-over="drop?.column === col.id || undefined"
+              :style="{ animationDelay: `${ci * 35}ms` }"
+              @dragover="onDragOver($event, col.id)"
+              @drop="onDrop"
+            >
+              <header class="kbn-col-head">
+                <svg v-if="col.tone === 'done'" class="kbn-mark kbn-mark--done" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <svg v-else class="kbn-mark" :data-tone="col.tone" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[col.tone] || undefined" /></svg>
+                <span class="kbn-col-label" :title="col.label">{{ col.label }}</span>
+                <span v-if="!loading" class="kbn-count">{{ inColumn(col.id).length }}</span>
+              </header>
+              <div class="kbn-cards">
+                <template v-if="loading">
+                  <div v-for="i in SK[0]![ci % 4]" :key="i" class="kbn-card kbn-card--sk" aria-hidden="true">
+                    <Skeleton :width="150" :height="8" radius="4px" />
+                    <Skeleton width="85%" :height="7" radius="4px" />
+                    <Skeleton width="60%" :height="7" radius="4px" />
+                    <Skeleton :width="90" :height="7" radius="4px" class="mt-2" />
+                  </div>
+                </template>
+                <template v-else>
+                  <template v-for="(card, i) in inColumn(col.id)" :key="card.id">
+                    <span v-if="lineAt(col.id, i - (dragId && inColumn(col.id).findIndex(x => x.id === dragId) > -1 && inColumn(col.id).findIndex(x => x.id === dragId) < i ? 1 : 0)) && card.id !== dragId" class="kbn-line" aria-hidden="true" />
+                    <article
+                      class="kbn-card"
+                      tabindex="0"
+                      role="button"
+                      :data-card="card.id"
+                      :aria-label="card.title"
+                      :data-dragging="dragId === card.id || undefined"
+                      draggable="true"
+                      :style="{ animationDelay: `${i * 35}ms` }"
+                      @click="open(card.id)"
+                      @keydown="onCardKey($event, card.id)"
+                      @dragstart="onDragStart($event, card.id)"
+                      @dragend="onDragEnd"
+                    >
+                      <b class="kbn-card-title">
+                        <svg v-if="col.tone === 'done'" class="kbn-mark kbn-mark--muted" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        <svg v-else class="kbn-mark" :data-tone="col.tone" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[col.tone] || undefined" /></svg>
+                        <span :title="card.title" dir="auto">{{ card.title }}</span>
+                      </b>
+                      <p v-if="card.description" class="kbn-card-text" :title="card.description" dir="auto">{{ card.description }}</p>
+                      <span class="kbn-card-foot">
+                        <span v-if="card.status" class="kbn-state">
+                          <svg class="kbn-status" :data-status="card.status" viewBox="0 0 14 14" aria-hidden="true">
+                            <path v-if="card.status === 'attention'" d="M7 2.2 12.4 11.4H1.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+                            <circle v-else-if="card.status === 'fixed'" cx="7" cy="7" r="3.5" fill="currentColor" />
+                            <template v-else><circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3" /><path :d="card.status === 'review' ? 'M7 3.4A3.6 3.6 0 0 1 7 10.6Z' : 'M7 3.4A3.6 3.6 0 0 1 10.6 7H7Z'" fill="currentColor" /></template>
+                          </svg>
+                          <span>{{ STATUS_LABEL[card.status] }}</span>
+                        </span>
+                        <span class="kbn-counts">
+                          <span v-if="card.comments" :title="`${card.comments} comments`"><UIcon name="i-hugeicons-message-circle-more" class="size-[13px]" />{{ card.comments }}</span>
+                          <span v-if="card.attachments" :title="`${card.attachments} attachment${card.attachments === 1 ? '' : 's'}`"><UIcon name="i-hugeicons-attachment" class="size-[13px]" />{{ card.attachments }}</span>
+                        </span>
+                      </span>
+                    </article>
+                  </template>
+                  <span v-if="drop?.column === col.id && drop.index >= inColumn(col.id).filter(x => x.id !== dragId).length" class="kbn-line" aria-hidden="true" />
+                  <button type="button" class="kbn-col-add" :aria-label="`New task in ${col.label}`" @click="startNew(col.id)"><UIcon name="i-hugeicons-plus-sign" class="size-[15px]" /></button>
+                </template>
+              </div>
+            </section>
+          </div>
+
+          <div v-else class="kbn-list">
+            <section v-for="col in visibleColumns" :key="col.id" class="kbn-group" :aria-label="col.label">
+              <header class="kbn-group-head">
+                <svg v-if="col.tone === 'done'" class="kbn-mark kbn-mark--done" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <svg v-else class="kbn-mark" :data-tone="col.tone" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[col.tone] || undefined" /></svg>
+                <span>{{ col.label }}</span>
+                <span v-if="!loading" class="kbn-count">{{ inColumn(col.id).length }}</span>
+              </header>
               <template v-if="loading">
-                <div v-for="i in SK[0]![ci % 4]" :key="i" class="kbn-card kbn-card--sk" aria-hidden="true">
-                  <Skeleton :width="150" :height="8" radius="4px" />
-                  <Skeleton width="85%" :height="7" radius="4px" />
-                  <Skeleton width="60%" :height="7" radius="4px" />
-                  <Skeleton :width="90" :height="7" radius="4px" class="mt-2" />
+                <div v-for="i in 3" :key="i" class="kbn-row" aria-hidden="true">
+                  <Skeleton :width="32" :height="7" radius="4px" /><Skeleton :width="160" :height="8" radius="4px" /><Skeleton :width="280" :height="7" radius="4px" />
                 </div>
               </template>
-              <template v-else>
-                <template v-for="(card, i) in inColumn(col.id)" :key="card.id">
-                  <span v-if="lineAt(col.id, i - (dragId && inColumn(col.id).findIndex(x => x.id === dragId) > -1 && inColumn(col.id).findIndex(x => x.id === dragId) < i ? 1 : 0)) && card.id !== dragId" class="kbn-line" aria-hidden="true" />
-                  <article
-                    class="kbn-card"
-                    tabindex="0"
-                    role="button"
-                    :data-card="card.id"
-                    :aria-label="card.title"
-                    :data-dragging="dragId === card.id || undefined"
-                    draggable="true"
-                    :style="{ animationDelay: `${i * 35}ms` }"
-                    @click="open(card.id)"
-                    @keydown="onCardKey($event, card.id)"
-                    @dragstart="onDragStart($event, card.id)"
-                    @dragend="onDragEnd"
-                  >
-                    <b class="kbn-card-title">
-                      <svg v-if="col.tone === 'done'" class="kbn-mark kbn-mark--muted" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                      <svg v-else class="kbn-mark" :data-tone="col.tone" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[col.tone] || undefined" /></svg>
-                      <span :title="card.title" dir="auto">{{ card.title }}</span>
-                    </b>
-                    <p v-if="card.description" class="kbn-card-text" :title="card.description" dir="auto">{{ card.description }}</p>
-                    <span class="kbn-card-foot">
-                      <span v-if="card.status" class="kbn-state">
-                        <svg class="kbn-status" :data-status="card.status" viewBox="0 0 14 14" aria-hidden="true">
-                          <path v-if="card.status === 'attention'" d="M7 2.2 12.4 11.4H1.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
-                          <circle v-else-if="card.status === 'fixed'" cx="7" cy="7" r="3.5" fill="currentColor" />
-                          <template v-else><circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3" /><path :d="card.status === 'review' ? 'M7 3.4A3.6 3.6 0 0 1 7 10.6Z' : 'M7 3.4A3.6 3.6 0 0 1 10.6 7H7Z'" fill="currentColor" /></template>
-                        </svg>
-                        <span>{{ STATUS_LABEL[card.status] }}</span>
-                      </span>
-                      <span class="kbn-counts">
-                        <span v-if="card.comments" :title="`${card.comments} comments`"><UIcon name="i-hugeicons-message-circle-more" class="size-[13px]" />{{ card.comments }}</span>
-                        <span v-if="card.attachments" :title="`${card.attachments} attachment${card.attachments === 1 ? '' : 's'}`"><UIcon name="i-hugeicons-attachment" class="size-[13px]" />{{ card.attachments }}</span>
-                      </span>
-                    </span>
-                  </article>
-                </template>
-                <span v-if="drop?.column === col.id && drop.index >= inColumn(col.id).filter(x => x.id !== dragId).length" class="kbn-line" aria-hidden="true" />
-                <button type="button" class="kbn-col-add" :aria-label="`New task in ${col.label}`" @click="startNew(col.id)"><UIcon name="i-hugeicons-plus-sign" class="size-[15px]" /></button>
-              </template>
-            </div>
-          </section>
-        </div>
-
-        <div v-else class="kbn-list">
-          <section v-for="col in visibleColumns" :key="col.id" class="kbn-group" :aria-label="col.label">
-            <header class="kbn-group-head">
-              <svg v-if="col.tone === 'done'" class="kbn-mark kbn-mark--done" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              <svg v-else class="kbn-mark" :data-tone="col.tone" viewBox="0 0 16 16" aria-hidden="true"><rect v-for="(b, bi) in BARS" :key="bi" :x="b.x" :y="b.y" width="3" :height="b.h" rx="1" :data-on="bi < ON[col.tone] || undefined" /></svg>
-              <span>{{ col.label }}</span>
-              <span v-if="!loading" class="kbn-count">{{ inColumn(col.id).length }}</span>
-            </header>
-            <template v-if="loading">
-              <div v-for="i in 3" :key="i" class="kbn-row" aria-hidden="true">
-                <Skeleton :width="32" :height="7" radius="4px" /><Skeleton :width="160" :height="8" radius="4px" /><Skeleton :width="280" :height="7" radius="4px" />
+              <div
+                v-for="(card, ri) in inColumn(col.id)"
+                v-else
+                :key="card.id"
+                class="kbn-row"
+                :style="{ animationDelay: `${ri * 35}ms` }"
+                tabindex="0"
+                role="button"
+                :data-card="card.id"
+                @click="open(card.id)"
+                @keydown="onCardKey($event, card.id)"
+              >
+                <span class="kbn-row-id">#{{ card.number }}</span>
+                <b class="kbn-row-title" :title="card.title" dir="auto">{{ card.title }}</b>
+                <span class="kbn-row-text" :title="card.description">{{ card.description }}</span>
+                <span class="kbn-row-end">
+                  <span v-if="card.status" class="kbn-state">
+                    <svg class="kbn-status" :data-status="card.status" viewBox="0 0 14 14" aria-hidden="true">
+                      <path v-if="card.status === 'attention'" d="M7 2.2 12.4 11.4H1.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+                      <circle v-else-if="card.status === 'fixed'" cx="7" cy="7" r="3.5" fill="currentColor" />
+                      <template v-else><circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3" /><path :d="card.status === 'review' ? 'M7 3.4A3.6 3.6 0 0 1 7 10.6Z' : 'M7 3.4A3.6 3.6 0 0 1 10.6 7H7Z'" fill="currentColor" /></template>
+                    </svg>
+                    <span>{{ STATUS_LABEL[card.status] }}</span>
+                  </span>
+                  <span class="kbn-counts">
+                    <span v-if="card.comments" :title="`${card.comments} comments`"><UIcon name="i-hugeicons-message-circle-more" class="size-[13px]" />{{ card.comments }}</span>
+                    <span v-if="card.attachments" :title="`${card.attachments} attachments`"><UIcon name="i-hugeicons-attachment" class="size-[13px]" />{{ card.attachments }}</span>
+                  </span>
+                </span>
               </div>
-            </template>
-            <div
-              v-for="(card, ri) in inColumn(col.id)"
-              v-else
-              :key="card.id"
-              class="kbn-row"
-              :style="{ animationDelay: `${ri * 35}ms` }"
-              tabindex="0"
-              role="button"
-              :data-card="card.id"
-              @click="open(card.id)"
-              @keydown="onCardKey($event, card.id)"
-            >
-              <span class="kbn-row-id">#{{ card.number }}</span>
-              <b class="kbn-row-title" :title="card.title" dir="auto">{{ card.title }}</b>
-              <span class="kbn-row-text" :title="card.description">{{ card.description }}</span>
-              <span class="kbn-row-end">
-                <span v-if="card.status" class="kbn-state">
-                  <svg class="kbn-status" :data-status="card.status" viewBox="0 0 14 14" aria-hidden="true">
-                    <path v-if="card.status === 'attention'" d="M7 2.2 12.4 11.4H1.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
-                    <circle v-else-if="card.status === 'fixed'" cx="7" cy="7" r="3.5" fill="currentColor" />
-                    <template v-else><circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3" /><path :d="card.status === 'review' ? 'M7 3.4A3.6 3.6 0 0 1 7 10.6Z' : 'M7 3.4A3.6 3.6 0 0 1 10.6 7H7Z'" fill="currentColor" /></template>
-                  </svg>
-                  <span>{{ STATUS_LABEL[card.status] }}</span>
-                </span>
-                <span class="kbn-counts">
-                  <span v-if="card.comments" :title="`${card.comments} comments`"><UIcon name="i-hugeicons-message-circle-more" class="size-[13px]" />{{ card.comments }}</span>
-                  <span v-if="card.attachments" :title="`${card.attachments} attachments`"><UIcon name="i-hugeicons-attachment" class="size-[13px]" />{{ card.attachments }}</span>
-                </span>
-              </span>
-            </div>
-          </section>
+            </section>
+          </div>
+        </template>
+
+      </div>
+    </AppShell>
+
+    <Dialog v-model:open="creating" contained motion="fade" enter-from="translateY(-6px) scale(0.98)" scrim="rgba(0, 0, 0, 0.16)" :width="720" class="kbn-dialog" title="Create task">
+      <template #title>
+        <span class="kbn-dlg-title">
+          <span class="kbn-dlg-tile" aria-hidden="true"><UIcon name="i-hugeicons-plus-sign" class="size-4" /></span>
+          <span><span class="block">Create task</span><span class="kbn-dlg-sub">Goes to the {{ colLabel(draft.column).toLowerCase() }} column</span></span>
+        </span>
+      </template>
+      <div class="kbn-form" @keydown="onCreateKey">
+        <div class="kbn-form-main">
+          <label class="kbn-flabel" for="kbn-new-title">Title</label>
+          <input id="kbn-new-title" v-model="draft.title" class="kbn-input" placeholder="What needs to happen?">
+          <label class="kbn-flabel" for="kbn-new-desc">Description</label>
+          <textarea id="kbn-new-desc" v-model="draft.description" class="kbn-input kbn-textarea" placeholder="Add details, steps or links…" rows="5" />
+          <button type="button" class="kbn-ghost"><UIcon name="i-hugeicons-attachment" class="size-3.5" />Attach files</button>
+        </div>
+        <dl class="kbn-form-side">
+          <div><dt>Status</dt><dd><UDropdownMenu :items="draftStatusItems" :ui="{ content: 'as-vars' }"><button type="button" class="kbn-prop">{{ STATUS_LABEL[draft.status] }}</button></UDropdownMenu></dd></div>
+          <div><dt>Priority</dt><dd><UDropdownMenu :items="draftPriorityItems" :ui="{ content: 'as-vars' }"><button type="button" class="kbn-prop">{{ colLabel(draft.column) }}</button></UDropdownMenu></dd></div>
+          <div><dt>Assignee</dt><dd class="kbn-faint"><UIcon name="i-hugeicons-user" class="size-3.5" />Nobody</dd></div>
+          <div><dt>Labels</dt><dd class="kbn-faint"><UIcon name="i-hugeicons-tag-01" class="size-3.5" />None</dd></div>
+          <div><dt>Project</dt><dd class="kbn-faint"><UIcon name="i-hugeicons-cube" class="size-3.5" />None</dd></div>
+        </dl>
+      </div>
+      <template #footer="{ close }">
+        <div class="kbn-form-foot">
+          <Switch v-model="another" size="sm" label="Create another" />
+          <span class="ml-auto flex gap-2">
+            <button type="button" class="kbn-ghost" @click="close">Cancel</button>
+            <button type="button" class="kbn-new" :disabled="!draft.title.trim()" @click="create">Create task <kbd>⌘↵</kbd></button>
+          </span>
         </div>
       </template>
-
-      <Dialog v-model:open="creating" contained :width="720" class="kbn-dialog" title="Create task">
-        <template #title>
-          <span class="kbn-dlg-title">
-            <span class="kbn-dlg-tile" aria-hidden="true"><UIcon name="i-hugeicons-plus-sign" class="size-4" /></span>
-            <span><span class="block">Create task</span><span class="kbn-dlg-sub">Goes to the {{ colLabel(draft.column).toLowerCase() }} column</span></span>
-          </span>
-        </template>
-        <div class="kbn-form" @keydown="onCreateKey">
-          <div class="kbn-form-main">
-            <label class="kbn-flabel" for="kbn-new-title">Title</label>
-            <input id="kbn-new-title" v-model="draft.title" class="kbn-input" placeholder="What needs to happen?">
-            <label class="kbn-flabel" for="kbn-new-desc">Description</label>
-            <textarea id="kbn-new-desc" v-model="draft.description" class="kbn-input kbn-textarea" placeholder="Add details, steps or links…" rows="5" />
-            <button type="button" class="kbn-ghost"><UIcon name="i-hugeicons-attachment" class="size-3.5" />Attach files</button>
-          </div>
-          <dl class="kbn-form-side">
-            <div><dt>Status</dt><dd><UDropdownMenu :items="draftStatusItems" :ui="{ content: 'as-vars' }"><button type="button" class="kbn-prop">{{ STATUS_LABEL[draft.status] }}</button></UDropdownMenu></dd></div>
-            <div><dt>Priority</dt><dd><UDropdownMenu :items="draftPriorityItems" :ui="{ content: 'as-vars' }"><button type="button" class="kbn-prop">{{ colLabel(draft.column) }}</button></UDropdownMenu></dd></div>
-            <div><dt>Assignee</dt><dd class="kbn-faint"><UIcon name="i-hugeicons-user" class="size-3.5" />Nobody</dd></div>
-            <div><dt>Labels</dt><dd class="kbn-faint"><UIcon name="i-hugeicons-tag-01" class="size-3.5" />None</dd></div>
-            <div><dt>Project</dt><dd class="kbn-faint"><UIcon name="i-hugeicons-cube" class="size-3.5" />None</dd></div>
-          </dl>
-        </div>
-        <template #footer="{ close }">
-          <div class="kbn-form-foot">
-            <Switch v-model="another" size="sm" label="Create another" />
-            <span class="ml-auto flex gap-2">
-              <button type="button" class="kbn-ghost" @click="close">Cancel</button>
-              <button type="button" class="kbn-new" :disabled="!draft.title.trim()" @click="create">Create task <kbd>⌘↵</kbd></button>
-            </span>
-          </div>
-        </template>
-      </Dialog>
-    </div>
-  </AppShell>
+    </Dialog>
+  </div>
 </template>
 
 <style>
@@ -1463,39 +1465,6 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   align-items: center;
 }
 
-.kbn-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 20;
-  display: flex;
-  height: 36px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  color: #fff;
-  font-size: 13px;
-  white-space: nowrap;
-  translate: -50% 0;
-  animation: kbn-toast 2200ms both;
-}
-:where(.dark, [data-theme="dark"]) .kbn-toast {
-  background: rgba(255, 255, 255, 0.9);
-  color: #111113;
-}
-@keyframes kbn-toast {
-  0% { opacity: 0; transform: translateY(12px) scale(0.96); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  12% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  85% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  100% { opacity: 0; transform: translateY(6px); }
-}
-@keyframes kbn-toast-fade {
-  0%, 100% { opacity: 0; }
-  12%, 85% { opacity: 1; }
-}
 @keyframes kbn-rise {
   from { opacity: 0; transform: translateY(8px); }
 }
@@ -1505,6 +1474,5 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
 @media (prefers-reduced-motion: reduce) {
   .kbn-col, .kbn-card, .kbn-row, .kbn-comment, .kbn-main, .kbn-details { animation: none !important; }
   .kbn-fill { transition: none; }
-  .kbn-toast { animation-name: kbn-toast-fade; }
 }
 </style>

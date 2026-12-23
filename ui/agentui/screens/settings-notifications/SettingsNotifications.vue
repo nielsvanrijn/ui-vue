@@ -132,7 +132,7 @@ const everyRow = computed<DropdownMenuItem[]>(() => CHANNELS.map(c => ({
     <section class="sl-card" aria-label="Notification types">
       <div class="sn-head">
         <span>Notify me about</span>
-        <DropdownMenu :items="everyRow" align="end" :width="176" aria-label="Notify on – for every type">
+        <DropdownMenu click-focus="item" :items="everyRow" align="end" :width="176" aria-label="Notify on – for every type">
           <template #trigger="{ triggerProps }">
             <button type="button" class="sn-every" v-bind="triggerProps" aria-label="Notify on – for every type" :disabled="loading">
               Notify on

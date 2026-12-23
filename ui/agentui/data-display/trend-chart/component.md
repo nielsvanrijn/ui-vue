@@ -37,6 +37,14 @@ Added for screens and blocks that reuse the chart; left out, the chart looks as 
 - `highlight`: a series index or label to bring forward. The other lines, fills, bars and dots fade to 22%, with a 0.2s transition.
 - `barWidth`: bar width in px or any CSS width. The default is `min(16px, 45% of a slot)`.
 
+## Motion
+
+Read from the original's `getAnimations()` and compared as paused frames in dark and light:
+
+- **Line draw:** the lines are revealed left to right over 1.1s with `cubic-bezier(0.22, 1, 0.36, 1)`, clipping from `inset(-10% 100% -10% 0)` to `inset(-10% -2% -10% 0)`, so the stroke's ends and peaks aren't cut.
+- **Bar grow:** 700ms on the same curve, each bar 18ms after the one before.
+- **Hover:** the guide, dots and tooltip glide 90ms ease-out. The tooltip flips past the middle through `translate` (180ms), so it slides across instead of jumping.
+
 ## Open points
 
 - Two states differ because of the original, not ours:
@@ -50,9 +58,5 @@ Added for screens and blocks that reuse the chart; left out, the chart looks as 
   - the segment buttons
 
   These are subpixel differences.
-- I did not compare frame by frame:
-  - the entry animations (line draw-in, bar grow)
-  - the morph when switching between 7D and 30D
-
-  The states were captured after things settled. The timings (480ms morph, 1.1s draw, 700ms bar grow) are guesses.
+- The 480ms morph when switching between 7D and 30D is a guess; it wasn't compared frame by frame.
 - The original's sparkline tag x is about 0.1–0.3px off ours. They may clamp against unrounded widths in a slightly different way.

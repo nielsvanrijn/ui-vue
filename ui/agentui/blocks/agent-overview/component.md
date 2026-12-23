@@ -25,12 +25,8 @@ Compared over 25 s as frame and text sequences in dark and light: like the origi
 
 Screenshots of the live page and ours in dark and light at 1400px, and ours at 700px. Same six cards, same order, same data (1,790 calls, 45h 20m, 26 runs with one over 250k, 0.7–2.0s, Postgres to Supabase, the 09:00–10:00 window).
 
-Differences:
-- The original draws the cards in a denser block variant (37px header, 21px icon tile, 154px tall cards). Ours embeds the cards as they are, with their 48px header, so the block is taller.
-- At the original's 774px block width our cards switch to their narrow layouts (legend under the strip, ruler labels hidden), so the demo uses the full stage width instead.
+The original's denser look is not a block variant: its demo lays the block out at 1012px (500px cards) and zooms it to the 774px preview (zoom 0.765). Our demo does the same, so the cards are 382 × 154.5 on both sides and keep their wide layouts; previews under 600px stack the cards at full size. Time this week passes `live` except on the waiting steps, so its last Working tick shines on the original's schedule (on from the start, off around 10.5 s, back at 14.7 s).
 
 ## Open points
 
-- A compact header option on the six cards would let the block match the original's density; that needs a change in those cards' folders.
-- Response time draws its bars only after hydration (empty in the server render); the original shows them on the first frame. Needs a change in `agents/latency-range`.
-- The original's shine loop on Time Split's ticks and the sweep and pixel loops on Run Window while it runs aren't in our cards (`agents/agent-time-split`, `agents/run-window`).
+None known. Run Window's sweep and pixel loops already run while it is running (from about 4 s, when now passes 09:00), as on the original.

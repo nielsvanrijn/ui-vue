@@ -38,6 +38,10 @@ To compare cleanly I had to align the original's card to whole pixels in my reco
 - AgentLanes.vue
 - demo.vue
 
+## Server render
+
+Blocks sit at percentages of the track, so they render on the server and are there on the first frame. The track is a size container: the left-edge fade uses `cqw` and the hand-off curves are drawn in a 0–100 viewBox with non-scaling strokes, so neither needs measuring. Without a `now` prop the clock is real time and differs between server and client; the blocks then still wait for mount.
+
 ## Options
 
 - `highlight`: an agent's id. Its name and lane stay and the other lanes fade to 30%. Mission Timeline uses it while a curve dot is pointed at.

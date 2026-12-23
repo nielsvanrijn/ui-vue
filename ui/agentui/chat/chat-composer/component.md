@@ -51,6 +51,7 @@ Added for the screens that reuse the composer; left out, the composer looks and 
 - `busy` and the `stop` event: Stop (a small square) takes the send button's place, Esc in the field stops too, and Enter doesn't send. AI Chat / Start uses it while an answer thinks or types.
 - `models: []` leaves the model picker out.
 - `onDictate`: the mic calls it instead of recording inside the composer, so a page can run its own dictation.
+- In a container under 400px the approval button shows only its hand icon and is a 28px square, as in the original's pane composers (AI Chat / Agents, AI Chat / Connection).
 - `v-model` binds the text, and `focus()` is exposed. Agent / Thread uses both for queued drafts, dictation and its / shortcut.
 
 ## Open points

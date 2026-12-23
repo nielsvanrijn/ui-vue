@@ -36,6 +36,15 @@ The week view now looks frame-identical to the original in dark mode, apart from
   - Google Meet uses `i-logos-google-meet-2020`, the logo the original shows.
   - Zoom is a small blue tile with a white camera, as the original shows.
 
+## Motion
+
+Compared with `getAnimations()` timings on the original's component page and its Schedule screen, in dark and light:
+
+- Meetings in the week and day views rise 4 px over 420 ms `cubic-bezier(0.32, 0.72, 0.24, 1)`, delayed by (day + row) × 30 ms.
+- A new date (‹ ›, Today, a picked day) slides only the new range in from 24 px over 380 ms on the same curve, with no leave animation and without replaying the meetings. Its own buttons pick the side by date; a date set from outside keeps the last side.
+- A new view on the same date (Week ↔ Day) swaps at once and replays the meetings' entrance. The month view has no entrance, as on the original. The day panel's meeting rises over 320 ms.
+- ‹ Today › fade their colour and background over 140 ms (hover adds 4% white or black); the view segments fade over 160 ms; the plain ‹ › of `detailed` fade over 120 ms to a 5% white (3% black) fill.
+
 ## Options beyond the original demo
 
 - `detailed`: the week view as the original's Schedule screen draws it. Cards are the day view's (13px regular titles, the time next to a short meeting's title, full join labels such as "Join on Google Meet"), and the day header is 30px with plain 24px ‹ › buttons (when `bar` is off). Left out, the week view is unchanged. Schedule uses it.
@@ -47,4 +56,3 @@ The week view now looks frame-identical to the original in dark mode, apart from
 - Meetings outside the visible week come from our own three rotating weeks. The original uses other titles in some weeks (for example "Kick-off – Mobile app"), which shows in the month view.
 - The hover colour of a pickable card (tint plus 7% bar) is a guess. Hover and focus states were not compared.
 - The docs stage is wider than the original's, so the comparison pinned the demo to 854px. At other widths the columns reflow as before.
-- The transitions between views and between weeks were not compared frame by frame.

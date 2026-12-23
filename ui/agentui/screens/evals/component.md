@@ -43,8 +43,6 @@ The test case card keeps the original's height and its table scrolls inside it. 
 
 ## Open points
 
-- KPI Chart draws its line with plain `ease`; the original uses the screen's ease-out curve.
-- Inline Diff's accept / reject collapse runs 330 ms; the original's takes 460 ms. On load Inline Diff briefly shows its "All changes reviewed" bar before the tools fade in.
 - Picking an older version only relabels the chip and the output column; the original may swap the figures too.
 - Under 1000px the right column moves under the chart by viewport width, not by the shell's width.
 - The demo's Data / Loading / Empty switch sits under the shell, as on the original's page.

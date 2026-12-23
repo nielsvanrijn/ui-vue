@@ -20,6 +20,7 @@ type Tab = 'open' | 'done'
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import ArtifactChips from '../app-shell/ArtifactChips.vue'
 import { useWorkArea } from '../app-shell/shell'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -720,10 +721,7 @@ onBeforeUnmount(() => {
     </div>
 
     <template #overlay>
-      <div v-if="toast" :key="toast.id" class="ibx-toast" aria-hidden="true">
-        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />
-        {{ toast.text }}
-      </div>
+      <ShellToast v-if="toast" :key="toast.id" aria-hidden="true">{{ toast.text }}</ShellToast>
     </template>
 
     <template #tab-task>
@@ -812,33 +810,6 @@ onBeforeUnmount(() => {
 .ibx-glide { animation: ibx-glide 420ms var(--ibx-ease) backwards; }
 @keyframes ibx-glide { from { opacity: 0; transform: translateY(8px); } }
 
-.ibx-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  color: #fff;
-  white-space: nowrap;
-  translate: -50%;
-  animation: ibx-toast 2.2s var(--as-ease) both;
-}
-:where(.dark, [data-theme="dark"]) .ibx-toast {
-  background: rgba(255, 255, 255, 0.9);
-  color: #111113;
-}
-@keyframes ibx-toast {
-  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
-  12%, 85% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(6px); }
-}
 
 /* Below 900px of shell the sidebar and work area fold into buttons at the top corners */
 .as-root[data-narrow] .ibx-head { padding-left: 52px; }

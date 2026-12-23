@@ -20,8 +20,6 @@ Frame sequences from the first frame and the browser's animation list compared i
 
 ## Differences and open points
 
-- `AgentLanes` draws its task blocks only after mount, so the lanes are empty for a moment on load; the original shows them on the first frame. That needs a change in the shared component.
-
 - `AgentLanes` truncates a name next to its "Needs you" tag ("Rele…") and draws its own lane separators.
 - The curve's shape is an approximation (a smooth max of per-event peaks).
 - Below 860px the curve and tray stack in one column; the original's narrow layout was not checked.

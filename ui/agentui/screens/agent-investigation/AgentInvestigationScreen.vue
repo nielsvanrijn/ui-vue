@@ -16,6 +16,7 @@ import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea } from '../app-shell/shell'
 import AgentBranches from '../../agents/agent-branches/AgentBranches.vue'
 import AgentMark from '../../agents/agent-branches/AgentMark.vue'
+import Button from '../../buttons/button/Button.vue'
 import { LEAD_TONE, PALETTE, type BranchAgent, type BranchTask } from '../../agents/agent-branches/branches'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
@@ -77,9 +78,8 @@ function replay() {
   t.value = 0
   runKey.value++
 }
-// The branches emit in 0.1 s steps, so the clamped end can fall just short of the last step's end
 function onTime(s: number) {
-  t.value = s > duration.value - 0.1 ? duration.value : s
+  t.value = s
 }
 const stateOf = (s: AivStep) => (t.value >= s.end ? 'done' : t.value >= s.start ? 'running' : 'ahead')
 
@@ -153,12 +153,14 @@ const money = (n: number) => `$${n < 0.1 ? n.toFixed(n < 0.01 ? 3 : 2) : n.toFix
         <h1 class="m-0 min-w-0 flex-1 truncate text-[13px]/5 font-medium text-(--as-ink)">
           {{ title }}
         </h1>
-        <button type="button" class="aiv-btn flex h-7 items-center gap-1.5 rounded-lg pr-2.5 pl-2 text-(--as-ink)" :disabled="loading || empty" @click="replay">
-          <UIcon name="i-hugeicons-repeat" class="size-4 text-(--as-muted)" /><span class="@max-[560px]:hidden">Replay</span>
-        </button>
-        <button type="button" class="aiv-btn -ml-2 flex h-7 items-center gap-1.5 rounded-lg pr-2.5 pl-2 text-(--as-ink)" @click="emit('share')">
-          <UIcon name="i-hugeicons-share-08" class="size-4 text-(--as-muted)" /><span class="@max-[560px]:hidden">Share</span>
-        </button>
+        <span class="flex shrink-0 gap-2">
+          <Button variant="secondary" icon="i-hugeicons-repeat" :disabled="loading || empty" @click="replay">
+            <span class="@max-[560px]:hidden">Replay</span>
+          </Button>
+          <Button variant="secondary" icon="i-hugeicons-share-08" @click="emit('share')">
+            <span class="@max-[560px]:hidden">Share</span>
+          </Button>
+        </span>
       </header>
 
       <div class="min-h-0 flex-1 overflow-auto">
@@ -328,14 +330,14 @@ const money = (n: number) => `$${n < 0.1 ? n.toFixed(n < 0.01 ? 3 : 2) : n.toFix
                   <span class="text-xs text-(--as-muted)">Proposed fix</span>
                   <span class="text-(--as-ink)">{{ res.fix }}</span>
                 </div>
-                <div v-if="res.fix" class="flex items-center justify-end gap-1.5">
+                <div v-if="res.fix" class="flex items-center justify-end gap-2">
                   <template v-if="!decision">
-                    <button type="button" class="aiv-ghost h-7 rounded-lg px-2.5 text-(--as-ink)" @click="decide(false)">
+                    <Button variant="secondary" @click="decide(false)">
                       Deny
-                    </button>
-                    <button type="button" class="aiv-primary flex h-7 items-center gap-1.5 rounded-lg pr-2.5 pl-2 font-medium" @click="decide(true)">
-                      <UIcon name="i-hugeicons-tick-02" class="size-4" />Approve
-                    </button>
+                    </Button>
+                    <Button icon="i-hugeicons-tick-02" @click="decide(true)">
+                      Approve
+                    </Button>
                   </template>
                   <span v-else class="text-[12.5px] text-(--as-muted)" role="status">{{ decision === 'approved' ? 'Approved – the fix is on its way' : 'Denied – nothing changes' }}</span>
                 </div>
@@ -405,12 +407,6 @@ const money = (n: number) => `$${n < 0.1 ? n.toFixed(n < 0.01 ? 3 : 2) : n.toFix
 
 <style>
 .aiv-card { background: var(--as-card); box-shadow: var(--as-shadow-card); }
-.aiv-btn { background: var(--as-card); box-shadow: var(--as-shadow-card); }
-.aiv-btn:hover { background: var(--as-chip-hover); }
-.aiv-btn:disabled { opacity: 0.5; }
-.aiv-ghost:hover { background: var(--as-chip); }
-.aiv-primary { background: var(--as-ink); color: var(--as-card); }
-.aiv-primary:hover { background: var(--as-strong); }
 .aiv-badge[data-tone="review"] { background: color-mix(in srgb, #e6a93a 16%, transparent); color: #d89520; }
 .aiv-badge[data-tone="approved"] { background: color-mix(in srgb, #5fc88a 16%, transparent); color: #3aa46a; }
 .aiv-badge[data-tone="denied"] { background: var(--as-chip); color: var(--as-muted); }

@@ -26,6 +26,12 @@ export interface DialogProps {
   closeButton?: boolean
   /** The ×'s accessible name and tooltip */
   closeLabel?: string
+  /** "fade": the whole layer fades in over 180ms and closes at once, with no way out */
+  motion?: 'default' | 'fade'
+  /** The card's starting transform, e.g. "translateY(-6px) scale(0.98)" – by default translateY(6px) scale(0.97) */
+  enterFrom?: string
+  /** The backdrop's colour, any CSS colour – by default a light dim, stronger in dark mode */
+  scrim?: string
 }
 
 const props = withDefaults(defineProps<DialogProps>(), {
@@ -35,6 +41,7 @@ const props = withDefaults(defineProps<DialogProps>(), {
   closeOnBackdrop: true,
   closeButton: true,
   closeLabel: 'Close',
+  motion: 'default',
 })
 const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 defineSlots<{
@@ -81,6 +88,9 @@ const triggerProps = computed<DialogTriggerProps>(() => ({
     :close-on-backdrop="closeOnBackdrop"
     :opener="opener"
     :close-label="closeButton ? closeLabel : undefined"
+    :motion="motion"
+    :enter-from="enterFrom"
+    :scrim="scrim"
     @dismiss="close"
   >
     <template v-if="$slots.title" #title>

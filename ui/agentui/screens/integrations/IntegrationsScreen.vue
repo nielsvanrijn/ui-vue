@@ -50,6 +50,7 @@ const TOAST_MS = 2200
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import Button from '../../buttons/button/Button.vue'
 import TextField from '../../inputs/text-field/TextField.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -301,10 +302,7 @@ onBeforeUnmount(() => {
     </div>
 
     <template #overlay>
-      <div v-if="toast" :key="toast.id" class="int-toast" role="status">
-        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />
-        {{ toast.text }}
-      </div>
+      <ShellToast v-if="toast" :key="toast.id">{{ toast.text }}</ShellToast>
     </template>
   </AppShell>
 </template>
@@ -358,33 +356,6 @@ onBeforeUnmount(() => {
 }
 @keyframes int-icon-pop {
   from { opacity: 0; transform: scale(0.6); }
-}
-.int-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  color: #fff;
-  white-space: nowrap;
-  translate: -50%;
-  animation: int-toast 2.2s var(--as-ease) both;
-}
-:where(.dark, [data-theme="dark"]) .int-toast {
-  background: rgba(255, 255, 255, 0.9);
-  color: #111113;
-}
-@keyframes int-toast {
-  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
-  12%, 85% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(6px); }
 }
 @keyframes int-rise {
   from {

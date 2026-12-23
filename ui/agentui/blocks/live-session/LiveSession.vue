@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
+import { computed, ref, type Component } from 'vue'
 import CollaborationStream from '../../agents/collaboration-stream/CollaborationStream.vue'
 import ContextWindow, { type ContextPart } from '../../agents/context-window/ContextWindow.vue'
 import type { StreamAgent, StreamMessage, StreamSend } from '../../agents/collaboration-stream/stream'
@@ -63,17 +63,6 @@ function setFocus(id: string | null) {
   emit('update:focusAgent', id)
 }
 
-// From 860px the stream sits beside the side column and takes its height
-const root = ref<HTMLElement>()
-// Starts wide so the server render already has the side-by-side height
-const wide = ref(true)
-let ro: ResizeObserver | undefined
-onMounted(() => {
-  ro = new ResizeObserver(([e]) => (wide.value = (e?.contentRect.width ?? 0) >= 860))
-  if (root.value) ro.observe(root.value)
-})
-onBeforeUnmount(() => ro?.disconnect())
-
 const agentCount = computed(() => {
   const n = props.agents.filter(a => a.id !== 'you').length
   return `${n} ${n === 1 ? 'agent' : 'agents'}`
@@ -81,7 +70,7 @@ const agentCount = computed(() => {
 </script>
 
 <template>
-  <section ref="root" class="lss @container w-full min-w-0" :aria-label="task">
+  <section class="lss @container w-full min-w-0" :aria-label="task">
     <div class="lss-grid grid gap-4">
       <div class="lss-main flex min-w-0 flex-col">
         <CollaborationStream
@@ -93,7 +82,7 @@ const agentCount = computed(() => {
           :focus-agent="focus"
           :on-send="onSend"
           :max-height="maxHeight"
-          :fill="wide"
+          fill
           @update:focus-agent="setFocus"
         />
       </div>

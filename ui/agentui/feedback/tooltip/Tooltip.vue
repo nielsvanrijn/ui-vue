@@ -248,6 +248,7 @@ onBeforeUnmount(() => {
   --tipc-muted: rgba(255, 255, 255, 0.6);
   --tipc-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.24);
   --tipc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tipc-duration: 140ms;
 
   /* A small dark label in the top layer – it fits its text and wraps at 240px */
   position: fixed;
@@ -275,7 +276,7 @@ onBeforeUnmount(() => {
   white-space: normal;
   overflow: visible;
   -webkit-font-smoothing: antialiased;
-  animation: tipc-in 140ms var(--tipc-ease) backwards;
+  animation: tipc-in var(--tipc-duration) var(--tipc-ease) backwards;
 }
 /* Dark mode: a light label */
 .dark .tipc {

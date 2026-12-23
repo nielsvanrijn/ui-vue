@@ -48,7 +48,8 @@ Static pairs:
   - Rows sit in a two-column grid, 30px tall, each with a 20px tinted icon tile, a 56 × 4px bar and the percentage.
   - Tasks with zero usage fade to 40%. Code now uses `i-lucide-code-xml`.
 - **Motion:**
-  - On a metric switch, every number rolls: the old value moves up and blurs out while the new one comes in from below, over 0.5s. Bars, segments, value labels and task bars ease to their new size over 0.76s.
+  - On mount the bars rise: each is revealed from the bottom (clip-path) over 760ms with `cubic-bezier(0.32, 0.72, 0.24, 1)`, 60ms apart, as `getAnimations()` reports on the original.
+  - On a metric switch, every number rolls: the old value moves up 70% and blurs out while the new one comes in from 70% below, over 520ms with `cubic-bezier(0.65, 0, 0.35, 1)` (measured on the original). Bars, segments, value labels and task bars ease to their new size over 0.76s.
   - The mount animation, where bars grew in one after another, was removed: the original renders the chart at once.
 - **Demo:** I rebuilt the data so every total and percentage matches the original's demo in all three measures, including:
   - 9.76M tokens, +38%
@@ -63,12 +64,12 @@ Added for screens and blocks that reuse the chart; left out, it looks as before.
 - `format`: `{ exact?, short? }`, each `(value, metric) => string`. `exact` formats the header total, the card and the screen-reader values; `short` formats the bar values and the axis. For example, "$48,200" and "$37k" in place of "$48200.00" and "$37.3k".
 - `ariaLabel`: the accessible name. The default is the title.
 - `@select` (`onSelect(company, index, bar)`): a bar was clicked, or pressed with Enter or Space. `bar` is the bar element, for placing something next to it. While a listener is set, bars show a pointer.
-- `selected`: the id of a company whose bar gets a 2px outline in `--mus-accent` (the default is `--ui-primary`).
+- `selected`: the id of a company whose bar gets a ring in `--mus-accent` (the default is `--ui-primary`): 1.5px, 10px corners, 6px around the bar, as revenue-chat's picked bar.
 - `tooltip`: `false` hides the hover card, e.g. while a popover covers the chart.
 
 ## Open points
 
-- **Motion timing:** the durations and easing of the number roll, the bar resize and the card slide are measured approximations. Mid-transition frames match in shape but not exactly in time.
+- **Motion timing:** the bar rise, the number roll and the bar resize are read from the original's animation list; the card slide is a measured approximation. Mid-transition frames match in shape but not exactly in time.
 - **Delta pill:** during a switch the pill's colour changes at once, while its number is still rolling. The original does the same, so it was kept.
 - **Not checked:**
   - keyboard focus rings

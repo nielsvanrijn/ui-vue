@@ -29,6 +29,7 @@ function rove(e: KeyboardEvent, pick: (el: HTMLElement) => void) {
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import TrendChart from '../../data-display/trend-chart/TrendChart.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
@@ -164,7 +165,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 function showToast(text: string) {
   toast.value = { n: (toast.value?.n ?? 0) + 1, text }
   clearTimeout(toastTimer)
-  // Matches the length of the aan-toast animation
+  // Matches the length of the shell toast's animation
   toastTimer = setTimeout(() => (toast.value = null), 2200)
 }
 onBeforeUnmount(() => clearTimeout(toastTimer))
@@ -463,11 +464,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
           </div>
         </div>
       </section>
-      <div v-if="toast" :key="toast.n" class="aan-toast" role="status">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14 8.5 17.5 19 6.5" /></svg>
-        {{ toast.text }}
-      </div>
     </div>
+    <template #overlay>
+      <ShellToast v-if="toast" :key="toast.n">{{ toast.text }}</ShellToast>
+    </template>
   </AppShell>
 </template>
 
@@ -577,45 +577,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 @keyframes aan-tick {
   from {
     stroke-dashoffset: 1;
-  }
-}
-.aan-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  color: #fff;
-  font-size: 13px;
-  white-space: nowrap;
-  translate: -50%;
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  animation: aan-toast 2.2s var(--as-ease) both;
-}
-:where(.dark, [data-theme="dark"]) .aan-toast {
-  background: rgba(255, 255, 255, 0.9);
-  color: rgb(17 17 19);
-}
-@keyframes aan-toast {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
-  12%,
-  85% {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(6px);
   }
 }
 .aan-tabsrow {
@@ -951,8 +912,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
     transition: none;
   }
   .aan-menu,
-  .aan-tick,
-  .aan-toast {
+  .aan-tick {
     animation: none;
   }
 }

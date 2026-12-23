@@ -27,6 +27,10 @@ The raw average diff at rest is **2.35** in dark mode and **2.74** in light mode
 - **Icon copy button:** its aria-label now switches between "Copy" and "Copied".
 - **Icons:** the original draws Hugeicons, so the demo uses the same glyphs: `copy-01`, `tick-02`, `upload-01`, `delete-02`, `plus-sign` and `arrow-right-02`. `Button.vue` renders icons the normal way again (no inline-SVG stroke override).
 
+## Entrance
+
+Like the original, the icon (520ms, blur and scale from 0.7) and the label (480ms, blur and 25% rise) blur in when the button mounts, and again when they change. This was checked on the original's Agent Executions and Agent Investigation screens, which use the Button there. The original's Kanban and Inbox modals draw their own buttons, which don't animate. For those, `:appear="false"` shows the icon and label at once on mount; later changes still animate.
+
 ## Open points
 
 - **Icon stroke:** the original draws its Hugeicons at 1.6, the Iconify glyphs are 1.5. Side by side this is barely visible.

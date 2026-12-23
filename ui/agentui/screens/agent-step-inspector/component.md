@@ -35,8 +35,6 @@ Compared at 1440×900 in dark and light on all five steps: the default Write pos
 
 ## Open points
 
-- The agent mark twinkles at the shared PixelMark's pace (1.4 s), a little slower than the original's (1.2 s).
-
 - Long lists (over 80 items) render every row. The docs' windowed list, which only renders the rows in view, isn't built.
 - A typed question gets the item's prepared answer (or its planning note), because the sample has no agent behind it. Stream your own answer by handling `ask`.
 - In the docs' full-screen stage, the Exit full screen button sits over the Data / Loading / Empty switch (docs app).

@@ -131,6 +131,7 @@ const SKELETON = [62, 48, 54, 40, 66, 50, 58, 44, 64, 52]
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import Button from '../../buttons/button/Button.vue'
 import DataTable from '../../data-display/data-table/DataTable.vue'
 import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
@@ -182,7 +183,7 @@ function toggleStar() {
   emit('favorite', starred.value)
   toast.value = { n: (toast.value?.n ?? 0) + 1, text: starred.value ? 'Added to favorites' : 'Removed from favorites' }
   clearTimeout(toastTimer)
-  // Matches the length of the crm-toast animation
+  // Matches the length of the shell toast's animation
   toastTimer = setTimeout(() => (toast.value = null), 2200)
 }
 onBeforeUnmount(() => clearTimeout(toastTimer))
@@ -231,7 +232,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
           <UIcon name="i-hugeicons-folder-01" class="size-[15px]" />
           <span>Sales</span>
           <i aria-hidden="true">/</i>
-          <DropdownMenu :items="roleItems" title="Views" :width="192" aria-label="Views">
+          <DropdownMenu click-focus="item" :items="roleItems" title="Views" :width="192" aria-label="Views">
             <template #trigger="{ triggerProps }">
               <button type="button" class="crm-view" v-bind="triggerProps">
                 {{ role }}
@@ -348,11 +349,10 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
           </DataTable>
         </KeepAlive>
       </div>
-      <div v-if="toast" :key="toast.n" class="crm-toast" role="status">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14 8.5 17.5 19 6.5" /></svg>
-        {{ toast.text }}
-      </div>
     </div>
+    <template #overlay>
+      <ShellToast v-if="toast" :key="toast.n">{{ toast.text }}</ShellToast>
+    </template>
   </AppShell>
 </template>
 
@@ -407,44 +407,6 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
 }
 .crm-star[aria-pressed="true"] {
   color: #e8b000;
-}
-.crm-toast {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px 0 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.88);
-  color: #fff;
-  font-size: 13px;
-  translate: -50%;
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  animation: crm-toast 2.2s var(--as-ease) both;
-}
-:where(.dark, [data-theme="dark"]) .crm-toast {
-  background: rgba(255, 255, 255, 0.9);
-  color: rgb(17 17 19);
-}
-@keyframes crm-toast {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
-  12%,
-  85% {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 .crm-tabs {
   display: flex;
@@ -512,8 +474,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .crm-rise,
-  .crm-toast {
+  .crm-rise {
     animation: none;
   }
   .crm-fill {

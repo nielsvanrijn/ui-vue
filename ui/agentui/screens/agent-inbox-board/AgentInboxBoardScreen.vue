@@ -27,12 +27,14 @@ const SETTLE = 900
 <script setup lang="ts">
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea } from '../app-shell/shell'
 import AgentMark from '../../agents/agent-board/AgentMark.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Dialog from '../../feedback/dialog/Dialog.vue'
 import Button from '../../buttons/button/Button.vue'
+import Tooltip from '../../feedback/tooltip/Tooltip.vue'
 import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
 import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
 import { useFill, useFlip } from './motion'
@@ -230,268 +232,271 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AppShell
-    active="Inbox"
-    :nav="NAV.map(n => (n.label === 'Inbox' ? { ...n, count: counts.needs || undefined } : n))"
-    :groups="GROUPS"
-    :side-cards="false"
-    :work-area="wa"
-    panel-title="Task"
-    @navigate="emit('navigate', $event)"
-  >
-    <div ref="root" class="aibd @container flex h-full min-h-0 flex-col" :data-view="view">
-      <div class="flex h-12 shrink-0 items-center justify-between gap-3 py-2.5 pr-3 pl-3.5">
-        <span class="relative -m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Tasks" @keydown="onRoving($event, scopes.map(s => s.id), scope, v => (scope = v), 'data-scope')">
-          <span v-if="scopeFill.style.value" class="aibd-fill absolute top-0 left-0 h-7 rounded-lg bg-(--as-chip)" :style="scopeFill.style.value" aria-hidden="true" />
-          <button
-            v-for="s in scopes"
-            :key="s.id"
-            type="button"
-            role="tab"
-            class="aibd-tab relative flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5"
-            :class="[scope === s.id ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', scope === s.id && !scopeFill.style.value && 'bg-(--as-chip)']"
-            :data-scope="s.id"
-            :aria-selected="scope === s.id"
-            :tabindex="scope === s.id ? 0 : -1"
-            @click="scope = s.id"
-          >
-            {{ s.label }}
-            <span class="text-xs text-(--as-faint) tabular-nums">{{ loading ? '' : counts[s.id] }}</span>
-          </button>
-        </span>
-        <span class="flex shrink-0 items-center gap-1">
-          <DropdownMenu :items="agentMenu" align="end" title="Show agents" :width="197">
-            <template #trigger="{ open: menuOpen, triggerProps }">
-            <button type="button" class="aibd-tool flex h-7 items-center gap-1.5 rounded-lg px-2.5" :data-open="menuOpen || undefined" v-bind="triggerProps">
-              <UIcon name="i-hugeicons-filter" class="size-[15px]" />
-              <span class="@max-[560px]:hidden">Agents</span>
-              <span v-if="hidden.length" class="text-xs text-(--as-faint) tabular-nums">{{ agentList.length - hidden.length }}</span>
+  <div class="aibd-root as-vars relative h-full w-full">
+    <AppShell
+      active="Inbox"
+      :nav="NAV.map(n => (n.label === 'Inbox' ? { ...n, count: counts.needs || undefined } : n))"
+      :groups="GROUPS"
+      :side-cards="false"
+      :work-area="wa"
+      panel-title="Task"
+      @navigate="emit('navigate', $event)"
+    >
+      <div ref="root" class="aibd @container flex h-full min-h-0 flex-col" :data-view="view">
+        <div class="flex h-12 shrink-0 items-center justify-between gap-3 py-2.5 pr-3 pl-3.5">
+          <span class="relative -m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Tasks" @keydown="onRoving($event, scopes.map(s => s.id), scope, v => (scope = v), 'data-scope')">
+            <span v-if="scopeFill.style.value" class="aibd-fill absolute top-0 left-0 h-7 rounded-lg bg-(--as-chip)" :style="scopeFill.style.value" aria-hidden="true" />
+            <button
+              v-for="s in scopes"
+              :key="s.id"
+              type="button"
+              role="tab"
+              class="aibd-tab relative flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5"
+              :class="[scope === s.id ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', scope === s.id && !scopeFill.style.value && 'bg-(--as-chip)']"
+              :data-scope="s.id"
+              :aria-selected="scope === s.id"
+              :tabindex="scope === s.id ? 0 : -1"
+              @click="scope = s.id"
+            >
+              {{ s.label }}
+              <span class="text-xs text-(--as-faint) tabular-nums">{{ loading ? '' : counts[s.id] }}</span>
             </button>
-            </template>
-          </DropdownMenu>
-          <span class="relative mr-1 flex gap-0.5" role="radiogroup" aria-label="View" @keydown="onRoving($event, ['board', 'list'] as View[], view, v => (view = v), 'data-view-btn')">
-            <span v-if="viewFill.style.value" class="aibd-fill absolute top-0 left-0 size-7 rounded-[7px] bg-(--as-chip-hover)" :style="viewFill.style.value" aria-hidden="true" />
-            <UTooltip v-for="v in (['board', 'list'] as View[])" :key="v" :text="v === 'board' ? 'Board' : 'List'">
-              <button
-                type="button"
-                role="radio"
-                class="aibd-tab relative grid size-7 place-items-center rounded-[7px]"
-                :class="[view === v ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', view === v && !viewFill.style.value && 'bg-(--as-chip-hover)']"
-                :data-view-btn="v"
-                :aria-checked="view === v"
-                :aria-label="v === 'board' ? 'Board' : 'List'"
-                :tabindex="view === v ? 0 : -1"
-                @click="view = v"
-              >
-                <UIcon :name="v === 'board' ? 'i-hugeicons-layout-3-column' : 'i-hugeicons-left-to-right-list-bullet'" class="size-4" />
-              </button>
-            </UTooltip>
           </span>
-          <button type="button" class="aibd-new flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 font-medium" aria-label="New task" @click="creating = true">
-            <UIcon name="i-hugeicons-plus-sign" class="size-4" />
-            <span class="@max-[560px]:hidden">New task</span>
-          </button>
-        </span>
-      </div>
-      <span class="sr-only" role="status" aria-live="polite">{{ loading ? '' : summary }}</span>
+          <span class="flex shrink-0 items-center gap-1">
+            <DropdownMenu click-focus="item" :items="agentMenu" align="end" title="Show agents" :width="197">
+              <template #trigger="{ open: menuOpen, triggerProps }">
+              <button type="button" class="aibd-tool flex h-7 items-center gap-1.5 rounded-lg px-2.5" :data-open="menuOpen || undefined" v-bind="triggerProps">
+                <UIcon name="i-hugeicons-filter" class="size-[15px]" />
+                <span class="@max-[560px]:hidden">Agents</span>
+                <span v-if="hidden.length" class="text-xs text-(--as-faint) tabular-nums">{{ agentList.length - hidden.length }}</span>
+              </button>
+              </template>
+            </DropdownMenu>
+            <span class="relative mr-1 flex gap-0.5" role="radiogroup" aria-label="View" @keydown="onRoving($event, ['board', 'list'] as View[], view, v => (view = v), 'data-view-btn')">
+              <span v-if="viewFill.style.value" class="aibd-fill absolute top-0 left-0 size-7 rounded-[7px] bg-(--as-chip-hover)" :style="viewFill.style.value" aria-hidden="true" />
+              <Tooltip v-for="v in (['board', 'list'] as View[])" :key="v" :content="v === 'board' ? 'Board' : 'List'" side="bottom" :delay="400" class="aibd-tip">
+                <button
+                  type="button"
+                  role="radio"
+                  class="aibd-tab relative grid size-7 place-items-center rounded-[7px]"
+                  :class="[view === v ? 'text-(--as-ink)' : 'text-(--as-muted) hover:text-(--as-ink)', view === v && !viewFill.style.value && 'bg-(--as-chip-hover)']"
+                  :data-view-btn="v"
+                  :aria-checked="view === v"
+                  :aria-label="v === 'board' ? 'Board' : 'List'"
+                  :tabindex="view === v ? 0 : -1"
+                  @click="view = v"
+                >
+                  <UIcon :name="v === 'board' ? 'i-hugeicons-layout-3-column' : 'i-hugeicons-left-to-right-list-bullet'" class="size-4" />
+                </button>
+              </Tooltip>
+            </span>
+            <button type="button" class="aibd-new flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 font-medium" aria-label="New task" @click="creating = true">
+              <UIcon name="i-hugeicons-plus-sign" class="size-4" />
+              <span class="@max-[560px]:hidden">New task</span>
+            </button>
+          </span>
+        </div>
+        <span class="sr-only" role="status" aria-live="polite">{{ loading ? '' : summary }}</span>
 
-      <div v-if="!loading && !tasks.length" class="grid min-h-0 flex-1 place-items-center px-6 pb-12">
-        <EmptyState title="No tasks yet" text="Start a task and your agents work on it in the background – it shows up here while it runs." icon="i-hugeicons-inbox" class="max-w-[400px]">
-          <template #action>
-            <Button size="sm" icon="i-hugeicons-plus-sign" @click="creating = true">
-              New task
-            </Button>
-          </template>
-        </EmptyState>
-      </div>
-
-      <!-- Board -->
-      <div v-else-if="view === 'board'" class="aibd-board flex min-h-0 flex-1 items-start gap-2.5 overflow-auto px-3 pt-0.5 pb-4" @keydown="onCardsKey">
-        <section v-for="(c, ci) in columns" :key="c.id" class="aibd-col aibd-rise flex min-w-0 flex-1 flex-col rounded-[14px] px-1 pt-1 pb-1.5" :aria-label="c.label" :style="{ animationDelay: `${ci * 35}ms` }">
-          <header class="aibd-head grid h-9 grid-cols-[24px_1fr_24px] items-center px-1.5">
-            <span :class="`aibd-st-${c.id === 'needs' ? 'waiting' : c.id}`" class="flex" aria-hidden="true"><span class="aibd-glyph" /></span>
-            <span class="truncate text-center text-[11px] font-medium tracking-[0.08em] text-(--as-muted) uppercase">{{ c.label }}</span>
-            <span class="justify-self-end rounded-md bg-(--as-chip) px-[5px] text-[11.5px]/[18px] text-(--as-muted) tabular-nums">{{ loading ? '' : c.tasks.length }}</span>
-          </header>
-          <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
-            <template v-if="loading">
-              <li v-for="i in (c.id === 'running' ? 3 : 2)" :key="i" class="aibd-skel grid gap-2.5 rounded-[10px] px-3.5 pt-3 pb-2.5">
-                <Skeleton :width="`${50 + (i * 13) % 30}%`" :height="11" />
-                <Skeleton width="90%" :height="8" />
-                <Skeleton width="70%" :height="8" />
-                <Skeleton :width="60" :height="8" />
-              </li>
+        <div v-if="!loading && !tasks.length" class="grid min-h-0 flex-1 place-items-center px-6 pb-12">
+          <EmptyState title="No tasks yet" text="Start a task and your agents work on it in the background – it shows up here while it runs." icon="i-hugeicons-inbox" class="max-w-[400px]">
+            <template #action>
+              <Button size="sm" icon="i-hugeicons-plus-sign" @click="creating = true">
+                New task
+              </Button>
             </template>
-            <li v-for="(t, ti) in c.tasks" :key="t.id" class="aibd-rise" :data-flip="t.id" :style="{ animationDelay: `${ti * 35}ms` }">
-              <button
-                type="button"
-                class="aibd-card flex w-full flex-col gap-1.5 rounded-[10px] px-3.5 pt-3 pb-2.5 text-left"
-                :data-status="t.status"
-                :aria-current="openId === t.id || undefined"
-                :aria-label="cardLabel(t)"
-                @click="open(t)"
-              >
-                <b class="flex min-w-0 items-center gap-2 text-[13px]/5 font-medium text-(--as-ink)">
+          </EmptyState>
+        </div>
+
+        <!-- Board -->
+        <div v-else-if="view === 'board'" class="aibd-board flex min-h-0 flex-1 items-start gap-2.5 overflow-auto px-3 pt-0.5 pb-4" @keydown="onCardsKey">
+          <section v-for="(c, ci) in columns" :key="c.id" class="aibd-col aibd-rise flex min-w-0 flex-1 flex-col rounded-[14px] px-1 pt-1 pb-1.5" :aria-label="c.label" :style="{ animationDelay: `${ci * 35}ms` }">
+            <header class="aibd-head grid h-9 grid-cols-[24px_1fr_24px] items-center px-1.5">
+              <span :class="`aibd-st-${c.id === 'needs' ? 'waiting' : c.id}`" class="flex" aria-hidden="true"><span class="aibd-glyph" /></span>
+              <span class="truncate text-center text-[11px] font-medium tracking-[0.08em] text-(--as-muted) uppercase">{{ c.label }}</span>
+              <span class="justify-self-end rounded-md bg-(--as-chip) px-[5px] text-[11.5px]/[18px] text-(--as-muted) tabular-nums">{{ loading ? '' : c.tasks.length }}</span>
+            </header>
+            <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
+              <template v-if="loading">
+                <li v-for="i in (c.id === 'running' ? 3 : 2)" :key="i" class="aibd-skel grid gap-2.5 rounded-[10px] px-3.5 pt-3 pb-2.5">
+                  <Skeleton :width="`${50 + (i * 13) % 30}%`" :height="11" />
+                  <Skeleton width="90%" :height="8" />
+                  <Skeleton width="70%" :height="8" />
+                  <Skeleton :width="60" :height="8" />
+                </li>
+              </template>
+              <li v-for="(t, ti) in c.tasks" :key="t.id" class="aibd-rise" :data-flip="t.id" :style="{ animationDelay: `${ti * 35}ms` }">
+                <button
+                  type="button"
+                  class="aibd-card flex w-full flex-col gap-1.5 rounded-[10px] px-3.5 pt-3 pb-2.5 text-left"
+                  :data-status="t.status"
+                  :aria-current="openId === t.id || undefined"
+                  :aria-label="cardLabel(t)"
+                  @click="open(t)"
+                >
+                  <b class="flex min-w-0 items-center gap-2 text-[13px]/5 font-medium text-(--as-ink)">
+                    <span class="grid size-4 shrink-0 place-items-center"><AgentMark :id="t.agent" :size="12" :color="agentOf(t.agent)?.color" :working="t.status === 'running'" /></span>
+                    <span class="truncate">{{ t.title }}</span>
+                  </b>
+                  <span v-if="t.description" class="ml-6 line-clamp-2 text-[12.5px]/[19px] text-(--as-muted)">{{ t.description }}</span>
+                  <span class="mt-0.5 ml-6 flex h-6 items-center justify-between gap-2.5 text-[12.5px]">
+                    <span class="flex min-w-0 items-center gap-[7px]" :class="`aibd-st-${t.status}`">
+                      <span class="aibd-glyph" aria-hidden="true" />
+                      <span v-if="t.status === 'failed' || t.status === 'stopped'">{{ STATUS_WORD[t.status] }}</span>
+                      <span v-else class="text-(--as-text) tabular-nums">{{ clock(t) }}</span>
+                    </span>
+                    <span class="flex items-center text-xs text-(--as-faint) tabular-nums">
+                      <span class="flex items-center gap-1 px-2" :title="`Sources read: ${t.sources ?? 0}`"><UIcon name="i-hugeicons-search-01" class="size-3" />{{ t.sources ?? 0 }}</span>
+                      <span class="aibd-sep flex items-center gap-1 pl-2" :title="`Tool calls: ${t.tools ?? 0}`"><UIcon name="i-hugeicons-wrench-01" class="size-3" />{{ t.tools ?? 0 }}</span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- List -->
+        <div v-else class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-3 pb-4" @keydown="onCardsKey">
+          <section v-for="(c, ci) in columns" :key="c.id" class="aibd-rise flex flex-col gap-1.5" :aria-label="c.label" :style="{ animationDelay: `${ci * 35}ms` }">
+            <h2 class="aibd-group m-0 flex h-[34px] items-center gap-2 rounded-[10px] pr-2 pl-3 text-[12.5px] font-medium text-(--as-ink)">
+              <span :class="`aibd-st-${c.id === 'needs' ? 'waiting' : c.id}`" class="aibd-head flex" aria-hidden="true"><span class="aibd-glyph" /></span>
+              {{ c.label }}
+              <span class="rounded-md bg-(--as-chip) px-[5px] text-[11.5px]/[18px] text-(--as-muted) tabular-nums">{{ loading ? '' : c.tasks.length }}</span>
+            </h2>
+            <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
+              <li v-for="(t, ti) in c.tasks" :key="t.id" class="aibd-rise" :data-flip="t.id" :style="{ animationDelay: `${ti * 35}ms` }">
+                <button type="button" class="aibd-card aibd-line flex h-[42px] w-full items-center gap-3 rounded-[10px] px-3 text-left" :data-status="t.status" :aria-current="openId === t.id || undefined" :aria-label="cardLabel(t)" @click="open(t)">
                   <span class="grid size-4 shrink-0 place-items-center"><AgentMark :id="t.agent" :size="12" :color="agentOf(t.agent)?.color" :working="t.status === 'running'" /></span>
-                  <span class="truncate">{{ t.title }}</span>
-                </b>
-                <span v-if="t.description" class="ml-6 line-clamp-2 text-[12.5px]/[19px] text-(--as-muted)">{{ t.description }}</span>
-                <span class="mt-0.5 ml-6 flex h-6 items-center justify-between gap-2.5 text-[12.5px]">
-                  <span class="flex min-w-0 items-center gap-[7px]" :class="`aibd-st-${t.status}`">
-                    <span class="aibd-glyph" aria-hidden="true" />
-                    <span v-if="t.status === 'failed' || t.status === 'stopped'">{{ STATUS_WORD[t.status] }}</span>
-                    <span v-else class="text-(--as-text) tabular-nums">{{ clock(t) }}</span>
+                  <b class="max-w-[40%] shrink-0 truncate font-medium text-(--as-ink)">{{ t.title }}</b>
+                  <span class="min-w-0 flex-1 truncate text-(--as-muted) @max-[760px]:hidden">{{ t.description }}</span>
+                  <span class="flex w-[290px] shrink-0 items-center justify-between gap-4 text-[12.5px] @max-[760px]:w-auto">
+                    <span class="flex min-w-0 items-center gap-[7px] text-(--as-text)" :class="`aibd-st-${t.status}`">
+                      <span class="aibd-glyph" aria-hidden="true" />
+                      <span class="truncate tabular-nums">{{ rowState(t) }}</span>
+                    </span>
+                    <span class="flex items-center text-xs text-(--as-faint) tabular-nums @max-[760px]:hidden">
+                      <span class="flex items-center gap-1 px-2" :title="`Sources read: ${t.sources ?? 0}`"><UIcon name="i-hugeicons-search-01" class="size-3" />{{ t.sources ?? 0 }}</span>
+                      <span class="aibd-sep flex items-center gap-1 pl-2" :title="`Tool calls: ${t.tools ?? 0}`"><UIcon name="i-hugeicons-wrench-01" class="size-3" />{{ t.tools ?? 0 }}</span>
+                    </span>
                   </span>
-                  <span class="flex items-center text-xs text-(--as-faint) tabular-nums">
-                    <span class="flex items-center gap-1 px-2" :title="`Sources read: ${t.sources ?? 0}`"><UIcon name="i-hugeicons-search-01" class="size-3" />{{ t.sources ?? 0 }}</span>
-                    <span class="aibd-sep flex items-center gap-1 pl-2" :title="`Tool calls: ${t.tools ?? 0}`"><UIcon name="i-hugeicons-wrench-01" class="size-3" />{{ t.tools ?? 0 }}</span>
-                  </span>
-                </span>
-              </button>
-            </li>
-          </ul>
-        </section>
-      </div>
-
-      <!-- List -->
-      <div v-else class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-3 pb-4" @keydown="onCardsKey">
-        <section v-for="(c, ci) in columns" :key="c.id" class="aibd-rise flex flex-col gap-1.5" :aria-label="c.label" :style="{ animationDelay: `${ci * 35}ms` }">
-          <h2 class="aibd-group m-0 flex h-[34px] items-center gap-2 rounded-[10px] pr-2 pl-3 text-[12.5px] font-medium text-(--as-ink)">
-            <span :class="`aibd-st-${c.id === 'needs' ? 'waiting' : c.id}`" class="aibd-head flex" aria-hidden="true"><span class="aibd-glyph" /></span>
-            {{ c.label }}
-            <span class="rounded-md bg-(--as-chip) px-[5px] text-[11.5px]/[18px] text-(--as-muted) tabular-nums">{{ loading ? '' : c.tasks.length }}</span>
-          </h2>
-          <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
-            <li v-for="(t, ti) in c.tasks" :key="t.id" class="aibd-rise" :data-flip="t.id" :style="{ animationDelay: `${ti * 35}ms` }">
-              <button type="button" class="aibd-card aibd-line flex h-[42px] w-full items-center gap-3 rounded-[10px] px-3 text-left" :data-status="t.status" :aria-current="openId === t.id || undefined" :aria-label="cardLabel(t)" @click="open(t)">
-                <span class="grid size-4 shrink-0 place-items-center"><AgentMark :id="t.agent" :size="12" :color="agentOf(t.agent)?.color" :working="t.status === 'running'" /></span>
-                <b class="max-w-[40%] shrink-0 truncate font-medium text-(--as-ink)">{{ t.title }}</b>
-                <span class="min-w-0 flex-1 truncate text-(--as-muted) @max-[760px]:hidden">{{ t.description }}</span>
-                <span class="flex w-[290px] shrink-0 items-center justify-between gap-4 text-[12.5px] @max-[760px]:w-auto">
-                  <span class="flex min-w-0 items-center gap-[7px] text-(--as-text)" :class="`aibd-st-${t.status}`">
-                    <span class="aibd-glyph" aria-hidden="true" />
-                    <span class="truncate tabular-nums">{{ rowState(t) }}</span>
-                  </span>
-                  <span class="flex items-center text-xs text-(--as-faint) tabular-nums @max-[760px]:hidden">
-                    <span class="flex items-center gap-1 px-2" :title="`Sources read: ${t.sources ?? 0}`"><UIcon name="i-hugeicons-search-01" class="size-3" />{{ t.sources ?? 0 }}</span>
-                    <span class="aibd-sep flex items-center gap-1 pl-2" :title="`Tool calls: ${t.tools ?? 0}`"><UIcon name="i-hugeicons-wrench-01" class="size-3" />{{ t.tools ?? 0 }}</span>
-                  </span>
-                </span>
-              </button>
-            </li>
-          </ul>
-        </section>
-      </div>
-    </div>
-
-    <template #tab-task>
-      <div v-if="loading" class="grid gap-4 px-2 pt-3" aria-busy="true">
-        <Skeleton width="60%" :height="13" />
-        <Skeleton width="95%" :height="9" />
-        <Skeleton width="70%" :height="9" />
-        <div class="flex gap-2">
-          <Skeleton :width="76" :height="28" :radius="8" /><Skeleton :width="62" :height="28" :radius="8" />
+                </button>
+              </li>
+            </ul>
+          </section>
         </div>
-        <Skeleton v-for="i in 4" :key="i" :width="`${30 + i * 8}%`" :height="9" />
-        <Skeleton width="100%" :height="140" :radius="10" />
       </div>
-      <p v-else-if="!current" class="m-0 grid flex-1 place-items-center py-6 text-center text-(--as-muted)">
-        Open a task to see what it did
-      </p>
-      <div v-else class="grid gap-5 px-2 pt-3 pb-4 text-[13px]">
-        <div class="grid gap-1.5">
-          <h2 class="m-0 text-[15px]/[22px] font-medium text-(--as-ink)">
-            {{ current.title }}
-          </h2>
-          <p v-if="current.description" class="m-0 text-[13px]/5 text-(--as-text)">
-            {{ current.description }}
-          </p>
-          <div v-if="current.status === 'waiting'" class="mt-2.5 flex gap-1.5">
-            <button type="button" class="aibd-new h-7 rounded-lg px-3 font-medium" @click="approve(current)">
-              Approve
-            </button>
-            <button type="button" class="aibd-btn2 h-7 rounded-lg px-3 font-medium" @click="reject(current)">
-              Reject
-            </button>
+
+      <template #tab-task>
+        <div v-if="loading" class="grid gap-4 px-2 pt-3" aria-busy="true">
+          <Skeleton width="60%" :height="13" />
+          <Skeleton width="95%" :height="9" />
+          <Skeleton width="70%" :height="9" />
+          <div class="flex gap-2">
+            <Skeleton :width="76" :height="28" :radius="8" /><Skeleton :width="62" :height="28" :radius="8" />
           </div>
-          <div v-else-if="current.status === 'failed'" class="mt-2.5 flex gap-1.5">
-            <button type="button" class="aibd-new flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 font-medium" @click="retry(current)">
-              <UIcon name="i-hugeicons-refresh" class="size-3.5" />Retry
-            </button>
-          </div>
-          <div v-else-if="onOpen" class="mt-2.5 flex gap-1.5">
-            <button type="button" class="aibd-ghost flex h-7 items-center gap-1.5 rounded-lg px-3 font-medium" @click="onOpen(current)">
-              Open <UIcon name="i-hugeicons-arrow-up-right-01" class="size-3.5" />
-            </button>
-          </div>
+          <Skeleton v-for="i in 4" :key="i" :width="`${30 + i * 8}%`" :height="9" />
+          <Skeleton width="100%" :height="140" :radius="10" />
         </div>
+        <p v-else-if="!current" class="m-0 grid flex-1 place-items-center py-6 text-center text-(--as-muted)">
+          Open a task to see what it did
+        </p>
+        <div v-else class="grid gap-5 px-2 pt-3 pb-4 text-[13px]">
+          <div class="grid gap-1.5">
+            <h2 class="m-0 text-[15px]/[22px] font-medium text-(--as-ink)">
+              {{ current.title }}
+            </h2>
+            <p v-if="current.description" class="m-0 text-[13px]/5 text-(--as-text)">
+              {{ current.description }}
+            </p>
+            <div v-if="current.status === 'waiting'" class="mt-2.5 flex gap-1.5">
+              <button type="button" class="aibd-new h-7 rounded-lg px-3 font-medium" @click="approve(current)">
+                Approve
+              </button>
+              <button type="button" class="aibd-btn2 h-7 rounded-lg px-3 font-medium" @click="reject(current)">
+                Reject
+              </button>
+            </div>
+            <div v-else-if="current.status === 'failed'" class="mt-2.5 flex gap-1.5">
+              <button type="button" class="aibd-new flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 font-medium" @click="retry(current)">
+                <UIcon name="i-hugeicons-refresh" class="size-3.5" />Retry
+              </button>
+            </div>
+            <div v-else-if="onOpen" class="mt-2.5 flex gap-1.5">
+              <button type="button" class="aibd-ghost flex h-7 items-center gap-1.5 rounded-lg px-3 font-medium" @click="onOpen(current)">
+                Open <UIcon name="i-hugeicons-arrow-up-right-01" class="size-3.5" />
+              </button>
+            </div>
+          </div>
 
-        <dl class="m-0 grid grid-cols-[76px_1fr] gap-y-2.5">
-          <dt class="text-(--as-muted)">
-            Status
-          </dt>
-          <dd class="m-0 flex items-center gap-[7px] text-(--as-ink)" :class="`aibd-st-${current.status}`">
-            <span class="aibd-glyph" aria-hidden="true" />{{ STATUS_WORD[current.status] }}
-            <span v-if="clock(current)" class="text-(--as-faint) tabular-nums">{{ clock(current) }}</span>
-          </dd>
-          <dt class="text-(--as-muted)">
-            Agent
-          </dt>
-          <dd class="m-0 flex items-center gap-2 text-(--as-ink)">
-            <AgentMark :id="current.agent" :size="12" :color="agentOf(current.agent)?.color" :working="current.status === 'running'" />{{ agentOf(current.agent)?.name }}
-          </dd>
-          <dt class="text-(--as-muted)">
-            Sources
-          </dt>
-          <dd class="m-0 flex items-center gap-2 text-(--as-ink)">
-            <UIcon name="i-hugeicons-search-01" class="size-3.5 text-(--as-muted)" />{{ current.sources ?? 0 }} read
-          </dd>
-          <dt class="text-(--as-muted)">
-            Tools
-          </dt>
-          <dd class="m-0 flex items-center gap-2 text-(--as-ink)">
-            <UIcon name="i-hugeicons-wrench-01" class="size-3.5 text-(--as-muted)" />{{ current.tools ?? 0 }} calls
-          </dd>
-        </dl>
+          <dl class="m-0 grid grid-cols-[76px_1fr] gap-y-2.5">
+            <dt class="text-(--as-muted)">
+              Status
+            </dt>
+            <dd class="m-0 flex items-center gap-[7px] text-(--as-ink)" :class="`aibd-st-${current.status}`">
+              <span class="aibd-glyph" aria-hidden="true" />{{ STATUS_WORD[current.status] }}
+              <span v-if="clock(current)" class="text-(--as-faint) tabular-nums">{{ clock(current) }}</span>
+            </dd>
+            <dt class="text-(--as-muted)">
+              Agent
+            </dt>
+            <dd class="m-0 flex items-center gap-2 text-(--as-ink)">
+              <AgentMark :id="current.agent" :size="12" :color="agentOf(current.agent)?.color" :working="current.status === 'running'" />{{ agentOf(current.agent)?.name }}
+            </dd>
+            <dt class="text-(--as-muted)">
+              Sources
+            </dt>
+            <dd class="m-0 flex items-center gap-2 text-(--as-ink)">
+              <UIcon name="i-hugeicons-search-01" class="size-3.5 text-(--as-muted)" />{{ current.sources ?? 0 }} read
+            </dd>
+            <dt class="text-(--as-muted)">
+              Tools
+            </dt>
+            <dd class="m-0 flex items-center gap-2 text-(--as-ink)">
+              <UIcon name="i-hugeicons-wrench-01" class="size-3.5 text-(--as-muted)" />{{ current.tools ?? 0 }} calls
+            </dd>
+          </dl>
 
-        <section v-if="current.steps?.length" class="grid gap-2.5" aria-label="What it did">
-          <h3 class="m-0 flex gap-1.5 text-xs font-medium text-(--as-muted)">
-            What it did <span class="font-normal text-(--as-faint) tabular-nums">{{ current.steps.length }}</span>
-          </h3>
-          <ol class="aibd-steps m-0 grid list-none gap-2.5 rounded-[10px] px-4 py-3">
-            <li v-for="(s, i) in current.steps" :key="i" class="grid grid-cols-[1fr_auto] gap-3" :data-last="i === current.steps.length - 1 || undefined">
-              <span class="aibd-step relative pl-4 text-(--as-text)">{{ s.label }}</span>
-              <span v-if="s.time" class="text-(--as-faint) tabular-nums">{{ agoShort(now - s.time) }}</span>
-            </li>
-          </ol>
-        </section>
-      </div>
-    </template>
+          <section v-if="current.steps?.length" class="grid gap-2.5" aria-label="What it did">
+            <h3 class="m-0 flex gap-1.5 text-xs font-medium text-(--as-muted)">
+              What it did <span class="font-normal text-(--as-faint) tabular-nums">{{ current.steps.length }}</span>
+            </h3>
+            <ol class="aibd-steps m-0 grid list-none gap-2.5 rounded-[10px] px-4 py-3">
+              <li v-for="(s, i) in current.steps" :key="i" class="grid grid-cols-[1fr_auto] gap-3" :data-last="i === current.steps.length - 1 || undefined">
+                <span class="aibd-step relative pl-4 text-(--as-text)">{{ s.label }}</span>
+                <span v-if="s.time" class="text-(--as-faint) tabular-nums">{{ agoShort(now - s.time) }}</span>
+              </li>
+            </ol>
+          </section>
+        </div>
+      </template>
 
-    <template #overlay>
-      <div v-if="toast" :key="toast.id" class="aibd-toast absolute bottom-5 left-1/2 z-20 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-3 text-[13px] whitespace-nowrap" role="status">
-        <UIcon name="i-hugeicons-tick-02" class="size-3.5 shrink-0" />{{ toast.text }}
-      </div>
-    </template>
+      <template #overlay>
+        <ShellToast v-if="toast" :key="toast.id">{{ toast.text }}</ShellToast>
+      </template>
+    </AppShell>
 
-    <Dialog v-model:open="creating" title="New task" description="Say what it should do – it runs in the background and shows up under Running." size="md">
+    <Dialog v-model:open="creating" contained motion="fade" enter-from="translateY(8px) scale(0.98)" scrim="var(--aibd-scrim)" title="New task" description="Say what it should do – it runs in the background and shows up under Running." size="md">
       <div class="grid gap-3">
         <textarea v-model="draft" rows="4" class="w-full resize-none rounded-lg bg-elevated/50 px-3 py-2 text-[13px] text-highlighted outline-none ring-1 ring-default focus:ring-2 focus:ring-primary" placeholder="e.g. Summarise last week's support tickets" aria-label="What it should do" aria-keyshortcuts="Meta+Enter" @keydown="onDraftKey" />
         <USelect v-model="draftAgent" :items="agentList.map(a => ({ label: a.name, value: a.id }))" aria-label="Agent" class="w-48" />
       </div>
       <template #footer="{ close }">
-        <Button variant="secondary" @click="close">
+        <Button variant="secondary" :appear="false" @click="close">
           Cancel
         </Button>
-        <Button :disabled="!draft.trim()" @click="create">
+        <Button :appear="false" :disabled="!draft.trim()" @click="create">
           Start <kbd class="ml-1 text-xs opacity-60">⌘↵</kbd>
         </Button>
       </template>
     </Dialog>
-  </AppShell>
+  </div>
 </template>
 
 <style>
+.aibd-root { --aibd-scrim: rgba(0, 0, 0, 0.16); }
+.tipc.aibd-tip { --tipc-duration: 120ms; --tipc-ease: ease; --tipc-shadow: none; padding: 3px 7px; font-weight: 400; }
+:where(.dark, [data-theme="dark"]) .aibd-root { --aibd-scrim: rgba(0, 0, 0, 0.4); }
 .aibd-col { background: var(--as-hover); max-width: 320px; }
 .aibd-card { background: var(--as-card); box-shadow: var(--as-shadow-card); transition: box-shadow 160ms ease, background-color 160ms ease; }
 .aibd-card:hover { box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 2px 6px -2px rgba(0, 0, 0, 0.12); }
@@ -509,14 +514,6 @@ onBeforeUnmount(() => {
 .aibd-tool:hover, .aibd-tool[data-open] { background: var(--as-chip); color: var(--as-ink); }
 .aibd-tab { transition: color 200ms ease; }
 .aibd-fill { transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1); }
-.aibd-toast { translate: -50% 0; background: rgba(0, 0, 0, 0.88); color: #fff; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35); animation: aibd-toast 2200ms both; }
-:where(.dark, [data-theme="dark"]) .aibd-toast { background: rgba(255, 255, 255, 0.9); color: #111113; }
-@keyframes aibd-toast {
-  0% { opacity: 0; transform: translateY(12px) scale(0.96); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  12% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  85% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  100% { opacity: 0; transform: translateY(6px); }
-}
 .aibd-btn2:hover { background: var(--as-chip-hover); }
 .aibd-ghost:hover { box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 2px 6px -2px rgba(0, 0, 0, 0.12); }
 .aibd-steps { background: var(--as-hover); box-shadow: 0 0 0 0.5px var(--as-line); }
@@ -552,10 +549,8 @@ onBeforeUnmount(() => {
 
 .aibd-rise { animation: aibd-rise 420ms var(--as-ease) backwards; }
 @keyframes aibd-rise { from { opacity: 0; transform: translateY(8px); } }
-@keyframes aibd-toast-fade { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .aibd-rise, .aibd-st-running .aibd-glyph { animation: none; }
-  .aibd-toast { animation: aibd-toast-fade 2200ms both; }
   .aibd-fill { transition: none; }
 }
 @container (max-width: 760px) {

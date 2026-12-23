@@ -22,10 +22,9 @@ The steps list is one tab stop. ↑/↓/Home/End move and Enter opens or closes 
 
 ## Checked
 
-Compared at 1440×900 with the original in dark and light, including playback, opening a step and the usage numbers. Motion was compared frame by frame (state timelines and running animations, dark and light): the steps follow the playback and Replay at the original's moments, including the short all-done pause before the loop, and the ahead steps' fade and the hover fill match.
+Compared at 1440×900 with the original in dark and light, including playback, opening a step and the usage numbers. Motion was compared frame by frame (state timelines and running animations, dark and light): the steps follow the playback and Replay at the original's moments, including the short all-done pause before the loop, and the ahead steps' fade and the hover fill match. Replay, Share, Deny and Approve are the shared Button (secondary; Approve primary), with the original's icon and label entrance on mount.
 
 ## Open points
 
-- Playback and wrapping of the branches are AgentBranches' own behaviour; its context bars don't ease their width as the original's do.
-- Replay and Share have no icon and label entrance; that is the shared Button's behaviour.
+- Playback and wrapping of the branches are AgentBranches' own behaviour.
 - The sample's model name differs from the original's.

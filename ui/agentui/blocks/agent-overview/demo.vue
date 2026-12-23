@@ -6,6 +6,14 @@ import type { TimeSlice } from '../../agents/agent-time-split/AgentTimeSplit.vue
 import type { BudgetModel, BudgetRun } from '../../agents/token-budget/TokenBudget.vue'
 import type { LatencyPoint } from '../../agents/latency-range/LatencyRange.vue'
 
+// Laid out at 1012px and zoomed to the preview, as the original does; narrow previews stack the cards at full size
+const WIDTH = 1012
+const frame = ref<HTMLElement>()
+// Start at the full-width zoom so the server render matches the first frame
+const zoom = ref(774 / WIDTH)
+const fixed = ref(true)
+let ro: ResizeObserver | undefined
+
 // Every card runs the same live loop as on its own page
 const open = () => {}
 const timers: ReturnType<typeof setTimeout>[] = []
@@ -50,6 +58,7 @@ function callStep() {
 const H = 3_600_000
 const M = 60_000
 let splitStep = 0
+const waiting = ref(false)
 const work = ref(24 * H + 28 * M)
 const toolTime = ref(6 * H + 12 * M)
 const wait = ref(10 * H + 41 * M)
@@ -62,7 +71,8 @@ const slices = computed<TimeSlice[]>(() => [
 function splitTick() {
   splitStep++
   toolTime.value += 3 * M
-  if ([7, 8, 9].includes(((splitStep - 1) % 10) + 1)) wait.value += 6 * M
+  waiting.value = [7, 8, 9].includes(((splitStep - 1) % 10) + 1)
+  if (waiting.value) wait.value += 6 * M
   else work.value = 24 * H + 28 * M + splitStep * 7 * M
 }
 
@@ -144,6 +154,12 @@ const win = ref<[number, number]>([9 * 60, 10 * 60])
 const now = ref(FROM)
 
 onMounted(() => {
+  ro = new ResizeObserver(() => {
+    const w = frame.value?.clientWidth ?? WIDTH
+    fixed.value = w >= 600
+    zoom.value = fixed.value ? Math.min(1, w / WIDTH) : 1
+  })
+  if (frame.value) ro.observe(frame.value)
   transitT0 = performance.now()
   timers[0] = setTimeout(callStep, 700)
   timers.push(
@@ -154,7 +170,10 @@ onMounted(() => {
     setInterval(() => (now.value = now.value >= TO ? FROM : now.value + 1), 200),
   )
 })
-onBeforeUnmount(() => timers.forEach(t => clearTimeout(t)))
+onBeforeUnmount(() => {
+  timers.forEach(t => clearTimeout(t))
+  ro?.disconnect()
+})
 
 const transit = computed(() => ({
   title: 'Customer migration',
@@ -181,12 +200,16 @@ const runWindow = computed(() => ({
 </script>
 
 <template>
-  <AgentOverview
-    :activity="{ title: 'Tool calls', tools, days, onAction: open }"
-    :time-split="{ title: 'Time this week', slices, onAction: open }"
-    :budget="{ title: 'Tokens per run', runs, limit: 250_000, models, onAction: open }"
-    :latency="{ title: 'Response time', points, target: 2500, onAction: open }"
-    :transit="transit"
-    :window="runWindow"
-  />
+  <div ref="frame" class="mx-auto w-full max-w-[774px]">
+    <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
+      <AgentOverview
+        :activity="{ title: 'Tool calls', tools, days, onAction: open }"
+        :time-split="{ title: 'Time this week', slices, live: !waiting, onAction: open }"
+        :budget="{ title: 'Tokens per run', runs, limit: 250_000, models, onAction: open }"
+        :latency="{ title: 'Response time', points, target: 2500, onAction: open }"
+        :transit="transit"
+        :window="runWindow"
+      />
+    </div>
+  </div>
 </template>

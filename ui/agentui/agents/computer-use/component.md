@@ -80,6 +80,10 @@ The remaining worst frames are all mid-motion: the cursor or scroll is at a slig
 
 **Icons (Hugeicons pass):** the demo's sidebar toggle and arrows now use the original's Hugeicons (`sidebar-left`, `arrow-right-02`) instead of inline copies; the demo's close cross is Lucide's `x`, as in the original. The plus keeps its inline SVG at the original's 1.6 stroke (the original draws Lucide's plus there). The step glyphs and the hand / undo buttons are not Hugeicons in the original, so they are unchanged.
 
+## State chip
+
+"You're in control" is neutral grey, as on the original's own page and its workflow monitor (measured after Take over in dark and light). The background is 4% black / 6% white, the text 88% / 90% and the hand 45% / 46%. It was amber before.
+
 ## Open points
 
 - The step icons and the cursor are our own SVGs, drawn because no Lucide icon matched; an optional `icon` field per step accepts any Iconify icon.

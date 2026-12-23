@@ -194,7 +194,7 @@ function go(label: string) {
           </EmptyState>
         </div>
 
-        <ChatThread v-else class="mx-auto max-w-[680px]" :messages="messages" role="log" aria-live="polite" :aria-busy="busy" aria-label="Conversation">
+        <ChatThread v-else class="mx-auto max-w-[680px]" :messages="messages" rise :rise-initial="false" role="log" aria-live="polite" :aria-busy="busy" aria-label="Conversation">
           <template #block-worked>
             <span class="asct-worked -my-1 flex items-center gap-2.5">
               <span class="asct-mark" aria-hidden="true"><i v-for="i in 9" :key="i" /></span>

@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
   /** Names that get their logo in the text, e.g. { Notion: 'i-simple-icons-notion' } */
   logos?: Record<string, Component | string>
   maxHeight?: number
-  /** Take the parent's height instead of maxHeight: the messages scroll, tabs and composer stay */
+  /** Take the parent's height when it has one: the messages scroll, tabs and composer stay. Without a set height the stream keeps maxHeight */
   fill?: boolean
   title?: string
 }>(), {
@@ -423,8 +423,8 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
       :aria-live="live ? 'polite' : 'off'"
       :aria-label="streamLabel"
       class="crsc-stream -mx-2 overflow-y-auto px-2"
-      :class="[scrolled && 'crsc-scrolled', fill && 'min-h-0 flex-[1_1_0]']"
-      :style="fill ? undefined : onSend ? { height: `${maxHeight - 20}px` } : { maxHeight: `${maxHeight - 20}px` }"
+      :class="[scrolled && 'crsc-scrolled', fill && 'min-h-0 flex-[1_1_auto]']"
+      :style="fill || onSend ? { height: `${maxHeight - 20}px` } : { maxHeight: `${maxHeight - 20}px` }"
       @scroll.passive="onScroll"
       @keydown="onStreamKey"
     >

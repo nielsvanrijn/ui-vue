@@ -31,6 +31,7 @@ const STATUS_LABEL = { working: 'Working', idle: 'Idle', paused: 'Paused' } as c
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
+import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea, type WorkAreaTab } from '../app-shell/shell'
 import PixelMark from '../../agents/agent-roadmap/PixelMark.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -362,11 +363,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
     </div>
 
     <template #overlay>
-      <div class="agn-toast-at" role="status" aria-live="polite">
-        <span v-if="toast" class="agn-toast flex h-9 items-center gap-2 rounded-full pr-3.5 pl-3">
-          <UIcon name="i-hugeicons-tick-02" class="size-4" />{{ toast }}
-        </span>
-      </div>
+      <ShellToast v-if="toast">{{ toast }}</ShellToast>
     </template>
 
     <template #tab-agent>
@@ -547,8 +544,6 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 .agn-card:hover { background: var(--agn-card-hover); box-shadow: inset 0 0 0 0.5px var(--agn-ring-soft), 0 1px 2px rgba(0, 0, 0, 0.04), 0 3px 8px -4px rgba(0, 0, 0, 0.08); }
 .agn-fill { position: absolute; top: 2px; left: 0; height: 28px; background: var(--as-chip); transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), width 0.38s cubic-bezier(0.32, 0.72, 0, 1); }
 .agn-seg { transition: color 0.2s; }
-.agn-toast-at { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 5; }
-.agn-toast { background: var(--as-ink); color: var(--as-card); white-space: nowrap; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35); animation: agn-toast 2.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .agn-tile, .agn-app { background: var(--as-card); box-shadow: 0 0 0 0.5px var(--agn-ring), 0 1px 2px rgba(0, 0, 0, 0.06); color: var(--as-ink); }
 .agn-tag { box-shadow: inset 0 0 0 0.5px var(--agn-ring); color: var(--as-text); }
 .agn-well { background: var(--agn-well); }
@@ -591,14 +586,13 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 @keyframes agn-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes agn-land { from { opacity: 0; filter: blur(4px); transform: translateY(10px) scale(0.97); } }
 @keyframes agn-wave { 0%, 85% { opacity: 1; } from { background-position: 120% 0; } to { background-position: -20% 0; opacity: 0; } }
-@keyframes agn-toast { from { opacity: 0; transform: translateY(12px) scale(0.96); } 12%, 85% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px); } }
 @keyframes agn-grow { from { transform: scaleY(0); } }
 @keyframes agn-breathe {
   0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--agn-green) 22%, transparent); }
   50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--agn-green) 8%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .agn-bar, .agn-rise, .agn-landed, .agn-landed::after, .agn-dot, .agn-toast { animation: none !important; }
+  .agn-bar, .agn-rise, .agn-landed, .agn-landed::after, .agn-dot { animation: none !important; }
   .agn-fill { transition: none; }
   .agn .rmpx-twinkle rect { animation: none; }
 }
