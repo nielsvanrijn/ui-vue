@@ -35,7 +35,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="frame" class="mx-auto w-full max-w-[846px] [container-type:inline-size]" @pointerdown="touch" @focusin="touch">
+  <div ref="frame" class="mx-auto w-full max-w-[846px] py-6 [container-type:inline-size]" @pointerdown="touch" @focusin="touch">
     <div class="h-[760px] w-[880px]" :style="{ zoom: zoom ?? `min(1, tan(atan2(100cqw, ${WIDTH}px)))` }">
       <RevenueChat ref="chat" />
     </div>

@@ -246,7 +246,7 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
 .mcc-n { color: var(--mcc-dim); }
 .mcc-fleet { background: var(--mcc-card); box-shadow: var(--mcc-shadow); }
 .mcc-row { grid-template-columns: minmax(0, 1fr); }
-@container (min-width: 860px) {
+@container (min-width: 640px) {
   .mcc-row { grid-template-columns: minmax(0, 1fr) 323px; }
 }
 </style>

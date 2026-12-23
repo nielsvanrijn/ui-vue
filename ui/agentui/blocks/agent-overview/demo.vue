@@ -200,7 +200,7 @@ const runWindow = computed(() => ({
 </script>
 
 <template>
-  <div ref="frame" class="mx-auto w-full max-w-[774px]">
+  <div ref="frame" class="mx-auto w-full max-w-[774px] py-9">
     <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
       <AgentOverview
         :activity="{ title: 'Tool calls', tools, days, onAction: open }"

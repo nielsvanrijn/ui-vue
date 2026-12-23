@@ -70,7 +70,7 @@ const events: MissionEvent[] = [
 const W = 1100
 const frame = ref<HTMLElement>()
 // Zoom (not transform) so the frame takes the scaled height; starts at the desktop stage's ratio
-const scale = ref(0.8)
+const scale = ref(846 / W)
 let ro: ResizeObserver | undefined
 function fit() {
   if (frame.value) scale.value = Math.min(1, frame.value.clientWidth / W)
@@ -88,9 +88,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="frame" class="w-full">
-    <div :style="{ width: `${W}px`, zoom: scale }">
-      <MissionTimeline :agents="agents" :events="events" :since="ago(45)" :now="now" />
+  <div class="px-6 py-10">
+    <div ref="frame" class="w-full">
+      <div class="pb-1.5" :style="{ width: `${W}px`, zoom: scale }">
+        <MissionTimeline :agents="agents" :events="events" :since="ago(45)" :now="now" />
+      </div>
     </div>
   </div>
 </template>

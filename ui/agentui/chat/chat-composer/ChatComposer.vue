@@ -189,13 +189,14 @@ const root = ref<HTMLElement>()
 const menu = ref<MenuName | null>(null)
 const active = ref(0)
 const up = ref(true)
-const maxH = ref<number>()
+const listMax = ref<number>()
 const pos = ref<Record<string, string>>({})
 const buttons: Partial<Record<MenuName, HTMLElement | null>> = {}
 function setButton(name: MenuName) {
   return (el: unknown) => (buttons[name] = el as HTMLElement | null)
 }
 const list = ref<HTMLElement>()
+const panel = ref<HTMLElement>()
 
 const plusRows = computed<Row[]>(() => {
   const rows: Row[] = [
@@ -248,25 +249,30 @@ function closeMenu(refocus = false) {
   menu.value = null
   if (refocus && was) buttons[was]?.focus()
 }
-// Open toward the side with more room, and stay inside the visible frame
+// Like the original: open upwards when the menu fits there (the plus sheet only
+// needs 160px of it) or that side has at least as much room, else downwards.
+// The plus sheet is capped at 340px
 function place() {
   const btn = menu.value && buttons[menu.value]
   const box = root.value
-  if (!btn || !box) return
-  const r = (menu.value === 'plus' ? box : btn).getBoundingClientRect()
+  if (!btn || !box || !panel.value || !list.value) return
+  const plus = menu.value === 'plus'
+  const r = (plus ? box : btn).getBoundingClientRect()
   const frame = visibleFrame(box)
-  const above = r.top - frame.top - 8
-  const below = frame.bottom - r.bottom - 8
-  const want = list.value?.scrollHeight ?? 0
-  up.value = above >= want || above >= below
   const z = zoomOf(box)
+  const gapUp = plus ? 6 : 0
+  const gapDown = 8
+  const above = (r.top - frame.top) / z - gapUp - 8
+  const below = (frame.bottom - r.bottom) / z - gapDown - 8
+  const chrome = panel.value.offsetHeight - list.value.clientHeight
+  const natural = chrome + list.value.scrollHeight
+  up.value = above >= (plus ? Math.min(natural, 160) : natural) || above + 1 >= below
+  listMax.value = Math.max(40, Math.min(plus ? 340 : Infinity, up.value ? above : below) - chrome)
   const R = box.getBoundingClientRect()
-  maxH.value = Math.max(120, Math.floor((up.value ? above : below) / z) - 8)
-  const gap = menu.value === 'plus' ? 6 : 0
   const p: Record<string, string> = up.value
-    ? { bottom: `${(R.bottom - r.top) / z + gap}px` }
-    : { top: `${(r.bottom - R.top) / z + gap}px` }
-  if (menu.value === 'plus') Object.assign(p, { left: '0', right: '0' })
+    ? { bottom: `${(R.bottom - r.top) / z + gapUp}px` }
+    : { top: `${(r.bottom - R.top) / z + gapDown}px` }
+  if (plus) Object.assign(p, { left: '0', right: '0' })
   else if (menu.value === 'model' || menu.value === 'apps') Object.assign(p, { right: `${(R.right - r.right) / z}px`, width: `min(260px, ${(r.right - R.left) / z}px)` })
   else {
     const left = (r.left - R.left) / z
@@ -562,6 +568,7 @@ const origin = computed(() => {
     <Transition name="chc-pop">
       <div
         v-if="menu"
+        ref="panel"
         class="chc-menu absolute z-20 p-1"
         :class="menu === 'plus' ? 'chc-sheet rounded-2xl' : 'rounded-[10px]'"
         :style="{ transformOrigin: origin, ...pos }"
@@ -575,7 +582,7 @@ const origin = computed(() => {
         <div
           ref="list"
           class="relative overflow-y-auto outline-none"
-          :style="{ maxHeight: maxH ? `${maxH - 40}px` : undefined }"
+          :style="{ maxHeight: listMax ? `${listMax}px` : undefined }"
           :role="listRole"
           tabindex="-1"
           :aria-label="heading || 'Models'"

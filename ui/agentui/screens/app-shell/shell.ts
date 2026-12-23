@@ -1,3 +1,4 @@
+import type { DropdownMenuItem } from '@nuxt/ui'
 import { inject, markRaw, ref, shallowReactive, toValue, type Component, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
 
 export interface ShellNavItem {
@@ -341,6 +342,44 @@ export interface ShellApi {
 }
 
 export const SHELL: InjectionKey<ShellApi> = Symbol('shell')
+
+export type ShellChatRow = { key: string, type: 'folder', name: string }
+  | { key: string, type: 'chat', chat: ShellChat, nested?: boolean }
+  | { key: string, type: 'empty' }
+  | { key: string, type: 'item', item: ShellNavItem }
+
+type DragKind = 'chat' | 'folder'
+
+/** The shell's chat list state, for ShellChatList (provided as a reactive object) */
+export interface ShellChatListContext {
+  sections: { label: string, rows: ShellChatRow[] }[]
+  active?: string
+  chatActions: boolean
+  root?: HTMLElement | null
+  folders: { name: string, pinned?: boolean }[]
+  openFolders: Set<string>
+  renaming?: { kind: DragKind, id: string }
+  draft: string
+  dragging?: { kind: DragKind, id: string }
+  go: (label: string) => void
+  openChat: (chat: ShellChat) => void
+  isActiveChat: (chat: ShellChat) => boolean
+  toggleFolder: (name: string) => void
+  toggleFolderPin: (name: string) => void
+  patchChat: (chat: ShellChat, patch: Partial<ShellChat>, action?: string) => void
+  chatMenu: (chat: ShellChat) => DropdownMenuItem[][]
+  folderMenu: (name: string) => DropdownMenuItem[][]
+  onChatKey: (e: KeyboardEvent, chat: ShellChat) => void
+  endRename: (keep: boolean) => void
+  dropFor: (kind: DragKind, id: string) => 'before' | 'after' | 'into' | undefined
+  onDragStart: (e: DragEvent, kind: DragKind, id: string) => void
+  onDragOver: (e: DragEvent, kind: DragKind, id: string) => void
+  onDragLeave: () => void
+  onDrop: (e: DragEvent, kind: DragKind, id: string) => void
+  onDragEnd: () => void
+}
+
+export const SHELL_CHAT_LIST: InjectionKey<ShellChatListContext> = Symbol('shell-chat-list')
 
 /** Inside a page rendered by the shell: its API (openSearch), or undefined outside a shell */
 export function useShell() {

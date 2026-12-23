@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { StageMeta } from '../../ui/types'
 
 const props = defineProps<StageMeta>()
-const vars = computed(() => ({ '--stage-h': `${props.height ?? 520}px`, '--stage-pad': props.padding ?? '45px' }))
+const vars = computed(() => ({ '--stage-h': `${props.height ?? 520}px`, '--stage-pad': props.padding ?? (props.block ? '0px' : '45px') }))
 
 // The docs layout and centring can put the stage and the demo on fractional pixels, which blurs text
 // and hairlines. Nudge both onto whole pixels with layout offsets (a transform would resample and blur).
@@ -38,12 +38,13 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <!-- Like the original's preview: 520px tall and 45px padding unless the item sets its own (from sm up), and
-       a border drawn on top that takes no room. Demos that bleed to the edge use -m-6 sm:-m-[45px]. -->
+  <!-- Like the original's preview: 520px tall and 45px padding unless the item sets its own (from sm up; blocks
+       have none), and an inset ring that takes no room and that artwork bleeding to the edge paints over.
+       Demos that bleed to the edge use -m-6 sm:-m-[45px]. -->
   <div
     ref="stage"
-    class="relative grid min-h-[400px] overflow-hidden rounded-[18px] bg-(--aui-stage) p-6 after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--ui-border)] after:content-[''] sm:min-h-(--stage-h) sm:p-(--stage-pad)"
-    :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'sm:h-(--stage-h)']"
+    class="relative isolate grid min-h-[400px] overflow-hidden rounded-[18px] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] sm:min-h-(--stage-h) sm:p-(--stage-pad)"
+    :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'sm:h-(--stage-h)', block ? 'p-(--stage-pad)' : 'p-6']"
     :style="vars"
   >
     <div ref="content" class="relative w-[round(down,100%,2px)] min-w-0">

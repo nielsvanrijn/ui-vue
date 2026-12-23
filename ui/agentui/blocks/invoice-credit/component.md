@@ -23,4 +23,4 @@ Screenshots of the live page and ours: invoice in dark, credit note and issued s
 
 ## Open points
 
-- None known.
+- In the block preview the sheets are 19px shorter than the original's (stage 706px against 725px at 1440); the padding around them matches.

@@ -2,7 +2,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import type { ShellChat } from '../app-shell/shell'
-import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import { CHAT_NAV, CHAT_PROJECTS, type ScreenUser } from '../assistant-home/chat'
 import AssistantPane from '../ai-chat-agents/AssistantPane.vue'
 import ChatSplit from '../ai-chat-agents/ChatSplit.vue'
@@ -366,23 +365,12 @@ function isBlock(m: PaneMessage, b: string) {
     :nav="CHAT_NAV"
     :projects="CHAT_PROJECTS"
     :chats="chats"
+    :default-open-folders="['Q3 Campaign']"
     :side-cards="false"
     :default-collapsed="true"
     @navigate="go"
     @open-chat="c => go(c.title)"
   >
-    <template #sidebar="{ collapsed }">
-      <ChatSidebar
-        :collapsed="collapsed"
-        :nav="CHAT_NAV"
-        :projects="CHAT_PROJECTS"
-        :chats="chats"
-        :active="active"
-        :open-folders="['Q3 Campaign']"
-        @navigate="go"
-        @open-chat="c => go(c.title)"
-      />
-    </template>
 
     <h1 class="sr-only">
       {{ title }}

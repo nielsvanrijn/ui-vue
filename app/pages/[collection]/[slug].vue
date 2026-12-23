@@ -36,7 +36,7 @@ useHead({ title: () => entry.value?.name })
         <ScreenStage v-if="entry.category === 'Screens'">
           <component :is="demo" v-if="demo" />
         </ScreenStage>
-        <DemoStage v-else v-bind="entry.stage">
+        <DemoStage v-else :block="entry.category === 'Blocks'" v-bind="entry.stage">
           <component :is="demo" v-if="demo" />
         </DemoStage>
       </template>

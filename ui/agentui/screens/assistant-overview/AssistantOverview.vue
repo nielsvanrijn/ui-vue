@@ -29,7 +29,6 @@ import AppShell from '../app-shell/AppShell.vue'
 import { FILE_ICON, fileKind, useWorkArea, type ShellChat } from '../app-shell/shell'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
-import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import ChatStart from '../assistant-home/ChatStart.vue'
 import { CHAT_CHATS, CHAT_NAV, CHAT_PROJECTS, START_ARTIFACTS, START_SOURCES, type ScreenUser } from '../assistant-home/chat'
 import ActivityGrid, { sampleActivity } from './ActivityGrid.vue'
@@ -81,22 +80,11 @@ const fileColor = (name: string) => `var(--as-file-${fileKind(name)})`
     :nav="CHAT_NAV"
     :projects="CHAT_PROJECTS"
     :chats="CHAT_CHATS"
+    :default-open-folders="['Q3 Campaign']"
     :work-area="wa"
     @navigate="go"
     @open-chat="openChat"
   >
-    <template #sidebar="{ collapsed }">
-      <ChatSidebar
-        :collapsed="collapsed"
-        :nav="CHAT_NAV"
-        :projects="CHAT_PROJECTS"
-        :chats="CHAT_CHATS"
-        :active="active"
-        :open-folders="['Q3 Campaign']"
-        @navigate="go"
-        @open-chat="openChat"
-      />
-    </template>
 
     <ChatStart ref="start" :loading="loading" wide>
       <template #title>

@@ -230,7 +230,7 @@ function handBack() {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[720px] py-2">
+  <div class="mx-auto w-full max-w-[720px] py-8">
     <WorkflowMonitor
       title="New signup → workspace setup"
       :agent="{

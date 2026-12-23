@@ -1,6 +1,6 @@
 # AI Chat / Overview
 
-The start page for people who come back every day: the workspace name as a brand line, the Chat Composer, and a board under it: Activity (40 weeks day by day), Recent chats, Usage (credits meter), Files made for you and This month (with trends). Sending turns it into a chat like AI Chat / Start (it reuses `../assistant-home/ChatStart.vue`, `ChatSidebar.vue` and `chat.ts`). Our own build from the public docs and the rendered live page.
+The start page for people who come back every day: the workspace name as a brand line, the Chat Composer, and a board under it: Activity (40 weeks day by day), Recent chats, Usage (credits meter), Files made for you and This month (with trends). Sending turns it into a chat like AI Chat / Start (it reuses `../assistant-home/ChatStart.vue` and `chat.ts`; the sidebar is the shell's own chat list). Our own build from the public docs and the rendered live page.
 
 ## Files
 

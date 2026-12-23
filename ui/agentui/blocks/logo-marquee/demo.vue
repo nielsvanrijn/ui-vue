@@ -16,8 +16,7 @@ const logos: MarqueeLogo[] = [
 </script>
 
 <template>
-  <!-- Full stage width, so the soft edge fades reach the stage's sides -->
-  <div class="-mx-6 grid gap-6 sm:-mx-[45px]">
+  <div class="grid gap-6">
     <p class="px-4 text-center text-[10px] font-medium uppercase leading-4 tracking-[0.5px] text-black/45 dark:text-white/45">
       Trusted by teams at
     </p>

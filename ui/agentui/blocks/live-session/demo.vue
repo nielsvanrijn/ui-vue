@@ -186,19 +186,21 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <LiveSession
-    :key="loop"
-    class="lsd"
-    :agents="agents"
-    :messages="messages"
-    task="Launch the new pricing page"
-    :steps="steps"
-    :started-at="startedAt"
-    :context="context"
-    :logos="logos"
-    live
-    :on-send="onSend"
-  />
+  <div class="px-6 pt-10 pb-[45px]">
+    <LiveSession
+      :key="loop"
+      class="lsd"
+      :agents="agents"
+      :messages="messages"
+      task="Launch the new pricing page"
+      :steps="steps"
+      :started-at="startedAt"
+      :context="context"
+      :logos="logos"
+      live
+      :on-send="onSend"
+    />
+  </div>
 </template>
 
 <style>

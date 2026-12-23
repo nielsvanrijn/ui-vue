@@ -23,7 +23,7 @@ Behaviour:
 - An answer changes the agent everywhere at once (fleet, inbox, filter counts; its ask or failure reads as done on the curve) and holds until the agent's status changes in your data.
 - Pointing at a dot on the curve opens that agent's lead and fades every other card in the fleet and the inbox.
 - Inbox cards are buttons with `aria-expanded`; open, they show "Asked by …" with Reject / Approve or "Stopped in …" with Retry.
-- From 860px of container width the inbox (323px) sits beside the fleet; below it goes under. The fleet shows sub-agents beside the open lead while there is room and under it when there isn't.
+- From 640px of container width (where the original preview stops stacking) the inbox (323px) sits beside the fleet; below it goes under. The fleet shows sub-agents beside the open lead while there is room and under it when there isn't.
 
 Files: `MissionSummary.vue` (curve, ported from Agent Recap's chart), `MissionFleet.vue` + `MissionSubCard.vue` + `MissionBadge.vue` (compact fleet using Agent Fleet's helpers from `fleet.ts`), `MissionInbox.vue` (styled like Agent Inbox's Needs you column), `mission.ts` (types, filter and pruning).
 
@@ -40,4 +40,4 @@ Motion: frame sequences and the browser's animation list compared in dark and li
 
 ## Open points
 
-None known.
+- In the block preview ours is 603px tall against the original's 584px: the original lays the block out at 1100px and scales it down, ours renders at its own size with slightly larger gaps and header.

@@ -16,12 +16,14 @@ export interface ComponentMeta {
 export interface StageMeta {
   /** Height in px; the stage still grows when the demo needs more. Default 520 */
   height?: number
-  /** CSS padding. Default 45px; demos that bleed to the stage edge assume the default */
+  /** CSS padding. Default 45px (0 for blocks); demos that bleed to the stage edge assume the default */
   padding?: string
   /** Top-align the demo instead of centring it */
   align?: 'start'
   /** Hold the height and clip the demo, as the original does where its demo overflows */
   clip?: boolean
+  /** The original's block preview: no padding (unless set) and full width, growing from 520px with the demo */
+  block?: boolean
 }
 
 /** ui/<collection>/collection.ts: how the docs site presents a collection */

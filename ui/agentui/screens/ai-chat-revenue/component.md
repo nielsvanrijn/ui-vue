@@ -4,7 +4,7 @@ A chat inside the App Shell that answers revenue questions with something to loo
 
 ## Files
 
-- `RevenueChatScreen.vue`: the screen (AppShell + `../assistant-home/ChatSidebar.vue` + AnalystChat with the revenue sample from `blocks/revenue-chat/revenue-chat.ts`).
+- `RevenueChatScreen.vue`: the screen (AppShell with its own chat list + AnalystChat with the revenue sample from `blocks/revenue-chat/revenue-chat.ts`).
 - `AnalystChat.vue`: the conversation, shared with AI Chat / Spend Planner. Generic over a screen's own chart kind, which it renders through the `chart` slot (`{ chart, answer, ask }`). Props: `onAsk`, `sample`, `turns`, `loading`, `empty`, `title`, `placeholder`, `reading`, `emptyTitle`, `emptyText`, `starters`, `describe`, `rows`. Exposes `ask(question, focus?)`.
 - `AnalystChart.vue`: the askable trend / forecast / split chart (TrendChart, ModelUsage), with `describe` for how a pick reads and `unit` for the hint.
 - `analyst.ts`: types (`AnalystAnswer`, `AnalystTurn`, `ChartFocus`, `AnalystKpi` with `change`, `note`, `good`, `goodWhenDown`), `kfmt`, `kpiTone`.
@@ -15,7 +15,7 @@ A chat inside the App Shell that answers revenue questions with something to loo
 | --- | --- | --- | --- |
 | `onAsk` | `(question, focus?) => Answer \| Promise<Answer>` | | Without it the sample answers its questions and picked parts after 1.4 s |
 | `turns` | `AnalystTurn[]` | sample | The conversation so far |
-| `chats` | `ShellChat[]` | "Q3 revenue review" + sample chats | Sidebar chats |
+| `chats` | `ShellChat[]` | "Q3 revenue review" (in Q3 Campaign) + sample chats | Sidebar chats |
 | `loading` / `empty` | `boolean` | | Skeleton conversation / a short note with three starter questions |
 | `workspace`, `user` | | `'Acme'`, Alex Morgan | |
 

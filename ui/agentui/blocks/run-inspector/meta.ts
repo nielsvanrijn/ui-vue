@@ -6,4 +6,5 @@ export default {
   category: 'Blocks',
   group: 'Agents',
   tier: 'pro',
+  stage: { align: 'start' },
 } satisfies ComponentMeta

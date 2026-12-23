@@ -1,6 +1,6 @@
 # AI Chat / Progress
 
-A plain chat with what the assistant is doing beside it, as part of the page: the thread with Tool Call Cards (notion.search, drive.read_file, directory.match_people; each opens its arguments and result), and a 300px panel split off by a line with Progress (the last steps, "N earlier steps" to show the rest, done marks, a live list), Outputs (a document preview and files whose long names give way in the middle) and Used in this session (uploads, connectors, web search, skills). Each section head folds. Our own build from the public docs and the rendered live page. Reuses `../assistant-home/ChatSidebar.vue`, `ChatThread.vue`, `chat.ts` and `../../agents/tool-call-card/ToolCallCard.vue`.
+A plain chat with what the assistant is doing beside it, as part of the page: the thread with Tool Call Cards (notion.search, drive.read_file, directory.match_people; each opens its arguments and result), and a 300px panel split off by a line with Progress (the last steps, "N earlier steps" to show the rest, done marks, a live list), Outputs (a document preview and files whose long names give way in the middle) and Used in this session (uploads, connectors, web search, skills). Each section head folds. Our own build from the public docs and the rendered live page. Reuses `../assistant-home/ChatThread.vue`, `chat.ts` and `../../agents/tool-call-card/ToolCallCard.vue`.
 
 ## Files
 

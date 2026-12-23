@@ -2,7 +2,6 @@
 import { ref, toRaw, useTemplateRef } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import type { ShellChat } from '../app-shell/shell'
-import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import { CHAT_CHATS, CHAT_NAV, CHAT_PROJECTS, type ScreenUser } from '../assistant-home/chat'
 import AnalystChat from '../ai-chat-revenue/AnalystChat.vue'
 import type { ChartFocus } from '../ai-chat-revenue/analyst'
@@ -28,7 +27,7 @@ const props = withDefaults(defineProps<{
   onAsk: undefined,
   levers: undefined,
   turns: () => sampleTurns,
-  chats: () => [{ id: 'c-spend', title: 'AI spend in November' }, ...CHAT_CHATS.filter(c => !c.pinned)],
+  chats: () => [{ id: 'c-spend', title: 'AI spend in November' }, ...CHAT_CHATS],
   workspace: 'Acme',
   user: () => ({ name: 'Alex Morgan' }),
 })
@@ -69,23 +68,12 @@ defineExpose({ ask: (q: string) => chat.value?.ask(q) })
     :nav="CHAT_NAV"
     :projects="CHAT_PROJECTS"
     :chats="chats"
+    :default-open-folders="['Q3 Campaign']"
     :side-cards="false"
     default-collapsed
     @navigate="go"
     @open-chat="(c: ShellChat) => go(c.title)"
   >
-    <template #sidebar="{ collapsed }">
-      <ChatSidebar
-        :collapsed="collapsed"
-        :nav="CHAT_NAV"
-        :projects="CHAT_PROJECTS"
-        :chats="chats"
-        :active="active"
-        :open-folders="['Q3 Campaign']"
-        @navigate="go"
-        @open-chat="(c: ShellChat) => go(c.title)"
-      />
-    </template>
 
     <AnalystChat
       ref="chat"

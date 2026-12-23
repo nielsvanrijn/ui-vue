@@ -113,13 +113,13 @@ const agentCount = computed(() => {
 </template>
 
 <style>
-@container (min-width: 860px) {
+@container (min-width: 640px) {
   .lss-grid { grid-template-columns: minmax(0, 1fr) 300px; }
   /* Side by side the stream is exactly as tall as the plan and the context; its messages scroll */
   .lss-main { position: relative; }
   .lss-main > * { position: absolute; inset: 0; }
 }
-@container (min-width: 560px) and (max-width: 859.98px) {
+@container (min-width: 560px) and (max-width: 639.98px) {
   .lss-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 </style>

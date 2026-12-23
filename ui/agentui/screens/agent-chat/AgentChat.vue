@@ -42,7 +42,6 @@ import { useWorkArea } from '../app-shell/shell'
 import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
-import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import ChatThread from '../assistant-home/ChatThread.vue'
 import { CHAT_NAV, CHAT_PROJECTS, START_SOURCES, useChatThread, type ScreenUser } from '../assistant-home/chat'
 import BriefPanel from './BriefPanel.vue'
@@ -127,24 +126,13 @@ function go(label: string) {
     :nav="CHAT_NAV"
     :projects="CHAT_PROJECTS"
     :chats="chats"
+    :default-open-folders="['Q3 Campaign']"
     :work-area="wa"
     panel-title="Brief"
     :panel-width="{ default: 380, min: 320, max: 520 }"
     @navigate="go"
     @open-chat="c => go(c.title)"
   >
-    <template #sidebar="{ collapsed }">
-      <ChatSidebar
-        :collapsed="collapsed"
-        :nav="CHAT_NAV"
-        :projects="CHAT_PROJECTS"
-        :chats="chats"
-        :active="active"
-        :open-folders="['Q3 Campaign']"
-        @navigate="go"
-        @open-chat="c => go(c.title)"
-      />
-    </template>
     <template #tab-brief>
       <BriefPanel :loading="loading" :empty="empty" />
     </template>

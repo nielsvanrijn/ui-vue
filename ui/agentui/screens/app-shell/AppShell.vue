@@ -56,13 +56,14 @@ function workspaceMenu(workspace: string, pick: (label: string) => void): Dropdo
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, toValue, useSlots, useTemplateRef, watch, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, toValue, useSlots, useTemplateRef, watch, type Component } from 'vue'
 import ArtifactView from './ArtifactView.vue'
+import ShellChatList from './ShellChatList.vue'
 import SideCards from './SideCards.vue'
 import WorkspacePanel from './WorkspacePanel.vue'
 import {
-  DEFAULT_NAV, FILE_ICON, PROJECT_ICON, SHELL, WORK_AREA, fileKind, initials, isWorkArea, useWorkArea,
-  type OpenTab, type ShellChat, type ShellGroup, type ShellNavItem, type ShellSize, type ShellUser,
+  DEFAULT_NAV, FILE_ICON, PROJECT_ICON, SHELL, SHELL_CHAT_LIST, WORK_AREA, fileKind, initials, isWorkArea, useWorkArea,
+  type OpenTab, type ShellChat, type ShellChatRow, type ShellGroup, type ShellNavItem, type ShellSize, type ShellUser,
   type WorkArea, type WorkAreaOptions, type WorkspaceSource,
 } from './shell'
 
@@ -335,25 +336,21 @@ const pinnedChats = computed(() => chatList.value.filter(c => c.pinned))
 const looseList = computed(() => chatList.value.filter(c => !c.pinned && (!c.project || !folderNames.value.includes(c.project))))
 const isActiveChat = (c: ShellChat) => props.active === c.id || props.active === c.title
 
-type ChatRow = { key: string, type: 'folder', name: string }
-  | { key: string, type: 'chat', chat: ShellChat, nested?: boolean }
-  | { key: string, type: 'empty' }
-  | { key: string, type: 'item', item: ShellNavItem }
 // The original's order: Pinned, Projects as folders holding their chats, your groups, then loose Chats
 const chatSections = computed(() => {
-  const folderRows = (list: typeof folders.value) => list.flatMap((f): ChatRow[] => [
+  const folderRows = (list: typeof folders.value) => list.flatMap((f): ShellChatRow[] => [
     { key: `f:${f.name}`, type: 'folder', name: f.name },
     ...(openFolders.value.has(f.name)
       ? inFolder(f.name).length
-        ? inFolder(f.name).map((c): ChatRow => ({ key: `c:${c.id}`, type: 'chat', chat: c, nested: true }))
-        : [{ key: `e:${f.name}`, type: 'empty' } as ChatRow]
+        ? inFolder(f.name).map((c): ShellChatRow => ({ key: `c:${c.id}`, type: 'chat', chat: c, nested: true }))
+        : [{ key: `e:${f.name}`, type: 'empty' } as ShellChatRow]
       : []),
   ])
-  const chatRows = (list: ShellChat[]) => list.map((c): ChatRow => ({ key: `c:${c.id}`, type: 'chat', chat: c }))
+  const chatRows = (list: ShellChat[]) => list.map((c): ShellChatRow => ({ key: `c:${c.id}`, type: 'chat', chat: c }))
   return [
     { label: 'Pinned', rows: [...folderRows(folders.value.filter(f => f.pinned)), ...chatRows(pinnedChats.value)] },
     { label: 'Projects', rows: folderRows(folders.value.filter(f => !f.pinned)) },
-    ...groupsShown.value.map(g => ({ label: g.label, rows: g.items.map((item): ChatRow => ({ key: `i:${item.label}`, type: 'item', item })) })),
+    ...groupsShown.value.map(g => ({ label: g.label, rows: g.items.map((item): ShellChatRow => ({ key: `i:${item.label}`, type: 'item', item })) })),
     { label: 'Chats', rows: chatRows(looseList.value) },
   ].filter(sec => sec.rows.length)
 })
@@ -550,6 +547,34 @@ function onDragEnd() {
   dropAt.value = undefined
 }
 const dropFor = (kind: 'chat' | 'folder', id: string) => (dropAt.value?.key === `${kind}:${id}` ? dropAt.value.where : undefined)
+
+provide(SHELL_CHAT_LIST, reactive({
+  sections: chatSections,
+  active: computed(() => props.active),
+  chatActions: computed(() => props.chatActions),
+  root,
+  folders,
+  openFolders,
+  renaming,
+  draft,
+  dragging,
+  go,
+  openChat,
+  isActiveChat,
+  toggleFolder,
+  toggleFolderPin,
+  patchChat,
+  chatMenu,
+  folderMenu,
+  onChatKey,
+  endRename,
+  dropFor,
+  onDragStart,
+  onDragOver,
+  onDragLeave: () => (dropAt.value = undefined),
+  onDrop,
+  onDragEnd,
+}))
 
 const userItems = computed(() => props.userMenu ?? userMenu(props.user, l => emit('menu', l)))
 const workspaceItems = computed(() => props.workspaceMenu ?? workspaceMenu(props.workspace, l => emit('menu', l)))
@@ -819,67 +844,7 @@ onBeforeUnmount(() => {
               </button>
             </div>
 
-            <template v-if="chats">
-              <div v-for="sec in chatSections" :key="sec.label" class="flex flex-col" role="group" :aria-label="sec.label">
-                <span class="as-label">{{ sec.label }}</span>
-                <template v-for="row in sec.rows" :key="row.key">
-                  <button v-if="row.type === 'item'" type="button" class="as-item" :aria-current="active === row.item.label ? 'page' : undefined" @click="go(row.item.label)">
-                    <UIcon :name="row.item.icon ?? PROJECT_ICON" class="size-4 shrink-0" />
-                    <span class="truncate" :title="row.item.label">{{ row.item.label }}</span>
-                    <span v-if="row.item.count != null" class="ml-auto text-xs text-(--as-muted) tabular-nums">{{ row.item.count }}</span>
-                  </button>
-                  <span v-else-if="row.type === 'empty'" class="py-1.5 pr-1.5 pl-[30px] text-xs text-(--as-faint)">No chats yet</span>
-                  <div
-                    v-else
-                    class="as-crow relative flex"
-                    :draggable="chatActions && !renaming ? 'true' : undefined"
-                    :data-drop="row.type === 'folder' ? dropFor('folder', row.name) : dropFor('chat', row.chat.id)"
-                    :data-dragging="(row.type === 'folder' ? dragging?.kind === 'folder' && dragging.id === row.name : dragging?.kind === 'chat' && dragging.id === row.chat.id) || undefined"
-                    @dragstart="row.type === 'folder' ? onDragStart($event, 'folder', row.name) : onDragStart($event, 'chat', row.chat.id)"
-                    @dragover="row.type === 'folder' ? onDragOver($event, 'folder', row.name) : onDragOver($event, 'chat', row.chat.id)"
-                    @dragleave="dropAt = undefined"
-                    @drop="row.type === 'folder' ? onDrop($event, 'folder', row.name) : onDrop($event, 'chat', row.chat.id)"
-                    @dragend="onDragEnd"
-                  >
-                    <!-- Folder -->
-                    <template v-if="row.type === 'folder'">
-                      <input v-if="renaming?.kind === 'folder' && renaming.id === row.name" v-model="draft" class="as-crename" :aria-label="`Rename ${row.name}`" @keydown.enter.prevent="endRename(true)" @keydown.esc.prevent="endRename(false)" @blur="endRename(true)">
-                      <button v-else type="button" class="as-item as-clink w-full" :aria-current="active === row.name ? 'page' : undefined" :aria-expanded="openFolders.has(row.name)" @click="toggleFolder(row.name)">
-                        <UIcon :name="openFolders.has(row.name) ? PROJECT_ICON : 'i-hugeicons-folder-01'" class="as-cicon size-4 shrink-0" />
-                        <span class="truncate" :title="row.name">{{ row.name }}</span>
-                        <UIcon name="i-hugeicons-arrow-right-01" class="as-carrow -ml-1 size-[13px] shrink-0 transition-transform" :class="openFolders.has(row.name) && 'rotate-90'" />
-                      </button>
-                      <span v-if="chatActions && renaming?.id !== row.name" class="as-ctools">
-                        <UDropdownMenu :items="folderMenu(row.name)" :content="{ side: 'bottom', align: 'end', alignOffset: -30, sideOffset: 4, collisionBoundary: root }" :ui="{ content: 'as-vars as-menu as-cmenu w-[232px]' }">
-                          <button type="button" class="as-ctool" :aria-label="`Options for ${row.name}`"><UIcon name="i-hugeicons-more-horizontal" class="size-3.5" /></button>
-                          <template #kbd-trailing="{ item }"><kbd class="as-ckbd">{{ (item as { shortcut?: string }).shortcut }}</kbd></template>
-                        </UDropdownMenu>
-                        <button type="button" class="as-ctool" :aria-label="`${folders.find(f => f.name === row.name)?.pinned ? 'Unpin' : 'Pin'} ${row.name}`" :aria-pressed="!!folders.find(f => f.name === row.name)?.pinned" tabindex="-1" @click="toggleFolderPin(row.name)">
-                          <UIcon :name="folders.find(f => f.name === row.name)?.pinned ? 'i-hugeicons-pin-off' : 'i-hugeicons-pin'" class="size-3.5" />
-                        </button>
-                      </span>
-                    </template>
-                    <!-- Chat -->
-                    <template v-else>
-                      <input v-if="renaming?.kind === 'chat' && renaming.id === row.chat.id" v-model="draft" class="as-crename" :class="row.nested && 'pl-[30px]!'" :aria-label="`Rename ${row.chat.title}`" @keydown.enter.prevent="endRename(true)" @keydown.esc.prevent="endRename(false)" @blur="endRename(true)">
-                      <button v-else type="button" class="as-item as-clink w-full" :class="row.nested && 'pl-[30px]!'" :aria-current="isActiveChat(row.chat) ? 'page' : undefined" :aria-keyshortcuts="chatActions ? 'Alt+Meta+R Alt+Meta+P Shift+Meta+U Shift+Meta+A' : undefined" @click="openChat(row.chat)" @keydown="onChatKey($event, row.chat)">
-                        <span class="truncate" :title="row.chat.title" dir="auto">{{ row.chat.title }}</span>
-                        <span v-if="row.chat.unread" class="as-cdot ml-auto size-1.5 shrink-0 rounded-full bg-(--as-accent)" aria-label="Unread" />
-                      </button>
-                      <span v-if="chatActions && renaming?.id !== row.chat.id" class="as-ctools">
-                        <UDropdownMenu :items="chatMenu(row.chat)" :content="{ side: 'bottom', align: 'end', alignOffset: -30, sideOffset: 4, collisionBoundary: root }" :ui="{ content: 'as-vars as-menu as-cmenu w-[232px]' }">
-                          <button type="button" class="as-ctool" :aria-label="`Options for ${row.chat.title}`"><UIcon name="i-hugeicons-more-horizontal" class="size-3.5" /></button>
-                          <template #kbd-trailing="{ item }"><kbd class="as-ckbd">{{ (item as { shortcut?: string }).shortcut }}</kbd></template>
-                        </UDropdownMenu>
-                        <button type="button" class="as-ctool" :aria-label="`${row.chat.pinned ? 'Unpin' : 'Pin'} ${row.chat.title}`" :aria-pressed="!!row.chat.pinned" tabindex="-1" @click="patchChat(row.chat, { pinned: !row.chat.pinned }, row.chat.pinned ? 'unpin' : 'pin')">
-                          <UIcon :name="row.chat.pinned ? 'i-hugeicons-pin-off' : 'i-hugeicons-pin'" class="size-3.5" />
-                        </button>
-                      </span>
-                    </template>
-                  </div>
-                </template>
-              </div>
-            </template>
+            <ShellChatList v-if="chats" />
 
             <template v-else>
               <template v-if="projects?.length">
@@ -1418,11 +1383,16 @@ onBeforeUnmount(() => {
 .as-ctools:has([data-state="open"]) {
   opacity: 1;
 }
-.as-crow:hover .as-cdot {
+.as-crow:is(:hover, :has([data-state="open"])) .as-cdot {
   opacity: 0;
 }
-.as-crow:hover .as-clink {
+.as-crow:is(:hover, :has([data-state="open"])) .as-clink {
   padding-right: 58px;
+}
+/* The row stays lit while its menu is open (the open menu blocks hover) */
+.as-crow:has([data-state="open"]) .as-clink {
+  background: var(--as-hover);
+  color: var(--as-ink);
 }
 .as-ctool {
   display: grid;
@@ -1464,6 +1434,7 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 .as-cmenu [data-slot="item"] {
+  align-items: center;
   height: 32px;
   padding: 0 10px;
   gap: 9px;

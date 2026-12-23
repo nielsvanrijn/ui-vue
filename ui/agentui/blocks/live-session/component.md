@@ -22,7 +22,7 @@ Work with a team of agents while they work: their conversation in the middle (Co
 
 Emits `update:focusAgent`. `SessionPlan.vue` is the compact plan card (a header with the agent count, step and clock, and an ordered list with `aria-current="step"` on the running step).
 
-Layout: from 860px of container width the plan and context sit in a 300px column and the stream is exactly as tall as that column (Collaboration Stream's `fill`; its messages scroll, the composer stays at the bottom). Below 860px they go under the stream, side by side from 560px.
+Layout: from 640px of container width (where the original preview stops stacking) the plan and context sit in a 300px column and the stream is exactly as tall as that column (Collaboration Stream's `fill`; its messages scroll, the composer stays at the bottom). Below 640px they go under the stream, side by side from 560px.
 
 ## Checked against the original
 
@@ -38,4 +38,4 @@ Differences:
 
 ## Open points
 
-None known.
+- In the block preview (no stage padding, 846px wide) ours is 665px tall against the original's 604px: the original lays the block out at 1016px and scales it down, ours renders at its own size, and the right column runs taller (the 32px context rows above).

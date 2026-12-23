@@ -34,7 +34,7 @@ The idle composer now looks frame-identical to the original in dark and light mo
   - **Rows:** padding is 6px 8px, and descriptions are 12/16px at .36. Labels are .9, and the picked option is full white.
   - **Headings:** 12/16px. The approval heading uses the dimmer .36.
   - **Hover fill:** .08 / .06 with 6px corners. It only shows under the pointer or after keyboard use, so a menu opened by click starts without a highlight.
-  - **Space check:** menus now measure their room against clipping ancestors as well as the viewport.
+  - **Placement:** measured on the original by moving the composer through a tall stage (and scrolling the page). Every menu opens upwards when it fits above or that side has at least as much room, otherwise downwards. The plus sheet only needs 160px above, sits 6px above the composer (8px below it when it flips) and is capped at 340px; the button menus touch their button above and sit 8px below. Each keeps 8px from the edge of the viewport or the nearest clipping ancestor and scrolls inside. On the docs stage the plus sheet opens upwards with about three rows showing, and in the screens it opens upwards from the bottom composer with the same gap and height as the original (checked in dark and light).
 - **Models:** added "GPT-5 mini", the original's seventh entry.
 - **Recording:**
   - The plus and approval buttons no longer fade while recording.
@@ -56,7 +56,7 @@ Added for the screens that reuse the composer; left out, the composer looks and 
 
 ## Open points
 
-- The original's plus menu opens upwards and its 520px stage clips it to about three rows; the docs stage now has the same size and clipping, but our space check opens the menu downwards, so all nine rows show.
+- The screens' originals list more rows in the plus sheet (Connect apps, Goal, a Plugins group); ours is shorter in AI Chat / Start and Agent / Thread, so it stops below the 340px cap there.
 - Icon strokes follow the original (1.6 for the composer's icons, 1.8 on the send arrow, 2 on the ticks). The plus and the approval hand are Lucide glyphs at 1.6; the original draws its own (filled plus, custom hand), so their shapes differ slightly.
 - Gmail and ClickUp marks come from `i-logos-*` (deliberate).
 - Not measured: the ready send button's hover colours, the light-mode trace colour (`#0060e2` is a guess) and the light folder/apps menu heading colour.

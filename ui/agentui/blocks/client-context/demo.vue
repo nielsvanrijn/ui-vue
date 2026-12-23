@@ -102,7 +102,7 @@ onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div ref="box" class="flex w-full justify-center">
+  <div ref="box" class="flex w-full justify-center py-8">
     <div :style="{ width: `${WIDTH}px`, zoom }" class="shrink-0">
       <ClientContext :clients="clients" :me="{ name: 'Sofia Marino', avatar: woman44 }" />
     </div>

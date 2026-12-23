@@ -65,7 +65,7 @@ onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div ref="box" class="flex w-full justify-center">
+  <div ref="box" class="flex w-full justify-center pt-2 pb-6">
     <div :style="{ width: `${WIDTH}px`, zoom }" class="shrink-0">
       <PricingPlans :plans="plans" subtitle="Find the right plan for your team. Start with a 14-day free trial." />
     </div>

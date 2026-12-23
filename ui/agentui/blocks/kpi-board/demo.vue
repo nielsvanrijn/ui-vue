@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="frame" class="mx-auto w-full max-w-[726px]" @pointerdown="stop" @focusin="stop">
+  <div ref="frame" class="mx-auto w-full max-w-[726px] py-9 sm:min-h-[520px]" @pointerdown="stop" @focusin="stop">
     <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
       <KpiBoard
         v-model:range="range"

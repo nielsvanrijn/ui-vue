@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="w-full [container-type:inline-size]">
+  <div class="w-full px-6 py-10 [container-type:inline-size]">
     <div ref="box" :style="{ height: height ? `${height}px` : `calc(720px * ${FIT})` }">
       <div ref="canvas" class="origin-top-left" :style="{ width: `${W}px`, minHeight: '720px', transform: `scale(${height ? scale : FIT})` }">
         <RunInspector

@@ -70,10 +70,10 @@ export const RAIL_THREAD: ChatMessage[] = [
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
-import { FILE_ICON, fileKind, useWorkArea } from '../app-shell/shell'
+import ShellChatList from '../app-shell/ShellChatList.vue'
+import { FILE_ICON, PROJECT_ICON, fileKind, useWorkArea } from '../app-shell/shell'
 import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
-import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import ChatThread from '../assistant-home/ChatThread.vue'
 import PixelMark from '../../agents/_shared/PixelMark.vue'
 import { useChatThread, type ScreenUser } from '../assistant-home/chat'
@@ -101,11 +101,14 @@ const section = ref('Chats')
 const active = ref('Best fabric for a summer overshirt')
 const project = ref<string>()
 const chats = computed(() => (props.empty ? [] : RAIL_CHATS))
-const shownChats = computed(() => (project.value ? chats.value.filter(c => c.project === project.value) : chats.value))
-const shownProjects = computed(() => (project.value ? [project.value] : RAIL_PROJECTS))
-const projectItems = computed(() => [[
-  { label: 'All projects', type: 'checkbox' as const, checked: !project.value, onSelect: () => pickProject(undefined) },
-], RAIL_PROJECTS.map(p => ({ label: p, icon: 'i-hugeicons-folder-01', type: 'checkbox' as const, checked: project.value === p, onSelect: () => pickProject(p) }))])
+const projectItems = computed(() => [
+  [
+    { label: 'Projects', type: 'label' as const },
+    { label: 'All projects', icon: 'i-hugeicons-dashboard-circle', type: 'checkbox' as const, checked: !project.value, onSelect: () => pickProject(undefined) },
+  ],
+  RAIL_PROJECTS.map(p => ({ label: p, icon: PROJECT_ICON, type: 'checkbox' as const, checked: project.value === p, onSelect: () => pickProject(p) })),
+  [{ label: 'New project', icon: 'i-hugeicons-folder-add', onSelect: () => goSection('New project') }],
+])
 function pickProject(p?: string) {
   project.value = p
   if (p) emit('navigate', p)
@@ -238,6 +241,7 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
     :nav="RAIL_NAV"
     :projects="RAIL_PROJECTS"
     :chats="chats"
+    :default-open-folders="['Summer collection']"
     :work-area="wa"
     :side-cards="false"
     :collapsed="true"
@@ -251,14 +255,20 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
   >
     <template #sidebar="{ collapsed }">
       <!-- Narrow: the shell's drawer holds the chats -->
-      <ChatSidebar v-if="!collapsed" :nav="[{ label: 'New chat', icon: 'i-hugeicons-pencil-edit-02' }]" :projects="shownProjects" :chats="shownChats" :active="active" :open-folders="['Summer collection']" @navigate="goSection" @open-chat="openChat" />
+      <div v-if="!collapsed" class="flex flex-col">
+        <button type="button" class="as-item" @click="goSection('New chat')">
+          <UIcon name="i-hugeicons-pencil-edit-02" class="as-cicon size-4 shrink-0" />
+          <span class="truncate">New chat</span>
+        </button>
+        <ShellChatList :project="project" />
+      </div>
     </template>
 
     <div class="flex h-full min-h-0">
       <!-- Chats column -->
       <nav class="acr-list relative flex shrink-0 flex-col pt-2.5 pr-2 pb-2 pl-2.5 max-[900px]:hidden" :style="{ width: `${listW}px` }" aria-label="Chats">
         <header class="flex h-7 shrink-0 items-center justify-between gap-1">
-          <UDropdownMenu :items="projectItems" :content="{ align: 'start' }" :ui="{ content: 'as-vars min-w-[220px]' }">
+          <UDropdownMenu :items="projectItems" :content="{ align: 'start', sideOffset: 6 }" :ui="{ content: 'as-vars as-menu as-cmenu acr-pmenu w-[220px]' }">
             <button type="button" class="flex h-[30px] min-w-0 items-center gap-1.5 rounded-lg px-1.5 text-sm font-medium text-(--as-ink) hover:bg-(--as-chip) data-[state=open]:bg-(--as-chip)">
               <span class="truncate">{{ project ?? 'All projects' }}</span>
               <UIcon name="i-hugeicons-arrow-down-01" class="size-3 shrink-0 text-(--as-faint)" />
@@ -268,16 +278,12 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
             <UIcon name="i-hugeicons-search-01" class="size-4" />
           </button>
         </header>
-        <div class="mt-3 -mr-1 min-h-0 flex-1 overflow-y-auto pr-1">
-          <ChatSidebar
-            :nav="[{ label: 'New chat', icon: 'i-hugeicons-pencil-edit-02' }]"
-            :projects="shownProjects"
-            :chats="shownChats"
-            :active="active"
-            :open-folders="['Summer collection']"
-            @navigate="goSection"
-            @open-chat="openChat"
-          />
+        <div class="mt-3 -mr-1 flex min-h-0 flex-1 flex-col overflow-y-auto pr-1">
+          <button type="button" class="as-item" @click="goSection('New chat')">
+            <UIcon name="i-hugeicons-pencil-edit-02" class="as-cicon size-4 shrink-0" />
+            <span class="truncate">New chat</span>
+          </button>
+          <ShellChatList :project="project" />
           <p v-if="!chats.length" class="mt-4 px-1.5 text-xs/4 text-(--as-faint)">
             No chats yet – they show up here once you start one.
           </p>
@@ -364,6 +370,16 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
 </template>
 
 <style>
+.acr-pmenu [data-slot="label"] {
+  height: 25px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--as-faint);
+}
+.acr-pmenu [data-state="checked"] [data-slot="itemTrailingIcon"] {
+  color: var(--as-ink);
+}
 .acr {
   --acr-list: #fbfbfb;
   --acr-good: #1e8a4f;

@@ -6,4 +6,5 @@ export default {
   category: 'Blocks',
   group: 'Social proof',
   tier: 'free',
+  stage: { padding: '48px 32px 32px', height: 760 },
 } satisfies ComponentMeta

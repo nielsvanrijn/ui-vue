@@ -81,20 +81,22 @@ onBeforeUnmount(() => resets.forEach(clearTimeout))
 </script>
 
 <template>
-  <MissionControl
-    :agents="agents"
-    :events="events"
-    :since="ago(45)"
-    :now="now"
-    :on-approve="a => set(a, 'running')"
-    :on-reject="a => set(a, 'stopped')"
-    :on-retry="a => set(a, 'running')"
-    :on-dismiss="a => set(a, 'done')"
-  >
-    <template #avatar="{ agent }">
-      <UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-2.5" :class="agent.avatar === GEMINI && 'mcd-gemini'" />
-    </template>
-  </MissionControl>
+  <div class="px-6 pt-10 pb-[45px]">
+    <MissionControl
+      :agents="agents"
+      :events="events"
+      :since="ago(45)"
+      :now="now"
+      :on-approve="a => set(a, 'running')"
+      :on-reject="a => set(a, 'stopped')"
+      :on-retry="a => set(a, 'running')"
+      :on-dismiss="a => set(a, 'done')"
+    >
+      <template #avatar="{ agent }">
+        <UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-2.5" :class="agent.avatar === GEMINI && 'mcd-gemini'" />
+      </template>
+    </MissionControl>
+  </div>
 </template>
 
 <style>

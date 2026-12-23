@@ -72,7 +72,6 @@ import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
 import ToolCallCard from '../../agents/tool-call-card/ToolCallCard.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
-import ChatSidebar from '../assistant-home/ChatSidebar.vue'
 import ChatThread from '../assistant-home/ChatThread.vue'
 import { CHAT_NAV, CHAT_PROJECTS, useChatThread, type ScreenUser } from '../assistant-home/chat'
 import MidName from './MidName.vue'
@@ -167,22 +166,11 @@ function onKey(e: KeyboardEvent) {
     :nav="CHAT_NAV"
     :projects="CHAT_PROJECTS"
     :chats="chats"
+    :default-open-folders="['Q3 Campaign']"
     :side-cards="false"
     @navigate="go"
     @open-chat="openChat"
   >
-    <template #sidebar="{ collapsed }">
-      <ChatSidebar
-        :collapsed="collapsed"
-        :nav="CHAT_NAV"
-        :projects="CHAT_PROJECTS"
-        :chats="chats"
-        :active="active"
-        :open-folders="['Q3 Campaign']"
-        @navigate="go"
-        @open-chat="openChat"
-      />
-    </template>
 
     <div ref="root" class="acp relative grid h-full" :class="open && !narrow ? 'grid-cols-[minmax(0,1fr)_300px]' : 'grid-cols-1'" @keydown="onKey">
       <section class="flex min-w-0 flex-col" aria-label="Chat">

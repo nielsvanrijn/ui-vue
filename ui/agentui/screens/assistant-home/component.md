@@ -21,7 +21,6 @@ Event `navigate(label)`: a sidebar item, project or chat.
 ## Shared files (used by the other AI Chat screens)
 
 - `chat.ts`: types (`ChatMessage`, `ChatBlock`), sample nav / projects / chats / artifacts, `greeting()`, `promptReply()`, `useChatThread()` (send, think, stream, stop; timers stop on unmount).
-- `ChatSidebar.vue`: the chat sidebar for the shell's `sidebar` slot (menu, Pinned, Projects as folders with their chats, Chats; options menu and pin on hover; icon rail when collapsed). This screen now uses the shell's own chat list (`chats`, `default-open-folders`, ⋯ menus, pin, drag); other AI Chat screens still use this file.
 - `ChatThread.vue`: the conversation (user bubbles, answers with live thinking or a "Worked for" line, paragraphs, bold lines, lists, and `block-<name>` slots for custom pieces such as tool cards or agent chips; `assistant-head` slot). Props `stepMs` (650 by default), `rise` (`true`: 12px over 480ms with the answer 160ms later; `'quick'`: 8px over 420ms), `riseInitial` (off: messages present on mount stay put) and `streaming` (id of an answer still settling: a blinking caret after its text, and `streaming` in the `assistant-head` slot) are opt-in, so the other screens keep their behaviour. Thinking folds as soon as it finishes, as on the original.
 - `ChatStart.vue`: start → chat phases with `title` and `below` slots; exposes `ask`, `reset`, `focus`.
 

@@ -21,7 +21,7 @@ onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div ref="frame" class="mx-auto w-full max-w-[624px]">
+  <div ref="frame" class="mx-auto w-full max-w-[624px] py-8">
     <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
       <InvoiceCredit />
     </div>
