@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AgentThreadScreen from './AgentThreadScreen.vue'
-import SegmentedControl from '../../navigation/segmented-control/SegmentedControl.vue'
+import ScreenStateBar from '../_demo/ScreenStateBar.vue'
 import type { ThreadSimulate } from './thread'
 
 // Demo chrome only: each state is a `simulate` preset (or loading / empty)
@@ -22,20 +22,15 @@ const simulate = computed(() => (['loading', 'empty'].includes(state.value) ? 'l
 </script>
 
 <template>
-  <div class="as-vars flex h-full flex-col bg-(--as-page)">
-    <div class="min-h-0 flex-1">
-      <AgentThreadScreen
-        :key="state"
-        :simulate="simulate"
-        :messages="state === 'empty' ? [] : undefined"
-        :decisions="state === 'empty' ? [] : undefined"
-        :loading="state === 'loading'"
-        :empty="state === 'empty'"
-        :user="{ name: 'Alex Morgan', email: 'alex@acme.com' }"
-      />
-    </div>
-    <div class="flex h-[52px] shrink-0 items-center justify-center">
-      <SegmentedControl v-model="state" size="sm" variant="tray" aria-label="Demo state" :options="STATES" />
-    </div>
-  </div>
+  <ScreenStateBar v-model="state" :options="STATES">
+    <AgentThreadScreen
+      :key="state"
+      :simulate="simulate"
+      :messages="state === 'empty' ? [] : undefined"
+      :decisions="state === 'empty' ? [] : undefined"
+      :loading="state === 'loading'"
+      :empty="state === 'empty'"
+      :user="{ name: 'Alex Morgan', email: 'alex@acme.com' }"
+    />
+  </ScreenStateBar>
 </template>

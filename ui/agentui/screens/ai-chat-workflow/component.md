@@ -76,7 +76,7 @@ Compared on the full-screen page at 1440 × 900, in dark and light:
 
 The DOM geometry matches: 224 × 88 cards, 296/320 column steps, branch elbows 22px after the port, and the tag, chip and table sizes. Colours were measured from computed styles.
 
-The demo's Data / Loading / Empty switch sits in a 52px bar under the screen, which leaves it 848px tall, as on the original's full-screen page.
+The demo's Data / Loading / Empty switch sits with a Light / Dark switch in a 52px bar under the screen (`../_demo/ScreenStateBar.vue`), which leaves it 848px tall, as on the original's full-screen page.
 
 Motion was compared as frame sequences and text timelines in dark and light:
 - The step drop-in and pop, the camera glide to each new or running step (it stays put when a run ends), and the running light.

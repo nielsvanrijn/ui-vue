@@ -27,7 +27,7 @@ Full-screen page at 1440 × 900 in dark and light: start (top of the thread), th
 
 The split chart picks bars through `ModelUsage`'s `@select` and `selected`, and is named through its `ariaLabel` (the caption, or the title). A split answer may carry `format` (`ModelUsage`'s `{ exact, short }`).
 
-The demo's Data / Loading / Empty switch sits in a 52px bar under the screen, which leaves it 848px tall, as on the original's full-screen page.
+The demo's Data / Loading / Empty switch sits with a Light / Dark switch in a 52px bar under the screen (`../_demo/ScreenStateBar.vue`), which leaves it 848px tall, as on the original's full-screen page.
 
 Differences: the workspace is "Acme" with a letter tile.
 

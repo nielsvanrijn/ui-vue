@@ -34,7 +34,7 @@ const wa = useWorkArea({ tabs: [{ id: 'details', title: 'Details', icon: 'i-huge
 </template>
 ```
 
-The shell fills its parent (`h-full w-full`). On the docs site a screen's demo gets a 1440 × 900 canvas (`app/components/ScreenStage.vue`, scaled to the stage's width, as the original's stage), so a demo's root is the shell itself. A demo with a Data / Loading / Empty switch puts it in a 52px bar under the screen, which leaves the screen 848px tall, as on the original's full-screen page.
+The shell fills its parent (`h-full w-full`). On the docs site a screen's demo gets a 1440 × 900 canvas (`app/components/ScreenStage.vue`, scaled to the stage's width, as the original's stage), so a demo's root is the shell itself. A demo with a Data / Loading / Empty switch wraps its screen in `../_demo/ScreenStateBar.vue` (`v-model` for the state, `options`, the screen in the default slot): a 52px bar under the screen, which leaves it 848px tall, with the states and the original's Light / Dark switch. Like the original's, that switch sets the page's colour mode (the `dark` / `light` class on `<html>` and `nuxt-color-mode` in localStorage), not only the screen's.
 
 ### Props
 

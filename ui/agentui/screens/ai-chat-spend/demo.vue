@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SpendChatScreen from './SpendChatScreen.vue'
-import SegmentedControl from '../../navigation/segmented-control/SegmentedControl.vue'
+import ScreenStateBar from '../_demo/ScreenStateBar.vue'
 
 // With data it asks one follow-up on its own
 const state = ref<'data' | 'loading' | 'empty'>('data')
@@ -23,8 +23,11 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="as-vars flex h-full flex-col bg-(--as-page)">
-    <div class="min-h-0 flex-1" @pointerdown="touched = true" @keydown="touched = true">
+  <ScreenStateBar
+    v-model="state"
+    :options="[{ value: 'data', label: 'Data' }, { value: 'loading', label: 'Loading' }, { value: 'empty', label: 'Empty' }]"
+  >
+    <div class="h-full" @pointerdown="touched = true" @keydown="touched = true">
       <SpendChatScreen
         ref="screen"
         :key="state"
@@ -33,14 +36,5 @@ onBeforeUnmount(() => clearTimeout(timer))
         :empty="state === 'empty'"
       />
     </div>
-    <div class="flex h-[52px] shrink-0 items-center justify-center">
-      <SegmentedControl
-        v-model="state"
-        size="sm"
-        variant="tray"
-        aria-label="Demo state"
-        :options="[{ value: 'data', label: 'Data' }, { value: 'loading', label: 'Loading' }, { value: 'empty', label: 'Empty' }]"
-      />
-    </div>
-  </div>
+  </ScreenStateBar>
 </template>

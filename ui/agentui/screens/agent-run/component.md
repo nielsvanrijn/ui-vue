@@ -25,7 +25,7 @@ Events: `approve(stepId)`, `deny(stepId)`, `stop()`, `done()`, `navigate(label)`
 
 Full-screen page at 1440 × 900 in dark (frame at 9 s) and light (12 s), plus the approval at about 7 s, the approved end state, Loading and Empty. Layout, type sizes, plan rail, activity list, the input tab with its amber ring, the draft and the files all match. The approval uses Approval Card's `compact` option (label row with "Step 4", a `gmail.send` chip and "Medium risk"; details on a tinted panel; outlined Deny and Approve with a tick), as the original's screen draws it. Re-checked at 1440 × 900 in dark and light at the approval.
 
-The demo's Data / Loading / Empty switch sits in a 52px bar under the screen, which leaves it 848px tall, as on the original's full-screen page.
+The demo's Data / Loading / Empty switch sits with a Light / Dark switch in a 52px bar under the screen (`../_demo/ScreenStateBar.vue`), which leaves it 848px tall, as on the original's full-screen page.
 
 Differences:
 - The risk badge keeps Approval Card's amber; the original's screen uses a more orange tone. The Gmail tile has no white fill.

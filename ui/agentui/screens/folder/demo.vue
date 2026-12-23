@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import FolderScreen from './FolderScreen.vue'
 import FilesScreen from '../files/FilesScreen.vue'
-import SegmentedControl from '../../navigation/segmented-control/SegmentedControl.vue'
+import ScreenStateBar from '../_demo/ScreenStateBar.vue'
 
 const FOLDERS = ['Q3 Campaign', 'Brand assets', 'Hiring', 'Research']
 // null shows the overview, like going back to Folders
@@ -16,19 +16,11 @@ function go(label: string) {
 </script>
 
 <template>
-  <div class="as-vars flex h-full flex-col bg-(--as-page)">
-    <div class="min-h-0 flex-1">
-      <FolderScreen v-if="folder" :folder="folder" :loading="state === 'loading'" :empty="state === 'empty'" @navigate="go" />
-      <FilesScreen v-else :loading="state === 'loading'" :empty="state === 'empty'" @navigate="go" />
-    </div>
-    <div class="flex h-[52px] shrink-0 items-center justify-center">
-      <SegmentedControl
-        v-model="state"
-        size="sm"
-        variant="tray"
-        aria-label="Demo state"
-        :options="[{ value: 'data', label: 'Data' }, { value: 'loading', label: 'Loading' }, { value: 'empty', label: 'Empty' }]"
-      />
-    </div>
-  </div>
+  <ScreenStateBar
+    v-model="state"
+    :options="[{ value: 'data', label: 'Data' }, { value: 'loading', label: 'Loading' }, { value: 'empty', label: 'Empty' }]"
+  >
+    <FolderScreen v-if="folder" :folder="folder" :loading="state === 'loading'" :empty="state === 'empty'" @navigate="go" />
+    <FilesScreen v-else :loading="state === 'loading'" :empty="state === 'empty'" @navigate="go" />
+  </ScreenStateBar>
 </template>
