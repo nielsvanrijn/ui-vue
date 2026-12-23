@@ -1,30 +1,27 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import AssistantHome from './AssistantHome.vue'
+import SegmentedControl from '../../navigation/segmented-control/SegmentedControl.vue'
 
-// Like the original's preview: switch between the data, loading and empty states
-const states = ['Data', 'Loading'] as const
-const state = ref<typeof states[number]>('Data')
+const state = ref<'data' | 'loading'>('data')
 </script>
 
 <template>
-  <div class="relative h-full w-full">
-    <AssistantHome
-      :key="state"
-      :user="{ name: 'Alex Morgan', email: 'alex@acme.com' }"
-      :loading="state === 'Loading'"
-    />
-    <div class="absolute bottom-3 left-1/2 z-50 flex -translate-x-1/2 gap-0.5 rounded-lg bg-elevated p-0.5 shadow-sm ring ring-default" role="radiogroup" aria-label="Preview state">
-      <UButton
-        v-for="s in states"
-        :key="s"
-        :label="s"
-        size="xs"
-        color="neutral"
-        :variant="state === s ? 'solid' : 'ghost'"
-        role="radio"
-        :aria-checked="state === s"
-        @click="state = s"
+  <div class="as-vars flex h-full flex-col bg-(--as-page)">
+    <div class="min-h-0 flex-1">
+      <AssistantHome
+        :key="state"
+        :user="{ name: 'Alex Morgan', email: 'alex@acme.com' }"
+        :loading="state === 'loading'"
+      />
+    </div>
+    <div class="flex h-[52px] shrink-0 items-center justify-center">
+      <SegmentedControl
+        v-model="state"
+        size="sm"
+        variant="tray"
+        aria-label="Demo state"
+        :options="[{ value: 'data', label: 'Data' }, { value: 'loading', label: 'Loading' }]"
       />
     </div>
   </div>

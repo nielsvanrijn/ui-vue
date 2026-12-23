@@ -1,7 +1,28 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import AgentInboxBoardScreen from './AgentInboxBoardScreen.vue'
+import SegmentedControl from '../../navigation/segmented-control/SegmentedControl.vue'
+
+const state = ref<'data' | 'loading' | 'empty'>('data')
 </script>
 
 <template>
-  <AgentInboxBoardScreen :on-open="() => {}" />
+  <div class="as-vars flex h-full flex-col bg-(--as-page)">
+    <div class="min-h-0 flex-1">
+      <AgentInboxBoardScreen
+        :loading="state === 'loading'"
+        :empty="state === 'empty'"
+        :on-open="() => {}"
+      />
+    </div>
+    <div class="flex h-[52px] shrink-0 items-center justify-center">
+      <SegmentedControl
+        v-model="state"
+        size="sm"
+        variant="tray"
+        aria-label="Demo state"
+        :options="[{ value: 'data', label: 'Data' }, { value: 'loading', label: 'Loading' }, { value: 'empty', label: 'Empty' }]"
+      />
+    </div>
+  </div>
 </template>

@@ -27,7 +27,7 @@ Event `navigate(label)`: a sidebar item, project or chat.
 
 ## Checked against the original
 
-Full-screen page at 1440 × 900, dark and light, start state and the chat after a quick prompt (frames at 1, 3 and 8 s). Layout, sizes and colours match (title 28/34, composer 672 wide, chips 32px high with 12px text, 8/7 gaps, thread column, bubble, thinking header, answer text 14/22.4). Differences: our stage is 900px tall while the original's preview is 848px, so the centred column sits 26px lower; the workspace is "Acme" with a letter tile.
+Full-screen page at 1440 × 900, dark and light, start state and the chat after a quick prompt (frames at 1, 3 and 8 s). Layout, sizes and colours match (title 28/34, composer 672 wide, chips 32px high with 12px text, 8/7 gaps, thread column, bubble, thinking header, answer text 14/22.4). The demo's Data / Loading switch sits in a 52px bar under the screen, which leaves it 848px tall, as on the original. Difference: the workspace is "Acme" with a letter tile.
 
 Motion was compared with getAnimations() and frame sequences in dark and light:
 - The leave animation (title −8px, prompts +8px, 180 ms ease).

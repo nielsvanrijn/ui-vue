@@ -47,7 +47,7 @@ Behaviour: Upload reads a PNG, JPEG or GIF under 10 MB, and a remove button appe
 
 ## Comparison with the original
 
-Checked against the original's full-screen page (1440 × 900) in dark and light, scrolled to the end, plus the Loading state. Mean grey difference over the first 760px: 0.10 (dark) and 0.08 (light) on a 0–255 scale. What remains is icon shapes (the sidebar icons and the field icons are the closest Hugeicons) and 1px text offsets. The original's screen is 848px tall (its page has a state bar below), so our sidebar footer sits 52px lower.
+Checked against the original's full-screen page (1440 × 900) in dark and light, scrolled to the end, plus the Loading state. Mean grey difference over the first 760px: 0.10 (dark) and 0.08 (light) on a 0–255 scale. What remains is icon shapes (the sidebar icons and the field icons are the closest Hugeicons) and 1px text offsets. Like the original, the demo has a Data / Loading bar below the screen, so the screen is 848px tall in full screen.
 
 Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
 

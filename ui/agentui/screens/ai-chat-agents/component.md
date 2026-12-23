@@ -34,9 +34,8 @@ Fit, zoom in and out, and drag to pan. The dot grid scales with the zoom. Arrow 
 
 ## Checked against the original
 
-Full-screen page at 1440 × 900 in dark and light at 6.5 s, the whole flow (Connect or Skip, Retry or Skip, Approve & send or Review first, details panel), Loading, Empty, and the narrow switch at 430px. The cards, lines, callouts, chat cards and pills match. Differences:
+Full-screen page at 1440 × 900 in dark and light at 6.5 s, the whole flow (Connect or Skip, Retry or Skip, Approve & send or Review first, details panel), Loading, Empty, and the narrow switch at 430px. The demo's Data / Loading / Empty switch sits in a 52px bar under the screen, which leaves it 848px tall, as on the original's full-screen page. The cards, lines, callouts, chat cards and pills match. Differences:
 - In light, the header pills use the main background.
-- The canvas fits slightly lower because our stage is taller (900 vs 848).
 
 Motion was compared as frame sequences in dark and light, against the original's text timeline:
 - The script's step timings, the counts, the block glow and wave, the drop-in and the instant removal of a block.

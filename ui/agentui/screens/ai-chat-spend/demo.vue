@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SpendChatScreen from './SpendChatScreen.vue'
+import SegmentedControl from '../../navigation/segmented-control/SegmentedControl.vue'
 
-// Like the original's preview: switch between the data, loading and empty states; with data it asks one follow-up on its own
-const states = ['Data', 'Loading', 'Empty'] as const
-const state = ref<typeof states[number]>('Data')
+// With data it asks one follow-up on its own
+const state = ref<'data' | 'loading' | 'empty'>('data')
 const screen = ref<InstanceType<typeof SpendChatScreen>>()
 let touched = false
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -12,7 +12,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 function follow() {
   clearTimeout(timer)
   touched = false
-  if (state.value !== 'Data') return
+  if (state.value !== 'data') return
   timer = setTimeout(() => {
     if (!touched) screen.value?.ask('Where can we save?')
   }, 1500)
@@ -23,26 +23,23 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="relative h-full w-full" @pointerdown="touched = true" @keydown="touched = true">
-    <SpendChatScreen
-      ref="screen"
-      :key="state"
-      :user="{ name: 'Alex Morgan', email: 'alex@acme.com' }"
-      :loading="state === 'Loading'"
-      :empty="state === 'Empty'"
-    />
-    <div class="absolute bottom-3 left-1/2 z-50 flex -translate-x-1/2 gap-0.5 rounded-lg bg-elevated p-0.5 shadow-sm ring ring-default" role="radiogroup" aria-label="Preview state">
-      <UButton
-        v-for="s in states"
-        :key="s"
-        :label="s"
-        size="xs"
-        color="neutral"
-        :variant="state === s ? 'solid' : 'ghost'"
-        role="radio"
-        :aria-checked="state === s"
-        @click.stop="state = s"
-        @pointerdown.stop
+  <div class="as-vars flex h-full flex-col bg-(--as-page)">
+    <div class="min-h-0 flex-1" @pointerdown="touched = true" @keydown="touched = true">
+      <SpendChatScreen
+        ref="screen"
+        :key="state"
+        :user="{ name: 'Alex Morgan', email: 'alex@acme.com' }"
+        :loading="state === 'loading'"
+        :empty="state === 'empty'"
+      />
+    </div>
+    <div class="flex h-[52px] shrink-0 items-center justify-center">
+      <SegmentedControl
+        v-model="state"
+        size="sm"
+        variant="tray"
+        aria-label="Demo state"
+        :options="[{ value: 'data', label: 'Data' }, { value: 'loading', label: 'Loading' }, { value: 'empty', label: 'Empty' }]"
       />
     </div>
   </div>

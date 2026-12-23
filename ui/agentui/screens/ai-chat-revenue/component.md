@@ -27,7 +27,9 @@ Full-screen page at 1440 × 900 in dark and light: start (top of the thread), th
 
 The split chart picks bars through `ModelUsage`'s `@select` and `selected`, and is named through its `ariaLabel` (the caption, or the title). A split answer may carry `format` (`ModelUsage`'s `{ exact, short }`).
 
-Differences: the stage is 900px tall, the original's preview 848px; the workspace is "Acme" with a letter tile.
+The demo's Data / Loading / Empty switch sits in a 52px bar under the screen, which leaves it 848px tall, as on the original's full-screen page.
+
+Differences: the workspace is "Acme" with a letter tile.
 
 Motion was compared as frame sequences and text timelines in dark and light:
 - The 1.4 s "Working on it" wait with its shimmering line and twinkling mark.

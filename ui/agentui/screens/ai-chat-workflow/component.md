@@ -76,6 +76,8 @@ Compared on the full-screen page at 1440 × 900, in dark and light:
 
 The DOM geometry matches: 224 × 88 cards, 296/320 column steps, branch elbows 22px after the port, and the tag, chip and table sizes. Colours were measured from computed styles.
 
+The demo's Data / Loading / Empty switch sits in a 52px bar under the screen, which leaves it 848px tall, as on the original's full-screen page.
+
 Motion was compared as frame sequences and text timelines in dark and light:
 - The step drop-in and pop, the camera glide to each new or running step (it stays put when a run ends), and the running light.
 - The light is 8 stacked dashes. Each cycle lasts about 0.97 s on a short line and 1.94 s on an elbow.
@@ -83,7 +85,6 @@ Motion was compared as frame sequences and text timelines in dark and light:
 - At the start of a run, the logs show "This step didn't run." for the trigger.
 
 Differences:
-- Our stage is 900px tall against the original's 848, so the canvas sits a little lower and the logs list shows one row more.
 - The Not yet answer and the reply to it are our own. The original's text for that path wasn't checked.
 
 ## Open points
