@@ -24,7 +24,7 @@ const agree = ref(false)
 
 <template>
   <div class="mx-auto w-full max-w-[360px] py-8">
-    <div class="rounded-[10px] bg-white p-5 text-[13px]/[1.42857] shadow-[0_0_0_0.5px_rgba(0,0,0,0.06),0_1px_1px_-1px_rgba(0,0,0,0.1),0_1px_2px_0_rgba(0,0,0,0.05)] dark:bg-[#141416] dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.1),0_1px_2px_0_rgba(0,0,0,0.4)]">
+    <form @submit.prevent class="rounded-[10px] bg-white p-5 text-[13px]/[1.42857] shadow-[0_0_0_0.5px_rgba(0,0,0,0.06),0_1px_1px_-1px_rgba(0,0,0,0.1),0_1px_2px_0_rgba(0,0,0,0.05)] dark:bg-[#141416] dark:shadow-[0_0_0_0.5px_rgba(255,255,255,0.1),0_1px_2px_0_rgba(0,0,0,0.4)]">
       <fieldset class="m-0 grid gap-2.5 border-0 p-0">
         <legend class="mb-2.5 p-0 text-[13px]/[1.42857] font-medium text-black/88 dark:text-white/92">
           Email me about
@@ -58,6 +58,6 @@ const agree = ref(false)
         label="I agree to the terms of service"
         :error="agree ? undefined : 'Agree to the terms to continue.'"
       />
-    </div>
+    </form>
   </div>
 </template>

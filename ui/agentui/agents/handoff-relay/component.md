@@ -43,9 +43,7 @@ Handoff Relay now matches the original frame for frame in dark mode, and the lig
 
 ## Open points
 
-- The restart and Replay icons are lucide's `rotate-ccw`. The original's arrow is a small tick at the top left with a slightly thinner (1.8) stroke.
-- The pause bars are drawn in CSS, not with an Iconify icon.
-- Resume now uses the original's `i-hugeicons-play` (checked by pausing the original).
-- The log glide is an ease-out over 200 ms. The original's glide overshoots by about 1 px before it settles. I didn't copy that.
-- I didn't compare hover and focus states, the agent popover card, the paused state or the failed state. The original's demo never shows them.
-- `logoBg` and `logoSize` exist mainly for the Intercom tile. A `logo` slot might be the cleaner place for such cases.
+- The restart and Replay icons are Lucide `rotate-ccw`; the original's arrow is slightly different and thinner (1.8).
+- The log glide is a 200 ms ease-out; the original's overshoots by about 1 px.
+- Not compared with the original: hover and focus, the agent popover, and the paused and failed states.
+- Owner decision: `logoBg` and `logoSize` exist mainly for the Intercom tile; a `logo` slot might be cleaner.

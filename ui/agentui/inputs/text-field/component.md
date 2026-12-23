@@ -18,8 +18,6 @@ Layout, colours, borders, shadows, the error and hint swap, and the copied tick 
 
 ## Open points
 
-- The original draws the eye and copy icons with a 1.6 stroke, so ours (1.5) are slightly lighter.
-- The "3" in the "9/32" counter is flat-topped on the original and round in ours. Both pages set the same CSS (`font-variant-numeric: tabular-nums`, no feature settings), so the difference comes from their Inter build's tabular figures. That build is the docs-site font, outside this folder.
-- The docs stage is 882px wide where the original's is 846px. The form is centred, so only the empty margin differs.
-- Mid-transition frames (the error message blurring in, the password reveal blur, the icon swap) were caught at slightly different moments, but none of them showed a visual difference. Their timing was not measured frame by frame.
-- Not checked: the disabled, focus-visible ring and coarse-pointer (touch) sizes, and the `lg` size. The demo doesn't show any of them.
+- The eye and copy icons are drawn at 1.5; the original's are 1.6. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
+- The "3" in "9/32" is flat-topped on the original: its Inter build's tabular figures differ from the site font's (outside this folder).
+- Not compared (the demo doesn't show them): disabled, the focus-visible ring, touch sizes and `lg`.

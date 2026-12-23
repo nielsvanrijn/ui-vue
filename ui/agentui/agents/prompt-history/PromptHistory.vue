@@ -324,6 +324,7 @@ onMounted(() => requestAnimationFrame(() => (mounted.value = true)))
 
 <style>
 .prh {
+  --prh-focus: rgb(0 96 226 / 0.7);
   --prh-bg: #fff;
   --prh-text: rgb(0 0 0 / 0.88);
   --prh-strong: #000;
@@ -353,6 +354,7 @@ onMounted(() => requestAnimationFrame(() => (mounted.value = true)))
   color: var(--prh-soft);
 }
 :is(.dark, [data-theme='dark']) .prh {
+  --prh-focus: rgb(77 141 255 / 0.8);
   --prh-bg: rgb(28 28 31);
   --prh-text: rgb(255 255 255 / 0.9);
   --prh-strong: #fff;
@@ -398,7 +400,7 @@ onMounted(() => requestAnimationFrame(() => (mounted.value = true)))
 
 .prh-prompt { border-radius: 7px; outline: none; cursor: pointer; transition: background-color 0.15s; }
 .prh-prompt:hover, .prh-prompt:focus-visible { background: var(--prh-fill); }
-.prh-prompt:focus-visible { box-shadow: inset 0 0 0 1.5px var(--prh-head); }
+.prh-prompt:focus-visible { outline: 2px solid var(--prh-focus); outline-offset: 2px; }
 .prh-text { font-weight: 500; color: var(--prh-text); }
 .prh-text[data-empty] { font-weight: 400; font-style: italic; color: var(--prh-muted); }
 .prh-text[data-writing] {
@@ -447,7 +449,7 @@ onMounted(() => requestAnimationFrame(() => (mounted.value = true)))
 }
 .prh-send:active { transform: scale(0.94); }
 .prh-send[aria-disabled] { opacity: 0.25; cursor: default; }
-.prh-send:focus-visible { box-shadow: 0 0 0 2px var(--prh-bg), 0 0 0 3.5px var(--prh-head); }
+.prh-send:focus-visible { outline: 2px solid var(--prh-focus); outline-offset: 2px; }
 
 @keyframes prh-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes prh-pop { from { transform: scale(0.4); } }

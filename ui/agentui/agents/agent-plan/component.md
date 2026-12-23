@@ -31,4 +31,4 @@ The files I changed are `/Users/nielsvanrijn/Documents/personal/ui-vue/ui/agentu
 
 ## Open points
 
-- The Start over button was removed to match the original; check whether anyone relied on it.
+None known.

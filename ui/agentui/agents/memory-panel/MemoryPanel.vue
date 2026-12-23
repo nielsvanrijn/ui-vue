@@ -568,6 +568,7 @@ defineExpose({
 
 <style>
 .mpnl {
+  --mpnl-focus: rgb(0 96 226 / 0.7);
   --mpnl-bg: #fff;
   --mpnl-fg: rgb(0 0 0 / 0.88);
   --mpnl-hi: #000;
@@ -578,7 +579,7 @@ defineExpose({
   --mpnl-fill: rgb(0 0 0 / 0.06);
   --mpnl-soft: rgb(0 0 0 / 0.03);
   --mpnl-on: rgb(0 96 226 / 0.765);
-  --mpnl-off: rgb(0 0 0 / 0.14);
+  --mpnl-off: rgb(0 0 0 / 0.1);
   --mpnl-thumb-off: #fff;
   --mpnl-tag-bg: rgb(232 176 0 / 0.12);
   --mpnl-tag: #8f6c00;
@@ -589,6 +590,7 @@ defineExpose({
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 .dark .mpnl, [data-theme='dark'] .mpnl {
+  --mpnl-focus: rgb(77 141 255 / 0.8);
   --mpnl-bg: #1c1c1e;
   --mpnl-fg: rgb(255 255 255 / 0.9);
   --mpnl-hi: #fff;
@@ -616,7 +618,7 @@ defineExpose({
 .mpnl-badge { background: var(--mpnl-fill); color: var(--mpnl-muted); }
 .mpnl-note { background: var(--mpnl-soft); color: var(--mpnl-muted); }
 .mpnl-switch { color: var(--mpnl-muted); cursor: pointer; transition: background-color 90ms ease; }
-.mpnl-switch:hover { background: var(--mpnl-soft); }
+.mpnl-switch:hover { background: var(--mpnl-soft); color: var(--mpnl-fg); }
 .mpnl-track {
   position: relative;
   width: 26px;
@@ -664,7 +666,7 @@ defineExpose({
 .mpnl-raised:hover { background: var(--mpnl-soft); }
 .mpnl-save { background: var(--mpnl-fg); color: var(--mpnl-bg); }
 .mpnl-save:disabled { opacity: 0.3; cursor: default; }
-.mpnl :focus-visible { outline: 2px solid var(--mpnl-on); outline-offset: 1px; }
+.mpnl :focus-visible { outline: 2px solid var(--mpnl-focus); outline-offset: 2px; }
 .mpnl textarea:focus-visible, .mpnl input:focus-visible { outline: none; }
 .mpnl-row { transition: background-color 90ms ease-out, opacity 220ms ease; }
 .mpnl-row:hover, .mpnl-row:focus-within, .mpnl-row[data-editing] { background: var(--mpnl-soft); }

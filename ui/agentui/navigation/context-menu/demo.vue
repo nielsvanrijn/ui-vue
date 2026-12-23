@@ -95,7 +95,7 @@ onMounted(() => {
     if (touched.value || !row) return
     const r = row.getBoundingClientRect()
     menu.value?.open(row, r.left + r.width * 0.42, r.top + r.height * 0.62)
-  }, 1200)
+  }, 300)
 })
 onBeforeUnmount(() => clearTimeout(timer))
 </script>

@@ -25,6 +25,6 @@ Prompt Library now looks frame-identical to the original in dark mode, and the l
 
 ## Open points
 
-- The original's typing rhythm varies a little per character (about 30–100ms). Ours uses a steady 80ms, so single typing frames can be one character apart.
-- I only sampled the start of the Use pulse (ring colour and the first 200ms of its growth). Its full length and end size are guesses.
-- Not checked: the narrow layout below 540px, touch sizes, the search field's focus ring, the "variables missing" note and Copy's check state. None of these appear in the original's demo loop.
+- Typing runs at a steady 80ms per character; the original varies (about 30–100ms), so single frames can be one character apart.
+- The Use pulse was only sampled for its first 200ms; its full length and end size are guesses (pro).
+- Not compared (not in the demo loop): the narrow layout below 540px, touch sizes, the search focus ring, the missing-variables note and Copy's check state.

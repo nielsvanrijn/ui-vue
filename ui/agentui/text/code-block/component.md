@@ -14,10 +14,4 @@ Code Block looks pixel-identical to the original. The average diff is **0.00** o
 
 ## Open points
 
-- I checked one viewport (1400px) at 1× pixel density only.
-- I did not compare these cases, because the demo doesn't show them:
-  - wrapped lines
-  - `maxHeight` scrolling and scrollbars
-  - the keyboard focus ring
-  - Python and JSON highlighting
-- The 0.04 max in the hover sequence comes from frames caught at slightly different points of the 200ms icon transition.
+- Not compared (the demo doesn't show them): wrapped lines, `maxHeight` scrolling, the focus ring, Python and JSON highlighting, other viewports and 2× density.

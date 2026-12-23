@@ -23,6 +23,5 @@ Motion compared as frame sequences (load, tool cards opening, section folds) in 
 
 ## Open points
 
-- The bar button's icon and count are our guess; the original's closed state was not captured.
-- File-type logos come from `i-simple-icons-*` (Google Docs, Sheets, Word, Markdown) and differ slightly from the original's drawings.
-- Sending adds a short sample answer; it does not add steps or outputs.
+- File-type logos come from `i-simple-icons-*` (Google Docs, Sheets, Word, Markdown), not the original's own drawings (deliberate).
+- Sending adds a short sample answer, not new steps or outputs (no agent behind the sample).

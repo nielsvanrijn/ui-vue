@@ -26,7 +26,6 @@ In dark mode, Rerank List looks frame-identical to the original on still frames.
 
 ## Open points
 
-- **Source tile glyphs:** the original draws small filled glyphs (a document with a fold, lines, a speech bubble). Ours uses outlined `i-lucide-*` icons at 10 px, so the tiles look slightly lighter inside.
-- **Fast-motion frames:** the remaining larger diffs are in the first frame of a sort or a swap. They come from sampling phase, not from a different motion. Comparing at a higher frame rate for both recordings would confirm this.
-- **Pill colour:** the "Top 3 → prompt" colour change was not measured frame by frame. It uses a 200 ms colour transition.
-- **Not checked:** hover/focus states, the pager that opens on pause, and narrow widths (under 440 px the bars hide).
+- The source tiles use outlined Lucide icons at 10 px; the original draws small filled glyphs.
+- The "Top 3 → prompt" pill colour change uses a 200 ms transition that was not measured.
+- Hover, the pager that opens on pause and narrow widths (bars hide under 440 px) were not compared.

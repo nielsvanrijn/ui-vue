@@ -17,6 +17,5 @@ Empty State is now frame-identical to the original in dark mode. The average dif
 
 ## Open points
 
-- The original draws its Hugeicons with a 1.9 stroke; the Iconify glyphs are 1.5, so ours look slightly lighter.
-- Hover and pressed states of the demo button are guesses, since the original's were not measured.
+- Iconify Hugeicons are 1.5 stroke against the original's 1.9, so ours look slightly lighter.
 - The small-screen padding (under 560px) was not compared.

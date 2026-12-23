@@ -35,6 +35,5 @@ Compared at 1440×900 in dark and light on all five steps: the default Write pos
 
 ## Open points
 
-- Long lists (over 80 items) render every row. The docs' windowed list, which only renders the rows in view, isn't built.
-- A typed question gets the item's prepared answer (or its planning note), because the sample has no agent behind it. Stream your own answer by handling `ask`.
-- In the docs' full-screen stage, the Exit full screen button sits over the Data / Loading / Empty switch (docs app).
+- Long lists render every row; the docs' windowed list isn't built.
+- A typed question gets the item's prepared answer (or planning note), as the sample has no agent; stream your own answer by handling `ask`.

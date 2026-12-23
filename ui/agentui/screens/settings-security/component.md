@@ -37,4 +37,4 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 - The verify flow's failure copy, the "Two-step verification optional" toast and the add/remove range toasts are our own.
 - IP ranges are IPv4 only.
-- The Loading shapes of the identity provider and IP list are our guess.
+- The Loading shapes of the identity provider and IP list are a guess.

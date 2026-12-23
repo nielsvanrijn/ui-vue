@@ -22,6 +22,5 @@ Rendered DOM and computed styles in light and dark (card, rows, status pills, to
 
 ## Open points
 
-- The cursor is our own white hand with a dark outline, drawn from the Lucide pointer, not the original's drawing.
-- Tool and avatar marks are Iconify icons (the Stripe mark differs from the original's tile).
-- `mirror` flips the measured matrix; it was not compared against the original.
+- The cursor (white hand from the Lucide pointer) and the tool and avatar marks (Iconify; the Stripe tile differs) are our own glyphs.
+- `mirror` was not compared against the original.

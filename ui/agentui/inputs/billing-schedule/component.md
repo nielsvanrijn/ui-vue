@@ -30,6 +30,5 @@ Billing Schedule now matches the original in layout, size, spacing and colour in
 
 ## Open points
 
-- Icons are `i-lucide-*` drawn at stroke 2. The original's icons are thinner (1.65) and slightly different: its repeat arrows, the calendar, and a stacked-lines "minimum" glyph that `list-filter` only approximates. This accounts for most of the remaining diff. These are the original's own glyphs, not Hugeicons, so they stay Lucide.
-- Not compared: open menus (repeat, billing, duration, add product), the calendar popover, hover and focus states, and the discount and minimum rows. The original only shows these after interaction, and their sizes are guesses based on the product row.
-- The light-mode text colours come from our tokens (#0a0a0a default), whereas the original uses black at 88%, which is slightly lighter.
+- The icons are Lucide at stroke 2; the original draws its own thinner (1.65) repeat, calendar and stacked-lines glyphs, and `list-filter` only approximates the last one.
+- Not compared (pro: only shown after interaction): the open menus, the calendar popover, hover and focus states, and the discount and minimum rows.

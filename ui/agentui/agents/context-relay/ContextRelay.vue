@@ -279,7 +279,7 @@ onBeforeUnmount(() => ghosts.forEach(g => g.remove()))
                 </span>
                 <span class="mt-[3px] flex h-[18px] items-center gap-1">
                   <span v-if="t.status === 'done'" class="crl-badge inline-flex h-[18px] items-center gap-1 rounded-md pr-1.5 pl-1 text-[10.5px]/[18px] font-medium" data-tone="green">
-                    <UIcon name="i-hugeicons-tick-02" class="size-[11px]" />Done
+                    <svg class="size-[11px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 14l3.5 3.5L19 6.5" /></svg>Done
                   </span>
                   <span v-else-if="t.status === 'working'" class="crl-badge inline-flex h-[18px] items-center gap-1 rounded-md pr-1.5 pl-1 text-[10.5px]/[18px] font-medium" data-tone="blue">
                     <UIcon name="i-lucide-loader-circle" class="crl-spin size-[11px]" />Working

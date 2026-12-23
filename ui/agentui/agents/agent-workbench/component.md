@@ -23,7 +23,5 @@ Our crop runs past the bottom of our preview box, onto the page background, so I
 
 ## Open points
 
-- The avatar is a local portrait from `ui/agentui/portraits/`; the original's own photo can't be reused.
-- The blue and green are hard-coded because the theme's primary blue is a different shade.
-- Our crop ran past the bottom of the docs preview box; only the top 320 rows were scored (5.2 over the full crop).
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The avatar is a local portrait from `ui/agentui/portraits/`; the original's own photo can't be reused (deliberate).
+- Our docs stage is 965 px wide against the original's 894, so the card fills a wider box and its texts truncate less; needs a stage-width change outside this folder.

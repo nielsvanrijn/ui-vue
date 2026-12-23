@@ -444,6 +444,7 @@ function onDraftKey(e: KeyboardEvent) {
 
 <style>
 .ui-tamc {
+  --tamc-focus: rgb(0 96 226 / 0.7);
   --ui-tamc-used: #83c7fe;
   --ui-tamc-off: #d9d9dc;
   --ui-tamc-glint: #4fb0fe;
@@ -475,6 +476,7 @@ function onDraftKey(e: KeyboardEvent) {
 }
 .dark .ui-tamc,
 [data-theme='dark'] .ui-tamc {
+  --tamc-focus: rgb(77 141 255 / 0.8);
   --ui-tamc-used: #0190fe;
   --ui-tamc-off: #3a3a3f;
   --ui-tamc-glint: #b9e0ff;
@@ -533,8 +535,9 @@ function onDraftKey(e: KeyboardEvent) {
 .tamc-tab[aria-selected='true'] { background: var(--tamc-card); box-shadow: var(--tamc-raised); color: var(--tamc-ink); }
 .tamc-list:focus-visible { outline: 1.5px solid color-mix(in srgb, var(--tamc-ring) 55%, transparent); outline-offset: 0; }
 .tamc-tab:focus-visible, .tamc-tool:focus-visible, .tamc-back:focus-visible, .tamc-btn:focus-visible, .tamc-code:focus-visible {
-  outline: 2px solid var(--tamc-ring); outline-offset: 1px;
+  outline: 2px solid var(--tamc-focus); outline-offset: 2px;
 }
+.tamc-tab:focus-visible { outline-offset: -2px; }
 .tamc-tile { display: grid; place-items: center; flex-shrink: 0; background: var(--tamc-card); box-shadow: var(--tamc-raised); color: var(--tamc-strong); }
 .tamc-tile-16 { width: 16px; height: 16px; border-radius: 4px; }
 .tamc-tile-18 { width: 18px; height: 18px; border-radius: 5px; }

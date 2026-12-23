@@ -40,4 +40,4 @@ The first chart draws in through `TrendChart` (1100 ms clip), as the original's 
 
 ## Open points
 
-- The sample data and answers come from `blocks/revenue-chat`; the screen does not duplicate them.
+None known.

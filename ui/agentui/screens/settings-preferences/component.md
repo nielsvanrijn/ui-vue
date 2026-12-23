@@ -31,5 +31,5 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 ## Open points
 
 - Language flags are emoji; the original draws them.
-- The copy of the empty memories and the toasts after picking a model or language is our own.
+- The empty-memories copy and the toasts after picking a model or language are our own.
 - What the appearance choice does to the app is up to the host; the screen only saves it.

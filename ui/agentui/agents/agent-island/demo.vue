@@ -50,8 +50,9 @@ function stop() {
   elapsed.value = 0
   restart = setTimeout(() => {
     clock = 0
+    steps.value = [SCRIPT[0]![1]]
     status.value = 'working'
-  }, 1600)
+  }, 4500)
 }
 </script>
 

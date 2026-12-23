@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { ref, toRaw, useTemplateRef } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import type { ShellChat } from '../app-shell/shell'
 import ChatSidebar from '../assistant-home/ChatSidebar.vue'
@@ -7,7 +7,7 @@ import { CHAT_CHATS, CHAT_NAV, CHAT_PROJECTS, type ScreenUser } from '../assista
 import AnalystChat from '../ai-chat-revenue/AnalystChat.vue'
 import type { ChartFocus } from '../ai-chat-revenue/analyst'
 import SpendPlan from './SpendPlan.vue'
-import { describeSpend, planTotals, sampleAnswer, sampleTurns, startQuestions, type PlanChart, type PlanLever, type SpendAnswer, type SpendTurn } from './spend'
+import { describeSpend, movedLevers, planTotals, sampleAnswer, sampleTurns, startQuestions, type PlanChart, type PlanLever, type SpendAnswer, type SpendTurn } from './spend'
 
 const props = withDefaults(defineProps<{
   /** How the screen answers; without it the sample answers the questions it offers */
@@ -54,7 +54,7 @@ function sample(question: string, focus?: ChartFocus): SpendAnswer {
 }
 
 function planRows(plan: PlanChart) {
-  const t = planTotals(plan, {})
+  const t = planTotals(plan, movedLevers.get(toRaw(plan)) ?? {})
   return [['Month', 'Today\'s path', 'With the plan'], ...plan.months.map((m, i) => [m, t.path[i]!.toFixed(0), t.planned[i]!.toFixed(0)])]
 }
 

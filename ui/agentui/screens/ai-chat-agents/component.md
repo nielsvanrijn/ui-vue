@@ -44,6 +44,6 @@ Motion was compared as frame sequences in dark and light, against the original's
 
 ## Open points
 
-- The canvas does not glide to a card that is off screen when its block appears. Fit shows all of them.
-- The shell has no slot for a header inside the sidebar, so the screen uses the collapsed `ChatSidebar` rail.
-- Small static differences remain. The waiting/failed step icon is slightly smaller than the original's, and the stage sits about 4px off.
+- The canvas doesn't glide to an off-screen card when its block appears; Fit shows them all.
+- The shell has no sidebar-header slot, so the screen uses the collapsed `ChatSidebar` rail; needs a slot in AppShell.
+- The waiting/failed step icon is slightly smaller than the original's, and the stage sits about 4px off.

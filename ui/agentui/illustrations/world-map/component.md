@@ -25,4 +25,4 @@ Frame sequence over the 14 s band loop (paused at six points) compared in dark a
 
 ## Open points
 
-- Small islands differ slightly from the original where its simplification differs from ours.
+- Small islands differ slightly where the original's simplification differs from ours.

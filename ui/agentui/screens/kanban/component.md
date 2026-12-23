@@ -48,4 +48,4 @@ Differences:
 
 - Drag and drop is HTML5 drag only; moving a card by keyboard goes through the issue's Priority menu.
 - Attach and Unsubscribe only show the control; Copy link copies the issue number and shows a toast.
-- No phone layout beyond the board scrolling sideways.
+- No phone layout beyond the board scrolling sideways (narrow-layout round).

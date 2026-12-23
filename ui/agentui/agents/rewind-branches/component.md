@@ -21,7 +21,7 @@ Rewind Branches now looks frame-identical to the original in dark mode, and the 
 
 ## Open points
 
-- Exact timing still differs a little (sweep easing and hold lengths are estimates from the recording), so rewind frames don't match perfectly.
-- The light-mode playhead line and rewind line opacities were not measured. They reuse the dark-mode alphas with the measured light colours.
-- The playhead blue is fixed, as in the original. It does not follow a custom `tone` on the branches. A prop for it could be added.
-- Only the demo's three-attempt run was compared. Narrow widths (labels hidden under 560px), hover lineage dimming and the paused or reduced-motion end state were not checked against the original.
+- Sweep easing and hold lengths are estimates from the recording, so rewind frames don't match exactly.
+- Light-mode playhead and rewind line opacities were not measured; they reuse the dark alphas.
+- The playhead blue is fixed, as in the original, and does not follow a custom `tone`; a prop could be added (owner's call).
+- Narrow widths (labels hide under 560 px), hover lineage dimming and the paused or reduced-motion end state were not compared.

@@ -472,6 +472,7 @@ onBeforeUnmount(() => {
 
 <style>
 .trwc {
+  --trwc-focus: rgb(0 96 226 / 0.7);
   --trwc-bg: #fff;
   --trwc-ring: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);
   --trwc-strong: #000;
@@ -514,6 +515,7 @@ onBeforeUnmount(() => {
 }
 .dark .trwc,
 [data-theme='dark'] .trwc {
+  --trwc-focus: rgb(77 141 255 / 0.8);
   --trwc-bg: rgb(28 28 31);
   --trwc-ring: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.4);
   --trwc-strong: #fff;
@@ -552,7 +554,7 @@ onBeforeUnmount(() => {
   --trwc-dialog-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 28px -10px rgb(0 0 0 / 0.6);
   --trwc-hover: rgb(255 255 255 / 0.05);
 }
-.trwc :focus-visible { outline: 2px solid var(--trwc-accent); outline-offset: -2px; }
+.trwc :focus-visible { outline: 2px solid var(--trwc-focus); outline-offset: -2px; }
 .trwc-label {
   font-size: 10px;
   line-height: 16px;

@@ -53,6 +53,5 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 ## Open points
 
-- Role, timezone and week-start options are our own lists. The original's lists weren't opened.
-- The toast for Change password (when a password exists) and the error pill's icon are our own; the original was only seen with Add password and success toasts.
-- The personal-context counter sits 6px lower than the original's.
+- Role, timezone and week-start options are our own lists; the original's weren't opened.
+- The Change password toast and the error pill's icon are our own; the original was only seen with Add password and success toasts.

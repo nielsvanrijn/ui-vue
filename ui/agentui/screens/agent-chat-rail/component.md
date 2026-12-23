@@ -18,6 +18,6 @@ Motion compared as frame sequences (load, the tool fold, sending) in dark and li
 
 ## Open points
 
-- Rail: 48px (the shell's) instead of 52px; it shows the shell's letter tile (expand) and search button instead of the original's 30px logo and a line; Notifications / Settings are placed at the bottom with absolute positioning inside the slot.
-- The sheet opens in the shell's read-only table: no toolbar, formula bar, row numbers or empty rows as in the original.
-- Times of the sample answers are fixed.
+- The rail is the shell's (48px, letter tile and search, bottom items placed absolutely) instead of the original's 52px rail with a 30px logo; needs an AppShell rail option.
+- The sheet opens in the shell's read-only table, without the original's toolbar, formula bar, row numbers and empty rows; needs a change in the shell's viewers.
+- The sample answers' times are fixed (seeded sample).

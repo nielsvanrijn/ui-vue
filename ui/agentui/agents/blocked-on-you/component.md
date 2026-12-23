@@ -32,5 +32,4 @@ I didn't check the pop-up card that opens when you click a wait, because it does
 
 ## Open points
 
-- The pop-up card that opens when you click a wait was not compared (it doesn't appear in the recording).
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- Not compared with the original: the pop-up card that opens when you click a wait.

@@ -53,12 +53,7 @@ The lanes diff comes from bars that never sit at the same x in two recordings. T
 
 ## Open points
 
-- **Lanes:**
-  - Bar heights come from deterministic noise, so frames will never line up exactly. Only the statistics and the timing match.
-  - At the loop restart the original reseeds the lanes with a different history, with 450 and 360 ms labels. Ours remounts with the same history as on first load.
-- **Icons:**
-  - The original's settings, turns and gauge glyphs come from a different icon set. The closest Lucide icons are used, and the knobs and arcs still differ slightly.
-  - The original's speaker and chip icons are a bit smaller than Lucide's.
-  - Barge in and Resume use the original's Hugeicons (`mic-01`, `play`); the original draws them at 1.6, ours at 1.5.
-- **Avatar:** the original's portrait is its own asset, so we use a similar local portrait from `ui/agentui/portraits/`.
-- **Not checked:** the settings menu, the pause-label tooltip and the hover dimming of the legend.
+- Lane bar heights come from seeded noise, so frames never line up exactly; at the loop restart the original reseeds with a different history (450 and 360 ms labels), ours repeats the first one.
+- Icons: the settings, turns and gauge glyphs come from another set in the original, its speaker and chip icons are smaller, and Barge in / Resume are drawn at 1.6 there (ours 1.5).
+- The avatar is a local portrait from `ui/agentui/portraits/`; the original uses its own.
+- The settings menu, the pause-label tooltip and the legend's hover dimming were not compared.

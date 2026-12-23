@@ -58,4 +58,4 @@ I didn't record the loop reset of our version on video. The demo now rebuilds th
 
 ## Open points
 
-- The loop reset was not checked frame by frame.
+- Not compared with the original frame by frame: the loop reset.

@@ -50,5 +50,4 @@ All are off by default, so the demo is unchanged.
 
 ## Open points
 
-- The Lucide `activity`, `pause` and `check` badge icons differ from the original's custom ones; "Pause" is outlined rather than two solid bars.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The badge icons are Lucide `activity`, `pause` and `check`, not the original's own glyphs; "Pause" is outlined rather than two solid bars (deliberate).

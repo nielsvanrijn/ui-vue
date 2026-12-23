@@ -25,5 +25,5 @@ Differences:
 
 ## Open points
 
-- The original answers only its sample questions and its forecast answer is a monthly chart with a target; ours answers more questions and keeps a weekly forecast.
-- While dragging, the original fades its chart tooltip out; ours hides it at once.
+- Ours answers more questions and keeps a weekly forecast; the original answers only its samples with a monthly chart and a target (deliberate).
+- While dragging, the original fades its chart tooltip out; ours hides it at once (needs a fade in `TrendChart`).

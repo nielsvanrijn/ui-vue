@@ -35,6 +35,6 @@ Checked at 1440 × 900 in dark and light against the original's full-screen page
 
 ## Open points
 
-- The logo is a letter tile; the original shows its own mark.
+- The logo is a letter tile; the original shows its own mark (deliberate).
 - The light glow strength is a guess.
 - The original's flat layout and the narrow (< 900px) layout were not compared; ours makes the step full width and fades the dashboard behind it.

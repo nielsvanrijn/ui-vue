@@ -15,5 +15,4 @@ Checkbox is pixel-identical to the original in all eight states, in both dark an
 
 ## Open points
 
-- Keyboard focus rings, the pressed (scale 0.9) state and touch sizes (`pointer: coarse`) were not compared with screenshots. They come straight from the MIT source.
-- The original renders the card as a `<form>` and ours uses a `<div>`. This makes no visual difference.
+- Not compared with screenshots: focus rings, the pressed (scale 0.9) state and touch (`pointer: coarse`) sizes; they come straight from the MIT source.

@@ -43,9 +43,6 @@ The Toaster demo now looks frame-identical to the original in dark mode, and the
 
 ## Open points
 
-- The original draws its file, save, trash, upload and refresh icons itself. Ours are Lucide at 14px, which is very close in size but not in shape: the small glyph diffs that remain in every frame come from these.
-- The original holds a new toast at its start position for about one frame before it moves. Ours starts moving on the next frame. Not visible at normal speed.
-- When an older toast drops out of the visible three, the exit timing and the swipe and Escape dismiss animations were not compared. The 15 s demo never removes a toast.
-- The error and info icons, and the hover and pressed states of the action buttons, were not compared. The error and info marks are scaled from our earlier paths.
-- The default toaster width (356px) and the default offset outside the demo were not measured. The original's demo uses 324px and 0.
-- Light mode was checked only with a static hovered screenshot, not with a recording.
+- Lucide file, save, trash, upload and refresh icons stand in for the original's own drawings, so small glyph diffs remain (deliberate).
+- A new toast starts moving one frame earlier than the original's (not visible at normal speed).
+- Not compared: the exit of a fourth toast, swipe and Escape dismiss, the error and info icons, action hover/press, and light mode in motion.

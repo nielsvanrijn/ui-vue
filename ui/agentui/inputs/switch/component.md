@@ -19,6 +19,4 @@ The component (`Switch.vue`) needed no changes.
 
 ## Open points
 
-- About 36 pixels of anti-aliasing differ: the edges of the switch tracks and the disabled row's text and thumb. Both are 1–2 levels apart, from compositing under opacity.
-- I didn't compare keyboard focus rings or touch screens (`pointer: coarse` sizes) with the original.
-- I only checked the toggle animation as still states 400–500 ms after each event, not frame by frame during the slide.
+- Not compared: focus rings, touch sizes, and the slide animation frame by frame (only end states).

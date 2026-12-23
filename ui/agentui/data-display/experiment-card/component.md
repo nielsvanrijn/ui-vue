@@ -42,11 +42,6 @@ Experiment Card now looks frame-identical to the original in dark mode, and the 
 
 ## Open points
 
-- The trend icon in the lead chip is lucide's. The original uses a slightly smaller, bolder glyph, which shows as a faint diff around the icon.
-- The remaining diff is in mid-transition frames only. The fold, the roll and the chip pop were timed from measured samples, but the original's exact curves for closing were not verified separately.
-- Not checked against the original:
-  - the status tones other than green
-  - the palette after the second variant (amber, teal and pink are guesses)
-  - narrow widths below 300px
-  - touch sizes
-  - keyboard focus rings
+- The lead chip's trend icon is lucide's; the original's is slightly smaller and bolder.
+- Mid-transition frames differ a little: the closing curves of the fold, roll and chip pop were not verified separately.
+- Not compared: status tones other than green, the palette after the second variant (amber, teal, pink are guesses), widths below 300px, touch sizes, focus rings.

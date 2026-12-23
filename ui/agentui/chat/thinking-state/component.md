@@ -32,7 +32,4 @@ Layout, spacing, type, chips, tooltips and the step sequence already matched. **
 
 ## Open points
 
-- The remaining diff comes from mid-animation timing. Every frame that is not changing matches.
-- Chip and logo hover states and the "+3 more" expansion were checked only through computed styles, not recorded.
-- Not compared on this page: collapsing the panel through the header, and the `collapseOnDone` option; the original demo never uses either. On AI Chat / Start the fold with `collapseDelay` 0 starts in the same frame as the done tick, like the original's.
-- The docs page background behind the stage is slightly different (`#1d1d1d` vs `#1f1f21`). That is outside this folder.
+- Not recorded: chip and logo hover, the "+3 more" expansion (computed styles only), collapsing through the header and `collapseOnDone`.

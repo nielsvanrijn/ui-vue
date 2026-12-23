@@ -24,5 +24,4 @@ The component itself already matched. All the differences were in the demo (`dem
 
 ## Open points
 
-- Mid-transition frames (crossfades, the feedback row folding) differ slightly because the two recordings sample different moments.
-- Hover tooltips (after the 380 ms delay), Read aloud, thumbs up and the "Other" text field are not part of the demo loop. I checked them only against the source, not in the recordings.
+- Hover tooltips, Read aloud, thumbs up and the "Other" field are outside the demo loop and were checked against the source only.

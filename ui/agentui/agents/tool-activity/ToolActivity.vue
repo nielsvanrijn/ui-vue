@@ -243,6 +243,7 @@ const tipStyle = computed(() => {
 
 <style>
 .ui-aact {
+  --aact-focus: rgb(0 96 226 / 0.7);
   --ui-aact-c0: #0190fe;
   --ui-aact-c1: #ee3e9e;
   --ui-aact-c2: #a651f0;
@@ -276,6 +277,7 @@ const tipStyle = computed(() => {
 }
 .dark .ui-aact,
 [data-theme='dark'] .ui-aact {
+  --aact-focus: rgb(77 141 255 / 0.8);
   --ui-aact-c0: #2f9bff;
   --ui-aact-c1: #f45cae;
   --ui-aact-c2: #b77cf5;
@@ -308,7 +310,7 @@ const tipStyle = computed(() => {
 }
 .aact-action-icon { width: 14px; height: 14px; color: var(--aact-muted); transition: transform 160ms ease; }
 .aact-action:hover .aact-action-icon { transform: translateX(2px); }
-.aact-action:focus-visible { outline: 2px solid var(--aact-ring); outline-offset: 1px; }
+.aact-action:focus-visible { outline: 2px solid var(--aact-focus); outline-offset: 2px; }
 
 .aact-card { display: grid; grid-template-columns: 40% 60%; height: 150px; border-radius: 10px; background: var(--aact-card); box-shadow: var(--aact-raised); }
 .aact-stats { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; padding: 0 18px; box-shadow: inset -0.5px 0 0 var(--aact-frame-line); }
@@ -323,7 +325,7 @@ const tipStyle = computed(() => {
 .aact-sub { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--aact-muted); white-space: nowrap; }
 
 .aact-plot { --aact-pad: 14px; position: relative; min-width: 0; padding: 22px var(--aact-pad) 0; border-radius: 0 10px 10px 0; outline: none; }
-.aact-plot[data-kb]:focus-visible { box-shadow: inset 0 0 0 2px var(--aact-ring); }
+.aact-plot[data-kb]:focus-visible { outline: 2px solid var(--aact-focus); outline-offset: -2px; }
 .aact-field, .aact-days { mask-image: linear-gradient(90deg, transparent, #000 22px); }
 .aact-grid { display: grid; }
 .aact-cell { display: grid; place-items: center; }

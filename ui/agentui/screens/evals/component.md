@@ -44,5 +44,4 @@ The test case card keeps the original's height and its table scrolls inside it. 
 ## Open points
 
 - Picking an older version only relabels the chip and the output column; the original may swap the figures too.
-- Under 1000px the right column moves under the chart by viewport width, not by the shell's width.
-- The demo's Data / Loading / Empty switch sits under the shell, as on the original's page.
+- Under 1000px the right column moves under the chart by viewport width, not by the shell's width (narrow-layout round).

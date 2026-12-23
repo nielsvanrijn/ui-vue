@@ -28,6 +28,6 @@ Checked against the original's full-screen page at 1440 × 848, dark and light. 
 
 ## Open points
 
-- The Grok logo is the self-hosted mark, inverted on dark. The Researcher's web tool uses the OpenAI mark.
-- Below 560px the original moves the tools above the tabs and turns New agent into a +. We keep one toolbar row that scrolls.
+- The Grok logo is the self-hosted mark, inverted on dark, and the Researcher's web tool uses the OpenAI mark (deliberate).
+- Below 560px the original moves the tools above the tabs and turns New agent into a +; ours keeps one toolbar row that scrolls (narrow-layout round).
 - New agent's model list is fixed (`MODELS` in `agents.ts`).

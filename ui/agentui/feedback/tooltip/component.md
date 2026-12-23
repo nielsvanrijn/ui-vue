@@ -23,6 +23,6 @@ The component itself (`Tooltip.vue`, `place.ts`) already matched the original's 
 
 ## Open points
 
-- **Icon stroke:** the original draws its Hugeicons with a 1.9 stroke; the Iconify glyphs are 1.5, so ours look slightly lighter.
-- **Move-and-click quirk:** in the original, moving onto a neighbour and clicking it in the same instant leaves the auto-shown label open. Ours closes it, because the neighbour opens for a moment first. A normal hover closes it in both.
-- **Not checked:** touch sizes (`pointer: coarse`), RTL, the flip near the window edge and keyboard focus were not compared side by side. They follow the MIT source.
+- Iconify Hugeicons are 1.5 stroke against the original's 1.9.
+- Moving onto a neighbour and clicking it at once keeps the original's auto-shown label open; ours closes it (deliberate: a normal hover behaves the same).
+- Not compared: touch sizes, RTL, the edge flip and keyboard focus; they follow the MIT source.

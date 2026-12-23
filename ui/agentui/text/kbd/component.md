@@ -19,6 +19,5 @@ The chip itself (`Kbd.vue`, `keys.ts`) already matched: sizes, glyphs, gaps, tin
 
 ## Open points
 
-- The demo is static. Chrome's screencast wrote empty files because nothing repaints, so the dark capture used a screenshot loop instead.
-- The docs stage is 882px wide inside our page against 846px on the original. That comes from the page layout outside this folder, and the card is centred the same in both.
+- The docs stage is 882px wide against the original's 846px (docs layout, outside this folder); the card is centred the same.
 - Hover and focus-visible styles of the OS toggle were not compared frame by frame.

@@ -37,7 +37,5 @@ The component also gained an `emptyText` prop for the empty request slot.
 
 ## Open points
 
-- The dashed idle circle differs slightly in shape from the original's.
-- The glow is a gradient approximation of the original's blurred wavy shape.
-- The escalation phase was checked with screenshot pairs (the screencast froze after about 17 s).
-- The original draws these Hugeicons glyphs with a heavier stroke (1.6); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.
+- The dashed idle circle and the glow (a gradient instead of the original's blurred wavy shape) are our own approximations (pro item).
+- The original draws its Hugeicons glyphs with a heavier stroke (1.6); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

@@ -49,4 +49,4 @@ Checked against the original's full-screen page in dark and light. The header, f
 ## Open points
 
 - Describe it fills in a local stand-in draft; wire it to your agent for a real one.
-- Below 560px the original folds the search to its icon; ours keeps a 220px field.
+- Below 560px the original folds the search to its icon; ours keeps a 220px field (narrow-layout round).

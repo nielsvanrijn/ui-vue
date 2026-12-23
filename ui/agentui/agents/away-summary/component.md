@@ -35,5 +35,4 @@ Away Summary now looks the same as the original's frame by frame, in dark and li
 
 ## Open points
 
-- The divider text measures 197 px against the original's 200 px.
-- This report measured the original's stage as #1d1d1d, while the theme uses #1f1f21; re-measure.
+- The divider text is 197 px against 200 px: the docs app loads static Inter and the original variable Inter (outside this folder).

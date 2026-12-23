@@ -38,4 +38,4 @@ To compare, I recorded our page at a 1401px-wide window. At 1400 our component s
 
 ## Open points
 
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

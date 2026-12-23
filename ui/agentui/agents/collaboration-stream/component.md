@@ -30,5 +30,5 @@ The light-mode screenshot of theirs comes from an earlier run; I re-shot ours af
 
 ## Open points
 
-- The chip icons are outline Lucide icons; the original's are filled two-tone.
-- The details panel that opens on click was not compared.
+- The chip icons are outline Lucide icons; the original's are filled two-tone, which the installed sets don't have.
+- Not compared with the original: the details panel that opens on click.

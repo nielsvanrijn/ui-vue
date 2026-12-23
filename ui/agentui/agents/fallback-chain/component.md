@@ -32,8 +32,5 @@ Fallback Chain now looks frame-identical to the original in dark mode. Final ave
 
 ## Open points
 
-- The remaining diff comes from transition frames only. The original's text swap, ring fade and response delay are matched by eye from the frames; their exact easing is a guess.
-- The original's hover cards were not caught in a headless screenshot. They were compared through computed styles (sizes, colours, badges, rows), not as a picture pair.
-- The light-mode check is two static pairs. Screenshots catch running animations in odd states (half-drawn branches) on both sides, so that comparison is rougher than the dark recording.
-- Narrow and tree layouts were not compared. The original's demo shows only the wide layout.
-- The docs page places the component at a fractional x (~.59px). The recording compensates for it, so it does not affect the numbers above. On the live page it softens the dot grid slightly.
+- Guessed by eye: the easing of the text swap, ring fade and response delay.
+- Not compared with the original as pictures: the hover cards (computed styles only); light mode is two static pairs; narrow and tree layouts not at all.

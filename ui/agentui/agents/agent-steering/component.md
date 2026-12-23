@@ -37,5 +37,4 @@ The remaining difference comes from frames sampled mid-transition (100ms samplin
 
 ## Open points
 
-- A dark band under the stage comes from the docs page, not the component.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

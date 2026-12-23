@@ -57,7 +57,7 @@ In dark mode, Memory Graph now matches the original frame by frame. The final av
 
 ## Open points
 
-- The chat artifact icon is Lucide's outlined `messages-square`. The original uses filled blue bubbles, and no allowed icon set has one.
-- The glow is a blurred linear band. The original's has a lumpier, organic shape, which shows in the highest-diff frames when a memory appears.
-- What happens to memories removed at the end of the loop (fade or not) was not measured. Ours drops them at once.
-- Hover and focus styling of cards, the details popover, the Add panel, the "+N more" spots and the stacked layout below 640 px were not compared.
+- The chat artifact icon is Lucide's outlined `messages-square`; the original's is a filled blue bubble, which no allowed icon set has.
+- The glow is a blurred linear band; the original's is lumpier and organic (own drawing).
+- Whether memories removed at the end of the loop fade out was not measured; ours drops them at once.
+- Hover styling, the details popover, the Add panel, the "+N more" spots and the stacked layout below 640 px were not compared.

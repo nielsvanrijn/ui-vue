@@ -26,8 +26,7 @@ Breakdown Chart now looks frame-identical to the original. Average diff over the
 
 ## Open points
 
-- A few Story points cells by Status × Team and Status × Type are off by 1–3 points (13 cells). The original's numbers could not be produced exactly from one set of tasks with 1/2/3/5/8/13 points while keeping the other tables exact; I gave priority to the views visible by default.
-- The Backlog icon in the original is a square tray with straight sides; `i-lucide-inbox` has slanted top corners. The Todo square is slightly rounder in the original. Both are 1–2px antialiasing differences.
-- Mid-transition loop frames differ in timing only (tooltip slide, pill fade).
-- Light mode was checked on 7 of the 17 states; the open picker and tooltip in light mode look right but were checked on fewer states than dark.
-- Keyboard focus rings and narrow (container-query) layouts were not compared against the original.
+- 13 Story points cells (Status × Team, Status × Type) are 1–3 points off: one set of 1/2/3/5/8/13-point tasks can't reproduce every table, so the default views are exact.
+- `i-lucide-inbox` (Backlog) has slanted corners where the original's tray is square, and the Todo square is a little less round.
+- Mid-transition loop frames (tooltip slide, pill fade) differ slightly in timing.
+- Not compared: keyboard focus rings, narrow container layouts, and 10 of the 17 states in light mode.

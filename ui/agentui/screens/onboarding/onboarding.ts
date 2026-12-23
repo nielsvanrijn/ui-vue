@@ -19,7 +19,7 @@ export const TOOLS: { id: string, name: string, logo: string, tint?: string, tex
   { id: 'notion', name: 'Notion', logo: 'i-logos-notion-icon', text: 'Search pages while you chat and save answers as docs.' },
   { id: 'drive', name: 'Google Drive', logo: 'i-logos-google-drive', text: 'Pick files from Drive and let agents read them for context.' },
   { id: 'hubspot', name: 'HubSpot', logo: 'i-simple-icons-hubspot', tint: 'text-[#ff7a59]', text: 'Look up contacts and deals, and log what agents find.' },
-  { id: 'linear', name: 'Linear', logo: 'i-selfhst-linear', text: 'Turn requests from chat into issues and follow them to release.' },
+  { id: 'linear', name: 'Linear', logo: 'i-simple-icons-linear', tint: 'text-[#5e6ad2]', text: 'Turn requests from chat into issues and follow them to release.' },
   { id: 'calendar', name: 'Google Calendar', logo: 'i-logos-google-calendar', text: 'Schedule agent runs and prepare briefs before meetings.' },
 ]
 

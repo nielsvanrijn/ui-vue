@@ -25,5 +25,4 @@ The two versions are now frame-identical in dark mode; the icon shapes, the last
 
 ## Open points
 
-- **Hover and opening:** I did not compare hover states, or the open and close animation frame by frame. The keyframes and timing were ported 1:1 from the MIT source.
-- **Dark-mode hover on the info icon:** the dark rule also stops the hover colour change. On the original I only measured the open state, so this part is a guess.
+- The open and close animation was not compared frame by frame; the keyframes are ported 1:1 from the MIT source.

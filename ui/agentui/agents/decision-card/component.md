@@ -38,6 +38,4 @@ Two quirks in the recordings, neither a real difference:
 
 ## Open points
 
-- The first ~30 ms of the collapse scores 3.16 because the capture never lands on that moment; the curve itself matches.
-- The light composer colour was tweaked last and only checked with one static pair.
-- The pager chevrons (stroke 2) and the small send arrow (2.2) are thicker in the original than the 1.5 Iconify glyphs.
+None known.

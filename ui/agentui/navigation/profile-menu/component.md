@@ -14,6 +14,4 @@ Profile Menu is pixel-identical to the original. The 15 s dark recording average
 
 ## Open points
 
-- Pressed (`:active`) and keyboard focus-ring states were compared through computed styles only, not with screenshots.
-- The touch-screen row heights (`hover: none`) and `prefers-reduced-motion` were not checked.
-- The custom avatar image and the fallback for an image that fails to load were not compared; the demo uses the default avatar, like the original.
+- Not compared: touch row heights (`hover: none`), reduced motion, and a custom or failing avatar image.

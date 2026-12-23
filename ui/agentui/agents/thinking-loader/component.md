@@ -19,6 +19,4 @@ Thinking Loader now looks frame-identical to the original in dark mode. The fina
 
 ## Open points
 
-- The worst frames (≤ 0.82) are mid-roll transitions, where the two recordings caught different moments. The sweep and spinner phase also drift a little between the two recordings.
-- The demo leaves out the `sm` size, the `plain` variant and the controlled `phase` prop. These are not shown on the original either, so I didn't compare them visually.
-- The docs-page background behind the stage differs slightly. That is outside this folder.
+None known.

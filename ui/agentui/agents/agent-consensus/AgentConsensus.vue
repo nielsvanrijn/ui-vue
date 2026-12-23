@@ -436,7 +436,7 @@ function votesLabel(n: number) {
   color: color-mix(in srgb, var(--acn-fg) 62%, transparent);
 }
 .dark .acn {
-  --acn-card: color-mix(in oklab, var(--ui-bg), var(--ui-bg-muted) 35%);
+  --acn-card: color-mix(in oklab, var(--ui-bg), var(--ui-bg-muted) 30%);
   --acn-green: #4ade80;
   --acn-green-bg: rgb(74 222 128 / 0.14);
   --acn-amber: #fbbf24;

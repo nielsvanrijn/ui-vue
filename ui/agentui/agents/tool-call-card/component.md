@@ -31,7 +31,6 @@ Everything else (card, header, status icons, code panels, error panel, group hea
 
 ## Open points
 
-- `i-lucide-file-text` is slightly taller than the original's page glyph (15 vs 13 px); no closer Lucide icon was found.
-- Mid-transition frames differ only because the recordings sample different moments. The original's restart fold looks a frame further along than ours at the same time, but I did not tune this further.
-- Clicking in the demo (toggling a card or the group, or pressing Retry) does not stop the loop. The next scripted step overrides it. I did not check how the original behaves there.
-- Copy, "Show all" and hover states were not compared frame by frame: the original's demo never shows them.
+- `i-lucide-file-text` is slightly taller than the original's page glyph (15 vs 13 px).
+- Clicking in the demo (toggle, group, Retry) does not stop the loop; the original's behaviour there was not checked.
+- Copy, "Show all" and hover states were not compared; the original's demo never shows them.

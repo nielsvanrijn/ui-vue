@@ -23,7 +23,7 @@ Usage Meter now looks frame-identical to the original in dark mode. Final averag
 
 ## Open points
 
-- Mid-transition frames still differ a little: for example, how far the bars have risen, or the button label while the button turns solid.
-- The demo's per-day values are fixed per position in the period. The original's data looks tied to the calendar, with low weekend days, so on other dates the two bar patterns may drift apart.
-- The bar-segment tooltip has a fixed 144px width with clamping. The original sizes it to its content and centres it on the segment. They look the same for the demo's labels, but longer labels have not been checked.
-- Narrow container layouts (under 400px) and the reduced-motion path have not been compared.
+- Mid-transition frames differ a little (bar rise, the button label while it turns solid).
+- Per-day demo values are fixed per position in the period; the original's look calendar-based (low weekends), so other dates may drift apart.
+- The bar tooltip is a fixed 144px wide and clamped; the original sizes it to content and centres it. Same for the demo's labels, unchecked for longer ones.
+- Not compared: narrow containers (under 400px) and reduced motion.

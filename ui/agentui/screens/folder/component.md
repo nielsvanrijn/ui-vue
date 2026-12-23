@@ -20,4 +20,4 @@ Full-frame mean grey diff: 1.78 in dark and 0.6 in light, mostly the workspace l
 
 ## Open points
 
-- The workspace name and logo differ. They come from the shell.
+- The workspace name and logo come from the shell (deliberate).

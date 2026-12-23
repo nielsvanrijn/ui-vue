@@ -8,7 +8,7 @@ const OPENAI = { logo: 'i-simple-icons-openai', logoClass: 'text-(--cpt-t2)' }
 const p = (s: string) => [...s].map(c => (c === '#' ? 1 : 0))
 
 const lanes: CriticalLane[] = [
-  { id: 'planner', name: 'Planner', model: 'Opus 5.5', ...CLAUDE, color: 'rgba(77, 141, 255, 0.85)', pattern: p('...######') },
+  { id: 'planner', name: 'Planner', model: 'Opus 5.5', ...CLAUDE, color: 'var(--cpt-planner)', pattern: p('...######') },
   { id: 'researcher', name: 'Researcher', model: 'Gemini 3.8 Pro', ...GEMINI, color: 'rgba(166, 81, 240, 0.85)', pattern: p('#######.#') },
   { id: 'coder', name: 'Coder', model: 'Sonnet 5', ...CLAUDE, color: 'rgba(20, 160, 150, 0.85)', pattern: p('#.##.#.#.') },
   { id: 'linter', name: 'Linter', model: 'GPT-5 mini', ...OPENAI, color: 'rgba(238, 62, 158, 0.8)', pattern: p('#########') },
@@ -19,7 +19,7 @@ const lanes: CriticalLane[] = [
   { id: 'reviewer', name: 'Reviewer', model: 'Opus 5.5', ...CLAUDE, color: 'rgba(20, 160, 150, 0.85)', pattern: p('#.#.#.#.#') },
 ]
 
-const TERMINAL = { logo: 'i-lucide-terminal', logoClass: 'scale-[0.7] text-[#1d1d1f] dark:text-white' }
+const TERMINAL = { logo: 'i-lucide-terminal', logoClass: 'size-[7px]! text-white', logoBg: 'rgb(0 0 0 / 0.85)' }
 const NOTION = { logo: 'i-simple-icons-notion', logoClass: 'text-(--cpt-t2)' }
 
 const spans: CriticalSpan[] = [
@@ -45,7 +45,13 @@ const spans: CriticalSpan[] = [
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[756px] py-8">
+  <div class="cpt-demo mx-auto w-full max-w-[756px] py-8">
     <CriticalPath title="Ship v2.4" :lanes="lanes" :spans="spans" hint="Try it: drag the end of translate to the left" />
   </div>
 </template>
+
+<style>
+/* The original darkens the Planner blue in light mode */
+.cpt-demo { --cpt-planner: rgba(21, 109, 228, 0.85); }
+.dark .cpt-demo { --cpt-planner: rgba(77, 141, 255, 0.85); }
+</style>

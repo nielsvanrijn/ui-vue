@@ -352,6 +352,7 @@ const initial = computed(() => props.personName.trim().charAt(0).toUpperCase() |
 
 <style>
 .vsn {
+  --vsn-focus: rgb(0 96 226 / 0.7);
   --vsn-card: #fff;
   --vsn-strong: #000;
   --vsn-ink: rgb(0 0 0 / 0.88);
@@ -401,6 +402,7 @@ const initial = computed(() => props.personName.trim().charAt(0).toUpperCase() |
 }
 .dark .vsn,
 [data-theme='dark'] .vsn {
+  --vsn-focus: rgb(77 141 255 / 0.8);
   --vsn-card: rgb(28 28 30);
   --vsn-strong: #fff;
   --vsn-ink: rgb(255 255 255 / 0.9);
@@ -498,7 +500,7 @@ const initial = computed(() => props.personName.trim().charAt(0).toUpperCase() |
 .vsn-part-icon * { stroke-width: 1.5; }
 /* A plain chip outline, like the original's */
 .vsn-part-icon[data-part='model'] rect + rect { display: none; }
-.vsn-part:focus-visible { background: var(--vsn-hover); box-shadow: 0 0 0 2px var(--ui-primary); }
+.vsn-part:focus-visible { background: var(--vsn-hover); outline: 2px solid var(--vsn-focus); outline-offset: 2px; }
 .vsn-chip {
   display: inline-flex;
   align-items: center;
@@ -529,7 +531,7 @@ const initial = computed(() => props.personName.trim().charAt(0).toUpperCase() |
 }
 .vsn-btn:active { transform: scale(0.97); }
 .vsn-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
-.vsn-btn:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.vsn-btn:focus-visible { outline: 2px solid var(--vsn-focus); outline-offset: 2px; }
 .vsn-btn-quiet { background: var(--vsn-quiet); color: var(--vsn-ink); box-shadow: var(--vsn-shadow); }
 .vsn-btn-quiet[aria-pressed='true'] { background: var(--vsn-hover); box-shadow: none; }
 .vsn-btn-solid { background: var(--vsn-solid); color: var(--vsn-solid-ink); }

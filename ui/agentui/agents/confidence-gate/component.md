@@ -51,4 +51,4 @@ I compared dark and light screenshots, then frame sequences of whole cycles in d
 
 ## Open points
 
-- **Stacked layouts:** the original moves the wires aside when the cards stack. We hide them instead.
+- Stacked layouts: the original moves the wires aside when the cards stack; we hide them (narrow-layout round).

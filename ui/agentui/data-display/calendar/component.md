@@ -51,8 +51,7 @@ Compared with `getAnimations()` timings on the original's component page and its
 
 ## Open points
 
-- The avatar photos are local portraits from `ui/agentui/portraits/`, not the original's pictures, so the faces differ. This accounts for most of the leftover diff.
-- No installed icon set has the blue tile with a camera, so the Zoom icon is a small hand-drawn SVG in the demo. Its camera shape is a close match, not an exact one.
-- Meetings outside the visible week come from our own three rotating weeks. The original uses other titles in some weeks (for example "Kick-off – Mobile app"), which shows in the month view.
-- The hover colour of a pickable card (tint plus 7% bar) is a guess. Hover and focus states were not compared.
-- The docs stage is wider than the original's, so the comparison pinned the demo to 854px. At other widths the columns reflow as before.
+- The avatars are our own portraits from `ui/agentui/portraits/`; most of the remaining diff is there.
+- The Zoom tile is a small hand-drawn SVG in the demo, because no installed icon set has it.
+- Weeks outside the visible one repeat our own three sample weeks; the original uses other titles in some (month view).
+- Not compared: hover and focus of a pickable card (its tint plus 7% bar is a guess).

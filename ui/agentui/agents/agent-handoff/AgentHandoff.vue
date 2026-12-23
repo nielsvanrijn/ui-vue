@@ -547,6 +547,10 @@ const sequence = computed(() => {
 .aho-x-leave-active {
   animation: aho-out 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+/* The original drops the spinner as Working fades out, so the badge narrows at once */
+.aho-x-leave-active > .aho-spin {
+  display: none;
+}
 /* A short comet with a soft glow runs along the line */
 .aho-light {
   filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--aho-info) 50%, transparent));

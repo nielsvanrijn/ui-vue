@@ -14,6 +14,4 @@ The components themselves (`Skeleton.vue`, `SkeletonLoading.vue`) already matche
 
 ## Open points
 
-- The sheen is compared only by eye and by matched frames. Its phase at page load isn't synced between the two pages, so frame timing differs.
-- The light-mode Loading still wasn't checked in motion, only as a static pair.
-- The docs-page background behind the stage differs slightly (#1d1d1d vs #1f1f21). It's outside this folder.
+- The light-mode Loading state was compared as a still pair only, not in motion.

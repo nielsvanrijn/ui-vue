@@ -16,5 +16,4 @@ Own build from the original's public docs and its rendered page. The colour sets
 
 ## Open points
 
-- The fold shapes differ from the original's: it is a different noise field.
-- In dark mode the bright teal highlights show less than in the original.
+- Own shader with a different noise field: fold shapes differ, and in dark the bright teal highlights show less.

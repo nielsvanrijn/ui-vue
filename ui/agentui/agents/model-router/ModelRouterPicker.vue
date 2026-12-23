@@ -17,13 +17,18 @@ defineSlots<{ logo?: (props: { model: RouterModel }) => unknown }>()
 const uid = useId()
 const open = ref(false)
 const cursor = ref(0)
+// The cursor shows only once it was moved by keys or pointer, as with a roving focus
+const viaKeys = ref(false)
+const pointed = ref(false)
 const root = ref<HTMLElement>()
 const button = ref<HTMLButtonElement>()
 const list = ref<HTMLElement>()
 const current = computed(() => props.options.find(o => o.id === props.modelValue) ?? props.options[0])
 
-function show(at?: number) {
+function show(at?: number, keys = false) {
   if (props.disabled) return
+  viaKeys.value = keys
+  pointed.value = false
   cursor.value = at ?? Math.max(0, props.options.findIndex(o => o.id === props.modelValue))
   open.value = true
   nextTick(() => list.value?.focus({ preventScroll: true }))
@@ -40,13 +45,14 @@ function pick(i: number) {
 function onButtonKey(e: KeyboardEvent) {
   if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
     e.preventDefault()
-    show(e.key === 'ArrowUp' ? props.options.length - 1 : undefined)
+    show(e.key === 'ArrowUp' ? props.options.length - 1 : undefined, true)
   }
 }
 function onListKey(e: KeyboardEvent) {
   const n = props.options.length
   const move = (i: number) => {
     e.preventDefault()
+    viaKeys.value = true
     cursor.value = (i + n) % n
   }
   if (e.key === 'ArrowDown') move(cursor.value + 1)
@@ -112,8 +118,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDoc, true))
           role="option"
           class="mrt-opt"
           :aria-selected="o.id === modelValue"
-          :data-cursor="cursor === i || undefined"
-          @mouseenter="cursor = i"
+          :data-cursor="(cursor === i && (viaKeys || pointed)) || undefined"
+          :data-ring="(cursor === i && viaKeys) || undefined"
+          @mouseenter="cursor = i; pointed = true"
           @click="pick(i)"
         >
           <span class="mrt-logo"><slot name="logo" :model="o" /></span>

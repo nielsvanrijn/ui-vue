@@ -28,6 +28,6 @@ In dark mode Running Now now looks frame-identical to the original. Average diff
 
 ## Open points
 
-- Mid-transition frames still differ by timing phase. The demo script's times are close to the original's but not measured to the frame, and the moment the loop starts depends on page load.
-- I did not check the hover and focus states, the keyboard flow, the closed state of the popover or its open animation against the original. The demo keeps the popover open the whole time.
-- The coarse-pointer sizes (36px targets) and the narrow-width rules that hide the trigger words were not compared.
+- The demo script's times are close to the original's but not measured to the frame, and the loop start depends on page load.
+- Hover, the keyboard flow, the popover's closed state and its open animation were not compared; the demo keeps the popover open.
+- Coarse-pointer sizes (36 px targets) and the narrow rules that hide the trigger words were not compared.

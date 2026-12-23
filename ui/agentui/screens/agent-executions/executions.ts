@@ -237,6 +237,8 @@ export function createSample(t0: number) {
           continue
         }
         if (!deps.length || now < planned - LOOKAHEAD || deps.some(d => d.started == null)) continue
+        // As in the original, only runs queued at the opening frame show early; later ones appear when they start
+        if (s.at > SAMPLE_OFFSET + 2) continue
         const ends = deps.map(d => d.ended ?? d.started! + d.paused + d.s.dur * 1000)
         const start = Math.max(planned, ...ends, now)
         out.push({ ...base, start, end: start + dur, status: 'queued', progress: 0, ...share(0) })

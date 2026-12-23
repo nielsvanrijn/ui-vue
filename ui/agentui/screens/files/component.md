@@ -28,4 +28,4 @@ Motion was compared frame by frame against the original in dark and light (frame
 
 ## Open points
 
-- The workspace name and logo differ. They come from the shell.
+- The workspace name and logo come from the shell (deliberate).

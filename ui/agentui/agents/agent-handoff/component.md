@@ -30,11 +30,9 @@ Agent Handoff now matches the original frame for frame in dark mode. The final a
 
 **What's still slightly off**
 - During landings the intermediate frames don't always line up at 10fps (frames 44 and 92 score about 2.8).
-- After the badge switches to Idle, the original keeps its wider background for about a second; ours stays wide only for the crossfade (about 0.3s).
+- (Fixed in the triage round: the leaving Working label drops its spinner, so the badge narrows to the Working text during the crossfade, as in the original.)
 - Light mode is near-identical in the static pair.
 
 ## Open points
 
-- After the badge switches to Idle, the original keeps its wider background for about a second; ours only during the 0.3 s crossfade.
-- Some colours are hard-coded; consider moving them to theme tokens.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

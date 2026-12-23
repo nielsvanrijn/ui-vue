@@ -216,6 +216,7 @@ const tipStyle = computed(() => {
 
 <style>
 .tbgc {
+  --ui-tbgc-focus: rgb(0 96 226 / 0.7);
   --ui-tbgc-c0: #5fc88a;
   --ui-tbgc-c1: #14b3f0;
   --ui-tbgc-c2: #a651f0;
@@ -235,6 +236,7 @@ const tipStyle = computed(() => {
   box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
 }
 .dark .tbgc, [data-theme="dark"] .tbgc {
+  --ui-tbgc-focus: rgb(77 141 255 / 0.8);
   --ui-tbgc-c0: #6fd398;
   --ui-tbgc-c1: #3cc2f4;
   --ui-tbgc-c2: #b77cf5;
@@ -261,7 +263,7 @@ const tipStyle = computed(() => {
 .tbgc-btn:hover { background: color-mix(in oklab, var(--ui-tbgc-surface) 94%, var(--ui-tbgc-ink)); }
 .tbgc-arrow { transition: transform 200ms var(--ui-tbgc-ease); }
 .tbgc-btn:hover .tbgc-arrow { transform: translateX(2px); }
-.tbgc-btn:focus-visible, .tbgc-chart:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.tbgc-btn:focus-visible, .tbgc-chart:focus-visible { outline: 2px solid var(--ui-tbgc-focus); outline-offset: 2px; }
 /* Hairline behind the limit pill, faded at both ends */
 .tbgc-rule::before {
   content: '';

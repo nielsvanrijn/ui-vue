@@ -32,5 +32,4 @@ Agent Ledger now looks frame-identical to the original in dark mode, and the lig
 
 ## Open points
 
-- The Replay button was removed to match the original; check whether anyone relied on it.
-- The original draws these Hugeicons glyphs with a heavier stroke (1.8); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.
+- The original draws its Hugeicons glyphs with a heavier stroke (1.8); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

@@ -30,9 +30,8 @@ Threat Model now looks frame-identical to the original in dark mode. Final avera
 
 ## Open points
 
-- **Customer photo:** the original uses its own avatar, so this is the largest leftover spot in every frame.
-- **Icons:** the original's lock, warning triangle, arrows and database are its own drawings with a 1.6–1.8 stroke. Ours are the nearest lucide icons (stroke 2), so they look slightly heavier. I tested other lucide sizes, and they were no closer.
-- **Pixel lifts:** the 1px lifts on the detail line and tag row compensate for a rendering difference, probably different Inter vertical metrics or in-flow versus absolute layout. Recheck them if the docs font or the card layout changes.
-- **Glow blobs:** the blobs' drift, morph and breathe keyframes are guesses from sampled transforms. The amber glow's blob strengths are assumed equal to the red ones and were not measured.
-- **Timing:** the pace and the end-of-round pause come from measurement. The docs give a default pace of 1300, which the component keeps.
-- **Not checked:** the info dialogs (node and flow cards), tooltips and the scrolling or fade mode below 62% zoom were not compared.
+- The customer avatar is our own portrait; the original uses its own photo.
+- The lock, warning, arrows and database icons are the original's own 1.6–1.8 drawings; ours are the nearest Lucide icons (stroke 2).
+- The 1px lifts on the detail line and tag row compensate a rendering difference; recheck them if the docs font or card layout changes.
+- The glow blobs' drift, morph and breathe keyframes are guesses, and the amber blob strengths were assumed equal to the red ones.
+- The info dialogs, tooltips and the scrolling/fade mode below 62% zoom were not compared.

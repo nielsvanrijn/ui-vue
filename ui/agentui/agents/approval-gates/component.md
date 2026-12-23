@@ -24,6 +24,5 @@ The decided list keeps its expandable rows, now in the original's layout (reason
 
 ## Open points
 
-- The lock (body and shackle, no keyhole) and the pencil are close Lucide stand-ins; the free Hugeicons set has no exact match.
-- The approved tick is drawn at stroke 3 in the original; the Iconify glyph is 1.5, so it looks thinner at 10 px.
-- Not checked against the original: the pager chevrons and the empty-state tick (the original never showed them in the probe).
+- The lock and pencil are close Lucide stand-ins; the free Hugeicons set has no exact match.
+- Not compared with the original: the pager chevrons and the empty-state tick (the original's demo never shows them).

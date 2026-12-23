@@ -30,5 +30,5 @@ Compared at 1440×900 with the original's full page in dark and light, plus Load
 
 ## Open points
 
-- The activity line is a made-up curve from the run times (the original's own data source is not public).
-- The sample is created on mount (it depends on the client's clock and time zone), so the server render shows the loading skeleton for a moment.
+- The activity line is a made-up curve from the run times (the original's data source isn't public).
+- The sample is built on mount (it needs the client's clock and time zone), so the server render shows the loading skeleton for a moment.

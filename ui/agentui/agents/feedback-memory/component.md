@@ -34,8 +34,6 @@ Feedback Memory now looks frame-identical to the original in dark mode. The ligh
 
 ## Open points
 
-- The 300 ms entry of a new correction is the only place frames differ noticeably. The original's blur and opacity curve is estimated from 10 fps frames.
-- The light-mode colours were only checked on a static pair, not on a recording.
-- The "Writer is learning" shimmer's phase and the twinkle of the agent mark were not matched frame by frame.
-- The narrow (stacked) layout was not compared.
-- The original's loop is close to `repeat` but not identical; it may be a newer Hugeicons version.
+- Estimated from 10 fps frames: the blur and opacity of a new correction's 300 ms entry.
+- The original's loop icon is close to `repeat` but not identical, likely a newer Hugeicons version.
+- Not compared with the original frame by frame: light mode (static pair only), the "Writer is learning" shimmer phase and the mark's twinkle, and the narrow layout.

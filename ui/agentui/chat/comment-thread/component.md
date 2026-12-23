@@ -16,6 +16,5 @@ Comment Thread looks frame-identical to the original in dark mode, and the light
 
 ## Open points
 
-- The avatar photos are look-alikes, not the original's own images, so those 20 px circles will always differ a little.
-- Hover states (close button, status row, send button) and the touch-size (`pointer: coarse`) layout were not compared.
-- The long-title (two-line clamp) and narrow-container (`max-width: 340px`) layouts were not compared. The CSS for them is a direct port of the original.
+- The avatars are look-alike portraits, not the original's photos (deliberate).
+- Not compared: hover states, the touch layout, the two-line title clamp and the narrow (≤340px) layout; their CSS is a direct port.

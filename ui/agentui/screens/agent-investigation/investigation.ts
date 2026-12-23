@@ -82,7 +82,7 @@ export const SAMPLE_RESULT: AivResult = {
 }
 
 export const SAMPLE_USAGE: AivUsage = {
-  model: 'Claude Opus 4.5',
+  model: 'Claude Opus 5.5',
   provider: 'Anthropic',
   logo: 'i-logos-claude-icon',
   firstToken: 420,

@@ -706,6 +706,7 @@ function cardAttrs(kind: 'm' | 't', id: string, active: boolean, faded: boolean)
 
 <style>
 .mgr {
+  --mgr-focus: rgb(0 96 226 / 0.7);
   --mgr-hi: #000;
   --mgr-text: rgb(0 0 0 / 0.88);
   --mgr-toned: rgb(0 0 0 / 0.61);
@@ -722,6 +723,7 @@ function cardAttrs(kind: 'm' | 't', id: string, active: boolean, faded: boolean)
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 .dark .mgr, [data-theme='dark'] .mgr {
+  --mgr-focus: rgb(77 141 255 / 0.8);
   --mgr-hi: #fff;
   --mgr-text: rgb(255 255 255 / 0.9);
   --mgr-toned: rgb(255 255 255 / 0.62);
@@ -841,7 +843,7 @@ button.mgr-row:hover { background: var(--ui-bg-elevated); }
 .mgr-addrow { min-height: 40px; }
 .mgr-addrow:hover { background: var(--ui-bg-elevated); }
 .mgr :focus { outline: none; }
-.mgr :focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.mgr :focus-visible { outline: 2px solid var(--mgr-focus); outline-offset: 2px; }
 .mgr-stack { display: grid; gap: 10px; }
 .mgr-stack .mgr-agent { height: auto; padding: 12px 14px; }
 .mgr-hang { display: grid; gap: 8px; margin-inline-start: 14px !important; padding-inline-start: 16px !important; border-inline-start: 1.5px solid var(--mgr-line); }

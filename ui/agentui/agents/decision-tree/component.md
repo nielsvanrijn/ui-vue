@@ -45,8 +45,7 @@ Decision Tree now looks frame-identical to the original in dark mode for the fir
 
 ## Open points
 
-- When the "Other…" textarea grows, the original's stage re-centres with different rounding. Ours sits 1px lower in those frames, which gives a diff of about 1.2–1.5.
-- Single frames in the middle of a transition (stage fade, press) can reach about 3, because the two recordings catch different moments.
-- I guessed the light-mode hover and lit shadows and the medium-risk light colours. The static light pair only shows the resting state.
-- Notes on flags the demo never opens were written by me, not taken from the original.
-- The narrow (<640px) rail layout was not compared. The original's demo stage is always wide.
+- When the "Other…" textarea grows, the original's stage re-centres with different rounding, so ours sits 1 px lower in those frames.
+- Guessed: the light-mode hover and lit shadows and the medium-risk light colours.
+- Notes on flags the demo never opens are our own text.
+- Not compared with the original: the narrow (<640 px) rail layout.

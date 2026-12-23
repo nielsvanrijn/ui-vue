@@ -26,7 +26,6 @@ The layout, colours and type already matched before this pass, with a first diff
 
 ## Open points
 
-- The "Stopped after N rounds" state (max rounds reached without a pass) is not in the demo and was not compared. Its bars use the same 45% dim as the passed state, which is a guess.
-- The light-mode sheen colour was measured, but the light recording was not compared frame by frame. Only static pairs were checked.
-- Disc opacity fades after a pass use CSS `ease` over 0.4s. The measured curve looked close, but it was not fitted exactly.
-- The page background outside the card still differs slightly from the original. That is outside this folder.
+- The "Stopped after N rounds" state is not in the demo; its 45% bar dim is a guess.
+- The light recording was not compared frame by frame, only static pairs.
+- Disc opacity fades after a pass use CSS `ease` over 0.4 s, close to but not fitted to the measured curve.

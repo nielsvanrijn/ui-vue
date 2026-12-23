@@ -21,7 +21,6 @@ Plan vs Actual now looks frame-identical to the original in dark mode, and the l
 
 ## Open points
 
-- The 15 s recording covers about 0:06–2:35 of the run. I compared the overrun and finished states (3:00 onwards) on screenshot pairs only, not frame by frame.
-- Bars and the now line move smoothly in ours. I didn't check frame by frame whether the original moves in steps.
-- The dependency links (the `deps` lines) are kept from our earlier build. The original demo doesn't show them, so I couldn't compare them.
-- I didn't check the narrow layout (< 560px) or hover dimming of related steps against the original.
+- Only 0:06–2:35 of the run was compared frame by frame; the overrun and finished states (3:00 on) were checked on screenshot pairs, and whether the original moves bars in steps was not checked.
+- The dependency lines (`deps`) are our own; the original demo doesn't show them.
+- The narrow layout (< 560 px) and hover dimming of related steps were not compared.

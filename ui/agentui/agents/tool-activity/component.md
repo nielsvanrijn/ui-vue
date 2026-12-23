@@ -27,7 +27,6 @@ Layout, sizes, type, the palette and the demo data already matched. These were t
 
 ## Open points
 
-- **Hover tooltip:** the original's preview didn't respond to synthetic mouse moves, so I couldn't compare the tooltip, the dimming or the highlighted day label. They're still our own design.
-- **Intro stagger:** it's a guess. The original's intro is over before the recording starts and only shows again when the demo resets, about 64s in.
-- **Pop timing:** I fitted it from 40ms samples, so the exact delay per row may differ slightly.
-- **Palette colours 6–8:** the demo doesn't use them, so I couldn't check them.
+- The hover tooltip, the dimming and the highlighted day label could not be compared (the original's preview ignores synthetic mouse moves); they are our own design.
+- The intro stagger is a guess and the per-row pop delay is fitted from 40 ms samples.
+- Palette colours 6–8 are not used by the demo and were not checked.

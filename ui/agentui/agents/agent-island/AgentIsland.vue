@@ -109,10 +109,11 @@ const agentId = computed(() => props.agent.id ?? props.agent.name)
 
 const say = computed(() => {
   if (props.status === 'done') return props.summary
-  return current.value?.label ?? 'Idle'
+  return current.value?.label ?? 'Ready'
 })
-const word = computed(() => ({ idle: 'Idle', working: 'Working', paused: 'Paused', done: 'Done' })[props.status])
-const time = computed(() => (props.elapsed == null ? undefined : formatIslandTime(props.elapsed)))
+const word = computed(() => ({ idle: 'Ready', working: 'Working', paused: 'Paused', done: 'Done' })[props.status])
+// Idle shows neither clock nor state mark, as in the original
+const time = computed(() => (props.elapsed == null || props.status === 'idle' ? undefined : formatIslandTime(props.elapsed)))
 
 const announce = computed(() => {
   const name = props.agent.name
@@ -242,7 +243,7 @@ watch(panel, (el, old) => {
           </Transition>
         </span>
         <span v-if="time" class="aisl-time" dir="ltr">{{ time }}</span>
-        <IslandState :status="status" :progress="progress" />
+        <IslandState v-if="status !== 'idle'" :status="status" :progress="progress" />
       </button>
 
       <div
@@ -258,7 +259,7 @@ watch(panel, (el, old) => {
           <span class="aisl-name" dir="auto">{{ agent.name }}</span>
           <span class="aisl-word">{{ word }}</span>
           <span v-if="time" class="aisl-status" dir="ltr">{{ time }}</span>
-          <IslandState :status="status" :progress="progress" />
+          <IslandState v-if="status !== 'idle'" :status="status" :progress="progress" />
         </button>
 
         <ol class="aisl-steps">
@@ -281,6 +282,7 @@ watch(panel, (el, old) => {
               <span class="aisl-label" dir="auto">{{ step.label }}</span>
               <span v-if="step.detail" class="aisl-detail" dir="auto">{{ step.detail }}</span>
             </li>
+            <li v-else-if="i === 0 && !steps.length" class="aisl-step aisl-none" data-empty>No steps yet</li>
             <li v-else class="aisl-step" data-empty aria-hidden="true" />
           </template>
         </ol>
@@ -499,6 +501,7 @@ watch(panel, (el, old) => {
   animation: aisl-row 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 .aisl-step[data-empty] { animation: none; }
+.aisl-none { color: var(--aisl-text); }
 .aisl-glyph {
   display: grid;
   flex-shrink: 0;

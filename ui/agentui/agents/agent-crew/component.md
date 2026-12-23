@@ -22,5 +22,4 @@ Agent Crew now matches the original frame for frame in dark mode, and the light-
 
 ## Open points
 
-- Floor-glow frames differ by a fraction of the fade; no visual difference found.
-- The original draws these Hugeicons glyphs with a heavier stroke (2–2.4); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.
+- The original draws its Hugeicons glyphs with a heavier stroke (2–2.4); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

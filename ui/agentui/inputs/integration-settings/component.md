@@ -77,11 +77,7 @@ Integration Settings now looks frame-identical to the original in dark mode, and
 
 ## Open points
 
-- **Vertical position:** the original's stage centres the card vertically in a fixed-height box. When the card grows or shrinks (new key, switch off), it moves up or down, and the picker is clipped by the stage edge. Ours stays top-aligned and the picker overflows freely. Both are docs-page behaviour outside this folder.
-- **Eye-off icon:** Lucide's eye-off has more detail than the original's plain ellipse with a slash. The copy icon is close but not exact.
-- **Not checked frame by frame:**
-  - hover states of the buttons, Generate and icon buttons (the hover colours are guesses)
-  - the focus ring of the time zone button when reached by keyboard
-  - the copied tick
-  - an async `onGenerateKey` ("Generating…") state
-- **Fold motion:** compared only on a coarse screenshot loop (about 30 fps), not frame by frame.
+- The original's stage centres the card vertically, so it shifts when it grows and clips the picker; ours stays top-aligned. That is DemoStage, outside this folder.
+- Lucide's eye-off has more detail than the original's plain ellipse with a slash; the copy icon is close but not exact.
+- Not compared (pro, not in the demo): button and icon-button hover colours (guessed), the time zone focus ring, the copied tick and the async "Generating…" state.
+- The fold motion was compared at about 30 fps only.

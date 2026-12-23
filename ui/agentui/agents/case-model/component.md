@@ -39,6 +39,5 @@ Light mode now matches the original, with one exception: the two avatar photos. 
 
 ## Open points
 
-- Mara's photo is a local portrait from `ui/agentui/portraits/`; the original serves its own photos.
-- The start-up glow is a little stronger and more even than the original's.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- Mara's photo is a local portrait from `ui/agentui/portraits/` (deliberate); the original serves its own photos.
+- The start-up glow is a little stronger and more even than the original's (too big for the triage pass).

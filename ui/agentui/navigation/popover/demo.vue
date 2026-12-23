@@ -155,25 +155,23 @@ function save() {
   color: var(--popd-button-ink);
   white-space: nowrap;
   cursor: pointer;
-  transition: box-shadow 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .popd__button .iconify { color: var(--popd-icon); }
 .popd__row > .popd__anchor > .popd__button { padding: 0 10px 0 8px; }
 /* The open trigger keeps the light ring in dark mode too, as on the original */
 .popd__button:hover, .popd__button[aria-expanded="true"] { box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.14), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.06); }
-.popd__button:active { transform: scale(0.97); }
 .popd__button--primary { background: var(--popd-primary); box-shadow: none; color: var(--popd-on-primary); }
 .popd__button--primary:hover { box-shadow: none; opacity: 0.9; }
 .popd__button:focus-visible, .popd__info:focus-visible, .popd__option:has(input:focus-visible) { outline: 2px solid var(--popd-focus); outline-offset: 2px; }
 .popd__foot { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 16px; box-shadow: inset 0 0.5px 0 var(--popd-line); font-size: 12px; color: var(--popd-muted); }
-.popd__info { display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--popd-faint); cursor: pointer; transition: color 140ms ease; }
+.popd__info { display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--popd-faint); cursor: pointer; }
 .popd__info:hover, .popd__info[aria-expanded="true"] { color: var(--popd-ink); }
 /* In dark mode the original keeps the icon muted while its tip is open */
 .dark .popd__info:is(:hover, [aria-expanded="true"]) { color: var(--popd-faint); }
 
 .popd__form { display: grid; gap: 14px; }
 .popd__options { display: grid; gap: 2px; margin: 0 -6px; }
-.popd__option { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; cursor: pointer; transition: background-color 120ms ease; }
+.popd__option { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; cursor: pointer; }
 .popd__option input { position: absolute; margin: 0; opacity: 0; pointer-events: none; }
 .popd__option:hover, .popd__option[data-checked] { background: var(--popd-wash); }
 .popd__option .popd__icon { flex: none; color: var(--popd-icon-muted); }

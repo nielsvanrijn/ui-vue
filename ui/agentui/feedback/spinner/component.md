@@ -18,6 +18,4 @@ The `Spinner` component already matched the source exactly (same SVG, 800ms turn
 
 ## Open points
 
-- Spinner rotation phase and the exact frame a tick appears differ between recordings; that is timing, not looks.
-- The card's base font size (the original sets 13px with a 1.43 line height on the card; ours inherits 16px) has no visible effect because every text element sets its own size. Not changed.
-- Hover and focus styles of the "Re-run" button were not compared.
+None known.

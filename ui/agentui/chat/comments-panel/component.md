@@ -66,11 +66,6 @@ Comments Panel now matches the original frame for frame in dark mode. The light-
 
 ## Open points
 
-- The avatar photos differ: the original serves its own `/avatars/*.jpg`, and ours are local portraits from `ui/agentui/portraits/`. They account for nearly all of the remaining diff.
-- Lucide icons have slightly different strokes from the original's custom 16px glyphs: the sort lines and the send arrow are about 0.2px off. Matching them exactly would need custom SVGs instead of `i-lucide-*`.
-- Not checked:
-  - What the sort menu does on close (ours fades out over 100ms).
-  - The Undo → Run edit transition.
-  - Keyboard focus rings, compared with the original's.
-  - The empty-list texts ("No edits" and the like), since the original's demo never shows them.
-- The list height reacts to any content resize, including the viewport resizing during capture. That's correct behaviour, but screenshot tools that briefly resize the page catch it mid-ease.
+- The avatars are our own portraits, not the original's `/avatars/*.jpg` (deliberate); they cause nearly all of the remaining diff.
+- Lucide sort lines and send arrow differ by about 0.2px from the original's own 16px glyphs (deliberate).
+- Not compared: the sort menu's close, the Undo → Run edit transition, focus rings and the empty-list texts.

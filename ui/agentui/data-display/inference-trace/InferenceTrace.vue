@@ -264,7 +264,7 @@ const ftReached = computed(() => props.firstToken !== undefined && props.firstTo
   animation: itr-sheen 1.5s linear infinite;
 }
 .itr-ft, .itr-ft-mark { background: repeating-linear-gradient(180deg, var(--ui-itr-first) 0 3px, transparent 3px 4.5px); }
-.itr-ft { opacity: 0.65; }
+.itr-ft { opacity: 0.7; }
 .itr-foot { background: rgb(0 0 0 / 0.04); }
 .dark .itr-foot { background: rgb(255 255 255 / 0.06); }
 

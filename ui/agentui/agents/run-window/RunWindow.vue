@@ -307,6 +307,7 @@ function onKey(mode: Mode, ev: KeyboardEvent) {
 
 <style>
 .rwn {
+  --rwn-focus: rgb(0 96 226 / 0.7);
   --ui-rwn-from: #ee3e9e;
   --ui-rwn-to: #f04438;
   --ui-rwn-icon: #f04438;
@@ -330,6 +331,7 @@ function onKey(mode: Mode, ev: KeyboardEvent) {
   box-shadow: inset 0 0 0 0.5px var(--ui-rwn-line);
 }
 .dark .rwn, [data-theme="dark"] .rwn {
+  --rwn-focus: rgb(77 141 255 / 0.8);
   --ui-rwn-from: #e2449c;
   --ui-rwn-to: #f25a4e;
   --ui-rwn-icon: #ff6b5f;
@@ -357,7 +359,7 @@ function onKey(mode: Mode, ev: KeyboardEvent) {
 .rwn-panel { padding: 27px 18px; }
 .rwn-btn { cursor: pointer; transition: background-color 150ms ease; }
 .rwn-btn:hover { background: var(--ui-rwn-hover); }
-.rwn-btn:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.rwn-btn:focus-visible { outline: 2px solid var(--rwn-focus); outline-offset: 2px; }
 
 .rwn-label { transition: inset-inline-start 260ms cubic-bezier(0.32, 0.72, 0.24, 1); }
 .rwn-label-strong { color: var(--ui-rwn-text); text-align: center; }
@@ -378,7 +380,7 @@ function onKey(mode: Mode, ev: KeyboardEvent) {
 .rwn-win { transition: inset-inline-start 200ms cubic-bezier(0.32, 0.72, 0.24, 1), width 200ms cubic-bezier(0.32, 0.72, 0.24, 1); touch-action: none; }
 .rwn-win[data-movable] { cursor: grab; }
 .rwn-win.rwn-dragging { cursor: grabbing; transition: none; }
-.rwn-win:focus-visible, .rwn-grip:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.rwn-win:focus-visible, .rwn-grip:focus-visible { outline: 2px solid var(--rwn-focus); outline-offset: 2px; }
 .rwn-fill {
   background: linear-gradient(90deg, var(--ui-rwn-from), var(--ui-rwn-to));
   box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 4px 14px -6px color-mix(in oklab, var(--ui-rwn-to) 70%, transparent);

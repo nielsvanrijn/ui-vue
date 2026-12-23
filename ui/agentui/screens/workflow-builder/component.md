@@ -61,8 +61,7 @@ Differences:
 
 ## Open points
 
-- Below 640px (palette and settings as sheets, path bar past the sidebar button, 36px targets) is not built: the screen keeps its desktop layout.
+- Below 640px (palette and settings as sheets, path bar past the sidebar button, 36px targets) is not built (narrow-layout round).
 - Pinch zoom and two-finger pan on touch are not handled (wheel and ⌘ + wheel are).
 - Connections dragged upwards draw an S-curve that can cross the source card.
-- Long names: truncation with a title tooltip only; the duration roll-up and thousands separators follow the docs, right-to-left names get `dir="auto"`.
-- Publish only emits; there is no publish dialog or version state.
+- Long names only truncate with a title tooltip.

@@ -233,7 +233,7 @@ function onGripKey(e: KeyboardEvent) {
 const menu = computed<DropdownMenuItem[][]>(() => [
   [{ type: 'label', label: props.runId ? `Run #${props.runId}` : 'Run' }],
   [
-    { label: 'Copy link', icon: 'i-hugeicons-link-01' },
+    { label: 'Copy link', icon: 'i-hugeicons-link-01', onSelect: () => { navigator.clipboard?.writeText(location.href).catch(() => {}) } },
     { label: 'Run again', icon: 'i-hugeicons-reload', onSelect: restart },
   ],
   [{ label: 'Open the workflow', icon: 'i-hugeicons-flow-connection', onSelect: () => emit('navigate', 'Workflows') }],

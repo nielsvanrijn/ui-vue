@@ -32,8 +32,5 @@ Stat Card now looks frame-identical to the original in dark mode. With no clicks
 
 ## Open points
 
-- After loading, the original shows the final value for about one frame and then counts up from zero, with the count trailing the chart draw a little. Ours counts up at once, in step with the chart. Copying a one-frame flash seemed wrong, so these frames account for the remaining diff.
-- The count-up duration (600ms, ease-out cubic) was fitted from frame samples; the original could be a little longer.
-- The first frame shows 0, like the original's (it renders on the client only and starts from 0 too). Ours starts counting at hydration, so the wait at 0 is as long as hydration takes. The original's first counting frame can dip below zero (its rAF timestamp predates the start); ours clamps that.
-- Not checked: keyboard focus styling against the original, the `inline` layout, the `href` link variant, the footer and action slots. The demo uses none of them.
-- The tooltip flips at exactly the middle. Very wide labels near the middle could still overflow the card edge, and the original behaves the same way.
+- On load the original shows the final value for a frame and then counts up from 0, a little behind the chart; ours counts up at once, in step with the chart (600ms, ease-out cubic, fitted). Copying the flash seemed wrong.
+- Not compared: focus styling, the `inline` layout, the `href` variant, and the footer and action slots.

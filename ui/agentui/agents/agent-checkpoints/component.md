@@ -36,5 +36,4 @@ Agent Checkpoints now matches the original frame by frame in dark mode, and ligh
 
 ## Open points
 
-- The Stripe tile uses the new `icon` slot; consider a brand icon from Iconify instead of a custom slot.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

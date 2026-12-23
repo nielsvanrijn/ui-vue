@@ -46,6 +46,4 @@ One small difference remains: the Intercom bars are a little thicker than theirs
 
 ## Open points
 
-- The Intercom bars are slightly thicker than the original's (Simple Icons logo on a white backing).
-- Some colours are hard-coded; consider moving them to theme tokens or component-scoped CSS variables.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The Intercom bars are slightly thicker than the original's, because we use the Simple Icons logo (deliberate).

@@ -19,7 +19,6 @@ Rendered DOM and computed styles (positions, card sizes, borders, shadows, type 
 
 ## Open points
 
-- Avatars are the repo's portraits (photos) instead of the original's illustrated faces; the demo passes them in.
-- Logos are Iconify icons (`i-logos-*`, `i-simple-icons-framer`), the client logo a Hugeicons pinwheel, and the hand our own drawing (the original's open hand spreads its fingers wider): close to, not the same as, the original's artwork.
-- The light theme's tool rings are drawn as filled rounded squares behind the tile (the original masks them to a ring); the tiles cover the difference. Icon spacing in light is ~5 artboard px tighter.
-- The original's reduced-motion state leaves the connectors undrawn and the subtasks tilted; ours shows the finished scene, as its docs describe.
+- Avatars are the repo's portraits, logos Iconify, the client logo a Hugeicons pinwheel and the open hand our own drawing (own artwork).
+- In light, the tool rings are filled squares behind the tiles instead of masked rings, and the icon spacing is ~5 artboard px tighter.
+- Reduced motion shows the finished scene as the docs describe; the original's page leaves the connectors undrawn.

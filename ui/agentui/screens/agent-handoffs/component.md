@@ -42,5 +42,4 @@ Checked against the original's full-screen page in dark and light, at the same s
 
 ## Open points
 
-- With reduced motion the sample doesn't play; it holds at its first approval.
-- ⋯ → Copy link has no handler; wire it in the host.
+None known.

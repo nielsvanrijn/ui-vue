@@ -35,5 +35,5 @@ Motion compared as frame sequences of the whole run and the approval, in dark an
 
 ## Open points
 
-- Inline Diff splits "1.8" into separate tokens where the original marks it as one word.
-- The Workflows group icon is the closest Hugeicons (`flow`); I did not compare it glyph by glyph.
+- Inline Diff splits "1.8" into separate tokens where the original marks it as one word; needs a tokenizer change in `agents/inline-diff`.
+- The Workflows group icon is the closest Hugeicons (`flow`), not compared glyph by glyph.

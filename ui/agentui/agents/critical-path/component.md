@@ -5,7 +5,7 @@ Method: a 15 s dark-mode recording of both versions, split into frames and match
 
 ## Comparison report
 
-Critical Path now matches the original frame for frame in dark mode. The average frame diff is **1.28/255** across all 150 frame pairs, and it started at 1.94 after the first rewrite. What's left is font antialiasing and a sub-pixel offset from page centring, both outside the folder. Light mode matches too, except one tiny icon. `pnpm typecheck` gives 0 errors.
+Critical Path now matches the original frame for frame in dark mode. The average frame diff is **1.28/255** across all 150 frame pairs, and it started at 1.94 after the first rewrite. What's left is font antialiasing and a sub-pixel offset from page centring, both outside the folder. Light mode matches too. `pnpm typecheck` gives 0 errors.
 Their preview is static during the 15 s (the grow-in animation finishes before recording starts), so I also compared the state after dragging the end of translate 40 px to the left. That matches as well.
 
 **What differed and what I changed:**
@@ -17,14 +17,10 @@ Their preview is static during the 15 s (the grow-in animation finishes before r
 - **After an edit:** the hint disappears and a green or amber "Run ends … earlier/later" pill appears under the end line. A dashed line marks the old end, and a blue dot marks the changed span. A grip appears on hover. Dragging the end now keeps your grab offset, so the edited result lands on the same pixels as theirs.
 - **Demo data:** I read their dependencies off the arrows and their durations off the bar widths. The header now reads "8 spans · 1m 52s of 2m 06s" like theirs. Icons: the release-notes span uses the Notion logo, the Gemini logo is the blue simple-icons one, and the terminal and globe icons were swapped to match.
 
-**Still different:**
-- Their terminal icon is a filled dark square with a white ">_". Ours is the plain lucide terminal glyph. It looks the same in dark, but in light mode ours shows only the glyph, with no dark square.
-- The Planner mark colour that their light mode uses was not ported, so ours keeps the dark-mode blue in both modes.
+**Fixed later:** the terminal icon sits on a dark tile, as theirs (a span's optional `logoBg`), and the Planner mark uses their darker blue in light mode.
 
 I changed `CriticalPath.vue`, `critical.ts`, `LaneMark.vue` and `demo.vue`.
 
 ## Open points
 
-- The terminal icon has no dark square behind it in light mode, unlike the original.
-- The Planner mark keeps its dark-mode blue in light mode.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

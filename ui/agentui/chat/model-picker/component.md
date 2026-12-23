@@ -57,8 +57,6 @@ Model Picker now looks frame-identical to the original in dark mode, and the lig
 
 ## Open points
 
-- The original's own icons are drawn on a 14-unit grid. We use Lucide (lightbulb, globe, check, arrow-up, sparkle), so the lightbulb's base and the stroke weights differ slightly when zoomed in.
-- The Auto glyph is filled by rewriting the Lucide SVG in the demo (`customize`). Other icons passed as `icon` keep their outline.
-- The pulse curve is a keyframe fitted to sampled transforms. The original's exact easing is a guess.
-- Trigger hover, row-hover and setting-hover tints were not visible in the demo, so they are guesses (8% / 6%).
-- Touch sizes (`pointer: coarse`) and the narrow-screen layout were not compared.
+- Lucide icons stand in for the original's 14-unit glyphs, so the lightbulb base and strokes differ slightly; the demo fills the Auto glyph itself (deliberate).
+- Guessed: the pulse easing (fitted to samples) and the trigger, row and setting hover tints (8% / 6%).
+- Touch sizes and the narrow layout were not compared.

@@ -782,6 +782,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .tcn {
+  --tcn-focus: rgb(0 96 226 / 0.7);
   --tcn-bg: #fff;
   --tcn-fg: rgba(0, 0, 0, 0.88);
   --tcn-fg2: rgba(0, 0, 0, 0.61);
@@ -836,6 +837,7 @@ onBeforeUnmount(() => {
 }
 .dark .tcn,
 [data-theme='dark'] .tcn {
+  --tcn-focus: rgb(77 141 255 / 0.8);
   --tcn-bg: rgb(28, 28, 31);
   --tcn-fg: rgba(255, 255, 255, 0.9);
   --tcn-fg2: rgba(255, 255, 255, 0.62);
@@ -907,7 +909,7 @@ onBeforeUnmount(() => {
   position: relative; height: 52px; border-radius: 8px; background: var(--tcn-well); overflow: hidden;
   box-shadow: inset 0 0 0 0.5px var(--tcn-line); cursor: crosshair; touch-action: none; outline: none;
 }
-.tcn-ov:focus-visible { box-shadow: inset 0 0 0 0.5px var(--tcn-line), 0 0 0 2px var(--tcn-now); }
+.tcn-ov:focus-visible { outline: 2px solid var(--tcn-focus); outline-offset: 2px; }
 .tcn-tick { position: absolute; top: 0; bottom: 0; width: 0.5px; background: var(--tcn-line); pointer-events: none; }
 .tcn-tick > span { position: absolute; left: 5px; top: 3px; font-size: 11px; line-height: 14px; color: var(--tcn-fg3); white-space: nowrap; }
 .tcn-mini { position: absolute; height: 4.5px; border-radius: 1.5px; background: var(--tcn-mini-llm); pointer-events: none; animation: tcn-fade .36s ease backwards; }
@@ -940,7 +942,7 @@ onBeforeUnmount(() => {
 }
 .tcn-row:hover { background: var(--tcn-hover); }
 .tcn-row.is-open { background: var(--tcn-sel); }
-.tcn-row:focus-visible { box-shadow: inset 0 0 0 2px var(--tcn-now); }
+.tcn-row:focus-visible, .tcn-seg-btn:focus-visible, .tcn-hbtn:focus-visible { outline: 2px solid var(--tcn-focus); outline-offset: -2px; }
 .tcn-row.is-new > * { animation: tcn-row-in .38s cubic-bezier(.32, .72, .24, 1) backwards; }
 .tcn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--tcn-dot); }
 .tcn-row[data-status='failed'] .tcn-dot { background: var(--tcn-red); }
@@ -1033,7 +1035,7 @@ onBeforeUnmount(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 18px; white-space: pre-wrap; word-break: break-word;
   max-height: 250px; overflow: auto; outline: none;
 }
-.tcn-pre:focus-visible { box-shadow: inset 0 0 0 0.5px var(--tcn-line), 0 0 0 2px var(--tcn-now); }
+.tcn-pre:focus-visible { outline: 2px solid var(--tcn-focus); outline-offset: 2px; }
 .tcn-k { color: var(--tcn-fg2); }
 .tcn-copy { position: absolute; top: 6px; right: 6px; }
 .tcn-more { margin-top: 8px; height: 24px; padding: 0 9px; border-radius: 6px; font-weight: 500; color: var(--tcn-fg2); background: var(--tcn-fill); cursor: pointer; }

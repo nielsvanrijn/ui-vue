@@ -21,7 +21,7 @@ Avatar now looks frame-identical to the original in dark mode, apart from the tw
 
 ## Open points
 
-- The anonymous avatar uses `i-hugeicons-user`, the original's glyph, at Iconify's 1.5px stroke; the original draws it at 1.8px. It is not in the demo.
-- The Mara and Jonas portraits still differ from the original's. Hotlinking or copying the original's own photos would remove the last diff, but their licence is unknown.
-- The demo's card colours are fixed values like the original's, not the theme tokens, so a custom theme won't recolour the card itself.
-- Hover and focus states weren't compared, because the demo has none. The image fallback while a photo loads and the reduced-motion mode weren't checked either.
+- The anonymous avatar's `i-hugeicons-user` has Iconify's 1.5px stroke; the original draws it at 1.8px (not in the demo).
+- The Mara and Jonas portraits are our own; the original's photos have an unknown licence.
+- The demo card uses fixed colours like the original's, so a custom theme won't recolour the card.
+- Not compared: hover and focus (the demo has none), the fallback while a photo loads, reduced motion.

@@ -50,7 +50,6 @@ Metering Chart now looks frame-identical to the original in dark mode. The light
 
 ## Open points
 
-- The live values are random walks in both versions, so the live bar height and the totals never match exactly frame for frame. The growth rate and the moment of rollover are fitted to measured samples.
-- For tool shares on days after Sep 21, the demo repeats the 21 measured days. The original's later days were not checked.
-- The totals' count-up right after page load was not compared, and neither was the tag's fade-out. Ours disappears at once; the original fades over 0.14s.
-- The tag without a breakdown (above the bar) was not compared, because the original's demo always has a breakdown.
+- Live values are random walks in both versions, so live bar heights and totals never match frame for frame; growth rate and rollover are fitted.
+- Tool shares after Sep 21 repeat the 21 measured days; the original's later days were not checked.
+- Not compared: the totals' count-up right after load, and the tag without a breakdown (the original's demo always has one).

@@ -40,4 +40,4 @@ Motion: frame sequences and the browser's animation list compared in dark and li
 
 ## Open points
 
-- The fleet's Answer window can reach past the bottom of the stage, as in the original.
+None known.

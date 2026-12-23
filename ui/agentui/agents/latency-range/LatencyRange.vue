@@ -26,7 +26,7 @@ export interface LatencyRangeProps {
   /** The p95 to stay under, in ms */
   target?: number
   title?: string
-  /** Iconify name of the mark before the title */
+  /** Iconify name of the mark before the title; a flat pulse line when left out */
   icon?: string
   actionLabel?: string
   /** Shows the button on the top right */
@@ -37,7 +37,7 @@ export interface LatencyRangeProps {
 const props = withDefaults(defineProps<LatencyRangeProps>(), {
   target: undefined,
   title: 'Latency Range',
-  icon: 'i-lucide-activity',
+  icon: undefined,
   actionLabel: 'Open',
   onAction: undefined,
   formatMs: defaultFormatMs,
@@ -138,7 +138,10 @@ const tipStyle = computed(() => {
   <section class="ltrc @container w-full min-w-0 rounded-[12px] p-0.5" :aria-labelledby="`${uid}-t`">
     <header class="flex h-12 items-center gap-2.5 ps-3 pe-2.5">
       <span class="ltrc-raised ltrc-pink grid size-7 shrink-0 place-items-center rounded-[8px]">
-        <slot name="icon"><UIcon :name="icon" class="size-[15px]" /></slot>
+        <slot name="icon">
+          <UIcon v-if="icon" :name="icon" class="size-[15px]" />
+          <svg v-else class="size-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l2-6.5 3.3 12.5 2.6-8 1.9 2H22" /></svg>
+        </slot>
       </span>
       <h3 :id="`${uid}-t`" class="m-0 min-w-0 flex-1 truncate text-[14px] leading-5 font-medium text-highlighted">
         {{ title }}

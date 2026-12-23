@@ -20,5 +20,5 @@ Rendered DOM and computed styles idle and hovered, in light and dark (composer g
 
 ## Open points
 
-- The original's middle background layer is a blurred bitmap; ours is drawn with gradients, so the bottom blobs differ somewhat.
-- The cursor is our own rounded arrow, close to but not the same shape as the original's.
+- The middle background layer is drawn with gradients instead of the original's blurred bitmap, so the bottom blobs differ a little.
+- The cursor is our own rounded arrow, close to the original's shape (own glyph).

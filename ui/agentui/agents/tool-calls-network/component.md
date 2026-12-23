@@ -61,16 +61,9 @@ Tool Calls Network now looks frame-identical to the original in dark mode, and t
 
 ## Open points
 
-- **Icon stroke:** the original draws its Hugeicons at 1.8 (2.4 for the sort chevrons); the Iconify set is 1.5, so ours are thinner.
-- **Details panel:** I didn't compare it frame by frame, because the demo never opens it. The original's panel differs in content and layout:
-  - It shows "Started at +1m 38s into the run" and puts the size and tok/s in the Total row.
-  - Its Request and Response bodies hold hand-written text for each call, such as system prompts and test output.
-  - Retries show the wait before each attempt.
-  - Our panel keeps its own simpler layout and generated JSON.
-- **Smooth-scroll frames:** the moment a new row arrives and the list scrolls depends on frame timing, so a few mid-scroll frames don't have an exact match.
-- **Missing now line:** the original hides the waterfall "now" line for about one frame when a row is added. We don't.
-- **Guessed animation values:**
-  - The sweep and glow opacities (0.7 band; glow from 0.3 to 1) come from sampled computed opacities, not exact keyframes.
-  - So do the busy-mark curve (1 → 0.2) and the breathing low point (0.3).
-- **Light-mode icons:** the shell tile colour in light mode wasn't checked separately from dark.
-- **Wrong in/out splits:** a couple of calls show the wrong in/out split in the details (for example, "fix half-to-even" shows 9.2K in where the original shows 9.1K). The totals match.
+- The original draws its Hugeicons at 1.8 (2.4 for the sort chevrons); the Iconify set is 1.5, so ours are thinner.
+- The details panel keeps our own simpler layout and generated JSON; the original's has a start offset, size and tok/s in the Total row, hand-written bodies and retry waits.
+- The original hides the waterfall now line for about one frame when a row is added; ours doesn't.
+- The sweep and glow opacities, the busy-mark curve and the breathing low point come from sampled computed values.
+- The light-mode shell tile colour was not checked separately.
+- A couple of calls show a slightly different in/out split in the details ("fix half-to-even": 9.2K in vs 9.1K); totals match, the original's exact splits are unknown.

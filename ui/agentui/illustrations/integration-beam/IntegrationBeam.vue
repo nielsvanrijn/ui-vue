@@ -714,7 +714,7 @@ const groups = computed(() => [
   .ui-ibm__status, .ui-ibm__center[data-syncing] .ui-ibm__dot { animation: none; }
 }
 
-.dark .ui-ibm {
+.dark .ui-ibm, [data-theme="dark"] .ui-ibm {
   --ui-ibm-ink: #ededed;
   --ui-ibm-text: #c8c8cc;
   --ui-ibm-muted: #8b8b92;
@@ -736,5 +736,5 @@ const groups = computed(() => [
   --ui-ibm-shadow: 0 0 0 1px #2a2a2e, 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 18px -10px rgba(0, 0, 0, 0.6);
   --ui-ibm-focus: rgba(255, 255, 255, 0.3);
 }
-.dark .ui-ibm__chip { box-shadow: 0 0 0 1px #2a2a2e, 0 1px 2px rgba(0, 0, 0, 0.3); }
+.dark .ui-ibm__chip, [data-theme="dark"] .ui-ibm__chip { box-shadow: 0 0 0 1px #2a2a2e, 0 1px 2px rgba(0, 0, 0, 0.3); }
 </style>

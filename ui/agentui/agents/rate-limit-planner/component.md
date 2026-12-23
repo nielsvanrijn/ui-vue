@@ -36,7 +36,6 @@ Rate Limit Planner now looks frame-identical to the original in dark mode, and t
 
 ## Open points
 
-- The "Spread out" icon in the original is a custom wave over a baseline. No Lucide icon matches it, so ours uses `i-lucide-chart-spline`, which has an L-shaped axis.
-- The hover and press colours of the row icon buttons (remove, more) use a fixed light-mode tint in both modes. I didn't compare their hover states against the original.
-- Hover, focus, keyboard drag and the "Spread out" result weren't frame-compared. Only the auto-playing demo and static light screenshots were.
-- I only checked the 804px stage width. Narrow container layouts weren't compared.
+- The "Spread out" icon is a custom wave in the original; ours is `i-lucide-chart-spline`.
+- Keyboard drag and the "Spread out" result were not frame-compared.
+- Only the 804 px stage width was checked; narrow container layouts were not compared.

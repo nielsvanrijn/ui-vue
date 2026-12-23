@@ -44,6 +44,5 @@ The highest-diff frames are mid-transition frames that the 10 fps sampling caugh
 
 ## Open points
 
-- The Compact icon (`i-lucide-fold-vertical`) has a dashed middle line; the original's is solid.
-- `onRemoveItem` is now called after the 230 ms collapse instead of immediately.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The Compact icon (`i-lucide-fold-vertical`) has a dashed middle line; the original's is solid, and no installed glyph has a solid one.
+- Owner decision: `onRemoveItem` fires after the 230 ms collapse, not immediately.

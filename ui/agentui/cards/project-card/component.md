@@ -31,7 +31,7 @@ The layout, sizes, type, ring, avatars and the open/close motion already matched
 
 ## Open points
 
-- **Closing transition:** the original's close looks about one frame (≈30 ms) slower. Its first closing frame shows a little more height than ours. The opening transition matches frame for frame. The screencast runs at about 30 fps, so this could not be measured more finely.
-- **Separator values are fitted guesses:** they were read from pixels, not from styles, because the original draws the line with a transparent border. The difference between the dark and light versions might come from a gradient or a mask in the original.
-- **Recording crop:** the docs stage on our site has 40px padding, while the original's preview box has 45px around a 300px demo area. That is outside this folder, so the recordings were compared on the area that holds the card. The page background behind the stage also differs slightly (known).
-- **Not checked frame by frame:** hover states (row hover, avatar filter, hint line changes), the status picker opening and toggling tasks. These were only checked through computed styles: the status picker's layout and heights match.
+- The close may run about one frame (≈30 ms) faster than the original's; the screencast can't resolve it finer.
+- The separator's dark and light values are fitted from pixels, as the original draws it with a transparent border.
+- The docs stage padding (40px) differs from the original's 45px preview box (docs layout, outside this folder).
+- Hover states, the status picker opening and toggling tasks were checked only through computed styles.

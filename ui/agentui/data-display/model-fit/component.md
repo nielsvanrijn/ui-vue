@@ -45,8 +45,7 @@ Model Fit now looks frame-identical to the original in dark mode. The final aver
 
 ## Open points
 
-- The two footer icons in the original are custom 16px glyphs. The Lucide icons have the same stroke weight but slightly different shapes, and they are the largest remaining static difference.
-- The original's Gemini star has a slight purple-to-blue gradient. Ours is a single blue (`#1c6aff`).
-- The Q5 sizes (5.7 bits per weight) are a guess, because the original's demo never selects Q5.
-- The mount animation (bars growing in, numbers counting up) was checked through computed keyframes and timings only. The recordings start after load, so it wasn't compared frame by frame.
-- The narrow-container layouts (one column under 420px, wrapped header under 340px) are ours. They were not compared, since the original preview only shows the wide layout.
+- Lucide icons replace the original's custom 16px footer glyphs; they are the largest remaining static diff.
+- The Gemini star is a flat `#1c6aff`; the original's has a faint purple tint at the top.
+- The Q5 sizes (5.7 bits per weight) are a guess; the original's demo never selects Q5.
+- Not compared frame by frame: the mount animation (keyframes and timings only), and the narrow layouts (under 420px and 340px).

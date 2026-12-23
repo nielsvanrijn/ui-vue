@@ -28,7 +28,6 @@ The idle demo is pixel-identical in dark mode: the average diff over 151 matched
 
 ## Open points
 
-- The idle demo is static on both sides. Motion was compared with a scripted click-through, not with an autoplaying loop.
-- The 430ms fold delay was fitted from samples taken every frame. It may really be 400–450ms in the original.
-- The text-decoration colour of a struck task label fades in a little faster in the original. It reaches its final colour at about the same time, so the difference is only visible in single mid-fade frames.
-- Not checked: keyboard focus rings, unchecking a task in a finished group, and narrow widths.
+- The 430ms fold delay is fitted from samples; the original may use 400–450ms.
+- The struck label's text-decoration colour fades in a little faster on the original (only visible mid-fade).
+- Not compared: focus rings, unchecking a task in a finished group, and narrow widths.

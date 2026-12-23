@@ -350,6 +350,7 @@ function toggle(t: RunningTask) {
 
 <style>
 .rnw {
+  --rnw-focus: rgb(0 96 226 / 0.7);
   --ui-rnw-w: 340px;
   --ui-rnw-orange: #f28a2e;
   --ui-rnw-amber: #e8b000;
@@ -371,6 +372,7 @@ function toggle(t: RunningTask) {
   color: var(--ui-rnw-fg);
 }
 .dark .rnw, [data-theme="dark"] .rnw {
+  --rnw-focus: rgb(77 141 255 / 0.8);
   --ui-rnw-orange: #f2a15c;
   --ui-rnw-amber: #e6c24d;
   --ui-rnw-teal: #4fc3b4;
@@ -418,7 +420,7 @@ function toggle(t: RunningTask) {
 .rnw-li { height: 52px; }
 .rnw-li:hover { background: var(--ui-rnw-hover); }
 .rnw-row { cursor: pointer; outline: none; }
-.rnw-row:focus-visible, .rnw-icon-btn:focus-visible, .rnw-open:focus-visible, .rnw-trigger:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.rnw-row:focus-visible, .rnw-icon-btn:focus-visible, .rnw-open:focus-visible, .rnw-trigger:focus-visible { outline: 2px solid var(--rnw-focus); outline-offset: -2px; }
 .rnw-trigger:focus-visible, .rnw-open:focus-visible { outline-offset: 2px; }
 .rnw-title { color: var(--ui-rnw-fg); transition: color 300ms ease; }
 .rnw-li[data-state="done"] .rnw-title { color: var(--ui-rnw-text); }

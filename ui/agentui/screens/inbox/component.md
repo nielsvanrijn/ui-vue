@@ -40,5 +40,4 @@ Compared at 1440×900 in dark and light: the decision, pick, approval and questi
 
 ## Open points
 
-- Artifacts open in the shell's read-only viewer. The docs describe an editable sheet, document and Finder-style folder, which the shell doesn't have yet (shell change).
-- In the docs' full-screen stage, the Exit full screen button sits over the Data / Loading / Empty switch, and Esc leaves full screen before the screen sees it (docs app).
+- Artifacts open in the shell's read-only viewer; the docs describe an editable sheet, document and Finder-style folder (needs an App Shell change).

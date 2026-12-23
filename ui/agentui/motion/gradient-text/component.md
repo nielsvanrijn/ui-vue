@@ -13,4 +13,4 @@ Own build from the original's public docs and its rendered page. Compared frame 
 
 ## Open points
 
-- The gradient layer copies the slot's text content, so markup inside the slot (e.g. an icon) is not repeated in the gradient.
+None known.

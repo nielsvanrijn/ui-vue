@@ -385,8 +385,8 @@ const optionId = (id: string) => `${uid}-o-${id}`
   --itp-hover: rgb(0 0 0 / 0.03);
   --itp-key: rgb(0 0 0 / 0.1);
   --itp-on: rgb(0 96 226 / 0.765);
-  --itp-off: rgb(0 0 0 / 0.12);
-  --itp-arrow: rgb(0 0 0 / 0.3);
+  --itp-off: rgb(0 0 0 / 0.1);
+  --itp-arrow: rgb(0 0 0 / 0.27);
   --itp-ok: #1e8a4f;
   --itp-ok-bg: rgb(95 200 138 / 0.08);
   --itp-scene: rgb(0 0 0 / 0.016);
@@ -612,7 +612,6 @@ const optionId = (id: string) => `${uid}-o-${id}`
   transition: background-color 140ms ease;
 }
 .dark .itp-btn { box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.4); }
-.itp-btn:hover { background: color-mix(in srgb, var(--itp-bg), var(--itp-strong) 4%); }
 .itp-btn[data-tone='solid'] { padding: 0 10px; background: var(--itp-strong); color: var(--itp-bg); }
 .itp-foot { border-top: 1px solid var(--itp-line); }
 .itp-dot { flex-shrink: 0; width: 6px; height: 6px; border-radius: 2px; background: var(--itp-ok); }

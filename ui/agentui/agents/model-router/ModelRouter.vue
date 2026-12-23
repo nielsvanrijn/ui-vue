@@ -498,6 +498,7 @@ function onRadioKey(e: KeyboardEvent) {
   --mrt-sel: rgb(0 0 0 / 0.06);
   --mrt-track: rgb(0 0 0 / 0.07);
   --mrt-on: #0060e2;
+  --mrt-focus: rgb(0 96 226 / 0.7);
   --mrt-raise: 0 0 0 0.5px var(--mrt-ring), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);
   --mrt-ok: #2fb36a;
   --mrt-up: #c0262d;
@@ -525,6 +526,7 @@ function onRadioKey(e: KeyboardEvent) {
   --mrt-sel: rgb(255 255 255 / 0.08);
   --mrt-track: rgb(255 255 255 / 0.1);
   --mrt-on: #4d8dff;
+  --mrt-focus: rgb(77 141 255 / 0.8);
   --mrt-raise: 0 0 0 0.5px var(--mrt-ring), 0 1px 2px rgb(0 0 0 / 0.4);
   --mrt-up: #f87171;
   --mrt-down: #6fd49a;
@@ -562,11 +564,11 @@ function onRadioKey(e: KeyboardEvent) {
 .mrt-delta {
   padding: 0 6px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--mrt-down) 14%, transparent);
+  background: rgb(31 168 85 / 0.1);
   font-weight: 500;
-  color: var(--mrt-down);
+  color: #1a7f45;
 }
-.dark .mrt-delta { background: rgb(95 200 138 / 0.14); }
+.dark .mrt-delta { background: rgb(95 200 138 / 0.14); color: var(--mrt-down); }
 .mrt-delta[data-up] { background: color-mix(in srgb, var(--mrt-up) 14%, transparent); color: var(--mrt-up); }
 .mrt-price { display: flex; align-items: baseline; gap: 6px; margin: 0; }
 .mrt-price b { font-size: 22px; line-height: 30px; font-weight: 500; letter-spacing: -0.44px; color: var(--mrt-strong); }
@@ -707,7 +709,7 @@ function onRadioKey(e: KeyboardEvent) {
   padding: 4px;
   border-radius: 10px;
   background: var(--mrt-card);
-  box-shadow: 0 0 0 0.5px var(--mrt-ring), 0 16px 40px -8px rgb(0 0 0 / 0.18);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 2px 6px -1px rgb(0 0 0 / 0.06), 0 14px 32px -8px rgb(0 0 0 / 0.18);
   outline: none;
   transform-origin: bottom left;
 }
@@ -726,6 +728,7 @@ function onRadioKey(e: KeyboardEvent) {
 }
 .mrt-opt-cost { flex-shrink: 0; color: var(--mrt-dim); }
 .mrt-opt[data-cursor] { background: var(--mrt-sel); }
+.mrt-opt[data-ring] { outline: 2px solid var(--mrt-focus); outline-offset: -2px; }
 .mrt-opt-check { flex-shrink: 0; width: 14px; height: 13px; visibility: hidden; color: var(--mrt-on); }
 .mrt-opt[aria-selected='true'] .mrt-opt-check { visibility: visible; }
 .mrt-menu-enter-active, .mrt-menu-leave-active { transition: opacity 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -772,7 +775,8 @@ function onRadioKey(e: KeyboardEvent) {
 @keyframes mrt-blink { 50% { opacity: 0.3; } }
 
 .mrt button:focus { outline: none; }
-.mrt button:focus-visible { outline: 2px solid var(--mrt-on); outline-offset: 2px; }
+.mrt button:focus-visible { outline: 2px solid var(--mrt-focus); outline-offset: 2px; }
+.mrt [role='radio']:focus-visible { outline-offset: -2px; }
 
 @container (max-width: 440px) {
   .mrt-top { flex-direction: column; }

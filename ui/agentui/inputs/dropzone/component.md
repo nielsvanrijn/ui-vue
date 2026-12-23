@@ -47,8 +47,6 @@ Dropzone now looks frame-identical to the original in dark mode, and the light-m
 
 ## Open points
 
-- **Mid-transition frames:** these are the only ones that score high (row growth, bar collapse, the footer switching to "2 of 4 uploaded"). That is timing, not appearance.
-- **Animation guesses:** the bob height of the upload arrow (3px) and the curve of the tick pop are estimates from a few samples.
-- **Not built:** the original has a hidden mobile label ("Tap to choose files"), which ours doesn't have.
-- **Fan icon:** the arrow is `i-lucide-upload` at 14px. Its tray is a little wider than the original's glyph, which shows only at 8× zoom.
-- **Not checked:** hover, focus-visible and keyboard states were checked only by computed style, not in recordings.
+- The arrow bob (3px) and the tick-pop curve are estimates from a few samples (pro).
+- The upload arrow is Lucide's; its tray is slightly wider than the original's glyph (only visible at 8×).
+- Not compared in recordings: hover, focus-visible and keyboard states (computed styles only).

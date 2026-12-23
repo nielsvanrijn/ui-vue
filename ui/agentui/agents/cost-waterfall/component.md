@@ -30,5 +30,4 @@ Cost Waterfall now looks frame-identical to the original in dark mode. The avera
 
 ## Open points
 
-- The header icon uses the shape of the `i-simple-icons-googlegemini` logo (kept on purpose).
-- The warning is drawn at stroke 2 in the original; the Iconify glyph is 1.5, so it looks slightly thinner at 12 px.
+- The header icon uses the shape of the `i-simple-icons-googlegemini` logo (deliberate).

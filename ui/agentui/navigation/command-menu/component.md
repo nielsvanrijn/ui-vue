@@ -56,8 +56,7 @@ Command Menu now looks frame-identical to the original in dark mode, and the lig
 
 ## Open points
 
-- The remaining diff in the scrolled state comes from glyph shapes. The original's everyday icons are close to Lucide but not the same drawing; the moon, file and inbox differ by a pixel here and there. A closer match would need custom SVGs.
-- The sparkle gradient stops (#7066ff → #3a90ff) come from sampled pixels, not measured values.
-- The footer fade-in is close but a little slower at the start than the original (about 0.6 vs 0.72 opacity at 60ms).
-- I didn't check the phone layout (hints and key hints hidden below 480px) against the original, or ⌘1–⌘5 on the original (headless Chrome didn't deliver ⌘ shortcuts reliably there).
-- `logoColor: 'spark'` is a small special value; a gradient slot or prop would be cleaner if other gradients come up.
+- Lucide stands in for the original's own everyday icons (moon, file, inbox differ by a pixel); a closer match needs custom SVGs.
+- The sparkle gradient stops (#7066ff → #3a90ff) are sampled from pixels.
+- Not compared: the phone layout below 480px and ⌘1–⌘5 on the original.
+- Owner decision: `logoColor: 'spark'` is a one-off value; a gradient slot or prop would be cleaner if more gradients come up.

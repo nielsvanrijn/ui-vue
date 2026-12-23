@@ -443,6 +443,7 @@ const fieldHint = computed(() => (running.value
 
 <style>
 .rcl {
+  --rcl-focus: rgb(0 96 226 / 0.7);
   --ui-rcl-fg: rgb(0 0 0 / 0.88);
   --ui-rcl-dim: rgb(0 0 0 / 0.45);
   --ui-rcl-faint: rgb(0 0 0 / 0.3);
@@ -466,6 +467,7 @@ const fieldHint = computed(() => (running.value
   box-shadow: var(--ui-rcl-raise);
 }
 .dark .rcl, [data-theme="dark"] .rcl {
+  --rcl-focus: rgb(77 141 255 / 0.8);
   --ui-rcl-fg: rgb(255 255 255 / 0.9);
   --ui-rcl-dim: rgb(255 255 255 / 0.46);
   --ui-rcl-faint: rgb(255 255 255 / 0.3);
@@ -488,7 +490,7 @@ const fieldHint = computed(() => (running.value
 .rcl-err { color: var(--ui-rcl-red); }
 .rcl-mark { color: var(--ui-rcl-mark); }
 
-.rcl-run:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.rcl-run:focus-visible { outline: 2px solid var(--rcl-focus); outline-offset: -2px; }
 .rcl-run[data-scrolled] { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px); mask-image: linear-gradient(to bottom, transparent, #000 28px); }
 .rcl-turn { animation: rcl-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .rcl-bubble {
@@ -513,7 +515,8 @@ const fieldHint = computed(() => (running.value
 
 .rcl-act { cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
 .rcl-after .rcl-act { animation: rcl-fade 240ms ease-out backwards; }
-.rcl-act:focus-visible, .rcl-round:focus-visible, .rcl-x:focus-visible, .rcl-mode:focus-visible, .rcl-perm:focus-visible, .rcl-item:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.rcl-act:focus-visible, .rcl-round:focus-visible, .rcl-x:focus-visible, .rcl-mode:focus-visible, .rcl-perm:focus-visible, .rcl-item:focus-visible { outline: 2px solid var(--rcl-focus); outline-offset: 2px; }
+.rcl-x:focus-visible, .rcl-mode:focus-visible, .rcl-item:focus-visible { outline-offset: -2px; }
 .rcl-primary { color: var(--ui-rcl-card); background: var(--ui-rcl-fg); }
 .dark .rcl-primary { color: #161618; }
 .rcl-primary:hover { background: color-mix(in oklab, var(--ui-rcl-fg) 80%, var(--ui-rcl-card)); }

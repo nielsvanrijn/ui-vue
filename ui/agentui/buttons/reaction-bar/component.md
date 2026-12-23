@@ -23,6 +23,4 @@ Over 36 motion frames (icon pop, digit roll, width glide, undo), the average dif
 
 ## Open points
 
-- The docs stage is wider than the original's: 882px content versus 804px. That is page layout, outside this folder. It doesn't change the bar, which is centred.
-- I didn't check the touch layout (`hover: none`, taller chips) or keyboard focus rings against the original.
-- I compared the motion by pausing and seeking animations rather than in a real-time recording. The roll and pop timings match because the keyframes are identical. Real-time frame pacing wasn't measured.
+- Not compared: the touch layout (taller chips), focus rings, and real-time frame pacing (the roll and pop keyframes are identical).

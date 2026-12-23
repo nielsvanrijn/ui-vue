@@ -19,7 +19,5 @@ Token Forecast looks frame-identical to the original in dark mode. Final average
 
 ## Open points
 
-- The remaining diff is mostly antialiasing on text and the moment the screencast caught during the 160 ms period-switch fade.
-- The fan's sweep-in easing and delays were fitted from recordings; a 10 fps match cannot separate small timing differences.
-- Hover screenshots were only compared in dark mode; light-mode hover states were not checked.
-- Keyboard focus rings and the narrow (container under 440px) layout were not compared, as the original's preview does not show them.
+- The fan's sweep-in easing and delays are fitted from 10fps recordings, so small timing differences remain.
+- Not compared: light-mode hover states, keyboard focus rings, and the narrow layout (under 440px).

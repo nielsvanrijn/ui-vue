@@ -30,4 +30,4 @@ Reuses DataTable, DropdownMenu, Button, EmptyState and Skeleton. The DataTable r
 ## Open points
 
 - The empty-state icons for Deals (dollar) and Renewals (refresh) are a guess; only Company CRM and Contacts were checked.
-- The workspace name and logo come from the shell.
+- The workspace name and logo come from the shell (deliberate).

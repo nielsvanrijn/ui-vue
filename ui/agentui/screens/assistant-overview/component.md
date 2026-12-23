@@ -19,6 +19,6 @@ Motion was compared with getAnimations() and frame sequences in dark and light. 
 
 ## Open points
 
-- The brand line is the workspace's letter tile and name, not the original's logo.
-- The activity numbers come from a seeded sample (busier lately and on weekdays), so the squares and the total differ from the original's.
-- Narrow layouts (two columns, stacked) use container queries and were not compared with the original.
+- The brand line is the workspace's letter tile and name, not the original's logo (deliberate).
+- The activity squares and total come from a seeded sample, so they differ from the original's (deliberate).
+- Narrow layouts (two columns, stacked) were not compared with the original.

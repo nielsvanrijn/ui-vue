@@ -36,6 +36,5 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 ## Open points
 
 - The EU flag is the 🇪🇺 emoji; the original draws its own flag.
-- The access groups (Everyone, Admins, Engineering, Design), the custom-model form fields and the key masking are our own; the docs don't list them.
-- The Gemini mark uses one colour in the cards and the wheel; the original's wheel shows it in purple.
-- Selects open in the top layer, so in the scaled docs stage their lists show at full size (known shell gap).
+- The access groups, the custom-model form fields and the key masking are our own; the docs don't list them.
+- The Gemini mark is one colour in the cards and the wheel; the original's wheel shows it in purple.

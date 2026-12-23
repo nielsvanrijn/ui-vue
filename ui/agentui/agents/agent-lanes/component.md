@@ -50,5 +50,4 @@ Blocks sit at percentages of the track, so they render on the server and are the
 
 ## Open points
 
-- The dark card is built from theme tokens; it was #1b1b1b before the theme moved to zinc. Re-check it against the original's #1c1c1f.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

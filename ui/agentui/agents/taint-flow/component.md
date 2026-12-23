@@ -38,9 +38,8 @@ At the start the average was 1.82. Most of that came from the demo loop and from
 
 ## Open points
 
-- **Remaining diff:** the only frames above about 0.3 are mid-transition ones, where the two recordings caught different moments. These include the loop's fade-out, the ripples and the bar growth. Text and hairlines match apart from video-compression noise.
-- **Light-mode alphas:** they are copied from the original's computed values, such as 74.7% or 60.5%. The original probably derives them from one formula that I haven't worked out. Custom colours other than blue don't get any theme-specific alpha.
-- **Mark patterns:** the original's hash for the Researcher pattern is unknown, so the demo pins it with `mark`. Other ids may get patterns that differ from what the original would draw.
-- **"Busy" definition:** a guess, namely an open bar while `running`. It matches the recorded run, but I didn't check edge cases such as two open calls to the same agent, or calls to itself.
-- **Not compared:** the message card popover (opened by clicking a row), hover and focus rings, the horizontal-scroll fades at narrow widths, and reduced motion.
-- **Docs-page stage:** on the original the stage has a 700px minimum height, and ours grows with the demo. That is outside this folder. For the recordings I injected a matching minimum height.
+- Light-mode alphas are copied from the original's computed values (e.g. 74.7%, 60.5%); custom colours other than blue get no theme-specific alpha.
+- The original's hash for the Researcher pattern is unknown, so the demo pins it with `mark`; other ids may get different patterns.
+- "Busy" (an open bar while `running`) is a guess; edge cases like two open calls to the same agent were not checked.
+- The message card popover, hover, the horizontal-scroll fades at narrow widths and reduced motion were not compared.
+- The original's docs stage has a 700 px minimum height; ours grows with the demo (outside this folder).

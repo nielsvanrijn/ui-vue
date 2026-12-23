@@ -35,8 +35,7 @@ Parallel Attempts now looks frame-identical to the original in dark mode, and th
 
 ## Open points
 
-- The frames that still differ most are the loop restart and the moment the race settles. The rows rise or fade at a slightly different moment there, about 0.1 s apart. Our cost also starts counting a little later in the rise-in than theirs.
-- The docs-page background behind the stage differs slightly from the original. It shows through the half-transparent rows, adding about 1 grey level there. That background is outside this folder.
-- The Claude logo comes from `i-logos-claude-icon`, which is a different drawing of the same mark than the original's. At 14 px they look the same.
-- Hover and keyboard states ("Use this one" on a back row, focus ring) were not compared frame by frame. Only their transition timings were measured.
+- Loop restart and race-settle frames still differ by about 0.1 s, and our cost starts counting slightly later in the rise-in.
+- The Claude logo is `i-logos-claude-icon`, a different drawing of the same mark; at 14 px they look the same.
+- Hover and keyboard states ("Use this one" on a back row, focus ring) were not compared frame by frame.
 - The narrow layout (container under 560 px) was not compared.

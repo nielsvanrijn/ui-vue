@@ -37,9 +37,6 @@ Delegate Board now matches the original frame for frame in dark mode, and the li
 
 ## Open points
 
-- **Sub-pixel position:** the docs page places the board at a fractional x (about .59 px), so text and 0.5px rings render soft. That accounts for about a third of the remaining diff. Fixing the centring in `app/pages/[collection]/[slug].vue` would bring the average to about 1.05.
-- **Header icon:** our own drawing, a close match to the original's star and dot, not its exact path.
-- **Spinner arc:** drawn with a conic gradient, so its ends are square; the original's arc has round caps.
-- **Not compared frame by frame:** the drag ghost (lift, tilt, shadow), the keyboard number hints and the +N chip with its tooltip do not appear in the demo loop.
-- **Light mode:** checked only as a still. The switch's on colour in light mode is the light accent, read from the live page.
-- **Unused file:** `AgentMark.vue` in this folder is not used by the board; it could be removed.
+- The header icon is our own drawing, close to the original's star and dot.
+- The spinner arc is a conic gradient with square ends; the original's has round caps.
+- Not compared with the original frame by frame: the drag ghost, the keyboard number hints, the +N chip tooltip and light mode (still only).

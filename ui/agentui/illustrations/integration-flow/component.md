@@ -18,6 +18,5 @@ Rendered DOM and computed styles in both themes (artboard scale, blob gradients 
 
 ## Open points
 
-- Logos are Iconify icons; Okta and Zendesk use the Simple Icons marks, and the hub logo is a Hugeicons pinwheel (the original draws its own filled mark).
-- The badge rings use CSS gradients and inset shadows instead of the original's SVG filters; the rim reads very slightly softer.
-- The loop runs from mount and keeps running off-screen, as the original does.
+- Logos are Iconify icons (Okta and Zendesk from Simple Icons, the hub a Hugeicons pinwheel instead of the original's own mark).
+- The badge rings use CSS gradients and inset shadows instead of SVG filters, so the rim reads very slightly softer.

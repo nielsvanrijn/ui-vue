@@ -50,12 +50,8 @@ Token Budget now looks frame-identical to the original in dark mode. The light-m
 
 ## Open points
 
-- **Icon:** the header icon is the only static difference left (diff about 9 inside the 28px tile, 0.35 over the header). The original draws a 16px database mark with a 1.5px stroke and rounder bands. Lucide's database at 14px has the same size but a thinner stroke.
-- **Arrow:** the original's Open arrow is a slightly wider, flatter arrow with a 1.8px stroke. Lucide arrow-right comes closest among the icons I tried.
-- **Scale formula:** I fitted it to two states: the default 312.5k, and 352.9k after about 110 s. The 95th percentile × 1.1 lands 0.07px off on the second one. The exact rule is a guess.
-- **Later runs:** the demo list covers about 2 minutes of the original. After that, ours repeats the list, while the original probably keeps generating new runs.
-- **Timing:** our first new run comes about 0.4 s earlier after page load than the original's. Frames match, but recordings drift by a few frames.
-- **Not checked:**
-  - keyboard focus ring
-  - the narrow (≤420px) container layout, where the pill hides
-  - light-mode tooltip
+- Icons: the original draws a 16 px database with a 1.5 stroke and rounder bands, and a wider, flatter Open arrow; Lucide comes closest.
+- The axis scale (95th percentile × 1.1) is fitted to two states; the exact rule is a guess.
+- After about 2 minutes the demo repeats its run list, while the original probably keeps generating runs.
+- The first new run comes about 0.4 s earlier after page load than the original's, so recordings drift by a few frames.
+- The narrow (≤ 420 px) layout and the light-mode tooltip were not compared.

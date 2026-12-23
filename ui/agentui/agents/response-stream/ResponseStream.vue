@@ -328,6 +328,7 @@ onBeforeUnmount(() => {
 
 <style>
 .rst {
+  --rst-focus: rgb(0 96 226 / 0.7);
   --rst-bg: #fff;
   --rst-strong: #000;
   --rst-text: rgb(0 0 0 / 0.88);
@@ -352,6 +353,7 @@ onBeforeUnmount(() => {
   transition: opacity 300ms ease, filter 300ms ease;
 }
 :where(.dark, [data-theme="dark"]) .rst {
+  --rst-focus: rgb(77 141 255 / 0.8);
   --rst-bg: #1c1c1e;
   --rst-btn: #2c2c2f;
   --rst-strong: #fff;
@@ -381,7 +383,7 @@ onBeforeUnmount(() => {
 .rst-tag[data-kind="queued"] { background: var(--rst-tag-bg); color: var(--rst-muted); }
 .rst-x, .rst-more, .rst-icon { color: var(--rst-text); outline: none; transition: background-color 150ms ease; }
 .rst-x:hover, .rst-more:hover, .rst-icon:hover { background: var(--rst-hover); }
-.rst-x:focus-visible, .rst-more:focus-visible, .rst-icon:focus-visible, .rst-btn:focus-visible { box-shadow: 0 0 0 1.5px var(--rst-ring); }
+.rst-x:focus-visible, .rst-more:focus-visible, .rst-icon:focus-visible, .rst-btn:focus-visible { outline: 2px solid var(--rst-focus); outline-offset: 2px; }
 .rst-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; }
 
 .rst-btn {

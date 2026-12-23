@@ -319,7 +319,8 @@ defineExpose({ decide })
             @click="toggleRow(g.id)"
           >
             <span class="grid size-3.5 shrink-0 place-items-center rounded-full" :class="g.status === 'rejected' ? 'gate-red' : 'bg-(--g-chip) text-(--g-dim)'" aria-hidden="true">
-              <UIcon :name="g.status === 'rejected' ? 'i-lucide-x' : 'i-hugeicons-tick-01'" class="size-2.5" />
+              <UIcon v-if="g.status === 'rejected'" name="i-lucide-x" class="size-2.5" />
+              <svg v-else class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14.5s1.5 0 3.5 3.5c0 0 5.559-9.167 10.5-11" /></svg>
             </span>
             <span class="min-w-0 flex-1 truncate text-[12px] leading-5 font-medium text-(--g-text)">{{ g.action }}</span>
             <span class="shrink-0 text-[11.5px] leading-5 text-(--g-dim) max-sm:hidden">{{ g.agent }}</span>

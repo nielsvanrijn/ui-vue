@@ -251,6 +251,7 @@ function onFoldEnd(e: TransitionEvent) {
           >
             <span v-if="dividerKind" class="size-1.5 shrink-0 rounded-full" :class="`aw-dot-${dividerKind}`" aria-hidden="true" />
             <span class="truncate">{{ L.divider(ago, items.length) }}</span>
+            <span v-if="dividerKind" class="sr-only">, {{ dividerKind === 'needs-you' ? L.needs(counts['needs-you']) : L.failed(counts.failed) }}</span>
             <UIcon name="i-hugeicons-arrow-down-01" class="aw-fg-28 size-3 shrink-0" />
           </button>
           <span class="aw-rule h-px flex-1" />

@@ -414,7 +414,7 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
                   <span v-if="r.step.status === 'running' && !r.step.children?.length" class="ml-1 grid h-3 w-4 shrink-0 place-items-center">
                     <span class="cwf-spin size-3 rounded-full" />
                   </span>
-                  <UIcon v-else-if="r.step.status === 'failed'" name="i-hugeicons-alert-02" class="mr-0.5 ml-1 size-3 shrink-0 text-(--cwf-red)" />
+                  <svg v-else-if="r.step.status === 'failed'" class="mr-0.5 ml-1 size-3 shrink-0 text-(--cwf-red)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.925 21h-3.85c-4.63 0-6.945 0-7.799-1.506c-.853-1.506.331-3.503 2.7-7.495L6.9 8.753C9.176 4.918 10.313 3 12 3s2.824 1.918 5.1 5.753L19.023 12c2.369 3.992 3.553 5.989 2.7 7.495C20.87 21 18.555 21 13.924 21M12 9v4" /><path d="M12.125 16.75H12m.25 0a.25.25 0 1 1-.5 0a.25.25 0 0 1 .5 0" /></svg>
                 </div>
 
                 <!-- Waterfall -->

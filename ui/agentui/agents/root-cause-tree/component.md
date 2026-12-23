@@ -38,12 +38,6 @@ Root Cause Tree now looks frame-identical to the original in dark mode. The ligh
 
 ## Open points
 
-- **Icons:** the database and alert icons are the original's Hugeicons (`i-hugeicons-database-02`, `i-hugeicons-alert-02`), but the original draws them at a 2 stroke, so ours are thinner. The terminal is the original's own drawing, and the brand icons are Iconify icons (`i-lucide-square-terminal`, `i-simple-icons-stripe`, `i-simple-icons-github`). Two of them differ slightly at 11 px:
-  - The terminal glyph is a little squarer.
-  - The Stripe "S" is smaller inside its purple tile.
-- **Fade timing:** the remaining diff is the phase of the fades, which the recordings sample at 10 fps. The fade durations themselves match the measured curves.
-- **"Investigating" in the failure card:** it appears and disappears without a fade. I didn't measure whether the original fades it.
-- **Not checked:**
-  - Light mode during the animation; only the final state was compared.
-  - Hover and focus states.
-  - The narrow list layout against the original. I only checked that it still renders.
+- Icons: database and alert are the original's Hugeicons drawn at 2 there (ours thinner); the terminal glyph is a little squarer and the Stripe "S" smaller in its tile.
+- "Investigating" in the failure card appears without a fade; whether the original fades it was not measured.
+- Light mode during the animation, hover states and the narrow list layout were not compared.

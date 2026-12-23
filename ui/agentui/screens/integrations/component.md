@@ -20,5 +20,4 @@ Reuses `SectionTabs` from `../files`, plus Button, TextField, EmptyState and Ske
 
 ## Open points
 
-- The brand logos are Iconify `logos` / `simple-icons` glyphs. A few differ slightly from the original's marks; HubSpot is the one-colour glyph.
-- The request popover is inline, so it scales with the stage.
+- The brand logos are Iconify `logos` / `simple-icons` glyphs; a few differ slightly from the original's marks, and HubSpot is the one-colour glyph.

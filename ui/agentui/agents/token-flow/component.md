@@ -39,7 +39,7 @@ Token Flow now matches the original frame for frame in dark mode. The final aver
 
 ## Open points
 
-- **The original's diagram swell.** Between about 8 and 22 s the original's diagram grows by up to 29 px, while no column needs that room. Its bands also run up to about 1.4× thicker around 9–10 s, then settle. I could not derive a rule from the rendered page alone, so the demo replays the measured height curve through the `height` prop. The bands do not overshoot, so the Claude card stays 72 px tall around 9.5 s, where the original's grows to 75 px. Those frames have the highest diff (about 2.6).
-- **Page-load bump.** On page load the original's diagram is 13 px taller for its first second. I did not copy this.
-- **Avatar.** The original uses its own photo. Ours is a local portrait in similar tones, from `ui/agentui/portraits/`.
-- **Not checked:** the hover tooltip, the details dialog, cost mode and the compact layout under 600 px were not compared frame by frame.
+- Between about 8 and 22 s the original's diagram swells by up to 29 px with thicker bands, with no rule visible from the page; the demo replays the measured height via `height`, but bands don't overshoot, so the Claude card stays 72 px where the original's reaches 75 px.
+- The original's diagram is 13 px taller for its first second after load; not copied.
+- The avatar is a local portrait from `ui/agentui/portraits/`; the original uses its own photo.
+- The hover tooltip, details dialog, cost mode and compact layout under 600 px were not compared.

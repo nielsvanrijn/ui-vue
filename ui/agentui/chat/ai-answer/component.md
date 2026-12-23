@@ -38,14 +38,6 @@ AI Answer now looks frame-identical to the original in dark mode, and the light-
 
 ## Open points
 
-- **Original's missing card:** in plain screenshots, without scrolling, the original often leaves the Wikipedia card blank, while its screen recordings show it. I matched the recordings.
-- **Glyph shapes:**
-  - The copy glyph is a small inline drawing of two squares, because Lucide's copy icon can't be filled cleanly.
-  - The thumbs are Lucide's, filled. The original's cuff has a thin gap that ours doesn't.
-  - The sparkle is my own path and close to the original but not identical.
-- **Guessed values:**
-  - Hover tint and lit-card shadow in light mode.
-  - Exact keyframes of the sparkle and the shimmer direction.
-  - Feedback-reason chip spacing once opened.
-- **Not compared:** the thumbs-down reasons row and the stopped state.
-- **Text rendering:** cards at fractional x positions render text a little differently from the original, which adds about 0.1 to still-frame diffs.
+- The copy glyph, the filled thumbs (no thin gap in the cuff) and the sparkle are our own drawings or Lucide, so they differ slightly (deliberate; the original's code is pro).
+- Guessed, not measured: the light-mode hover tint and lit-card shadow, the sparkle keyframes and shimmer direction, and the feedback-reason chip spacing.
+- Not compared: the thumbs-down reasons row and the stopped state.

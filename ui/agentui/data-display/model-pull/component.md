@@ -39,7 +39,5 @@ Model Pull now looks frame-identical to the original in dark mode. Final average
 
 ## Open points
 
-- The Load→Ready switch and the check pops can land on different frames, because the two pages run on different timing. Each frame on its own matches.
-- Download speed has a little random jitter, so the MB numbers in a given frame differ by a few MB from the original.
-- The wide container layout (digests shown at ≥600px) and the narrow one (bar on its own line at ≤440px) are guesses from the docs. They were not compared, because the original's demo only shows the 520px width.
-- The failed state with Retry was not compared, because the original's demo never shows it.
+- Both run live with a little download jitter, so frames differ by a few MB and the Load→Ready switch can land a frame apart.
+- Not compared: the wide (≥600px, digests) and narrow (≤440px) layouts, which follow the docs, and the failed state with Retry.

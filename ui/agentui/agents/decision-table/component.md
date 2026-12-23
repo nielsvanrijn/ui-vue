@@ -49,13 +49,7 @@ Decision Table now looks frame-identical to the original in dark mode, apart fro
 
 ## Open points
 
-- **Photos:** the original serves its own avatars. Ours are local portraits from `ui/agentui/portraits/`, so the faces differ; they make up most of the gap between 1.13 and 0.89.
-- **Fractional x:** the docs page places the component at a fractional x (about .59px), so all text and hairlines render half a pixel soft. With the component moved to a whole pixel, the table region's diff drops from about 1.06 to 0.29. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the remaining diff.
-- **Guessed values:**
-  - The active header label colour and the active chip colours. The original holds them only ~74ms inside a 0.2s transition, so they never reach their final value.
-  - The light-mode blue row tint.
-- **Not checked:**
-  - The rule card on row click, and the hover and focus states.
-  - The Note column, which is hidden at this width in both versions (shown from an 800px container).
-  - Narrow widths. The original's behaviour there was not compared; ours scrolls the table sideways below 640px.
-- **Rule notes:** our notes differ in wording from the original's, but they are hidden in the demo.
+- Photos are local portraits from `ui/agentui/portraits/` (deliberate), so the faces differ from the original's avatars.
+- Guessed: the active header label and chip colours (the original never settles them in its 0.2 s transition) and the light-mode blue row tint.
+- Our rule notes differ in wording from the original's; they are hidden in the demo.
+- Not compared with the original: the rule card on row click, hover and focus states, the Note column (from 800 px) and narrow widths (ours scrolls sideways below 640 px).

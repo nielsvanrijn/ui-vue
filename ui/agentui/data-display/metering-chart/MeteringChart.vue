@@ -304,33 +304,35 @@ const tagLeft = computed(() => {
         </div>
 
         <!-- The tag: beside the bar with a breakdown, above it without -->
-        <div
-          v-if="activeDay"
-          :id="`${uid}-tag`"
-          class="mtr-tag pointer-events-none absolute z-10 rounded-lg text-[11px]/4"
-          :data-parts="parts.length ? '' : undefined"
-          :style="parts.length
-            ? { left: `${tagLeft}px`, top: '16px' }
-            : { left: `${slotOf(activePos)}%`, bottom: `calc(${h(activeDay.v)} + 10px)` }"
-        >
-          <div class="flex items-baseline gap-1.5 whitespace-nowrap">
-            <span class="font-medium tabular-nums">{{ activeDay.ok ? format(activeDay.v) : '–' }}</span>
-            <span class="mtr-tag-dim">{{ activeDay.label }}<template v-if="activeDay.isLive"> · live</template></span>
+        <Transition name="mtr-fade">
+          <div
+            v-if="activeDay"
+            :id="`${uid}-tag`"
+            class="mtr-tag pointer-events-none absolute z-10 rounded-lg text-[11px]/4"
+            :data-parts="parts.length ? '' : undefined"
+            :style="parts.length
+              ? { left: `${tagLeft}px`, top: '16px' }
+              : { left: `${slotOf(activePos)}%`, bottom: `calc(${h(activeDay.v)} + 10px)` }"
+          >
+            <div class="flex items-baseline gap-1.5 whitespace-nowrap">
+              <span class="font-medium tabular-nums">{{ activeDay.ok ? format(activeDay.v) : '–' }}</span>
+              <span class="mtr-tag-dim">{{ activeDay.label }}<template v-if="activeDay.isLive"> · live</template></span>
+            </div>
+            <ul v-if="parts.length" class="mtr-parts m-0 mt-1.5 grid list-none gap-[3px] p-0 pt-1.5">
+              <li v-for="p in parts" :key="p.label" class="grid h-4 grid-cols-[14px_minmax(0,1fr)_36px_30px] items-center gap-2">
+                <span class="grid size-3.5 place-items-center">
+                  <slot name="logo" :part="p">
+                    <UIcon v-if="p.logo" :name="p.logo" class="size-3" :style="{ color: p.color }" />
+                    <span v-else class="mtr-dot" />
+                  </slot>
+                </span>
+                <span class="mtr-tag-label min-w-0 truncate">{{ p.label }}</span>
+                <span class="mtr-share" :style="{ '--c': activeDay.isLive ? accent : colorOf(activeDay.i) }"><span :data-live="activeDay.isLive || undefined" :style="{ width: `${p.pct}%` }" /></span>
+                <span class="text-end font-medium tabular-nums">{{ p.pct }}%</span>
+              </li>
+            </ul>
           </div>
-          <ul v-if="parts.length" class="mtr-parts m-0 mt-1.5 grid list-none gap-[3px] p-0 pt-1.5">
-            <li v-for="p in parts" :key="p.label" class="grid h-4 grid-cols-[14px_minmax(0,1fr)_36px_30px] items-center gap-2">
-              <span class="grid size-3.5 place-items-center">
-                <slot name="logo" :part="p">
-                  <UIcon v-if="p.logo" :name="p.logo" class="size-3" :style="{ color: p.color }" />
-                  <span v-else class="mtr-dot" />
-                </slot>
-              </span>
-              <span class="mtr-tag-label min-w-0 truncate">{{ p.label }}</span>
-              <span class="mtr-share" :style="{ '--c': activeDay.isLive ? accent : colorOf(activeDay.i) }"><span :data-live="activeDay.isLive || undefined" :style="{ width: `${p.pct}%` }" /></span>
-              <span class="text-end font-medium tabular-nums">{{ p.pct }}%</span>
-            </li>
-          </ul>
-        </div>
+        </Transition>
         <span class="sr-only" aria-live="polite">{{ tagLabel }}</span>
       </div>
     </div>
@@ -420,6 +422,7 @@ const tagLeft = computed(() => {
   transition: left 140ms cubic-bezier(0.22, 1, 0.36, 1), top 140ms cubic-bezier(0.22, 1, 0.36, 1), bottom 140ms ease, opacity 140ms, translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @starting-style { .mtr-tag { opacity: 0; translate: 0 3px; } }
+.mtr-tag.mtr-fade-leave-to { opacity: 0; }
 .mtr-tag[data-parts] { width: 212px; }
 .mtr-tag:not([data-parts]) { padding: 5px 9px; transform: translateX(-50%); }
 .mtr-tag-dim { opacity: 0.66; }

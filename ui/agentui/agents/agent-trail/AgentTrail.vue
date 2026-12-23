@@ -299,16 +299,25 @@ function rail(i: number) {
             <component :is="step.tool.logo" v-else />
           </span>
 
-          <span
-            class="atr-title min-w-0 flex-1 truncate"
-            :class="{
-              'text-(--atr-t1)': step.state === 'running' || step.state === 'waiting',
-              'text-(--atr-t2)': step.state === 'done' || step.state === 'failed',
-              'text-(--atr-t3)': step.state === 'pending',
-              'text-(--atr-t3) line-through': step.state === 'declined',
-            }"
-            :title="step.title || L.untitled"
-          >{{ step.title || L.untitled }}</span>
+          <span class="flex min-w-0 flex-1 items-center">
+            <span
+              class="atr-title min-w-0 truncate"
+              :class="{
+                'text-(--atr-t1)': step.state === 'running' || step.state === 'waiting',
+                'text-(--atr-t2)': step.state === 'done' || step.state === 'failed',
+                'text-(--atr-t3)': step.state === 'pending',
+                'text-(--atr-t3) line-through': step.state === 'declined',
+              }"
+              :title="step.title || L.untitled"
+            >{{ step.title || L.untitled }}</span>
+            <UIcon
+              v-if="step.substeps?.length"
+              name="i-hugeicons-arrow-down-01"
+              class="atr-chev ml-1 size-3 shrink-0"
+              :class="!isOpen(step) && 'atr-chev--closed'"
+              aria-hidden="true"
+            />
+          </span>
 
           <span :key="`meta-${step.state}`" class="atr-meta flex max-w-[45%] shrink-0 items-center gap-1.5 pl-3 text-[12px] leading-4 tabular-nums" dir="auto">
             <span v-if="step.state === 'running' && step.status" class="atr-shine truncate font-medium">{{ step.status }}</span>
@@ -447,6 +456,18 @@ function rail(i: number) {
   --atr-logo-shadow: 0 0 0 .5px rgb(255 255 255 / .12), 0 1px 2px rgb(0 0 0 / .4);
 }
 .atr-badge { background: var(--atr-badge); }
+/* Shows on hover or keyboard focus; points right while collapsed */
+.atr-chev {
+  color: var(--atr-t4);
+  opacity: 0;
+  transition: rotate 200ms var(--atr-ease), opacity 140ms;
+}
+.atr-chev--closed { rotate: -90deg; }
+.atr-row:hover .atr-chev,
+.atr-row:focus-visible .atr-chev { opacity: 1; }
+button.atr-row { transition: background-color 140ms; }
+button.atr-row:hover { background: color-mix(in srgb, var(--ui-text-highlighted) 3.5%, transparent); }
+.dark button.atr-row:hover { background: color-mix(in srgb, var(--ui-text-highlighted) 5%, transparent); }
 .atr-seg {
   position: absolute;
   left: 16.25px;

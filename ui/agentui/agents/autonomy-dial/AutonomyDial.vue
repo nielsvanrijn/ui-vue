@@ -219,7 +219,7 @@ onBeforeUnmount(() => running.forEach(a => a.cancel()))
               :title="pins.includes(a.id) ? 'Always asks – click to unlock' : 'Always ask first'"
               @click="togglePin(a.id)"
             >
-              <UIcon name="i-hugeicons-square-lock-02" class="size-4" />
+              <UIcon :name="pins.includes(a.id) ? 'i-hugeicons-square-lock-02' : 'i-hugeicons-square-unlock-02'" class="size-4" />
             </button>
           </li>
         </ul>

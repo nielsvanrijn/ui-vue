@@ -40,7 +40,6 @@ agent-queue now matches the original's layout, colours and motion in dark mode. 
 
 ## Open points
 
-- Not frame-identical by design: the original plays a fixed script that our demo only imitates (avg 3.76). Rebuilding the demo as the same fixed script would bring it down.
-- The depth-chart line and which job names are on screen differ at a given moment.
-- The original draws these Hugeicons glyphs with a heavier stroke (1.8–2.8); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.
-- The original's retry badge is a Hugeicons refresh icon with the attempt number; ours shows "retry N" as text.
+- Not frame-identical: the original plays a fixed script that our demo only imitates, so the depth chart and the jobs on screen differ at a given moment (too big for this pass).
+- The original's retry badge is a refresh icon plus the attempt number on a red tint; ours shows "retry N" in amber, and our demo never retries, so it can't be compared yet (do it with the scripted demo).
+- The original draws its Hugeicons glyphs with a heavier stroke (1.8–2.8); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

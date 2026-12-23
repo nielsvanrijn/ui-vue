@@ -57,6 +57,4 @@ Two limits:
 
 ## Open points
 
-- The check and "column store" icons are the closest Lucide icons; their stroke is slightly thinner than the original's custom icons.
-- The card tint was measured before the theme moved to zinc; re-check it against #1c1c1f.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The check and "column store" icons are the closest Lucide icons, with a slightly thinner stroke than the original's own glyphs (deliberate).

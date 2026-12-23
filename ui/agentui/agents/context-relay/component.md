@@ -37,4 +37,3 @@ context-relay now matches the original frame for frame: the average diff dropped
 
 - The Idle badge icon may be 1–2 px off; the original draws its own dashed ring there.
 - The 80% tick colour and the light-mode orange shimmer colour are estimates.
-- The Done tick is drawn at stroke 2.4 in the original; the Iconify glyph is 1.5, so it looks thinner at 11 px.

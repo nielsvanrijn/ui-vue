@@ -29,6 +29,8 @@ export interface CriticalSpan {
   /** Iconify name shown before the name */
   logo?: string
   logoClass?: string
+  /** Background of a small rounded tile behind the logo */
+  logoBg?: string
   detail?: string
   failed?: boolean
 }

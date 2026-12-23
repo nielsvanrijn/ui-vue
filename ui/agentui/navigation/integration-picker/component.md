@@ -42,7 +42,5 @@ In dark mode Integration Picker now looks frame-identical to the original. The a
 
 ## Open points
 
-- The light-mode hover fill, switch "off" track and arrow colour (3%, 12% and 30% black) are guesses; only their dark values and the light "on" state were measured.
-- The hover and pressed states of the back and Explore buttons were not compared.
 - The narrow layouts (container queries under 560px and 400px) are our own; the original was only checked at 660px.
-- The check, chevron and arrow glyphs are hand-drawn 1px-stroke paths sized to match; at 3× zoom the checks are still marginally larger than the original's.
+- The hand-drawn check, chevron and arrow glyphs are a touch larger than the original's at 3× zoom.

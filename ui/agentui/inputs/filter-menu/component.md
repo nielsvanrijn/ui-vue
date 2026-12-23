@@ -29,11 +29,5 @@ The whole 0.30 comes from the chip row. Headless Chrome switches between two way
 
 ## Open points
 
-- The docs-page background behind the stage differs slightly (#1d1d1d vs #1f1f21). That's outside this folder, and I left it out of the comparison.
-- Our stage has 40px padding and the original's has 45px, so our stage is 10px shorter in total. The card's position and clipping still match, because the demo's frame takes care of both.
-- Not checked:
-  - hover states, apart from what the clicks show in passing;
-  - keyboard focus rings;
-  - the "+N" overflow chip in its rolling animation (the interaction frames show "+2" the same in both);
-  - touch-sized rows (`pointer: coarse`).
-- I only compared timing at 10–15 fps. The transitions use the same durations and easing curves as the original, but they weren't measured more finely than that.
+- Not compared (the demo doesn't show them): hover states, focus rings, the "+N" chip's roll animation and touch-sized rows.
+- Transition timing was compared at 10–15 fps only; durations and easing are the source's.

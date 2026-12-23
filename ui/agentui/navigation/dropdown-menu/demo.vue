@@ -21,7 +21,6 @@ const FOLDERS = [
 
 const folderIcon = (r: Run) => FOLDERS.find(f => f.label === r.folder)?.icon ?? 'i-hugeicons-folder-01'
 
-let n = 0
 const runs = ref<Run[]>([
   { id: 'r1', name: 'Nightly evals', when: 'Today 14:02', mins: 6, secs: 32, cost: 1.84, folder: 'Evals', notify: true, order: 3 },
   { id: 'r2', name: 'Docs sync', when: 'Today 13:50', mins: 2, secs: 5, cost: 0.31, folder: 'Agents', notify: false, order: 2 },
@@ -41,24 +40,33 @@ const sortItems = computed<DropdownMenuItem[]>(() =>
   SORTS.map(s => ({ label: s.label, icon: s.icon, checked: sort.value === s.id, onSelect: () => (sort.value = s.id) })),
 )
 
+const status = ref('Open a run\'s menu – ⋯ or ↓ on it')
+
+// As on the original, the actions only report what they would do
 function runItems(r: Run): DropdownMenuItem[] {
   return [
-    { label: 'Rerun', icon: 'i-hugeicons-repeat', shortcut: '⌘R', onSelect: () => Object.assign(r, { when: 'Just now', order: 10 + ++n }) },
+    { label: 'Rerun', icon: 'i-hugeicons-repeat', shortcut: '⌘R', onSelect: () => (status.value = `Rerun queued for ${r.name}`) },
+    { label: 'Duplicate', icon: 'i-hugeicons-copy-01', shortcut: '⌘D', onSelect: () => (status.value = `${r.name} duplicated`) },
     {
-      label: 'Duplicate',
-      icon: 'i-hugeicons-copy-01',
-      shortcut: '⌘D',
-      onSelect: () => runs.value.splice(runs.value.indexOf(r) + 1, 0, { ...r, id: `${r.id}-${++n}`, name: `${r.name} copy`, order: r.order - 0.5 }),
+      label: 'Copy link',
+      icon: 'i-hugeicons-link-01',
+      shortcut: '⌘L',
+      onSelect: () => {
+        navigator.clipboard?.writeText(`${location.origin}/runs/${r.id}`).catch(() => {})
+        status.value = 'Link copied'
+      },
     },
-    { label: 'Copy link', icon: 'i-hugeicons-link-01', shortcut: '⌘L', onSelect: () => navigator.clipboard?.writeText(`${location.origin}/runs/${r.id}`).catch(() => {}) },
     {
       label: 'Move to',
       icon: 'i-hugeicons-folder-01',
       divider: true,
-      submenu: FOLDERS.map(f => ({ label: f.label, icon: f.icon, checked: r.folder === f.label, onSelect: () => (r.folder = f.label) })),
+      submenu: FOLDERS.map(f => ({ label: f.label, icon: f.icon, checked: r.folder === f.label, onSelect: () => {
+        r.folder = f.label
+        status.value = `${r.name} moved to ${f.label}`
+      } })),
     },
-    { label: 'Notify when done', icon: 'i-hugeicons-notification-03', type: 'checkbox', checked: r.notify, onSelect: () => (r.notify = !r.notify) },
-    { label: 'Delete run', icon: 'i-hugeicons-delete-02', danger: true, divider: true, onSelect: () => (runs.value = runs.value.filter(x => x !== r)) },
+    { label: 'Notify when done', icon: 'i-hugeicons-notification-03', type: 'checkbox', checked: r.notify, keepOpen: true, onSelect: () => (r.notify = !r.notify) },
+    { label: 'Delete run', icon: 'i-hugeicons-delete-02', danger: true, divider: true, onSelect: () => (status.value = `${r.name} would be deleted – kept for the demo`) },
   ]
 }
 
@@ -77,7 +85,7 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
             <button
               type="button"
               v-bind="triggerProps"
-              class="dmd-btn flex h-7 items-center gap-1 rounded-md px-2 text-[13px]/5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              class="dmd-btn dmd-sort flex h-7 items-center gap-1 rounded-md px-2 text-[13px]/5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary"
               :data-open="open || undefined"
             >
               <span class="dmd-muted font-normal">Sort:</span> {{ sortLabel }}
@@ -110,13 +118,10 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
             </template>
           </DropdownMenu>
         </li>
-        <li v-if="!runs.length" class="dmd-line dmd-muted px-4 py-6 text-center text-xs">
-          No runs left
-        </li>
       </ul>
 
-      <p class="dmd-line dmd-muted m-0 px-4 text-xs/10">
-        Open a run's menu – ⋯ or ↓ on it
+      <p class="dmd-line dmd-muted m-0 truncate px-4 text-xs/10" role="status">
+        {{ status }}
       </p>
     </section>
   </div>
@@ -153,4 +158,6 @@ const meta = (r: Run) => `${r.when} · ${r.mins}m ${String(r.secs).padStart(2, '
 .dmd-tile { background: var(--dmd-tile); color: var(--dmd-tile-ink); }
 .dmd-line { box-shadow: inset 0 0.5px 0 var(--dmd-line); }
 .dmd-btn:hover, .dmd-btn[data-open] { background: var(--dmd-hover); color: var(--dmd-ink); }
+/* The original's Sort trigger is a shade lighter than the row buttons in light mode */
+html:not(.dark) .dmd-sort:is(:hover, [data-open]) { background: rgba(0, 0, 0, 0.04); }
 </style>

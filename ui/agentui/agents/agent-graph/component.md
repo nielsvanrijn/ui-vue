@@ -27,7 +27,7 @@ Agent Graph now matches the original frame for frame in dark mode. The final ave
 
 **Remaining differences**
 - The worst-scoring frames are the original's first ~0.4 s, while it's still popping in. Our page has finished its entry animation by the time recording starts, so this is load timing rather than a visual difference.
-- The calls/min and cost numbers in the header drift slightly from the original's.
+- The calls/min and cost numbers in the header drifted from the original's; the demo now charges a call when it starts, as the original does.
 - The You glyph is my own drawing of two overlapping squares (XOR), not their path.
 - Our docs page puts the component at a fractional x position (.59 px), which shows up as faint anti-aliasing noise in the diff. That comes from the page layout outside my folder.
 
@@ -39,7 +39,6 @@ Agent Graph now matches the original frame for frame in dark mode. The final ave
 
 ## Open points
 
-- The calls/min and cost numbers in the header drift slightly from the original's.
-- The You glyph is our own drawing (two overlapping squares), not the original's path.
-- The `heatWindow` prop was removed; mention it in a changelog if anyone used it.
-- The original draws these Hugeicons glyphs with a heavier stroke (2–3); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.
+- At the loop seam the original's calls/min drops by a few calls; ours keeps counting.
+- The You glyph is our own drawing (two overlapping squares), not the original's (pro item).
+- The original draws its Hugeicons glyphs with a heavier stroke (2–3); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

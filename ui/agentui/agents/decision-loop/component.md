@@ -31,6 +31,4 @@ Changed files:
 
 ## Open points
 
-- The Intercom icon is the black `logos-intercom-icon` recoloured blue with a blend overlay; a proper blue variant would be cleaner.
-- The code icon is hand-drawn.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The Intercom tile recolours the black `logos-intercom-icon` blue with a blend overlay, and the code icon is hand-drawn (no installed glyph matches either).

@@ -30,7 +30,6 @@ Run Window now looks frame-identical to the original in dark mode. Final average
 
 ## Open points
 
-- The sweep's phase can't be lined up with the original between recordings, so frames during the run differ only in where the highlight is.
-- I did not compare hover, focus and dragging. I only checked their values (the grip bar, transition curves, and the 260ms label slide) in the DOM.
-- The sweep animates `background-position-x` and is not mirrored for right-to-left layouts. I did not check RTL against the original.
-- The label collision logic (merging into "09:00–10:00" when the window is narrow) is our own. The demo never shows that state, so I did not compare it.
+- Hover and dragging were not compared; only their values (grip bar, curves, 260 ms label slide) were checked in the DOM.
+- The sweep animates `background-position-x` and is not mirrored for right-to-left layouts.
+- The label collision logic (merging into "09:00–10:00" when narrow) is our own; the demo never shows it.

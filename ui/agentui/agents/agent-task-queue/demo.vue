@@ -38,13 +38,9 @@ function tick() {
     return
   }
   if (held.value || ++beat < BEAT / TICK) return
-  // Done: the front job leaves, the next one starts and new ones join at the back
-  const list = jobs.value.slice(1)
-  while (list.length < 3) {
-    const job = POOL[REFILL + (next % (POOL.length - REFILL))]!
-    list.push({ ...job, id: `${job.id}-${next++}` })
-  }
-  jobs.value = list
+  // Done: the front job leaves, the next one starts and one new job joins at the back
+  const job = POOL[REFILL + (next % (POOL.length - REFILL))]!
+  jobs.value = [...jobs.value.slice(1), { ...job, id: `${job.id}-${next++}` }]
   done.value++
   ticks.value = 0
   beat = 0

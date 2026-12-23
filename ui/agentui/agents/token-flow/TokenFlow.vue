@@ -615,6 +615,7 @@ onBeforeUnmount(() => {
 
 <style>
 .tflc {
+  --tflc-focus: rgb(0 96 226 / 0.7);
   --ui-tflc-k-system: #a651f0;
   --ui-tflc-k-user: #ee3e9e;
   --ui-tflc-k-agent: #0190fe;
@@ -646,6 +647,7 @@ onBeforeUnmount(() => {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 .dark .tflc, [data-theme="dark"] .tflc {
+  --tflc-focus: rgb(77 141 255 / 0.8);
   --ui-tflc-k-system: #b98af0;
   --ui-tflc-k-user: #f06db5;
   --ui-tflc-k-agent: #4fb0fe;
@@ -694,7 +696,7 @@ onBeforeUnmount(() => {
   transition: background-color 150ms ease, color 150ms ease;
 }
 .tflc-seg[aria-checked="true"] { color: var(--tflc-ink); background: var(--tflc-seg-on); }
-.tflc-seg:focus-visible, .tflc-card:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.tflc-seg:focus-visible, .tflc-card:focus-visible { outline: 2px solid var(--tflc-focus); outline-offset: 2px; }
 .tflc-badge { height: 20px; padding: 0 7.5px; border-radius: 5px; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--tflc-sub); background: color-mix(in srgb, var(--tflc-ink) 6%, transparent); white-space: nowrap; }
 .tflc-badge[data-tone="good"] { color: rgb(30 138 79); background: color-mix(in srgb, var(--ui-tflc-delivered) 14%, transparent); }
 .tflc-badge[data-tone="bad"] { color: rgb(196 50 10); background: color-mix(in srgb, var(--ui-tflc-wasted) 12%, transparent); }

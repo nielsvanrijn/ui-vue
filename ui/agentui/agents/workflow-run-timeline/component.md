@@ -38,8 +38,7 @@ In dark mode the Workflow Run Timeline now looks frame-identical to the original
 
 ## Open points
 
-- The original's agent pixel mark in the hover card uses a different glyph per finished step (for example the Draft of #1281 differs from the other Drafts). How it picks them isn't visible, so finished steps keep the legend's glyph.
-- "Upcoming run" is a fixed title for scheduled runs in the card. Another label would need a prop.
-- Light mode was only checked on the paused end frame, with and without hover. The colours read from the live page match token for token.
-- The remaining diff is mainly the now line and hatch ending a pixel apart between recordings, because the two clocks don't start at the same moment.
-- Keyboard focus styling, the `onShift` buttons, and scroll fades on narrow widths were not compared: the original's demo doesn't show them.
+- The hover card's agent pixel mark differs per finished step in the original; how it picks them isn't visible, so ours keeps the legend glyph.
+- "Upcoming run" is a fixed title for scheduled runs in the card; another label would need a prop.
+- Light mode was only checked on the paused end frame, with and without hover.
+- The `onShift` buttons and the scroll fades on narrow widths were not compared.

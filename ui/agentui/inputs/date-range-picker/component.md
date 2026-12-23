@@ -50,9 +50,8 @@ Static pairs:
 
 ## Open points
 
-- **Start-day blur:** the largest leftover diff is the original's start day ("17"). After its pop animation it stays slightly blurred and grey on the original, which looks like a compositing artefact in the browser. Ours renders it crisp.
-- **Calendar icon:** the original's calendar is a single compact path. Ours is Lucide's `calendar` at 14px, which has taller binder ticks. The difference is about a pixel.
-- **Not checked:** hover and focus colours, the preview band while choosing an end day, the month slide animation and the open/close transition. The original's demo doesn't show these.
-- **Today text colour:** blue for a today that isn't an end day, the same in both themes. The original never shows that state, so it's a guess.
-- **Compact layout:** compared by measured layout only, not pixel diffs. The original scrolls the active preset chip into view; ours starts the row at "Today". The touch sizes were not compared.
-- **Hidden month and keyboard:** in the compact layout the first month is hidden. When the focused day sits in it, Tab skips the grid. Not checked against the original.
+- The original's start day stays slightly blurred after its pop (a compositing artefact); ours stays crisp (deliberate).
+- The calendar icon is Lucide's, about a pixel taller in the ticks than the original's own glyph.
+- The blue "today" text for a non-end day is a guess; the original never shows that state (pro).
+- Not compared (the demo doesn't show them): hover and focus colours, the end-day preview band, the month slide and the open/close transition.
+- Compact layout: the original scrolls the active preset chip into view, ours starts at "Today"; Tab skips the grid when the focused day is in the hidden month. Left for the narrow-layout round.

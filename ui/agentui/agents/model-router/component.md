@@ -42,8 +42,6 @@ Model Router now looks frame-identical to the original in dark mode, and the lig
 
 ## Open points
 
-- **Light-mode guesses:** the dirty-state "−44% vs live" pill colours and the open menu's colours and shadow in light mode are guesses; only dark mode was measured.
-- **Price roll:** when the strategy changes, the original rolls the price digits. Ours tweens the number instead; mid-change frames will differ.
-- **Menu focus:** with the menu open, the original shows a focus ring on the selected item. Ours marks the keyboard cursor with a fill only.
-- **Not compared:** hover dimming and the narrow container layouts (stacked top row, p95 column hidden).
-- **Card background:** in dark mode the background is our token mix (#1c1c1f), one level off the original's #1c1c1e.
+- When the strategy changes the original rolls the price digits; ours tweens the number, so mid-change frames differ.
+- Hover dimming and the narrow layouts (stacked top row, p95 column hidden) were not compared.
+- In dark mode the card is our token mix (#1c1c1f), one level off the original's #1c1c1e (theme choice).

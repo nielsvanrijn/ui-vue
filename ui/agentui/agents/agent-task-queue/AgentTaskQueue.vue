@@ -38,7 +38,7 @@ const RING = 2 * Math.PI * 6.5
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import TaskQueueMark from './TaskQueueMark.vue'
 import TaskQueueRoll from './TaskQueueRoll.vue'
 
@@ -100,6 +100,10 @@ function setHeld(value: boolean) {
   props.onHoldChange?.(value)
 }
 onBeforeUnmount(() => setHeld(false))
+// Nothing left to list: fold back to the stack, which also lifts the hold
+watch(() => props.jobs.length, (n) => {
+  if (n <= 1) setOpen(false)
+})
 
 const front = computed(() => props.jobs[0])
 const finished = computed(() => props.progress >= 1)

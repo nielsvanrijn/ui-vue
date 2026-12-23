@@ -23,6 +23,5 @@ Own build from the original's public docs and its rendered page. The colour sets
 
 ## Open points
 
-- The fold shapes differ from the original's: it is a different noise field, so no frame matches one to one.
-- The accent pockets come and go at other moments than in the original, and on some stretches of the loop they grow larger.
-- The regulator needs one loop to settle, so the very first loop differs slightly from the ones after it.
+- Own shader with a different noise field: fold shapes and the timing and size of the accent pockets differ from the original.
+- The regulator needs one loop to settle, so the first loop differs slightly from later ones.

@@ -424,8 +424,8 @@ onBeforeUnmount(() => {
 }
 /* The old footer text goes at once; the new one rises in */
 .cmk-swap-leave-active { display: none; }
-.cmk-swap-enter-active { transition: opacity 260ms cubic-bezier(0.23, 1, 0.32, 1), transform 260ms cubic-bezier(0.23, 1, 0.32, 1); }
-.cmk-swap-enter-from { opacity: 0; transform: translateY(3px); }
+.cmk-swap-enter-active { animation: cmk-swap-in 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes cmk-swap-in { from { opacity: 0; transform: translateY(3px); } }
 @media (pointer: coarse) { .cmk-input { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) {
   .cmk *, .cmk-swap-enter-active { animation: none !important; transition: none !important; }

@@ -33,4 +33,4 @@ Dark and light at 1440 × 900: mean grey difference 0.17 and 0.15. Tone, length 
 
 ## Open points
 
-- The invalid-address styling (a red hairline) is ours.
+- The invalid-address styling (a red hairline) is ours; the original's wasn't seen.

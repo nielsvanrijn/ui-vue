@@ -60,9 +60,6 @@ In dark mode the frames now match the original. The final average diff over 150 
 
 ## Open points
 
-- The docs page places the component at a fractional x (~.59px), so text and 1px lines render half a pixel soft. This causes most of the diff that remains on still frames.
-- The original draws its step icons itself; ours are Lucide. Extract, Check and Infer look nearly the same. Route (rotated `split`) has diagonal arrowheads where the original's are horizontal. The tick and the pause icon are slightly different shapes.
-- I guessed these in light mode: the colours of the working light (it only shows while a card works) and the spinner's colour.
-- The info trays (click a card) and the run picker (shown while paused) follow the original's size, colour and clip reveal. I only checked them against the original's DOM, not frame by frame.
-- I didn't check the stacked layout under 720px against the original.
-- The shimmer's direction and speed are a guess (1.4s, linear).
+- The step icons are Lucide stand-ins for the original's own glyphs: Route (rotated `split`) has diagonal arrowheads, and the tick and pause differ slightly.
+- Guessed: the light-mode working light and spinner colours, and the shimmer's direction and speed (1.4 s linear).
+- Not compared with the original frame by frame: the info trays and the run picker (checked against the DOM only), and the stacked layout under 720 px.

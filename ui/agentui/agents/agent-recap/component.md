@@ -24,5 +24,4 @@ Their component doesn't move after load. Both versions open with the same replay
 
 ## Open points
 
-- The light still diff is 3.26, higher than dark; mostly antialiasing from the fractional position.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

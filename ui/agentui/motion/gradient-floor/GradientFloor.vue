@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
   isolation: isolate;
   overflow: hidden;
   container-type: inline-size;
-  background: var(--gfl-bg);
+  background: var(--ui-gf-bg, var(--gfl-bg));
 }
 .dark .gfl { --gfl-bg: #111113; }
 

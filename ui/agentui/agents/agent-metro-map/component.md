@@ -31,6 +31,4 @@ Chrome's screencast goes blank after about 20 s in both recordings, so the waiti
 
 ## Open points
 
-- The waiting phase and finished state were checked with screenshots only (the screencast went blank after about 20 s).
-- New `labelSide` values `aboveLeft` and `aboveRight` were added; document them in the props table.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

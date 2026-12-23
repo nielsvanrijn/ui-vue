@@ -27,14 +27,14 @@ const props = withDefaults(defineProps<{
   title?: string
   /** Left out, a sample that follows the clock */
   agents?: AwlAgent[]
-  /** Runs yesterday up to the same time */
+  /** Runs yesterday up to the same time; left out, today's runs scaled as in the sample */
   runsYesterday?: number
   /** Where now stands, epoch ms – the clock by default */
   now?: number
   loading?: boolean
   /** No agent ran today */
   empty?: boolean
-}>(), { title: 'Workload', runsYesterday: 2684 })
+}>(), { title: 'Workload', runsYesterday: undefined })
 
 const emit = defineEmits<{ navigate: [label: string] }>()
 
@@ -59,7 +59,10 @@ const list = computed(() => (props.empty ? [] : props.agents ?? sampleAgents(now
 
 const sum = (a: number[] = []) => a.reduce((n, v) => n + v, 0)
 const runsToday = computed(() => sum(list.value.map(a => sum(a.runs))))
-const change = computed(() => (props.runsYesterday ? Math.round(((runsToday.value - props.runsYesterday) / props.runsYesterday) * 100) : 0))
+// Yesterday up to the same time follows the time of day: 2684 runs at the first render's hour
+const YESTERDAY_RATIO = 2684 / sum(sampleAgents(Math.floor(FIRST_HOUR * 2)).map(a => sum(a.runs)))
+const runsYesterday = computed(() => props.runsYesterday ?? runsToday.value * YESTERDAY_RATIO)
+const change = computed(() => (runsYesterday.value ? Math.round(((runsToday.value - runsYesterday.value) / runsYesterday.value) * 100) : 0))
 const busiest = computed(() => {
   const perHour = Array.from({ length: 24 }, (_, h) => sum(list.value.map(a => (a.runs?.[h * 2] ?? 0) + (a.runs?.[h * 2 + 1] ?? 0))))
   const max = Math.max(0, ...perHour)

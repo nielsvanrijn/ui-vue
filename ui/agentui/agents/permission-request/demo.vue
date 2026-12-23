@@ -139,7 +139,7 @@ const liveNow = computed(() => (touched.value ? undefined : now.value))
           ]"
         >
           <template #avatar>
-            <UIcon name="i-simple-icons-googlegemini" class="size-4 text-[#1c6dff]" />
+            <UIcon name="i-simple-icons-googlegemini" class="size-4 bg-linear-to-tr from-[#1c72ff] to-[#4462ff]" />
           </template>
         </PermissionRequest>
       </div>

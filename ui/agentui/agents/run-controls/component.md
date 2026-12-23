@@ -37,7 +37,7 @@ In dark mode, Run Controls now looks frame-identical to the original. Before thi
 
 ## Open points
 
-- The Resume play icon, the Queue button icon and the steer icon in the send button were not seen on the original; they keep their earlier glyphs.
-- Stopped and error states, Resume and Dismiss, the steer/queue buttons and the permission menu don't appear in the demo loop, so I only matched them through the shared button styles. I didn't measure them against the original.
-- I checked light mode on the final Done state only.
-- How fast the text streams in the original varies from frame to frame. Ours streams at a steady rate, so mid-stream frames match the original's text length only on average.
+- The Resume, Queue and steer icons were not seen on the original and keep their earlier glyphs.
+- Stopped and error states, Resume/Dismiss, the steer/queue buttons and the permission menu are not in the demo loop and were matched only through shared button styles.
+- Light mode was checked on the final Done state only.
+- The original streams text at a varying rate; ours streams steadily, so mid-stream text length matches only on average.

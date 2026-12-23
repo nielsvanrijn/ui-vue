@@ -34,8 +34,5 @@ The menu itself was already pixel-identical in size and colour: panel 186×225, 
 
 ## Open points
 
-- The original's plain folder and its Archive glyph (stacked trays) are not in the free Hugeicons set; `folder-01` and `archive-04` are the closest. The trigger chevron and "⋯" are 1.8 strokes in the original, 1.5 in ours.
-- The open animation is the same CSS as the original (220 ms scale and fade), but I didn't compare it frame by frame. The recordings start after the first open, so only the reopen was matched.
-- Hover colour on the Sort trigger is a guess (the same 7% fill as the open "⋯" button). The original showed no hover state in the recordings.
-- I didn't check what Rerun, Duplicate and Delete do in the original. Ours keeps the earlier behaviour: Rerun moves the run to the top as "Just now", Duplicate inserts a copy, and Delete removes the run.
-- The docs page is wider than the original (882 vs 846px). The card is centred in both, so the crop is centred too.
+- The original's plain folder and stacked-tray Archive are not in the free Hugeicons set (`folder-01`, `archive-04` stand in); its chevron and "⋯" are 1.8 stroke, ours 1.5.
+- The first open animation was not compared frame by frame; only the reopen was matched.

@@ -271,7 +271,7 @@ function msgLabel(m: SeqMessage) {
               v-for="(s, j) in l.segs"
               :key="j"
               class="sqn-life absolute w-px"
-              :style="{ left: `${cx(l.col)}px`, top: `${s.top}px`, height: `${s.bottom - s.top}px` }"
+              :style="{ left: `${cx(l.col) - 0.5}px`, top: `${s.top}px`, height: `${s.bottom - s.top}px` }"
             />
           </template>
 
@@ -464,7 +464,7 @@ function msgLabel(m: SeqMessage) {
   --sqn-mix: #000;
   --sqn-person: rgb(0 0 0 / 0.88);
   --sqn-tool: rgb(0 0 0 / 0.45);
-  --sqn-blue: #0a6fd1;
+  --sqn-blue: rgb(0 109 203 / 0.95);
   --sqn-red: #f04438;
   --sqn-amber: #d97706;
   --sqn-a1: rgb(0 96 226 / 0.78);
@@ -485,7 +485,7 @@ function msgLabel(m: SeqMessage) {
   --sqn-mix: #fff;
   --sqn-person: rgb(255 255 255 / 0.9);
   --sqn-tool: rgb(255 255 255 / 0.5);
-  --sqn-blue: #68b2f0;
+  --sqn-blue: #6cbcff;
   --sqn-red: #ff6b61;
   --sqn-amber: #fbbf24;
   --sqn-a1: rgb(77 141 255 / 0.85);

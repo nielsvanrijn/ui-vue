@@ -35,12 +35,10 @@ Bars: done / running / waiting / failed in the agent's colour (running with a sw
 
 ## Checked
 
-Compared at 1440×900 with the original's full-screen page in dark and light: the start (five runs), the waiting run with its Approve card, the failed run with Retry, a blocked and queued runs, after Approve and Retry, and the Loading and Empty states. Header, row grid (250px names, 32px rows), axis ticks, dashed grid, now line with its dot, bar and label colours, panel layout (badge, dl, note card, steps with dots and line, handoffs) match closely. Motion was compared frame by frame (screenshot sequences and running animations, dark and light): the sample's clock, the order and moments runs start, wait and fail, the bar grow, the running sweep and glow, the live dot and the row entrance follow the original.
+Compared at 1440×900 with the original's full-screen page in dark and light: the start (four runs), the waiting run with its Approve card, the failed run with Retry, a blocked and queued runs, after Approve and Retry, and the Loading and Empty states. Header, row grid (250px names, 32px rows), axis ticks, dashed grid, now line with its dot, bar and label colours, panel layout (badge, dl, note card, steps with dots and line, handoffs) match closely. Motion was compared frame by frame (screenshot sequences and running animations, dark and light): the sample's clock, the order and moments runs start, wait and fail, the bar grow, the running sweep and glow, the live dot and the row entrance follow the original.
 
 ## Open points
 
-- The sample is our own script with the original's runs and titles; it runs 1.6× faster than real time, as the original's preview does. A run that waits on you in the sample decides itself after about 5 s so the sample keeps playing (the original's preview does the same); real runs never do.
-- Refund and Carrier show as queued before they start; the original only adds them when they start.
-- Rows reorder by start time; a blocked run sits at now and so stays at the bottom.
-- Running agent marks twinkle all nine squares (Handoff Swimlanes' `AgentMark`), as the original does.
-- On narrow widths the names column slims (container query) and below 480px only "needs you" and "failed" keep their label; not compared against the original at those sizes.
+- The sample is our own script with the original's runs and titles (pro item, its script isn't public).
+- Rows sort by start time, so a blocked run sits at now and stays at the bottom; not checked against the original.
+- On narrow widths the names column slims and below 480px only "needs you" and "failed" keep their label; not compared (narrow-layout round).

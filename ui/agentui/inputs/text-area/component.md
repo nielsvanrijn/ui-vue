@@ -18,7 +18,5 @@ Text Area was already frame-identical to the original, so I changed no code. Ove
 
 ## Open points
 
-- **Icons:** the expand toggle now uses `i-hugeicons-arrow-expand-01` and `i-hugeicons-minimize`. The original draws its own simplified, slightly heavier (1.6) versions; its expand arrows have a wider gap in the middle.
-- I couldn't compare the error, read-only and disabled states, because the original demo doesn't show them. They follow the MIT source's values but were not checked against the live page.
-- I didn't check touch screens, where the field uses 16px text, larger hit targets and 42px end padding.
-- Hover and focus frames include the box-shadow fade (140ms). They were caught at the same moment, but frames in the middle of that fade weren't compared one to one.
+- The expand/minimise icons are Hugeicons at 1.5; the original draws its own heavier (1.6) versions with a wider gap between the arrows. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
+- Not compared (the demo doesn't show them): the error, read-only and disabled states, and touch sizes.

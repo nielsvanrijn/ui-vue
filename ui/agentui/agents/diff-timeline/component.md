@@ -64,8 +64,7 @@ The finished state differs by 0.44 on the card in dark mode and 0.44 in light mo
 
 ## Open points
 
-- The hover popover was checked only against the original's text, not frame by frame. Its layout and row spacing are my own.
-- The original swaps count digits through a hidden duplicate span, probably a rolling-number effect. I didn't build it: in the recordings, the numbers just change.
-- The glow keyframes are a fit from a few samples: scale 0.5→1.3, opacity 0.32→0. The twinkle phase at the start of live mode is a guess.
-- In both recordings the screencast stops updating at the end of the run, so the "Done" state was compared with screenshots instead.
-- Narrow containers (the `@container` rules for short counts and hidden folders) and the light-mode animation were not compared.
+- The hover popover's layout and row spacing are our own; only its text was checked.
+- Owner decision: the original rolls its count digits; ours swaps them, which looks the same in the recordings.
+- Guessed: the glow keyframes (scale 0.5→1.3, opacity 0.32→0) and the twinkle phase at the start of live mode.
+- Not compared with the original: narrow containers (short counts, hidden folders) and the light-mode animation.

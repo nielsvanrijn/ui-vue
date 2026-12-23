@@ -21,5 +21,4 @@ Screenshots of the preview at 1400px (dark and light) and 420px (stacked layout)
 
 ## Open points
 
-- Logos are Iconify icons instead of the original's inline SVGs; the Google Drive and Gmail marks differ slightly in drawing.
-- Dark mode follows the `.dark` class only (the original also accepts `data-theme="dark"`).
+- Logos are Iconify icons; the Google Drive and Gmail marks differ slightly from the original's (own logos).

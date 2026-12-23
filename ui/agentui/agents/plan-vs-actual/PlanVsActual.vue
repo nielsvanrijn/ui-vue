@@ -477,7 +477,7 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 .pvac-rows { position: relative; padding-bottom: 4px; }
 .pvac-row { position: relative; display: grid; grid-template-columns: var(--pvac-name-w) minmax(0, 1fr); column-gap: 14px; height: 32px; padding: 0 16px; outline: none; transition: background-color 140ms, opacity 200ms; }
 .pvac-row[data-dim] { opacity: 0.35; }
-.pvac-row:focus-visible { box-shadow: inset 2px 0 0 var(--ui-pvac-focus); }
+.pvac-row:focus-visible { outline: 2px solid var(--ui-pvac-focus); outline-offset: -2px; }
 .pvac-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pvac-state { display: grid; place-items: center; width: 16px; height: 14px; flex-shrink: 0; color: var(--ui-pvac-muted); transition: color 240ms; }
 .pvac-state svg { animation: pvac-pop 240ms var(--ui-pvac-ease) backwards; }

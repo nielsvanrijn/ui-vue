@@ -37,6 +37,6 @@ Full-screen page at 1440 × 900 in dark and light: default table, an account ope
 
 ## Open points
 
-- Company marks are our own (tinted Hugeicons glyphs on a card tile), not the original's logos.
-- On phones Found does not drop out yet; the table scrolls sideways.
-- Add to list only toggles a local state.
+- Company marks are our own tinted Hugeicons glyphs on a card tile, not the original's logos (deliberate).
+- On phones Found doesn't drop out yet; the table scrolls sideways (narrow-layout round).
+- Add to list only toggles a local state (no list behind the sample).

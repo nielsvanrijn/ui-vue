@@ -52,8 +52,7 @@ In dark mode the frames now look identical to the original. The light-mode pair 
 
 ## Open points
 
-- The docs page places the component at a fractional x (about .59px). That softens text and 1px lines and accounts for most of the ~1.1 diff left on still frames.
-- Footer and card icons still on Lucide stand-ins: Words (`i-lucide-text`, 3 lines; the original has 4), Report (`file-text`) and Dig deeper (`telescope`); the original's glyphs there have no exact match in the free Hugeicons set.
-- The intercom tile in the original shows a smaller white glyph on a full blue tile. Ours uses the simple-icons glyph across the whole tile.
-- The text shimmer colours, and the timing between our first run and the original's after-reset run (their reset waits about 0.7s before section 1 closes), are close guesses. I didn't measure the light-mode shimmer.
-- Not compared: hover card, keyboard focus states, the stopped state and narrow layouts. None of these show in the original's demo.
+- Footer and card icons are Lucide stand-ins: Words (`text`, 3 lines against 4), Report (`file-text`) and Dig deeper (`telescope`); the free Hugeicons set has no exact match.
+- The Intercom tile in the original has a smaller white glyph on a full blue tile; ours fills the tile with the Simple Icons glyph.
+- Guessed: the text shimmer colours (light mode not measured) and the timing against the original's after-reset run.
+- Not compared with the original: the hover card, keyboard focus, the stopped state and narrow layouts.

@@ -14,6 +14,6 @@ The port was already faithful: card size, header, rows, guides, chevrons, colour
 
 ## Open points
 
-- **Folder glyphs:** the original's closed folder has an inner line and its open folder an arrow; neither is in the free set, so ours use `folder-01` and `folder-open`.
-- **Stroke:** the original draws the chevron at 2px and the file glyphs at 1.6px; Iconify's Hugeicons are 1.5px, so ours are slightly thinner.
-- **Not checked:** hover, focus ring, keyboard navigation and type-ahead were compared in the source but not on recordings. Coarse-pointer sizes (36px rows) were not checked either.
+- Folder glyphs are `folder-01` and `folder-open`; the original's (an inner line, an arrow) are not in the free set.
+- Iconify's Hugeicons have a 1.5px stroke; the original's chevron is 2px and its file glyphs 1.6px.
+- Not compared on recordings: hover, focus ring, keyboard navigation, type-ahead, coarse-pointer (36px) rows.

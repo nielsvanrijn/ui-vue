@@ -361,6 +361,7 @@ watch(() => props.queries.length, (len) => {
 
 <style>
 .rkl {
+  --rkl-focus: rgb(0 96 226 / 0.7);
   --rkl-bg: #fff;
   --rkl-tray: rgb(0 0 0 / 0.03);
   --rkl-tray-ring: rgb(0 0 0 / 0.08);
@@ -387,6 +388,7 @@ watch(() => props.queries.length, (len) => {
   -webkit-font-smoothing: antialiased;
 }
 :where(.dark, [data-theme="dark"]) .rkl {
+  --rkl-focus: rgb(77 141 255 / 0.8);
   --rkl-bg: #1c1c1e;
   --rkl-tray: rgb(255 255 255 / 0.04);
   --rkl-tray-ring: rgb(255 255 255 / 0.14);
@@ -419,7 +421,7 @@ watch(() => props.queries.length, (len) => {
 .rkl-pill[data-tone="gray"] { background: var(--rkl-track-bg); color: var(--rkl-muted); }
 .rkl-icon { color: var(--rkl-dimmed); outline: none; transition: background-color 150ms ease; }
 .rkl-icon:hover { background: var(--rkl-hover); }
-.rkl-icon:focus-visible { box-shadow: 0 0 0 1.5px var(--rkl-ring); }
+.rkl-icon:focus-visible { outline: 2px solid var(--rkl-focus); outline-offset: 2px; }
 
 .rkl-scroll[data-fade] { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
 .rkl-list { outline: none; }
@@ -436,8 +438,7 @@ watch(() => props.queries.length, (len) => {
 .rkl-row[data-reading] { background: color-mix(in srgb, var(--rkl-kept) 60%, transparent); }
 .rkl-row[data-kept] { background: var(--rkl-kept); box-shadow: var(--rkl-shadow); }
 .rkl-row[data-faded] { opacity: 0.55; }
-.rkl-row:focus-visible { box-shadow: inset 0 0 0 1.5px var(--rkl-ring); }
-.rkl-row[data-kept]:focus-visible { box-shadow: inset 0 0 0 1.5px var(--rkl-ring), var(--rkl-shadow); }
+.rkl-row:focus-visible { outline: 2px solid var(--rkl-focus); outline-offset: -2px; }
 
 .rkl-track { background: var(--rkl-track-bg); }
 .rkl-bar {

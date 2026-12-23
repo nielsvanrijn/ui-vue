@@ -15,7 +15,7 @@ const issues: AgentIssue[] = [
     text: 'New accounts failed to create sessions once the signing key rotated. Triage found the cause and is testing the fix.',
     priority: 'high',
     users: 78,
-    owner: { id: 'triage', name: 'Triage', color: '#4d8dff', pattern: '000101111', working: true },
+    owner: { id: 'triage', name: 'Triage', color: 'var(--aisd-triage)', pattern: '000101111', working: true },
   },
   {
     id: 'csv',
@@ -80,7 +80,7 @@ const issues: AgentIssue[] = [
 </script>
 
 <template>
-  <div class="grid justify-items-center gap-6">
+  <div class="aisd grid justify-items-center gap-6">
     <div role="radiogroup" aria-label="Variant" class="aisd-seg flex items-center gap-0.5 rounded-lg p-0.5">
       <button
         v-for="v in (['stack', 'cycle'] as const)"
@@ -100,6 +100,9 @@ const issues: AgentIssue[] = [
 </template>
 
 <style>
+/* The original's Triage mark is a darker blue (#0060e2 at 78%) in light mode */
+.aisd { --aisd-triage: rgb(0 96 226 / 0.92); }
+.dark .aisd { --aisd-triage: #4d8dff; }
 .aisd-seg { background: rgb(0 0 0 / 0.04); color: rgb(0 0 0 / 0.5); }
 .aisd-on { background: #fff; color: rgb(0 0 0 / 0.88); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.08); }
 .dark .aisd-seg { background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.5); }

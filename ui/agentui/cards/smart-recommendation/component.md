@@ -29,6 +29,6 @@ The "Alternative" pill, the "Recommended" tag, the chosen-option fill, the accep
 
 ## Open points
 
-- The original's docs stage keeps a fixed height and centres the card again when it collapses. Our docs stage shrinks with the card instead, so the collapsed card sits higher on the page. That comes from the docs page and is outside this folder.
-- The footer signal bars stay grey at every level in both versions. The level colour only applies to the bars in the menu, because the `data-level` attribute sits on the signal wrapper, not on the bars' parent. We kept this to stay identical to the original. Moving `data-level` onto the bars would light them up.
-- I compared the motion only at about 10 fps, which covers the menu drop, the swap fade, the fold and the chevron rotation. I did not check hover, press or focus states frame by frame.
+- The original's stage keeps a fixed height and re-centres the collapsed card; ours shrinks with it (needs `DemoStage`).
+- The footer signal bars stay grey at every level, as in the original (its `data-level` sits on the wrapper); lighting them is the owner's call.
+- Hover, press and focus states were not compared frame by frame.

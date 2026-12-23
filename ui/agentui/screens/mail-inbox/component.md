@@ -42,6 +42,6 @@ Motion was compared frame by frame against the original in dark and light (frame
 
 ## Open points
 
-- No row menu (Shift+F10 / right click: read, star, label, move to a group, snooze, archive, delete).
-- On phones the rows do not stack yet; the table scrolls.
+- No row menu (Shift+F10 / right click: read, star, label, move, snooze, archive, delete); too big for this pass.
+- On phones the rows don't stack; the table scrolls (narrow-layout round).
 - Forward and Attach a file have no action.

@@ -31,10 +31,6 @@ Three opt-in props, for screens whose original draws its own modal (Kanban's Cre
 
 ## Open points
 
-- **Icon stroke:** the original draws its Hugeicons with a heavier stroke (1.6 on the row icons, 1.9 on the close cross) than the Iconify glyphs (1.5).
-- **Headless Chrome render:** in headless Chrome, both versions paint the open dialog faintly underneath the list text once its entry animation has finished. It comes from the shared CSS: the panel's `dlg-in` animation combined with `container: dlg / size` on the layer. Turning off either one renders the dialog normally. It's identical on both sites, but worth checking in a normal desktop Chrome. If it shows there too, a fix in `DialogLayer.vue` (for example no size container while not needed) would make ours differ from the original.
-- **Alert position:** the modal alert is centred in the viewport. On our docs page the frame can't scroll to the middle of the viewport (the page is too short), so the alert sits higher relative to the frame than on the original. That's down to the docs page; the alert's own layout is identical.
-- **Not checked:**
-  - Save with an edited name on the original (the test typed into a different field).
-  - The phone sheet layout below 520px.
-  - The hover and press states.
+- Iconify Hugeicons are 1.5 stroke; the original draws 1.6 on rows and 1.9 on the close cross.
+- The modal alert sits higher relative to the frame because our docs page is too short to scroll the frame to mid-viewport. Needs a change outside this folder (docs page).
+- Not compared: saving an edited name on the original, the phone sheet below 520px, and hover/press states.

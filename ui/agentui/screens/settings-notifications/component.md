@@ -30,5 +30,4 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 ## Open points
 
-- The quiet-hours From / to row, the time lists and the toast copy are our own. The original's quiet hours were only seen switched off.
-- The toasts after picking a channel are our own.
+- The quiet-hours From / to row, the time lists and all toast copy are our own; the original was only seen with quiet hours off.

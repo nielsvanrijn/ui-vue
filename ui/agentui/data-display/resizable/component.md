@@ -16,5 +16,4 @@ Resizable now looks frame-identical to the original in dark mode, and the light-
 
 ## Open points
 
-- The demo has no motion besides the spinner, so no drag, keyboard or collapse states were compared frame by frame; their CSS (hover line, focus ring, snap transition) is ported 1:1 from the clean source.
-- Touch (`pointer: coarse`) and forced-colours styles were not checked visually.
+- Not compared frame by frame: dragging, keyboard and collapse (the demo has no motion besides the spinner), touch and forced-colours styles. Their CSS is ported 1:1 from the clean source.

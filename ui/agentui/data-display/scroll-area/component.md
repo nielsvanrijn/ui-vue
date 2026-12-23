@@ -15,5 +15,4 @@ The component (`ScrollArea.vue`) already matched the original's layout and behav
 
 ## Open points
 
-- Thumb dragging and paging by pressing the track were not compared frame by frame. Their code is the MIT logic ported one-to-one.
-- Hover in the headless browser did not bring up the bar on either side. The hover fade-in was only checked through the scroll-triggered states.
+- Not compared frame by frame: thumb dragging, paging on the track, and the hover fade-in (headless hover didn't show the bar on either side). The logic is the MIT source ported 1:1.

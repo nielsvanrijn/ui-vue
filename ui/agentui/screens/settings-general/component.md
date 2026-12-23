@@ -30,4 +30,4 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 ## Open points
 
 - What happens after the deletion (redirect, toast copy) is our own.
-- The Loading shape of the context field is our guess; the original's Loading state wasn't captured below the fold.
+- The Loading shape of the context field is a guess; the original's Loading state wasn't captured below the fold.

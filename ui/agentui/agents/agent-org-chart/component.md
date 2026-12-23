@@ -26,6 +26,4 @@ Agent Org Chart now looks frame-identical to the original in dark mode. The aver
 
 ## Open points
 
-- The avatars are local portraits from `ui/agentui/portraits/`; the original uses its own pictures.
-- Sub-pixel text-width differences under 1 px.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The avatars are local portraits from `ui/agentui/portraits/`, not the original's pictures (deliberate).

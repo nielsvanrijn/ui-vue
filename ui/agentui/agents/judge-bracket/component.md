@@ -44,8 +44,6 @@ Judge Bracket now looks frame-identical to the original in dark mode. The final 
 
 ## Open points
 
-- The original's Gemini logo is a blue-to-violet gradient. Ours is flat blue, because none of the installed Gemini icons has that gradient.
-- The champion's trophy is Lucide's trophy with a filled cup. The original's glyph is slightly different.
-- The shine sweep and the slide-in were matched by eye from frames: the background size of the shine and the exact blur and start offset are guesses.
-- I didn't compare hover, the pinned state (other matches at 45%), the keyboard focus ring or the narrow list layout below 560 px frame by frame. The pinned opacity was measured on the live page.
-- Transition frames, right when a verdict lands, still differ for one frame. In the original the names flash fully transparent for a moment when the shine stops; ours fades them back too, but the 100 ms sampling rarely hits the same moment.
+- The champion's trophy is Lucide's trophy with a filled cup; the original's glyph is slightly different.
+- Guessed by eye: the shine sweep's background size, blur and start offset, and the slide-in.
+- Not compared with the original frame by frame: hover, the pinned state, the focus ring and the narrow list layout below 560 px.

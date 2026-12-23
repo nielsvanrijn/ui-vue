@@ -21,4 +21,4 @@ agent-time-split now looks frame-identical to the original in dark mode, and the
 
 ## Open points
 
-- The default header icon is a hand-drawn stopwatch SVG because no Lucide icon matched; an `icon` prop overrides it.
+- The default header icon is our own stopwatch drawing, because no Lucide icon matched; the `icon` prop overrides it (deliberate).

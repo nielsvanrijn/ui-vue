@@ -23,5 +23,4 @@ The Breadcrumb component's own styles, sizes and colours already matched the cle
 
 ## Open points
 
-- **Animation:** the menu's open animation and the current crumb's slide-in were only checked as end states, not frame by frame.
-- **Not compared:** hover and focus states, and the menu opening upwards near the bottom of the window.
+- Not compared frame by frame: the menu's open animation and the current crumb's slide-in (end states match). Hover, focus and the upward menu were not compared.

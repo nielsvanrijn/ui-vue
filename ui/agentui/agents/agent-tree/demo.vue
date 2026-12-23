@@ -6,6 +6,8 @@ import AgentTree, { type TreeAgent, type TreeBrandIcon } from './AgentTree.vue'
 const SPEED = 8
 const LOOP = 18.5
 const FOLD_AT = 72
+// The original opens the folded branch again before the run ends
+const UNFOLD_AT = 127
 const HUBSPOT: TreeBrandIcon = { icon: 'i-simple-icons-hubspot', color: '#FF7A59' }
 
 interface Step {
@@ -36,7 +38,6 @@ const STEPS: Step[] = [
 ]
 
 const t = ref(0)
-const round = ref(0)
 
 function snapshot(at: number): TreeAgent {
   const nodes = new Map<string, TreeAgent>()
@@ -70,11 +71,11 @@ onMounted(() => {
     if (real >= LOOP) {
       start += LOOP * 1000
       real -= LOOP
-      round.value++
       collapsed.value = []
     }
     t.value = real * SPEED
     if (t.value >= FOLD_AT && !collapsed.value.includes('research') && t.value < FOLD_AT + 1) collapsed.value = ['research']
+    if (t.value >= UNFOLD_AT && collapsed.value.includes('research') && t.value < UNFOLD_AT + 1) collapsed.value = []
   }, 50)
 })
 onBeforeUnmount(() => clearInterval(timer))
@@ -82,6 +83,6 @@ onBeforeUnmount(() => clearInterval(timer))
 
 <template>
   <div class="mx-auto min-h-[590px] w-full max-w-190">
-    <AgentTree :key="round" v-model:collapsed="collapsed" :root="run" :now="t * 1000" />
+    <AgentTree v-model:collapsed="collapsed" :root="run" :now="t * 1000" />
   </div>
 </template>

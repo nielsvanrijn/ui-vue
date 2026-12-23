@@ -23,6 +23,5 @@ Rendered DOM and computed styles in light and dark (composer body and write area
 
 ## Open points
 
-- Icons are Iconify (Hugeicons plus sign, pointing hand, mic, arrow, folder; logos for Gmail, Slack, ClickUp); the original's approval and folder marks are drawn differently.
-- The cursor is our own white hand with a dark outline, drawn from the Lucide pointer.
-- With `mirror` set to `false` the guide and cursor follow the left edge; that layout was not compared against the original.
+- Icons and the cursor are Iconify / our own drawing; the original's approval and folder marks and its hand differ (own glyphs).
+- `mirror: false` (guide and cursor on the left edge) was not compared against the original.

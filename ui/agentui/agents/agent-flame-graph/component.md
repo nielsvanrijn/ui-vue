@@ -48,4 +48,5 @@ The worst single frames (1.8–2.2) are the frames caught mid-glide when the tim
 **Icons (Hugeicons):** the Run play icon is `i-hugeicons-play` and the search icon `i-hugeicons-search-01`, as in the original.
 
 ## Open points
-- The original draws these Hugeicons glyphs with a heavier stroke (2); the Iconify glyphs use the set's 1.5 at 24px, so they look slightly thinner at this size.
+
+- The original draws its Hugeicons glyphs with a heavier stroke (2); Iconify renders them at the set's 1.5, so ours look slightly thinner (needs a shared stroke override outside this folder).

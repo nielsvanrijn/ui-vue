@@ -321,7 +321,7 @@ function color(name: string) {
         </span>
         <span :key="dragging" class="dz-in block font-medium text-(--dz-text)">
           <template v-if="dragging">Release to upload {{ dragCount }} {{ dragCount === 1 ? 'file' : 'files' }}</template>
-          <template v-else>Drop files here or <span class="text-(--dz-blue)">browse</span></template>
+          <template v-else><span class="dz-for-mouse">Drop files here or <span class="text-(--dz-blue)">browse</span></span><span class="dz-for-touch">Tap to <span class="text-(--dz-blue)">choose files</span></span></template>
         </span>
         <span :id="`${id}-hint`" class="block text-xs text-(--dz-muted)">{{ hintText }}</span>
       </button>
@@ -405,6 +405,11 @@ function color(name: string) {
 </template>
 
 <style>
+.dz-for-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .dz-for-mouse { display: none; }
+  .dz-for-touch { display: inline; }
+}
 .dz {
   --dz-card: var(--ui-bg);
   --dz-text: rgb(0 0 0 / 0.88);

@@ -22,19 +22,9 @@ defineSlots<{ default?: () => unknown }>()
 
 const root = ref<HTMLElement>()
 const swept = ref(!props.sweep)
-const copy = ref('')
 let io: IntersectionObserver | undefined
-let mo: MutationObserver | undefined
 
 onMounted(() => {
-  // The gradient layer repeats the visible text, so it follows whatever the slot renders
-  const base = root.value?.querySelector<HTMLElement>('.grt-base')
-  const sync = () => (copy.value = base?.textContent ?? '')
-  sync()
-  if (base) {
-    mo = new MutationObserver(sync)
-    mo.observe(base, { characterData: true, childList: true, subtree: true })
-  }
   if (swept.value) return
   if (!root.value || typeof IntersectionObserver === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     swept.value = true
@@ -50,7 +40,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   io?.disconnect()
-  mo?.disconnect()
 })
 
 const style = computed(() => {
@@ -68,7 +57,8 @@ const style = computed(() => {
 <template>
   <component :is="as" ref="root" class="grt" :style="style" :data-custom="colors?.length ? '' : undefined" :data-sweep="sweep || undefined" :data-swept="swept || undefined">
     <span class="grt-base"><slot /></span>
-    <span class="grt-fill" aria-hidden="true">{{ copy }}</span>
+    <!-- The slot renders twice, so the gradient layer keeps the base's markup and is in the server HTML -->
+    <span class="grt-fill" aria-hidden="true"><slot /></span>
   </component>
 </template>
 

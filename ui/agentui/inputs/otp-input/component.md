@@ -16,5 +16,4 @@ Everything else already matched: layout, sizes, fonts, colours, shadows, ring, c
 
 ## Open points
 
-- Timing was not tuned. The demo's delays were already close, and frames match one to one.
-- Keyboard input, paste, the resend button after the countdown ends, and narrow (container below 340px) layouts were not compared with the original. Only the autoplaying demo was.
+- Not compared (only the autoplay demo was): typing, paste, resend after the countdown, and the narrow layout below 340px.

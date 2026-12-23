@@ -19,5 +19,4 @@ Change Summary was already frame-identical, so nothing needed to change. The ave
 
 ## Open points
 
-- In dark mode, at some scroll positions, the original rasterises the last row's text a little differently. The cause is its page compositing, not the component. Our card and theirs are pixel-identical at the other scroll position I tested.
-- I didn't compare the hover wash (row background on hover), the narrow (≤400 px) stacked layout or the touch min-height side by side. They come from the same values in the source.
+- Not compared side by side: the row hover wash, the narrow (≤400px) stacked layout and the touch min-height. They use the source's values.

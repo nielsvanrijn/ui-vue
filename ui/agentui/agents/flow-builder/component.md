@@ -41,9 +41,7 @@ Flow Builder now matches the original frame for frame in dark mode. The light-mo
 
 ## Open points
 
-- The flash is a lookalike built from blurred gradients, not the original's shape. Mid-flash frames are close but still differ in where the bright and dark patches sit, most visibly around 0.3s in.
-- The original's step note line is 16.3px tall, which puts the meter 0.3px higher. Ours uses 16px. This sub-pixel offset accounts for part of the ~0.3 diff on still frames.
-- The light-mode flash colours are a guess: the light pair only covers the idle and finished states.
-- The original shows a delete button on hover and an Undo button after a change (Hugeicons `delete-02`, `undo-02`); ours only removes and undoes from the keyboard.
-- The webhook, schedule, message, user, task and flash icons were not seen on the original.
-- Not checked: the + menu, keyboard reordering, the empty state and its Add a trigger menu, the narrow layout below 480px, or the entrance animation on first load (our recording starts after it).
+- The flash is a lookalike from blurred gradients, so mid-flash frames differ where the bright patches sit; its light-mode colours are a guess.
+- The original's step note line is 16.3 px against our 16 px, which moves the meter 0.3 px.
+- The original shows a delete button on hover and an Undo button after a change; ours only does both from the keyboard (too big for the triage pass).
+- Not compared with the original: the webhook, schedule, message, user, task and flash icons, the + menu, keyboard reordering, the empty state, the narrow layout below 480 px and the first-load entrance.

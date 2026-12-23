@@ -15,6 +15,6 @@ Computed sizes, positions, colours, shadows, radii and font sizes matched for ev
 
 ## Open points
 
-- The close fade's scale curve is a close match, but not exact: the original eases a little faster at the start.
-- Hover, press and keyboard focus states were not compared frame by frame. Their values come from the same source as the original's.
-- The narrow two-column and one-column layouts (container queries) were not compared, because the docs stage only shows the 720px panel.
+- The close fade's scale eases a little slower at the start than the original's.
+- Hover, press and focus states were not compared frame by frame.
+- The narrow two- and one-column layouts were not compared (the docs stage only shows the 720px panel).

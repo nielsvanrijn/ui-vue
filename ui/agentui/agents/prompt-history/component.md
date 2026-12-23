@@ -23,7 +23,6 @@ Prompt History now looks frame-identical to the original in dark mode, and the l
 
 ## Open points
 
-- Mid-transition frames still differ a little in timing (the blur-in and the typing cadence are tuned by eye on 10 fps frames).
-- Hover, focus and the failed/stopped chip states are not shown in the original demo, so their styling is our own guess.
-- Not checked: narrow widths where tags must truncate, and more than three lanes.
-- The docs-page background behind the stage differs slightly from the original; that is outside this folder.
+- Mid-transition timing (blur-in, typing cadence) is tuned by eye on 10 fps frames.
+- Hover and the failed/stopped chip states are not in the original demo, so their styling is our own.
+- Not checked: narrow widths where tags truncate, and more than three lanes.

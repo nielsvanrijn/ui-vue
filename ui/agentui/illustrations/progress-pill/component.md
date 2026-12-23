@@ -22,5 +22,4 @@ Rendered DOM and computed styles of the original preview (pill, tile, mark, text
 
 ## Open points
 
-- The per-step pace (6, 13, 11 ticks, cycled for longer lists) is measured from the default three steps; how the original paces other step lists is unknown.
-- The pixel pattern for other agent ids is our own hash; only the default `analyst` pattern was matched.
+- Pacing for other step lists and pixel patterns for other agent ids are our own; only the defaults were measured (pro).

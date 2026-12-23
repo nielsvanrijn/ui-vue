@@ -308,11 +308,11 @@ function leave(el: Element, done: () => void) {
             <span class="flex shrink-0 items-center gap-1">
               <span v-if="open.length > 1" class="dc-t3 flex items-center gap-0.5 text-[12px] tabular-nums">
                 <button type="button" data-dc-prev class="dc-arrow" :aria-label="L.previous" @click="page(-1); focusSel('[data-dc-prev]')">
-                  <UIcon name="i-hugeicons-arrow-left-01" class="size-3" />
+                  <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6s-6 4.419-6 6s6 6 6 6" /></svg>
                 </button>
                 <span class="px-1.5">{{ L.of(index + 1, open.length) }}</span>
                 <button type="button" data-dc-next class="dc-arrow" :aria-label="L.next" @click="page(1); focusSel('[data-dc-next]')">
-                  <UIcon name="i-hugeicons-arrow-right-01" class="size-3" />
+                  <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6s6 4.419 6 6s-6 6-6 6" /></svg>
                 </button>
               </span>
               <button type="button" class="dc-link" aria-keyshortcuts="Escape" @click="later">
@@ -414,7 +414,7 @@ function leave(el: Element, done: () => void) {
                 @keydown="onFieldKey"
               >
               <button type="button" class="dc-send" :class="{ 'dc-send-on': text.trim() }" :tabindex="text.trim() ? 0 : -1" :aria-hidden="!text.trim()" :aria-label="L.send" @click="sendText">
-                <UIcon name="i-hugeicons-arrow-up-02" class="size-[0.7rem]" />
+                <svg class="size-[0.7rem]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5V19m6-8s-4.419-6-6-6s-6 6-6 6" /></svg>
               </button>
             </label>
           </div>

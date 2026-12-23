@@ -19,4 +19,4 @@ Frame sequence over 4 s compared in dark and light: glow drift (9 s alternate), 
 
 ## Open points
 
-- The exact rise-and-fall rhythm of the bars differs (ours is a smooth sine mix).
+- The bars' rise-and-fall rhythm is our own sine mix (pro: the original's can't be read).

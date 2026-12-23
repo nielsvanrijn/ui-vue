@@ -34,6 +34,6 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 ## Open points
 
-- The row menus are our own (the docs name them only).
+- The row menus are our own; the docs only name them.
 - Team editing beyond create and delete is not built.
 - The role filter is a Dropdown Menu; the original opens a filter popover with chips.

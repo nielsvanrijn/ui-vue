@@ -32,7 +32,7 @@ Compared at 1440×900 with the original in dark and light (Saved, To review, loa
 
 ## Open points
 
-- Applies to is an inline listbox, built when portalled menus rendered unscaled in the docs stage. The stage now scales them, so it could become a Nuxt UI dropdown.
-- Remember always adds to About you; there is no project choice on the line itself (change it in the panel).
-- The narrow layouts (two-line rows below 560px, the sheet, the folded search below 400px) are not built; below 720px the source column hides and below 340px To review says Review.
-- The list is not virtualised or memoised per row.
+- Applies to is an inline listbox from when portalled menus didn't scale in the docs stage; it could now become a Nuxt UI dropdown (owner's call).
+- Remember always adds to About you; the project is changed in the panel, not on the line.
+- The narrow layouts (two-line rows below 560px, the sheet, folded search below 400px) aren't built (narrow-layout round).
+- The list isn't virtualised or memoised per row.

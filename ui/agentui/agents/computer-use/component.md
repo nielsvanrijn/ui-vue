@@ -86,4 +86,4 @@ The remaining worst frames are all mid-motion: the cursor or scroll is at a slig
 
 ## Open points
 
-- The step icons and the cursor are our own SVGs, drawn because no Lucide icon matched; an optional `icon` field per step accepts any Iconify icon.
+- The step icons and the cursor are our own SVGs (no Lucide match); an optional `icon` per step accepts any Iconify icon.

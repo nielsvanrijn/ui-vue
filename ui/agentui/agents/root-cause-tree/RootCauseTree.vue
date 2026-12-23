@@ -438,6 +438,7 @@ watch(() => byId.value, (map) => {
 
 <style>
 .rct {
+  --rct-focus: rgb(0 96 226 / 0.7);
   --rct-fg: #000;
   --rct-fg2: rgb(0 0 0 / .88);
   --rct-soft: rgb(0 0 0 / .61);
@@ -462,6 +463,7 @@ watch(() => byId.value, (map) => {
   --rct-fade: var(--ui-rct-dim, .6);
 }
 .dark .rct, [data-theme="dark"] .rct {
+  --rct-focus: rgb(77 141 255 / 0.8);
   --rct-fg: #fff;
   --rct-fg2: rgb(255 255 255 / .9);
   --rct-soft: rgb(255 255 255 / .62);
@@ -496,7 +498,7 @@ watch(() => byId.value, (map) => {
 .rct-list .rct-card { padding: 9px 10px 10px; gap: 5px; }
 .rct-list .rct-card[data-standing] { gap: 6px; }
 .rct-top { transform: translateX(-50%); width: max-content; min-width: 204px; }
-.rct-card:focus-visible { outline: 2px solid var(--rct-blue); outline-offset: 2px; }
+.rct-card:focus-visible { outline: 2px solid var(--rct-focus); outline-offset: 2px; }
 .rct-card[data-shown] { box-shadow: var(--rct-raised); }
 .rct-card[data-standing="ruled-out"] { background: transparent; box-shadow: var(--rct-flat); }
 .rct-title { color: var(--rct-fg2); transition: color .3s ease; }
@@ -598,7 +600,7 @@ watch(() => byId.value, (map) => {
   line-height: 17px;
   outline: none;
 }
-.rct-pre:focus-visible { outline: 2px solid var(--rct-blue); outline-offset: 1px; }
+.rct-pre:focus-visible { outline: 2px solid var(--rct-focus); outline-offset: 1px; }
 
 .rct-btn {
   height: 24px;
@@ -613,7 +615,7 @@ watch(() => byId.value, (map) => {
   cursor: pointer;
 }
 .rct-btn-main { background: var(--rct-main); color: var(--rct-on-main); box-shadow: none; }
-.rct-btn:focus-visible { outline: 2px solid var(--rct-blue); outline-offset: 2px; }
+.rct-btn:focus-visible { outline: 2px solid var(--rct-focus); outline-offset: 2px; }
 
 .rct-spin { animation: rct-spin .9s linear infinite; }
 

@@ -30,9 +30,6 @@ All of them match, at a mean of 0.000. The only exception is a frame captured mi
 
 ## Open points
 
-- **Icons:** the − and + buttons now use `i-hugeicons-minus-sign` and `plus-sign`. The original draws them with a heavier stroke (1.8 against 1.5), so ours look slightly lighter.
-- The docs stage is 882px wide against the original's 846px. The form is centred in both, so this only shows outside the compared crop.
-- The demo card uses fixed colours (`#ffffff` / `#141416`) to match the original instead of theme tokens. If the theme changes, these colours will not follow it.
-- I did not check the size variants (sm and lg) against the original, or the error, readonly, disabled and touch (`pointer: coarse`) states. The original demo does not show them.
-- I did not compare hold-to-repeat timing frame by frame. I compared the code, and the delays are the same: 400 ms, then 120 ms, falling to 40 ms.
-- Measurement note: a clipped screenshot that captures beyond the viewport briefly resizes our docs page. That restarts the hover transitions, so make clipped captures inside the viewport.
+- The Hugeicons − and + are drawn at 1.5; the original's are 1.8. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
+- The demo card uses fixed colours like the original's demo, so it doesn't follow a custom app theme (deliberate).
+- Not compared (the demo doesn't show them): sm/lg sizes, the error, read-only, disabled and touch states, and hold-to-repeat frame timing (delays match the source).

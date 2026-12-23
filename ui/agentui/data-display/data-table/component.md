@@ -48,8 +48,6 @@ Added for screens that reuse the table; left out, it looks as before.
 
 ## Open points
 
-- The original's icons are custom 16px glyphs with 1.1px strokes. Lucide shapes differ slightly, most visibly the 4-line "Tool" icon and the calendar. Most of the remaining diff is there.
-- The title-tile glyph strokes are thinner than the original's 1.4px lines.
-- In headless Chrome, double-click did not start editing on the original, while Enter did. Ours keeps double-click editing, as its footer hint promises. Editing was compared through Enter.
-- Not checked against the original: keyboard range selection, copy/paste, Delete key, undo/redo after several edits, the third click on a sort header (ours clears the sort), adding rows, and narrow widths.
-- The docs stage around the card (background and border) is outside this folder. That is why full-frame diffs are higher than the card-only figures.
+- Lucide icons replace the original's custom 16px glyphs (1.1px strokes; the title tile's are 1.4px), most visibly "Tool" and the calendar. Most of the remaining diff is there.
+- Not compared: keyboard range selection, copy/paste, Delete, multi-step undo/redo, the third click on a sort header (ours clears the sort), adding rows, narrow widths.
+- The docs stage around the card differs from the original's (outside this folder: `app/components/DemoStage.vue`).

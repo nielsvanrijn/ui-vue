@@ -20,6 +20,5 @@ Form Field now looks frame-identical to the original. The final average diff ove
 
 ## Open points
 
-- The near-invisible dark chevron copies the original on purpose. It may be a bug there. If we would rather have a visible chevron, put the white 46% variant back in the `.dark .ffd` block.
-- Not checked: the native select popup (it is drawn by the OS), touch layouts (`pointer: coarse`), the disabled state, and RTL. The demo uses none of these.
-- The page background behind the stage, and the stage width (846px there, 882px here), are outside this folder. Neither changes how the form looks.
+- The dark-mode select chevron is near-invisible, copied from the original (maybe a bug there). Owner decision: keep, or restore the white 46% variant in `.dark .ffd`.
+- Not compared (the demo doesn't show them): the disabled state, touch layouts and RTL.

@@ -408,6 +408,7 @@ watch(msgs, () => {
 
 <style>
 .tnf {
+  --tnf-focus: rgb(0 96 226 / 0.7);
   --tnf-bg: #fff;
   --tnf-fg: #000;
   --tnf-text: rgba(0, 0, 0, 0.61);
@@ -432,6 +433,7 @@ watch(msgs, () => {
   --tnf-card-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 4px 16px -4px rgba(0, 0, 0, 0.14), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
 }
 .dark .tnf, [data-theme="dark"] .tnf {
+  --tnf-focus: rgb(77 141 255 / 0.8);
   --tnf-bg: #1c1c1f;
   --tnf-fg: #fff;
   --tnf-text: rgba(255, 255, 255, 0.62);
@@ -497,7 +499,7 @@ watch(msgs, () => {
   background: var(--tnf-bg);
   box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--tnf-red) 45%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--tnf-red) 40%, transparent);
 }
-.tnf-row:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-primary); }
+.tnf-row:focus-visible { outline: 2px solid var(--tnf-focus); outline-offset: -2px; }
 .tnf-row:hover ~ .tnf-tag, .tnf-row[aria-expanded="true"] ~ .tnf-tag { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent); }
 .tnf-scroll[data-fade-left] { mask-image: linear-gradient(to right, transparent, #000 32px); }
 .tnf-scroll[data-fade-right] { mask-image: linear-gradient(to left, transparent, #000 32px); }

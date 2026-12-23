@@ -20,5 +20,5 @@ Rendered DOM and computed styles (frame, floor boxes and blur, composer layers, 
 
 ## Open points
 
-- The flash colour per key is an approximation (orange to pink across the board).
-- The demo's prompts follow its own seeded rhythm, so single keystrokes don't land at the same moments as in the original.
+- The flash colour per key (orange to pink across the board) is approximated (pro: the original's values can't be read).
+- The demo's prompts follow their own seeded rhythm, so single keystrokes land at other moments than in the original.

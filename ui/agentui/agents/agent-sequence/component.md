@@ -19,10 +19,8 @@ The leftover diff is mostly the moving parts being at a different point in their
 - **Arrival animation:** line draw and travelling tip (340ms). The receiver gets a small dot that grows into a ripple, and the tag fades in rising slightly. The time label appears at once. Bars grow with a 380ms delay.
 - **Demo:** 760px wide with a 700px minimum height, so the page doesn't jump as the diagram grows. Messages arrive every 0.9s (0.45s for the two parallel hand-offs), the result holds for 4.3s, then it stays empty for 0.9s and starts again.
 
-**Limits:** the light-mode colour of "N working" is a guess; it never showed on screen in a light capture. Our recordings use a 1401px viewport, because at 1400 our page puts the component half a pixel off.
+**Limits:** the "N working" colour was later measured on the original (light `rgb(0 109 203 / .95)`, dark `#6cbcff`). Our recordings use a 1401px viewport, because at 1400 our page puts the component half a pixel off.
 
 ## Open points
 
-- The Coder and Vercel lifelines sit 1 px right of the original's (probably rounding on their side).
-- The light-mode colour of "N working" is a guess; it never showed in a light capture.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

@@ -27,9 +27,6 @@ Writing Assistant now looks frame-identical to the original in dark mode. The av
 
 ## Open points
 
-- The original strokes the send arrow at 1.8; the Hugeicons glyph is 1.5, so ours reads a little thinner.
-- Mid-animation frames only differ in where the blobs are, because the two recordings start at different moments.
-- The original's "Writing…" phase and word streaming (about 700ms, then about 40ms per word) match ours. I compared them with text timelines, not frame by frame.
-- Real browser speech recognition was not tested against the original. The comparison used the simulated dictation with speech recognition turned off.
-- After dictation ends, the original drops the mic's hover background even when the pointer is still over it, and ours keeps it. This is probably an element remount on their side, and I left it alone.
-- Hover and focus states of the chips, mic and New chat button were checked in single screenshots only. The light-mode bubble, shimmer and listening-bar colours were checked by eye.
+- The Hugeicons send arrow is 1.5 stroke, the original's 1.8 (Iconify stroke is fixed).
+- After dictation the original drops the mic's hover background (probably a remount); ours keeps it (deliberate).
+- Not compared: real browser speech recognition, and hover/focus of chips, mic and New chat beyond single screenshots; light-mode bubble, shimmer and bar colours were checked by eye.

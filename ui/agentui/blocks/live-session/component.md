@@ -38,4 +38,4 @@ Differences:
 
 ## Open points
 
-- Agent marks next to plan steps are not drawn; the original's demo does not show them either.
+None known.

@@ -38,7 +38,7 @@ The thinking steps fold as soon as they finish, like the original (Thinking Stat
 
 ## Open points
 
-- The shell lists Projects before Pinned, shows chat counts on folders and has no folders open at the start, so the screens render the sidebar through `ChatSidebar` in the `sidebar` slot (the shell's own lists still feed ⌘K search). See the shell requests in the report.
-- Quick prompt icons are the closest Hugeicons (`database-01`, `sticky-note-02`, `presentation-bar-chart-02`, `table-01`, `image-01`, `telescope-01`, `chart-column`); not compared glyph by glyph.
-- The answer is a fixed sample. While it thinks or types, the composer shows Stop (Chat Composer's `busy`; Esc in the field too): stopped while thinking it reads "Stopped", while typing the text ends where it was. The original's Stop was not compared.
-- Loading shows the quick prompts as plain pills; the original draws an icon square and a line per prompt.
+- The shell lists Projects before Pinned, shows chat counts on folders and opens no folder at the start, so the screen renders its own `ChatSidebar` in the `sidebar` slot (needs App Shell options to drop it).
+- Quick prompt icons are the closest Hugeicons; not compared glyph by glyph.
+- Stop while thinking or typing was not compared with the original.
+- Loading shows the quick prompts as plain pills; the original drew an icon square and a line per prompt (its page no longer offers a Loading switch to re-check).

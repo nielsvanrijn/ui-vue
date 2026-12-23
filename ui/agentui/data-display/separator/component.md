@@ -14,5 +14,4 @@ The Separator demo is now frame-identical to the original apart from a 1px hairl
 
 ## Open points
 
-- **Unchanged root size:** the original's demo root inherits 13px / 18.57px text. Ours keeps the page's 16px, which changes nothing visible because every text element sets its own size.
-- **Not checked:** only checked at device pixel ratio 1. A 2x render was not compared.
+- Not compared at device pixel ratio 2.

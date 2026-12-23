@@ -50,5 +50,4 @@ The remaining worst frames (136–139) fall in the compaction squeeze, which onl
 
 ## Open points
 
-- The red threshold (96%) was inferred from the original showing amber at 95% and red at 96%.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The red threshold (96%) is inferred from the original showing amber at 95% and red at 96%.

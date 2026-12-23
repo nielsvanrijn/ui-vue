@@ -38,6 +38,9 @@ export function usd(n: number) {
 
 export const leverSaves = (l: PlanLever, value = l.value) => l.base * l.save * (l.kind === 'range' ? value / 100 : value ? 1 : 0)
 
+/** The lever values as moved on screen, per plan, so Download exports what is shown */
+export const movedLevers = new WeakMap<PlanChart, Record<string, number>>()
+
 /** What the plan comes to for the lever values given */
 export function planTotals(plan: PlanChart, values: Record<string, number>) {
   const saves = plan.levers.map(l => leverSaves(l, values[l.id] ?? l.value))

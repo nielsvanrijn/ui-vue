@@ -22,6 +22,6 @@ Email Draft is frame-identical to the original in dark mode. The original's prev
 
 ## Open points
 
-- **Icon shapes:** the pencil's outline differs (lucide has a rounded tail and the original a flat cut). Scaled-down lucide strokes are also a little thinner than the original's, most visibly the check in the sent receipt.
-- **Capture artefact:** on our docs page, a full-page screenshot (Chrome's capture beyond the viewport) briefly makes the card grow by its last row while the height transition replays. The original doesn't do this. Normal viewport resizes don't trigger it, so it looks like a docs-page relayout during capture rather than a component bug. I haven't investigated further.
-- **Not checked:** hover states, the edit textarea and the narrow-container breakpoints were not compared.
+- Lucide icons stand in for the original's inline drawings: the pencil has a rounded tail, and scaled-down strokes are a little thinner (repo icon rule).
+- A full-page screenshot of our docs page briefly grows the card by its last row; normal resizes don't, so it looks like a docs-page relayout (not investigated).
+- Hover states, the edit textarea and the narrow breakpoints were not compared.

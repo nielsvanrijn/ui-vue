@@ -25,6 +25,4 @@ The only remaining visible difference is the wrench glyph: `i-lucide-wrench` is 
 
 ## Open points
 
-- The wrench glyph (`i-lucide-wrench`) differs slightly in shape from the original's.
-- Highest average diff of the batch (3.20); worth a second look once the page centring is fixed.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The wrench glyph is `i-lucide-wrench`, slightly different in shape from the original's (deliberate).

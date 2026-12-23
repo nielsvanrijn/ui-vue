@@ -30,6 +30,6 @@ Compared at 1440×900 with the original in dark and light, including loading and
 
 ## Open points
 
-- With your own `releases`, the screen changes its local copy on Promote / Pause / Roll back and emits; it does not step on its own (pass `nextStepAt` for the countdown).
-- The phone layout (buttons on their own row, status beside the summary) is reduced to dropping the gate and author columns below 700px of page width.
+- With your own `releases`, Promote / Pause / Roll back change a local copy and emit; it doesn't step on its own (pass `nextStepAt` for the countdown).
+- The phone layout (buttons on their own row, status beside the summary) is reduced to dropping the gate and author columns below 700px (narrow-layout round).
 - No New release form: the button only emits.

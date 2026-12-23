@@ -69,10 +69,5 @@ Added for screens and blocks that reuse the chart; left out, it looks as before.
 
 ## Open points
 
-- **Motion timing:** the bar rise, the number roll and the bar resize are read from the original's animation list; the card slide is a measured approximation. Mid-transition frames match in shape but not exactly in time.
-- **Delta pill:** during a switch the pill's colour changes at once, while its number is still rolling. The original does the same, so it was kept.
-- **Not checked:**
-  - keyboard focus rings
-  - the narrow layout, below a 420px container
-  - the empty state
-  - light mode for Cost and Requests
+- The card slide is a measured approximation, so mid-transition frames match in shape but not exactly in time.
+- Not compared: keyboard focus rings, the narrow layout (under 420px), the empty state, and light mode for Cost and Requests.

@@ -20,7 +20,7 @@ Inference Trace now looks frame-identical to the original in dark mode, and the 
   - The original has a fixed 58px triangular white band (peak 60%) that sweeps linearly across the bar every 1.5s, starting when the bar appears. There is no edge cap.
   - The 520ms grow-in on bars is gone too: the original's bars appear at their real width.
 - **Spinner:** lucide's loader-circle was thinner, lighter and showed a 270° arc. It is now a small inline SVG: a ring at 20% of the accent colour with a solid ~100° `#0190fe` arc, 1.6/16 stroke and butt caps, spinning in 0.9s.
-- **First-token marker:** the line in the chart sat half a pixel off and was too bright. It is now a 1px repeating gradient, 3px dash and 1.5px gap, at 65% opacity, on the exact first-token x. The footer mark uses the same dash and moved 4px right.
+- **First-token marker:** the line in the chart sat half a pixel off and was too bright. It is now a 1px repeating gradient, 3px dash and 1.5px gap, at 70% opacity (measured on the original in both themes), on the exact first-token x. The footer mark uses the same dash and moved 4px right.
 - **Header tile:** now card-coloured with the card's ring and drop shadow (was a lighter `#232325` with only a ring). The Meta logo is `#0467df`.
 - **Spacing:**
   - 2px gap between the tick row and the first row.
@@ -33,8 +33,6 @@ Inference Trace now looks frame-identical to the original in dark mode, and the 
 
 ## Open points
 
-- **Stream icon:** the original's is a single sine wave. Lucide has none, so `i-lucide-audio-waveform` stays. Load uses lucide `cpu`, which has an inner square that the original's chip lacks.
-- **Sheen phase:** ours depends on when each bar mounts, which matches the original's behaviour. Its colour on the striped decode bar was not measured separately.
-- **Light mode:** checked with one static pair in the done state. The first-token line there is about 70% opacity in the original against our 65%.
-- **Light-mode sheen:** the 60% white peak was measured in dark mode only. Light mode uses the same value, unverified.
-- **Entrance motion not compared:** the row fade-up and the badge tick pop on first load. Recordings start after load, and the loop restarts instantly in both.
+- Stream uses `i-lucide-audio-waveform` (the original's is one sine wave) and Load uses `cpu` (with an inner square the original's chip lacks).
+- The sheen's 60% white peak was measured in dark mode only, not on the striped decode bar or in light mode.
+- Not compared: the entrance (row fade-up, badge tick pop); recordings start after load.

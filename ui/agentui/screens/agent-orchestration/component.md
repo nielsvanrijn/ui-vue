@@ -51,9 +51,7 @@ The full-screen page at 1440 × 900 in dark and light, compared with probes of t
 
 ## Open points
 
-- The original's figures tick once a second with 1 s linear transitions; ours update every 100 ms, which reads the same.
-
-- The OpenAI mark is the simple-icons logo and Gemini is the multicolour logo; the original draws its own marks.
-- Some tool and event icons are picked by eye.
-- No pinch zoom and no phone (sheet) layout yet.
-- The project and run menus are inline, built when portalled menus rendered unscaled in the docs stage. The stage now scales them, so they could become Nuxt UI dropdowns.
+- Figures update every 100 ms where the original ticks once a second with 1 s linear transitions; it reads the same.
+- The OpenAI and Gemini marks are the icon-set logos, not the original's own drawings (deliberate); some tool and event icons are picked by eye.
+- No pinch zoom and no phone (sheet) layout yet (narrow-layout round).
+- The project and run menus are inline from when portalled menus didn't scale in the docs stage; they could now become Nuxt UI dropdowns (owner's call).

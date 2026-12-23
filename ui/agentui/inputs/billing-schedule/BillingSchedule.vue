@@ -414,6 +414,10 @@ const announce = computed(() => `First invoice ${money(totals.value.first)}, pha
   --bsc-line: color-mix(in oklab, var(--ui-text-highlighted) 6%, transparent);
   --bsc-icon: color-mix(in oklab, var(--ui-text-highlighted) 45%, transparent);
   --bsc-faint: color-mix(in oklab, var(--ui-text-highlighted) 27%, transparent);
+  /* The original tints text with alpha, not with zinc steps */
+  --ui-text: color-mix(in oklab, var(--ui-text-highlighted) 88%, transparent);
+  --ui-text-muted: color-mix(in oklab, var(--ui-text-highlighted) 61%, transparent);
+  --ui-text-dimmed: color-mix(in oklab, var(--ui-text-highlighted) 45%, transparent);
   background: var(--bsc-surface);
   box-shadow: var(--bsc-ring);
 }
@@ -423,6 +427,9 @@ const announce = computed(() => `First invoice ${money(totals.value.first)}, pha
   --bsc-line: color-mix(in oklab, var(--ui-text-highlighted) 8%, transparent);
   --bsc-icon: color-mix(in oklab, var(--ui-text-highlighted) 50%, transparent);
   --bsc-faint: color-mix(in oklab, var(--ui-text-highlighted) 30%, transparent);
+  --ui-text: color-mix(in oklab, var(--ui-text-highlighted) 90%, transparent);
+  --ui-text-muted: color-mix(in oklab, var(--ui-text-highlighted) 62%, transparent);
+  --ui-text-dimmed: color-mix(in oklab, var(--ui-text-highlighted) 46%, transparent);
 }
 .bsc-icon { color: var(--bsc-icon); }
 .bsc-faint { color: var(--bsc-faint); }

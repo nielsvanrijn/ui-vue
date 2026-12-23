@@ -28,9 +28,9 @@ Each step is a form: Enter submits the primary button. Checklist items are butto
 
 Default state (step 2) at 1440 × 900: mean grey difference 0.62 (dark) and 0.64 (light), most of it the shell's logo and workspace name. Steps 1, 3, 4 and the done page were compared side by side in dark. Motion was compared as frame sequences (load, Continue, Send invites, Create agent; dark and light): steps swap at once and slide in 14px from the side they come from (380ms), rows and templates rise in a stagger, chips and the hint fade in, the counter rises, checks pop, the progress bar scales over 620ms, Create agent shows "Creating agent…" for 1.1s, and the done badge pops and draws its check.
 
+The checklist's position per step was measured against the original: it is sticky at 76px, so it sits 12px lower only while the step is taller than it (step 2).
+
 ## Open points
 
-- The breadcrumb bar is our own, not the shell's `header` (even with `border: false`): the shell's bar has 18px left padding and a title button, ours 20px and a breadcrumb `nav`.
+- The breadcrumb bar is our own, not the shell's `header`: the shell's bar has 18px left padding and a title button, ours 20px and a breadcrumb `nav` (needs an App Shell option).
 - The role picker is a styled native select; the original's menu wasn't inspected.
-- Linear's mark is monochrome; the original shows a blue one.
-- From step 3 on, the original's checklist sits 6px higher than on step 2; ours stays put.

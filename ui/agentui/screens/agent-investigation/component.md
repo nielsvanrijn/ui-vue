@@ -26,5 +26,4 @@ Compared at 1440×900 with the original in dark and light, including playback, o
 
 ## Open points
 
-- Playback and wrapping of the branches are AgentBranches' own behaviour.
-- The sample's model name differs from the original's.
+None known.

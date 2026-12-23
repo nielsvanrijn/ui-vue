@@ -492,7 +492,7 @@ const initials = (name: string) => name.split(/\s+/).map(w => w.charAt(0)).join(
 .pnc-icon-btn svg { fill: currentColor; }
 .pnc-icon-btn svg[fill='none'] { fill: none; }
 .pnc-icon-btn:hover { background: var(--ui-pnc-tag); color: var(--ui-pnc-ink); }
-.pnc button:focus-visible { outline: 2px solid var(--ui-pnc-focus); outline-offset: 1px; }
+.pnc button:focus-visible { outline: 2px solid var(--ui-pnc-focus); outline-offset: 2px; }
 
 .pnc-frame { margin: 8px 1px 0; overflow: hidden; }
 .pnc-frame[data-scroll] { overflow-x: auto; }

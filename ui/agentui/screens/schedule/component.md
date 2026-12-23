@@ -40,6 +40,5 @@ The week uses Calendar's `detailed` option: full join labels ("Join on Google Me
 ## Open points
 
 - Only the sample week has meetings; other weeks are empty.
-- The range popover and Filter teleport to `body`, so on the scaled docs stage they render at full size.
-- After ‹ › the original seems to keep the Monday of the week, so a later Today slides in; ours keeps the weekday, so when the week lands on today, Today replays the entrance instead.
-- No phone layout (sheet, swipe) beyond what Calendar and Dialog do themselves.
+- After ‹ › the original seems to keep the week's Monday, so a later Today slides in; ours keeps the weekday, so landing on today's week makes Today replay the entrance instead.
+- No phone layout (sheet, swipe) beyond what Calendar and Dialog do themselves (narrow-layout round).

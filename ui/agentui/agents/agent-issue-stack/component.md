@@ -22,12 +22,10 @@ I rebuilt the component and it now looks frame-identical to the original in dark
 - Their key icon draws the key the opposite way round from the installed `i-lucide-key`.
 - Their users icon shows three filled people; `i-lucide-users` shows two outlined.
 - Their credit-card, file and receipt tile icons are filled; I used the outline lucide versions.
-- In light mode their Triage mark is a darker blue (`#0060e2`); ours uses the dark-mode blue. Everything else in the light-mode screenshot pair matches.
+- In light mode their Triage mark is a darker blue (`#0060e2` at 78%); the demo now passes that per theme. Everything else in the light-mode screenshot pair matches.
 
 I only touched `ui/agentui/agents/agent-issue-stack/` (edited `AgentIssueStack.vue`, `PixelMark.vue` and `demo.vue`, added `IssueBody.vue`).
 
 ## Open points
 
-- The key, users, credit-card, file and receipt icons are outline Lucide icons; the original's are filled or drawn the other way round.
-- In light mode the Triage mark should be the darker blue `#0060e2`; ours keeps the dark-mode blue.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The key, users, credit-card, file and receipt icons are outline Lucide icons; the original's are filled or drawn differently (deliberate).

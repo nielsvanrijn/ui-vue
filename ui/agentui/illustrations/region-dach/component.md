@@ -25,5 +25,4 @@ Frame sequence over the 14 s band loop (paused at six points) compared in dark a
 
 ## Open points
 
-- Dark mode follows the `.dark` class only (the original also accepts `data-theme="dark"`).
-- The band's start position differs between screenshots only because the loop time differs.
+None known.

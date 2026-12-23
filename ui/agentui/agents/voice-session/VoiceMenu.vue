@@ -109,7 +109,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
 <style>
 .vsn-icon-btn { color: var(--vsn-ink); transition: background-color 160ms, color 160ms; cursor: pointer; }
 .vsn-icon-btn:hover, .vsn-icon-btn[data-open] { background: var(--vsn-hover); }
-.vsn-icon-btn:focus-visible, .vsn-menu-item:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.vsn-icon-btn:focus-visible, .vsn-menu-item:focus-visible { outline: 2px solid var(--vsn-focus); outline-offset: -2px; }
+.vsn-icon-btn:focus-visible { outline-offset: 2px; }
 .vsn-menu {
   background: var(--vsn-card);
   box-shadow: var(--vsn-menu-shadow);

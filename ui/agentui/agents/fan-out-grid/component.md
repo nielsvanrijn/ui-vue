@@ -44,11 +44,5 @@ Layout, sizes, fonts and the dark-mode colours were already identical: every mea
 
 ## Open points
 
-- **Docs stage blur:** the stage snaps the demo with `translate: -0.1875px`. Chrome pixel-snaps the cells first and then shifts them, so every cell edge, the panel edge and the text render a fraction of a pixel soft. That is about two thirds of the remaining diff. The fix is a layout-based snap, such as a negative margin, instead of `translate`, in the docs page (`app/`), which is outside this folder. With it, still frames are near pixel-identical.
-- **Spend per task:** the original's cost per task isn't observable on the page. Only the total is. The demo shares the measured total over tasks by work done, so tooltip costs per task are plausible but not the original's.
-- **Not checked:**
-  - tooltip (hover and keyboard)
-  - legend filter states
-  - the compact layout under 520px
-
-  The original's demo doesn't show any of them by itself.
+- The per-task spend isn't observable on the original, only the total; the demo shares the total by work done (deliberate sample data).
+- Not compared with the original: the tooltip, legend filter states and the compact layout under 520 px.

@@ -70,5 +70,5 @@ Things I checked that already match: the bar growth curve, the percentage and to
 
 ## Open points
 
-- Ours runs about 0.4 s ahead of the original, so a few frames catch the list mid-scroll.
-- The original's wrench is close to `wrench-01` but not identical; it may be a newer Hugeicons version.
+- Ours ran about 0.4 s ahead of the original in the recording, so a few frames catch the list mid-scroll; not yet traced to the demo or to page load.
+- The original's wrench is close to `wrench-01` but not identical, likely a newer Hugeicons version.

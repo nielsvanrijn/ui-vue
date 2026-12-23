@@ -42,11 +42,7 @@ Scheduled Runs now looks frame-identical to the original in dark mode, and the l
 
 ## Open points
 
-- The stat icons are the closest Lucide icons, not exact matches. The original draws its own 16px icons:
-  - Its pull-request icon has a third circle.
-  - Its link icon is smaller than `i-lucide-link`.
-  - Its file icon has no folded corner.
-- In the original, the card in the stack stays visible at its old spot for about 150ms while its flying copy leaves. Ours fades its row at the same pace, but flight frames still differ slightly in phase.
-- Light mode was only checked with a static screenshot. The purple flight glow is the same in light and dark, which I haven't checked against the original's light mode.
-- I didn't compare drag-and-drop, Manual mode, agent focus, the details popover or the narrow (stacked) layout frame by frame.
-- The docs-page background behind the stage differs slightly. That is outside this folder.
+- The stat icons are the closest Lucide icons; the original's own pull-request (third circle), link (smaller) and file (no fold) glyphs differ.
+- In the original the stacked card stays at its old spot for about 150 ms while its copy flies; flight frames still differ slightly in phase.
+- Light mode was checked on a static screenshot only, including the purple flight glow.
+- Drag-and-drop, Manual mode, agent focus, the details popover and the stacked narrow layout were not compared.

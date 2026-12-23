@@ -26,6 +26,4 @@ The remaining worst frames (up to 2.31) are all mid-transition, where the two re
 
 ## Open points
 
-- On hover the original shows an open lock (`square-unlock-02`) on rows that are not pinned; ours always shows the closed lock.
 - The empty "Asks you first" text ("Every action runs on its own") is our own; the original never shows that state.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.

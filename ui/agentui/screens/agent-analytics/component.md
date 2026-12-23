@@ -39,5 +39,5 @@ Compared at 1440 × 900 in dark and light with the original's full-screen page, 
 
 ## Open points
 
-- Custom only switches to a fixed 21-day sample like the original's preview; there is no date picker.
-- Below 860px of page width the figures go two by two and the table drops success and last used; the phone layout of the docs (model, runs and tokens only) is not built.
+- Custom switches to a fixed 21-day sample, as the original's preview does; there is no date picker.
+- The phone layout from the docs (model, runs and tokens only) isn't built; below 860px the figures go two by two and the table drops success and last used (narrow-layout round).

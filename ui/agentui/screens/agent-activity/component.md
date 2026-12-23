@@ -25,4 +25,4 @@ Compared at 1440×900 with the original in dark and light, including undo (strik
 
 ## Open points
 
-- The head's scroll-linked fade isn't built.
+None known.

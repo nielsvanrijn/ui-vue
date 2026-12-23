@@ -85,6 +85,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   --spd-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --spd-btn-bg: #ffffff;
   --spd-btn-shadow: var(--spd-shadow);
+  --spd-btn-hover: #fafafa;
 }
 .dark .spd {
   --spd-ink: rgba(255, 255, 255, 0.9);
@@ -96,6 +97,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   --spd-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
   --spd-btn-bg: rgba(255, 255, 255, 0.06);
   --spd-btn-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  --spd-btn-hover: rgba(255, 255, 255, 0.1);
 }
 .spd-ink { color: var(--spd-ink); }
 .spd-subtle { color: var(--spd-subtle); }
@@ -103,7 +105,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .spd-icon { color: var(--spd-icon); }
 .spd-tick { animation: spd-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes spd-in { from { opacity: 0; scale: 0.6; } }
-.spd-card { background: var(--spd-surface); box-shadow: var(--spd-shadow); }
+.spd-card { font-size: 13px; line-height: 1.43; background: var(--spd-surface); box-shadow: var(--spd-shadow); }
 .spd-head { box-shadow: inset 0 -0.5px 0 var(--spd-line); }
 .spd-row + .spd-row { box-shadow: inset 0 0.5px 0 var(--spd-line); }
 .spd-btn {
@@ -122,6 +124,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   box-shadow: var(--spd-btn-shadow);
   cursor: pointer;
 }
+.spd-btn:not([aria-disabled]):hover { background: var(--spd-btn-hover); }
 .spd-btn[aria-disabled] { color: var(--spd-subtle); cursor: default; }
 .spd-btn:focus-visible { outline: 2px solid rgba(0, 96, 226, 0.7); outline-offset: 2px; }
 </style>

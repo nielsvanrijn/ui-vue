@@ -708,6 +708,7 @@ const hint = (past: boolean) => (past ? `${uid}-help-past` : `${uid}-help`)
 
 <style>
 .srn {
+  --srn-focus: rgb(0 96 226 / 0.7);
   --srn-bg: #fff;
   --srn-ring: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.05);
   --srn-strong: #000;
@@ -731,6 +732,7 @@ const hint = (past: boolean) => (past ? `${uid}-help-past` : `${uid}-help`)
   color: var(--srn-text);
 }
 .dark .srn, [data-theme='dark'] .srn {
+  --srn-focus: rgb(77 141 255 / 0.8);
   --srn-bg: #1c1c1f;
   --srn-ring: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
   --srn-strong: #fff;
@@ -773,7 +775,8 @@ const hint = (past: boolean) => (past ? `${uid}-help-past` : `${uid}-help`)
 .srn-agent:hover { transform: translateY(-1px); }
 .srn-agent-name { max-width: 0; margin-left: 0; opacity: 0; transition: max-width 0.38s cubic-bezier(0.32, 0.72, 0.24, 1), margin 0.38s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.3s; }
 .srn-agent[aria-pressed='true'] .srn-agent-name { max-width: 120px; margin-left: 5px; margin-right: 2px; opacity: 1; }
-.srn-agent:focus-visible, .srn-seg-btn:focus-visible, .srn-card:focus-visible { outline: 2px solid var(--srn-accent); outline-offset: 1px; }
+.srn-agent:focus-visible, .srn-seg-btn:focus-visible, .srn-card:focus-visible { outline: 2px solid var(--srn-focus); outline-offset: 2px; }
+.srn-seg-btn:focus-visible { outline-offset: -2px; }
 
 .srn-seg { background: var(--srn-gray); }
 .srn-seg-btn { color: var(--srn-body); transition: background-color 0.16s, color 0.16s, box-shadow 0.16s; }

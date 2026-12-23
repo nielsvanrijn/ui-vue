@@ -307,8 +307,8 @@ function openFile(name: string) {
   --acb-good: #1e8a4f;
   --acb-good-soft: rgba(95, 200, 138, 0.14);
   --acb-off: rgba(0, 0, 0, 0.1);
-  --acb-thumb: #f2ead8;
-  --acb-thumb-ink: #8a6d3b;
+  --acb-thumb: #efeada;
+  --acb-thumb-ink: #b25e00;
   color: var(--as-ink);
 }
 :where(.dark, [data-theme="dark"]) .acb {

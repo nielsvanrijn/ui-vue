@@ -16,7 +16,5 @@ The component itself already matched the original: sizes, colours, the hairlines
 
 ## Open points
 
-- The original draws the formatting icons with a 1.8 stroke; the Iconify glyphs are 1.5, a little lighter.
-- The row divider is 0.5px in ours. The original reports 1px, but at 1× DPR Chrome reports 1px for both, so the declared width could not be told apart. This was not checked on a 2× screen.
-- The original starts its round right after hydration and ours on mount. Neither recording shows the start, so the exact delay before the first flip was not compared.
-- Hover and press states were not recorded. They come from the same CSS as the original.
+- The formatting icons are drawn at 1.5; the original's are 1.8. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
+- Not recorded: hover and press states (same CSS as the original).

@@ -12,4 +12,4 @@ MIT port of the original's clean source. Compared frame sequences of the count-i
 
 ## Open points
 
-- A negative delta turns the pill red with a down arrow. The original's preview never showed a negative value, so that styling is our own.
+- The red down-arrow pill for negative deltas is our own styling; the original's preview never shows one.

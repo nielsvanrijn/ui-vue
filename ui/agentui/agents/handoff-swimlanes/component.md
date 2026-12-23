@@ -40,9 +40,6 @@ Handoff Swimlanes now looks frame-identical to the original in dark mode, and th
 
 ## Open points
 
-- Frames right after a step change still differ a little, because draw-in and comet phase start a frame or two apart.
-- Status glyphs are Lucide check, x and clock icons, so their strokes differ slightly from the original's.
-- The 26.5px event gap and the 15px skip-channel step were fitted to measurements, not derived.
-- When several edges go live at once, the original sometimes starts the first comet 300ms late as well; ours always starts the first one at once.
-- Entrance and comets were re-checked against the original's `getAnimations()` timings in dark and light, on this page and on Agent / Handoffs.
-- The docs page places the original at a fractional y position (.3125px). We only emulated that offset while measuring, so ours renders on whole pixels.
+- Frames right after a step change differ a little: draw-in and comet start a frame or two apart.
+- The status glyphs are Lucide check, x and clock icons, so their strokes differ slightly.
+- When several edges go live at once, the original sometimes starts the first comet 300 ms late too; ours always starts it at once.

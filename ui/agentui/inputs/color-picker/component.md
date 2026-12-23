@@ -18,7 +18,5 @@ The component itself (button, card, area, sliders, hex field, presets) already m
 
 ## Open points
 
-- The open animation was only sampled at the recordings' frame rates (about 18 fps for theirs and 8 fps for ours), so it was checked as matching keyframes, not frame by frame. The component's keyframes were already identical to the original's.
-- The interactive states were not recorded: dragging the area and sliders, hover on presets and the button, focus rings, an invalid hex, the opacity slider (`alpha`), `side="top"` and the `sm` size. They come from the same port, but they were not checked against the live page.
-- Touch (`pointer: coarse`) sizes were not checked.
-- The demo card uses fixed colours, like the other the original demos, rather than Nuxt UI tokens, so it does not follow a custom app theme.
+- Not compared with the live page: dragging the area and sliders, preset and button hover, focus rings, an invalid hex, `alpha`, `side="top"`, the `sm` size and touch sizes.
+- The demo card uses fixed colours like the original's demo, so it doesn't follow a custom app theme (deliberate).

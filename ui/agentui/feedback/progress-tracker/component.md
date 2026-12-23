@@ -17,6 +17,4 @@ The port was already right on layout, sizes, fonts, colours, the demo steps and 
 
 ## Open points
 
-- The worst remaining frames (about 0.09) fall mid-transition. They come from timing differences: the progress-bar fill, the shine sweep, and ticks being undrawn on reset.
-- The original's demo starts its loop at a different moment after load. This only shifts the phase and doesn't change any frame.
-- I didn't check hover, focus-visible, touch-sized rows (`pointer: coarse`), the narrow container layout, or rows with an icon. The original's demo doesn't show any of these.
+- Not compared: hover, focus-visible, touch-sized rows, the narrow layout and rows with an icon; the original's demo shows none.

@@ -33,8 +33,5 @@ Like the original, the icon (520ms, blur and scale from 0.7) and the label (480m
 
 ## Open points
 
-- **Icon stroke:** the original draws its Hugeicons at 1.6, the Iconify glyphs are 1.5. Side by side this is barely visible.
-- **Not checked pixel by pixel:**
-  - The shimmer and spinner phase while loading. Their timing differs between captures, but their look matches.
-  - The press scale and the focus ring.
-  - Touch (coarse pointer) sizes.
+- The icons are drawn at 1.5; the original's Hugeicons are 1.6, barely visible. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
+- Not compared pixel by pixel: the loading shimmer and spinner phase, the press scale, the focus ring and touch sizes.

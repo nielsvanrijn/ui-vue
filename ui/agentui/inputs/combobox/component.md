@@ -53,8 +53,6 @@ The only frames above ~0.4 are mid-transition ones, where the two runs caught di
 
 ## Open points
 
-- **Chevron, × and + glyphs:** these are `i-lucide-*` icons sized to the original's glyphs. The strokes are a little thinner than the original's own paths. This shows as a faint outline in a 40× amplified diff, not to the eye.
-- **Remove animation:** the docs mention a fold-away flash on removal, but on the live page a removed chip simply disappears, so ours does too. Check this again if the original changes.
-- **"+" flash on first pick:** on the first pick the original briefly shows an empty "+" chip. This looks like an artifact of its own fitting, and ours doesn't copy it.
-- **Untested:** single-choice mode, `icon`/`color` options and touch sizes are kept from the earlier build. They were not compared, because the original's demo doesn't show them.
-- **Text kerning:** "to toggle" and the curly quotes in the empty text differ by sub-pixel kerning.
+- The chevron, × and + are Lucide glyphs with slightly thinner strokes than the original's own paths; visible only in an amplified diff.
+- The original briefly shows an empty "+" chip on the first pick; we don't copy that artefact (deliberate).
+- Not compared (the original's demo doesn't show them): single-choice mode, `icon`/`color` options and touch sizes.

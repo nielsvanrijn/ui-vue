@@ -20,8 +20,6 @@ An earlier pass had already matched the layout, type, colours, word blur-in, car
 
 ## Open points
 
-- The original draws its own icons with a 1.6 stroke; ours are Lucide at 2, so they look slightly heavier. Only Continue is a Hugeicons glyph there, and it now uses `i-hugeicons-play` (1.5, a little thinner). The copy icon is also a different shape: the original uses its own glyph.
-- Streaming frames sometimes catch the newest word at a different point of its 180ms blur-in, so the caret can sit one word apart. Both versions start each word fully transparent; only the timing differs.
-- The restart frames were checked with screenshots, not in the recording.
-- Only the finished state was checked in light mode; the stopped and failed states were checked in dark only.
-- The docs page background behind the stage differs slightly (#1d1d1d vs #1f1f21). This is outside the component folder.
+- Icons: the original draws its own at a 1.6 stroke (Lucide is 2); Continue uses `i-hugeicons-play` (1.5), and the copy icon is a different shape.
+- The restart frames were checked with screenshots only.
+- Light mode was checked on the finished state only; the stopped and failed states in dark only.

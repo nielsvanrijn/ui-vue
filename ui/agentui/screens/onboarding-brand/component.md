@@ -24,4 +24,4 @@ Dark and light at 1440 × 900 after the auto-type demo ("Northwind Co."): mean g
 
 ## Open points
 
-- Same frame open points as Onboarding / Website (logo, approximated entrance motion).
+- The frame's open points (letter-tile logo, light glow strength) are listed under Onboarding / Website.

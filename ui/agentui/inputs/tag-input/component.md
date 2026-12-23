@@ -11,6 +11,4 @@ Neither demo animates: every frame in both 15 s captures was the same, so the co
 
 ## Open points
 
-- Not compared: hover on the box and on ×, the armed-chip state (first Backspace), the duplicate flash animation and the chip-in animation. They come from the same ported values, but no frames were checked.
-- Touch-screen sizes (`pointer: coarse`) were not checked.
-- The demo form uses the docs page's 16px base font size, and the original's form uses 13px. Nothing inside the form inherits from it, so nothing visible changes, but an un-styled child added to the demo would differ.
+- Not compared in frames: box and × hover, the armed chip (first Backspace), the duplicate flash, the chip-in animation and touch sizes.

@@ -20,5 +20,4 @@ Later: the select chevron and the previous/next arrows are now `i-hugeicons-arro
 
 ## Open points
 
-- Not checked: keyboard focus rings (the Tab presses in the state run didn't reach the pager), the browser's own select menu when it opens, the `disabled`, `compact` and `pageCount` variants, and the narrow layout where the numbers drop out. The demo doesn't show any of these.
-- Touch screens (`pointer: coarse`, 36px targets and 15px text) were not compared.
+- Not compared: focus rings, the native select menu, the `disabled`, `compact` and `pageCount` variants, the narrow layout and touch sizes; the demo shows none of these.

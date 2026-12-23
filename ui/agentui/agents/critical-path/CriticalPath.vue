@@ -498,7 +498,7 @@ defineExpose({ reset, setDuration: (spanId: string, ms: number) => {
               class="cpt-label absolute inset-0 flex items-center gap-[5px] overflow-hidden"
               :class="b.content === 'full' ? 'px-1.5' : 'justify-center px-0.5'"
             >
-              <UIcon v-if="b.span.logo" :name="b.span.logo" class="size-3 shrink-0" :class="b.span.logoClass" />
+              <span v-if="b.span.logo" class="grid size-3 shrink-0 place-items-center"><span class="grid place-items-center rounded-[2px]" :class="b.span.logoBg && 'h-[9px] w-[10px]'" :style="b.span.logoBg ? { background: b.span.logoBg } : undefined"><UIcon :name="b.span.logo" class="size-3" :class="b.span.logoClass" /></span></span>
               <span v-if="b.content === 'full'" class="min-w-0 truncate">{{ b.span.name }}</span>
             </span>
             <span v-if="b.changed" class="cpt-changed" aria-hidden="true" />
@@ -518,7 +518,7 @@ defineExpose({ reset, setDuration: (spanId: string, ms: number) => {
               :aria-label="open.span.name"
             >
               <p class="m-0 flex items-center gap-1.5 font-medium text-(--cpt-t1)">
-                <UIcon v-if="open.span.logo" :name="open.span.logo" class="size-3 shrink-0" :class="open.span.logoClass" />
+                <span v-if="open.span.logo" class="grid size-3 shrink-0 place-items-center"><span class="grid place-items-center rounded-[2px]" :class="open.span.logoBg && 'h-[9px] w-[10px]'" :style="open.span.logoBg ? { background: open.span.logoBg } : undefined"><UIcon :name="open.span.logo" class="size-3" :class="open.span.logoClass" /></span></span>
                 <span class="truncate">{{ open.span.name }}</span>
                 <span class="ml-auto shrink-0 rounded bg-(--cpt-chip) px-1 text-[11px] font-medium text-(--cpt-t3) uppercase">{{ open.span.kind }}</span>
               </p>

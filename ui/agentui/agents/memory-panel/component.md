@@ -50,8 +50,7 @@ Memory Panel now looks frame-identical to the original in dark mode. Final avera
 
 ## Open points
 
-- Mid-transition frames still differ: the original's exact easing and durations for forget/undo folds and the count roll are estimated from 10 fps frames.
-- The info icon in the "memory off" note is a filled circle in the original. Ours is the outlined `i-lucide-info`, because lucide has no filled variant.
-- The scaled lucide glyphs (search, plus, pencil, trash, undo) are close but not pixel-exact; the original's icons have slightly thinner strokes.
-- Light-mode off-state colours (track and thumb) and hover colours were not measured, so they are guesses that mirror the dark values.
-- The search and edit states were only checked as static screenshots, not recorded. Keyboard behaviour wasn't compared.
+- Mid-transition easing and durations (forget/undo folds, count roll) are estimated from 10 fps frames.
+- Icons: the "memory off" info icon is outlined (no filled variant in the allowed sets), and the scaled Lucide glyphs are slightly heavier than the original's.
+- Hover colours of rows and icon buttons were not measured; the switch, its off state and its hover now match in both modes.
+- Search and edit states were only checked as static screenshots, and keyboard behaviour was not compared.

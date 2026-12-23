@@ -731,6 +731,7 @@ const ids = { gray: `${uid}-gray`, sel: `${uid}-sel`, hatch: `${uid}-hatch`, ove
 
 <style scoped>
 .rlp {
+  --rlp-focus: rgb(0 96 226 / 0.7);
   --rlp-card: #fff;
   --rlp-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.05);
   --rlp-text: rgba(0, 0, 0, 0.88);
@@ -762,6 +763,7 @@ const ids = { gray: `${uid}-gray`, sel: `${uid}-sel`, hatch: `${uid}-hatch`, ove
   color: var(--rlp-muted);
 }
 :is(.dark, [data-theme='dark']) .rlp {
+  --rlp-focus: rgb(77 141 255 / 0.8);
   --rlp-card: rgb(28 28 30);
   --rlp-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
   --rlp-text: rgba(255, 255, 255, 0.9);
@@ -808,7 +810,7 @@ const ids = { gray: `${uid}-gray`, sel: `${uid}-sel`, hatch: `${uid}-hatch`, ove
   cursor: pointer; transition: box-shadow 0.16s, opacity 0.16s;
 }
 .rlp-btn:disabled { opacity: 0.5; cursor: default; }
-.rlp-btn:focus-visible, .rlp-primary:focus-visible, .rlp-add:focus-visible, .rlp-icon:focus-visible { outline: 2px solid var(--rlp-line); outline-offset: 1px; }
+.rlp-btn:focus-visible, .rlp-primary:focus-visible, .rlp-add:focus-visible, .rlp-icon:focus-visible { outline: 2px solid var(--rlp-focus); outline-offset: 2px; }
 
 .rlp-body { padding: 30px 16px 4px 0; }
 .rlp-cols { display: grid; grid-template-columns: var(--rlp-lab) minmax(0, 1fr); }
@@ -886,7 +888,7 @@ const ids = { gray: `${uid}-gray`, sel: `${uid}-sel`, hatch: `${uid}-hatch`, ove
 .rlp-bar[data-selected]:not([aria-disabled]):hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent); }
 .rlp-bar[data-drag] { cursor: grabbing; }
 .rlp-bar[aria-disabled] { cursor: default; color: var(--rlp-muted); background: var(--rlp-fill); box-shadow: inset 0 0 0 0.5px var(--rlp-line); }
-.rlp-bar:focus-visible { outline: 2px solid color-mix(in srgb, var(--c) 55%, transparent); outline-offset: 1px; }
+.rlp-bar:focus-visible { outline: 2px solid var(--rlp-focus); outline-offset: 2px; }
 .rlp[data-glide] .rlp-bar { transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s, box-shadow 0.16s, color 0.16s; }
 .rlp-row[data-fresh] .rlp-bar { animation: rlp-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards; transform-origin: left center; }
 @keyframes rlp-grow {
@@ -916,7 +918,7 @@ const ids = { gray: `${uid}-gray`, sel: `${uid}-sel`, hatch: `${uid}-hatch`, ove
   display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; cursor: pointer;
   color: var(--rlp-muted); background: rgba(0, 0, 0, 0.05); transition: background-color 0.14s, color 0.14s;
 }
-.rlp-icon:hover { color: var(--rlp-text); }
+.rlp-icon:hover { color: var(--rlp-text); background: rgba(0, 0, 0, 0.09); }
 
 .rlp-add {
   display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px 0 6px; border-radius: 5px; cursor: pointer;

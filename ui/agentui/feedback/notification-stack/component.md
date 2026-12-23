@@ -20,5 +20,4 @@ Notification Stack is frame-identical to the original in dark mode, and the ligh
 
 ## Open points
 
-- **Timing:** the only frames above about 0.5 are mid-transition ones: a card sliding out, the reset growing in, and the first frame while the page mounts. Our dev-server loop captured fewer frames per second, so it caught different moments.
-- **Not checked:** hover and focus states (close button wash, button hover shadow, press scale), touch sizes (`pointer: coarse`), narrow container sizes and the reduced-motion setting. These come straight from the MIT source, but I didn't compare them frame by frame.
+- Not compared: hover and focus states, touch sizes, narrow containers and reduced motion; they come straight from the MIT source.

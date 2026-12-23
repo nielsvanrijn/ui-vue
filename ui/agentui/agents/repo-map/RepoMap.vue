@@ -392,6 +392,7 @@ onBeforeUnmount(() => ro?.disconnect())
 
 <style>
 .rpm {
+  --rpm-focus: rgb(0 96 226 / 0.7);
   --rpm-height: var(--ui-rpmc-height, 340px);
   --rpm-map: #fff;
   --rpm-group: rgb(0 0 0 / 0.024);
@@ -424,6 +425,7 @@ onBeforeUnmount(() => ro?.disconnect())
   -webkit-font-smoothing: antialiased;
 }
 :where(.dark, [data-theme="dark"]) .rpm {
+  --rpm-focus: rgb(77 141 255 / 0.8);
   --rpm-map: #1c1c1f;
   --rpm-group: rgb(255 255 255 / 0.024);
   --rpm-tile: rgb(255 255 255 / 0.05);
@@ -466,7 +468,7 @@ onBeforeUnmount(() => ro?.disconnect())
 }
 .rpm-agent:hover { background: color-mix(in srgb, var(--rpm-tone) 5%, var(--rpm-pin-bg)); }
 .rpm-agent[aria-pressed="true"] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--rpm-tone) 60%, transparent), var(--rpm-pin-shadow); }
-.rpm-agent:focus-visible { box-shadow: 0 0 0 2px var(--rpm-ring); }
+.rpm-agent:focus-visible { outline: 2px solid var(--rpm-focus); outline-offset: 2px; }
 
 .rpm-tile {
   background: var(--rpm-tile);
@@ -479,7 +481,7 @@ onBeforeUnmount(() => ro?.disconnect())
 .rpm-tile[data-state="read"] { box-shadow: none; outline: 1px dashed color-mix(in srgb, var(--rpm-read) 45%, transparent); outline-offset: -2px; }
 .rpm-tile[data-state="conflict"] { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rpm-warn) 70%, transparent); animation: rpm-blink 1.6s ease-in-out infinite; }
 .rpm-tile[data-faded] { opacity: 0.35; }
-.rpm-tile:focus-visible { box-shadow: inset 0 0 0 2px var(--rpm-ring); }
+.rpm-tile:focus-visible { outline: 2px solid var(--rpm-focus); outline-offset: -2px; }
 
 .rpm-fill {
   background: color-mix(in srgb, var(--rpm-tone) var(--rpm-tint), transparent);

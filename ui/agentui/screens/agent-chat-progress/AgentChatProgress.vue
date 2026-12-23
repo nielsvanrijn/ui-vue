@@ -197,11 +197,11 @@ function onKey(e: KeyboardEvent) {
             class="as-icon-btn w-auto! gap-1.5 px-2"
             :aria-expanded="open"
             aria-controls="acp-side"
-            :aria-label="`Progress${outputs.length ? `, ${outputs.length + 1} outputs` : ''}`"
+            :aria-label="`${open ? 'Hide' : 'Show'} progress${outputs.length ? ` – ${outputs.length + 1} outputs` : ''}`"
             @click="setOpen(!open)"
           >
-            <span class="flex items-center gap-1.5">
-              <UIcon name="i-hugeicons-task-done-01" class="size-4" />
+            <span class="flex items-center gap-[5px]">
+              <UIcon name="i-hugeicons-left-to-right-list-bullet" class="size-4" />
               <span v-if="outputs.length" class="text-xs tabular-nums">{{ outputs.length + 1 }}</span>
             </span>
           </button>

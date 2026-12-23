@@ -434,6 +434,7 @@ watch(() => `${k.value}:${phase.value}`, () => {
 
 <style>
 .rwb {
+  --rwb-focus: rgb(0 96 226 / 0.7);
   --rwb-bg: #fff;
   --rwb-tray: #f5f5f5;
   --rwb-strong: #000;
@@ -468,6 +469,7 @@ watch(() => `${k.value}:${phase.value}`, () => {
 }
 .dark .rwb,
 [data-theme="dark"] .rwb {
+  --rwb-focus: rgb(77 141 255 / 0.8);
   --rwb-bg: #1c1c1e;
   --rwb-tray: #252527;
   --rwb-strong: #fff;
@@ -508,7 +510,7 @@ watch(() => `${k.value}:${phase.value}`, () => {
 .rwb [data-tone="fail"] span:first-child { color: var(--rwb-fail); }
 
 .rwb-btn { outline: none; }
-.rwb-btn:focus-visible { box-shadow: 0 0 0 2px var(--rwb-bg), 0 0 0 3.5px var(--rwb-tone, var(--rwb-fg)); }
+.rwb-btn:focus-visible { outline: 2px solid var(--rwb-focus); outline-offset: 2px; }
 
 .rwb-block {
   background: color-mix(in srgb, var(--rwb-tone) var(--rwb-tint), var(--rwb-bg));

@@ -34,5 +34,4 @@ Our recordings ran at viewport width 1401 rather than 1400. At 1400 the componen
 
 ## Open points
 
-- Element positions match to the subpixel; the leftover diff on still frames (about 0.58) is text antialiasing.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

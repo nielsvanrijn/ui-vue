@@ -29,6 +29,6 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 ## Open points
 
-- The plan data, prices per run tier, the compare table and the cancel and address-edit flows are our own; the docs only name them.
+- The plan data, run-tier prices, compare table and the cancel and address-edit flows are our own; the docs only name them.
 - The workflow tier is a Select; the original opens a menu.
 - "Open docs", "Contact sales" and adding a card only show a toast.

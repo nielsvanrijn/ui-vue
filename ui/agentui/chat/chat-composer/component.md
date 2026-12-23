@@ -56,10 +56,7 @@ Added for the screens that reuse the composer; left out, the composer looks and 
 
 ## Open points
 
-- On the original the preview panel clips the plus menu to about three rows. Our docs page doesn't clip, so ours shows all nine rows. The component already respects clipping ancestors, so this is a docs-page difference.
-- The original's hand and folder menu icons are thinner filled glyphs. Ours use the lucide icons through `UIcon` at stroke 2, which reads slightly bolder.
-- I didn't measure these states: the hover colours of the send button when ready, the light-mode trace colour (guessed `#0060e2`) and the light-mode menu heading colour of the folder and apps menus.
-- The original strokes the send arrow at 1.8 and the ticks at 2; the Hugeicons glyphs are 1.5, so ours read a little thinner.
-- The recording trace is random on both sides, so only its look was compared, not exact frames.
-- Gmail and ClickUp marks come from `i-logos-*` and differ by a few anti-aliased pixels from the original's own drawings.
-- A hydration warning on first load was reported for this page and Revenue Chat. I could not reproduce it: fresh headless Chrome and Chrome for Testing loads, dark and light, with and without a stored colour mode, at 1440 and 390 wide and at 2× showed no hydration warnings (a forced text mismatch did show one, so the check works). Nothing was changed for it.
+- The original's preview clips the plus menu to about three rows; our docs stage doesn't clip, so all nine show. Needs a change outside this folder (docs stage overflow).
+- Hugeicons/Lucide strokes are fixed in Iconify (send arrow 1.5 vs 1.8, ticks, hand and folder icons), so ours read a little thinner or bolder.
+- Gmail and ClickUp marks come from `i-logos-*` (deliberate).
+- Not measured: the ready send button's hover colours, the light-mode trace colour (`#0060e2` is a guess) and the light folder/apps menu heading colour.

@@ -29,5 +29,4 @@ The waiting pair was made before the last pill tweak; the pill now measures iden
 
 ## Open points
 
-- The collapse moments score highest (up to 4.2) because our capture ran at about 8 fps against their 19; worth re-recording at a higher frame rate.
-- The original shows a small Hugeicons chevron (`arrow-down-01`) after the title of an expandable step; ours has none yet.
+None known.

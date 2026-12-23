@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
   --cbd-quiet: rgb(0 0 0 / 0.61);
   --cbd-fill: rgb(0 0 0 / 0.06);
   --cbd-line: rgb(0 0 0 / 0.06);
-  --cbd-hover: rgb(0 0 0 / 0.04);
+  --cbd-hover: rgb(0 0 0 / 0.03);
   --ui-cbd-c1: rgb(0 96 226 / 0.765);
   --ui-cbd-c2: rgb(0 96 226 / 0.5);
   --ui-cbd-c3: rgb(0 96 226 / 0.32);

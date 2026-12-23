@@ -13,5 +13,4 @@ Decision Inbox is frame-identical to the original. The dark-mode run has an aver
 
 ## Open points
 
-- The only frames above 0.02 are mid-transition ones (diff up to 3.7): the confirmation pill coming in and a row folding away. Our dev-server page was sampled at about 9 fps and the original at about 19 fps, so the two recordings caught different moments. The transition curves and durations are taken from the original source and are not frame-by-frame verified.
-- Hover, focus and press states, the folded (`collapsed`) row and the narrow-card (≤340px) and touch layouts are not in either demo and were not compared visually. Their CSS follows the original source.
+- Not compared: hover, focus and press states, the `collapsed` row and the narrow (≤340px) and touch layouts; their CSS follows the source.

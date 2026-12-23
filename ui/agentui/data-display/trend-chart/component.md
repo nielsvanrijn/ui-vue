@@ -47,16 +47,6 @@ Read from the original's `getAnimations()` and compared as paused frames in dark
 
 ## Open points
 
-- Two states differ because of the original, not ours:
-  - When the pointer jumps straight from one sparkline to the next with no move in between, the original shows no hover at all. Ours shows the hover.
-  - In light mode the original kept a stale tooltip after a programmatic tab switch.
-
-  Real pointer movement doesn't trigger either case, so I didn't copy them.
-- Some states still show differences of about 0.3–1px:
-  - the tag's x position on middle points
-  - the main tooltip title in bar hover
-  - the segment buttons
-
-  These are subpixel differences.
-- The 480ms morph when switching between 7D and 30D is a guess; it wasn't compared frame by frame.
-- The original's sparkline tag x is about 0.1–0.3px off ours. They may clamp against unrounded widths in a slightly different way.
+- Two quirks of the original are not copied: no hover when the pointer jumps straight between sparklines, and a stale light-mode tooltip after a programmatic tab switch.
+- Subpixel differences of 0.1–1px remain in the tag x on middle points, the main tooltip title in bar hover and the segment buttons.
+- The 480ms 7D/30D morph is a guess; not compared frame by frame.

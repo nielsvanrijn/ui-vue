@@ -45,8 +45,8 @@ Petri Net now looks frame-identical to the original in dark mode. The light-mode
 
 ## Open points
 
-- **Font:** the page loads a slightly different Inter build than the original. For example, "Docs to write" is 63.7px wide here and 63.3px there. This shows as faint outlines around text in the diff. It is outside this folder.
-- **Card content offset:** the original's card content sits about 0.5 screen px lower. Matching it (padding 11.6 or centring the content) made the measured diff worse in two recordings, so I left it at 11px.
-- **Marks:** the original seems to derive its marks from something we can't see, so the demo passes them explicitly. Other data still gets our seeded marks.
-- **Timing:** the run timing was measured by polling the live page every 40 ms, so phase boundaries are accurate to about ±50 ms. The 0.9 × pace beat is a fit to the measurements, not a known value.
-- **Not compared:** the person/approval step, the popover, Pause/Reset, hover and focus states, and the compact or scrolling layout. The demo doesn't show them, so they keep our own design.
+- The page loads a slightly different Inter build than the original ("Docs to write" 63.7 vs 63.3 px), which shows as faint text outlines; outside this folder.
+- The original's card content sits about 0.5 px lower; matching it made the measured diff worse, so it stays at 11px padding.
+- The original derives its marks from data we can't see, so the demo passes them explicitly; other data gets our seeded marks.
+- Run timing comes from 40 ms polling (±50 ms), and the 0.9 × pace beat is a fit.
+- The person/approval step, the popover, Pause/Reset, hover states and the compact or scrolling layout were not compared.

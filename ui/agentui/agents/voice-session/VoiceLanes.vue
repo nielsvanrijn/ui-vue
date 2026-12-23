@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
 <style>
 .vsn-pause { color: var(--vsn-ink); transition: background-color 160ms; cursor: default; }
 .vsn-pause[data-over] { color: var(--vsn-red); background: var(--vsn-red-bg); }
-.vsn-pause:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.vsn-pause:focus-visible { outline: 2px solid var(--vsn-focus); outline-offset: 2px; }
 .vsn-live { color: var(--vsn-blue); }
 .vsn-tip {
   background: var(--vsn-tip-bg);

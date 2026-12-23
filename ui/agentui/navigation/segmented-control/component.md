@@ -19,7 +19,5 @@ The port already matched the original closely. Final average diff over 150 match
 
 ## Open points
 
-- **Icon stroke:** the original's icons use stroke 1.6, while lucide icons are drawn at 2. Our List, Board and Calendar icons look slightly bolder, which shows in both modes.
-- **Board icon shape:** the original's two columns differ in height. `pause` has two equal columns. An own icon via the `icon` slot would close this, but the port sticks to lucide.
-- **Interaction not compared:** hover, press scale and dragging were not recorded. The code follows the original's values one-to-one.
-- **Other options not compared:** the `lg` size, `fullWidth`, overflow scrolling with soft edges, and the disabled state were not compared, because the demo doesn't show them.
+- Lucide icons are stroke 2 against the original's 1.6, and `pause` has two equal columns where the original's Board icon has uneven ones (deliberate: the port sticks to Lucide).
+- Not compared: hover, press scale, dragging, the `lg` size, `fullWidth`, overflow scrolling and the disabled state.

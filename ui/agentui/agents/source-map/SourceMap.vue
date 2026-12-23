@@ -388,6 +388,7 @@ function onField(f: SourceField) {
 
 <style>
 .smp {
+  --smp-focus: rgb(0 96 226 / 0.7);
   --smp-bg: #fff;
   --smp-ring: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.05);
   --smp-strong: #000;
@@ -412,6 +413,7 @@ function onField(f: SourceField) {
   font-variant-numeric: tabular-nums;
 }
 .dark .smp, [data-theme='dark'] .smp {
+  --smp-focus: rgb(77 141 255 / 0.8);
   --smp-bg: #1c1c1e;
   --smp-ring: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4);
   --smp-strong: #fff;
@@ -452,14 +454,15 @@ function onField(f: SourceField) {
 .smp-tile { background: var(--smp-bg); box-shadow: var(--smp-ring); }
 .smp-tray { background: var(--smp-tray); box-shadow: var(--smp-tray-ring); }
 .smp-scroll { max-height: 236px; scrollbar-width: thin; }
-.smp-scroll:focus-visible { outline: 2px solid var(--smp-badge); outline-offset: -2px; border-radius: 8px; }
+.smp-scroll:focus-visible { outline: 2px solid var(--smp-focus); outline-offset: -2px; border-radius: 8px; }
 .smp-fade { background: linear-gradient(to bottom, transparent, var(--smp-bg) 90%); opacity: 0.9; }
 .smp-doc-title { color: var(--smp-text); }
 .smp-body { color: var(--smp-body); }
 
 .smp-btn { color: var(--smp-muted); transition: background-color 0.14s, color 0.14s; }
 .smp-btn:hover { background: var(--smp-hover); color: var(--smp-strong); }
-.smp-btn:focus-visible, .smp-field:focus-visible { outline: 2px solid var(--smp-badge); outline-offset: -2px; }
+.smp-btn:focus-visible, .smp-field:focus-visible { outline: 2px solid var(--smp-focus); outline-offset: -2px; }
+.smp-btn:focus-visible { outline-offset: 2px; }
 
 .smp-foot { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.32s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.24s; }
 .smp-foot[data-open] { grid-template-rows: 1fr; opacity: 1; }

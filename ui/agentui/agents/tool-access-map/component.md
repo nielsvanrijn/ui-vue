@@ -43,8 +43,5 @@ In dark mode the frames now look the same as the original's. The average diff ov
 
 ## Open points
 
-- Database, Search, the back chevron and the done tick are now the original's Hugeicons, but the original draws them at a 2–2.4 stroke, so ours are thinner. The terminal (the original's own wider box) and Stripe still differ by about a pixel. The failed and replay icons in the calls list were not seen on the original and stay Lucide.
-- The OpenAI and Claude marks differ by a few anti-aliased pixels.
-- The spinner and glint phases differ between the two recordings, because timing isn't synced.
-- In the original, I didn't check the entry animation when switching agents (`scale(0.97)` + fade is a guess) or the calls view. Neither shows in the demo.
-- Light-mode off-lines show faint diffs along the dotted segments. These look like anti-aliasing, not colour (the stroke is `#d9d9dc` in both).
+- Icons: Database, Search, the back chevron and the done tick are drawn at 2–2.4 in the original (ours thinner); the terminal, Stripe, OpenAI and Claude marks differ by about a pixel. The failed and replay icons were not seen on the original.
+- The entry animation when switching agents (`scale(0.97)` + fade) and the calls view were not checked; neither is in the demo.

@@ -30,5 +30,4 @@ To get the same box size in the recordings, the recorder caps our wrapper at 804
 
 ## Open points
 
-- `PixelMark.vue` was rewritten for this component only; consider sharing one pixel-mark component across the agents.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- `PixelMark.vue` is a copy for this component only; whether to share one pixel mark across the agents is a decision for the owner.

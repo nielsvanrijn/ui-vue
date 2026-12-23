@@ -31,11 +31,10 @@ Motion was compared frame by frame (screenshot sequences, running animations and
 
 ## Open points
 
-- `layout="compact"` and `layout="canvas"` (pan and zoom) are not built. Only the org layout is.
-- Sample texts that the live page doesn't show (outputs, errors, the other agents, the three available tools) are our own.
-- The failed-call panel has a Retry call button. The docs don't describe one.
-- The picker's ⌘/ shortcut is shown but not bound. Connecting a tool adds it in Ask first mode.
-- On a phone the panel stays a side panel, not a bottom sheet.
-- The pulse along a line has no tick-mark trail behind it.
-- The menu's tick wipes in rather than drawing its stroke (the icon is a mask).
-- The logo is "Acme" (shell default), not the original's own mark.
+- Only `layout="org"` is built; `compact` and `canvas` (pan and zoom) aren't (too big).
+- Sample texts the live page doesn't show (outputs, errors, the other agents, the three available tools) are our own.
+- The failed-call panel has a Retry call button the docs don't describe.
+- The picker shows ⌘/ but doesn't bind it, as the docs don't say what it does; connecting a tool adds it in Ask first mode.
+- On a phone the panel stays a side panel, not a bottom sheet (narrow-layout round).
+- The pulse along a line has no tick-mark trail, and the menu's tick wipes in rather than drawing its stroke (the icon is a mask).
+- The logo is the shell's "Acme" tile, not the original's own mark (deliberate).

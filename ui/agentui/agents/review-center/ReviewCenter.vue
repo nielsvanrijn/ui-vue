@@ -771,6 +771,7 @@ function rowLeave(el: Element, done: () => void) {
 
 <style>
 .rvc {
+  --rvc-focus: rgb(0 96 226 / 0.7);
   --rvc-height: 552px;
   --rvc-bg: #fff;
   --rvc-row: #fff;
@@ -821,6 +822,7 @@ function rowLeave(el: Element, done: () => void) {
 }
 .dark .rvc,
 [data-theme="dark"] .rvc {
+  --rvc-focus: rgb(77 141 255 / 0.8);
   --rvc-bg: #1c1c1f;
   --rvc-row: rgb(255 255 255 / 0.06);
   --rvc-strong: #fff;
@@ -870,7 +872,7 @@ function rowLeave(el: Element, done: () => void) {
 }
 
 .rvc-btn { outline: none; transition: background-color 150ms, color 150ms, box-shadow 150ms, opacity 150ms; }
-.rvc-btn:focus-visible, .rvc-flag:focus-visible { box-shadow: 0 0 0 2px var(--rvc-bg), 0 0 0 4px var(--rvc-accent); }
+.rvc-btn:focus-visible, .rvc-flag:focus-visible { outline: 2px solid var(--rvc-focus); outline-offset: 2px; }
 .rvc-kbd {
   display: inline-grid;
   place-items: center;

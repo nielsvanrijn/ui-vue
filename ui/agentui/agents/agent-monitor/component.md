@@ -45,5 +45,4 @@ Some still screenshots came out partly blank, and the original's did too in the 
 
 ## Open points
 
-- Our docs stage is shorter than the original's, so its edge shows in the crop while the card is short; consider matching the stage height.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The original's docs stage is taller (600 px against our 520), so the card sits lower there; needs a stage-height change outside this folder.

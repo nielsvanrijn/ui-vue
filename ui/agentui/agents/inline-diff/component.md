@@ -30,7 +30,7 @@ Inline Diff now looks frame-identical to the original in dark mode, and the ligh
 
 ## Open points
 
-- Lucide icons render as CSS masks with a fixed stroke width. The chevrons, check and x match the original's size, but their strokes can be a hair heavier. The left chevron lands about 1 screen px to the right of the original's.
-- The original may move to the next change by itself after a decision (the gap was a constant ~446ms). Ours leaves that to the demo. With keyboard focus, ours still moves focus to the next change.
-- Not checked: hover and focus-visible styles, touch (coarse pointer) sizing, the reduced-motion path, and the undo flow driven by hand.
-- On the docs page the stage is 882px wide against the original's 804px. The card is centred, so only empty stage differs.
+- The Lucide chevrons, check and x can be a hair heavier than the original's, and the left chevron sits about 1 px to the right.
+- Owner decision: the original may move to the next change on its own after a decision (~446 ms); ours leaves that to the demo.
+- The docs stage is 882 px wide against the original's 804 px; only empty stage differs (outside this folder).
+- Not compared with the original: hover and focus-visible styles, touch sizing, reduced motion and the undo flow by hand.

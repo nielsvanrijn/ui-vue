@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
               <span class="h-[3px] overflow-hidden rounded-full bg-(--as-chip)" aria-hidden="true">
                 <i class="onb-progress" :style="{ transform: `scaleX(${count / 4})` }" />
               </span>
-              <span class="text-xs text-(--as-muted)"><span :key="count" class="onb-num text-(--as-ink)">{{ count }}</span> of 4 done</span>
+              <span class="text-xs leading-[inherit] text-(--as-muted)"><span :key="count" class="onb-num text-(--as-ink)">{{ count }}</span> of 4 done</span>
             </div>
             <ol class="grid gap-px">
               <li v-for="(s, i) in STEPS" :key="s.title">
@@ -463,11 +463,11 @@ onBeforeUnmount(() => {
 }
 .onb-aside {
   position: sticky;
-  top: 60px;
+  /* As in the original: the offset only pushes it down when the step is taller than the checklist */
+  top: 76px;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding-top: 12px;
 }
 @container (max-width: 980px) {
   .onb {

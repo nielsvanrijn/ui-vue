@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, useId } from 'vue'
+import { computed, reactive, toRaw, useId } from 'vue'
 import TrendChart, { TREND_STEPS_FINE, type TrendSeries } from '../../data-display/trend-chart/TrendChart.vue'
 import { kfmt, type ChartFocus } from '../ai-chat-revenue/analyst'
-import { leverSaves, planTotals, usd, type PlanChart } from './spend'
+import { leverSaves, movedLevers, planTotals, usd, type PlanChart } from './spend'
 
 const props = withDefaults(defineProps<{
   plan: PlanChart
@@ -14,6 +14,7 @@ const emit = defineEmits<{ ask: [question: string, focus: ChartFocus] }>()
 
 const uid = useId()
 const values = reactive<Record<string, number>>(Object.fromEntries(props.plan.levers.map(l => [l.id, l.value])))
+movedLevers.set(toRaw(props.plan), values)
 const totals = computed(() => planTotals(props.plan, values))
 const pct = computed(() => Math.round((totals.value.saved / props.plan.now) * 100))
 const active = computed(() => props.plan.levers.filter(l => leverSaves(l, values[l.id]) > 0).length)

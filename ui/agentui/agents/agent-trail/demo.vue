@@ -64,7 +64,8 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="flex justify-center">
+  <!-- Reserved height, top-aligned, so the card keeps its place as steps fold (as in the original) -->
+  <div class="flex min-h-[270px] items-start justify-center">
     <AgentTrail
       title="Fix the checkout crash"
       :agent="{ name: 'Claude Code', logo: 'i-logos-claude-icon' }"

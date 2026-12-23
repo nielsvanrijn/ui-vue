@@ -34,7 +34,5 @@ Nothing else needed changing. The trigger, label, hint, error text, list card, o
 
 ## Open points
 
-- The Founder and Product icons still differ in shape. The original has an upright rocket and a bar chart on a baseline. Lucide has only a diagonal `rocket`, and `chart-column` has an L-shaped axis. These were the closest Lucide icons, and they are where the leftover still diff (about 0.15) on the open Role list comes from.
-- The worst video frames (up to 1.9) come from recording lag. Our dev page's screencast sometimes delivers frames late, so the keyboard focus ring showed up a few frames after the original's. Run without recording, the same step matches: the ring, its colour and its offset are identical.
-- The docs-page stage below the demo is taller on the original. It sits outside this folder and was left out of the diffs.
-- Not checked: the list opening upward near the bottom of the viewport, touch-size (`pointer: coarse`) styles, and the sm/lg sizes. The demo doesn't show these.
+- The Product and Founder icons are Lucide's closest matches; the original's demo draws its own upright rocket and baseline bar chart.
+- Not compared (the demo doesn't show them): the list opening upward, touch sizes and the sm/lg sizes.

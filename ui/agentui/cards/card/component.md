@@ -18,6 +18,5 @@ Card now looks frame-identical to the original in dark mode, and the light-mode 
 
 ## Open points
 
-- Hover colours of the "more" button (white 8% / black 5% fill, ink text) are guesses. Only resting states were measured.
-- Focus rings on the two demo buttons use the card's focus colour. They were not compared with the original.
-- The stage is 36px wider on our docs page (outside this folder), so the demo sits at a different x inside the stage. The recordings were cropped around the card to compensate.
+- Hover colours of the "more" button and the demo buttons' focus rings are not measured from the original.
+- The docs stage is 36px wider than the original's (docs layout, outside this folder).

@@ -112,10 +112,11 @@ function setStatus(id: string, status: GraphNodeStatus) {
 function call(from: string, to: string, ms: number, label: string, fail = false) {
   const id = `c${++seq}`
   calls.value = [...calls.value.filter(c => Date.now() - c.at < 60_000 || c.status === 'pending'), { id, from, to, label, at: Date.now(), status: 'pending' }]
+  // The original charges a call when it starts, not when it answers
+  const cost = 0.006 + (seq % 3) * 0.004
+  nodes.value = nodes.value.map(n => (n.id === from && n.cost != null ? { ...n, cost: n.cost + cost } : n))
   later(ms, () => {
     calls.value = calls.value.map(c => (c.id === id ? { ...c, status: fail ? 'error' : 'ok', ms } : c))
-    const cost = 0.006 + (seq % 3) * 0.004
-    nodes.value = nodes.value.map(n => (n.id === from && n.cost != null ? { ...n, cost: n.cost + cost } : n))
   })
 }
 function run() {

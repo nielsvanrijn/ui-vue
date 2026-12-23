@@ -35,6 +35,5 @@ The menu component itself (`ContextMenu.vue`, `ContextMenuLevel.vue`, `menu.ts`)
 
 ## Open points
 
-- **Icons:** the original's plain folder and its Archive glyph (stacked trays) are not in the free Hugeicons set; `folder-01` and `archive-04` are the closest. The pinned-name pin is drawn at 1.8 in the original, 1.5 in ours.
-- **Opening time:** the original's demo menu is already open when the page settles. Ours opens about 0.7 s later (1.2 s after mount), so the first frames of our recording show the card without the menu. The opening animation itself is the same component code and was not compared frame by frame.
-- **Not compared:** the space menu and the submenus were only checked as static pairs. Keyboard opening (Shift F10), long press on touch, and the item actions (duplicate, move, delete, sort) were not compared.
+- The original's plain folder and stacked-tray Archive are not in the free Hugeicons set (`folder-01`, `archive-04` stand in); its pin is 1.8 stroke, ours 1.5.
+- Not compared: the space menu and submenus beyond static pairs, the opening animation frame by frame, Shift F10, long press and the item actions.

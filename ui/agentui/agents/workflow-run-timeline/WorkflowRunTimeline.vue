@@ -329,6 +329,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
 
 <style>
 .wrtc {
+  --wrtc-focus: rgb(0 96 226 / 0.7);
   --ui-wrtc-max-height: 560px;
   --wrtc-card: #fff;
   --wrtc-strong: #000;
@@ -383,6 +384,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
 }
 .dark .wrtc,
 [data-theme='dark'] .wrtc {
+  --wrtc-focus: rgb(77 141 255 / 0.8);
   --wrtc-card: rgb(28 28 31);
   --wrtc-strong: #fff;
   --wrtc-ink: rgb(255 255 255 / 0.9);
@@ -461,7 +463,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
     repeating-linear-gradient(90deg, var(--wrtc-plan) 0 3px, transparent 3px 6px) bottom / 100% 1px no-repeat;
   box-shadow: none;
 }
-.wrtc-track:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.wrtc-track:focus-visible { outline: 2px solid var(--wrtc-focus); outline-offset: 2px; }
 .wrtc-hatch { overflow: hidden; transition: width 300ms linear; }
 .wrtc-hatch::before {
   content: '';
@@ -549,7 +551,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
   cursor: pointer;
 }
 .wrtc-shift:hover { background: var(--wrtc-neutral-bg); color: var(--wrtc-ink); }
-.wrtc-shift:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.wrtc-shift:focus-visible { outline: 2px solid var(--wrtc-focus); outline-offset: 1px; }
 
 .wrtc-fade-x {
   position: absolute;

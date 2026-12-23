@@ -29,6 +29,5 @@ Dark and light screenshots of the stack, the done card and the open list (hoveri
 
 ## Open points
 
-- The job, clock and wrench glyphs are Lucide icons (`receipt`, `mail`, `truck`, `file-text`, `credit-card`, `message-square`, `send`, `clock`, `wrench`, `arrow-up`, `x`); the original draws its own filled glyphs, so ours are outlined.
-- An empty queue shows a small dashed "Nothing in the queue" box; the original's empty state wasn't visible.
-- The original's demo may refill the queue after Remove; ours tops it up to three only when a job finishes.
+- The job, clock and wrench glyphs are outlined Lucide icons; the original draws its own filled glyphs (deliberate).
+- The original's empty queue never shows in its demo, so our dashed "Nothing in the queue" box is our own design.

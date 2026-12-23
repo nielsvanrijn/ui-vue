@@ -508,6 +508,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
 
 <style>
 .tmc {
+  --tmc-focus: rgb(0 96 226 / 0.7);
   --ui-tmc-blue: rgb(1 144 254);
   --ui-tmc-bad: rgb(240 68 56);
   --ui-tmc-warn: rgb(242 138 46);
@@ -533,6 +534,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
   color: var(--tmc-ink);
 }
 .dark .tmc, [data-theme="dark"] .tmc {
+  --tmc-focus: rgb(77 141 255 / 0.8);
   --ui-tmc-blue: rgb(79 176 254);
   --ui-tmc-bad: rgb(255 107 95);
   --ui-tmc-warn: rgb(242 161 92);
@@ -592,7 +594,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
 .tmc-port[data-on][data-risk="medium"] { stroke: var(--ui-tmc-warn); }
 .tmc-card-wrap { overflow: hidden; border-radius: 12px; background: var(--tmc-surface); box-shadow: var(--tmc-raise); }
 .tmc-card { border-radius: 12px; cursor: pointer; outline: none; }
-.tmc-card:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.tmc-card:focus-visible { outline: 2px solid var(--tmc-focus); outline-offset: 2px; }
 .tmc-card-wrap:has(.tmc-card:focus-visible) { overflow: visible; }
 .tmc-tile {
   display: grid;
@@ -674,7 +676,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
 .tmc-sq[data-risk="medium"] { color: var(--ui-tmc-warn-ink); background: color-mix(in srgb, var(--ui-tmc-warn) 17%, var(--tmc-surface)); }
 .tmc-sq[data-risk="high"][data-on] { background: color-mix(in srgb, var(--ui-tmc-bad) 22.5%, var(--tmc-surface)); }
 .tmc-sq[data-risk="medium"][data-on] { background: color-mix(in srgb, var(--ui-tmc-warn) 27%, var(--tmc-surface)); }
-.tmc-sq:focus-visible, .tmc-row:focus-visible, .tmc-fix:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.tmc-sq:focus-visible, .tmc-row:focus-visible, .tmc-fix:focus-visible { outline: 2px solid var(--tmc-focus); outline-offset: 2px; }
 .tmc-tip {
   position: absolute;
   bottom: calc(100% + 6px);

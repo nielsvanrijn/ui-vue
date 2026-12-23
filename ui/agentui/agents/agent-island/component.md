@@ -27,7 +27,5 @@ Dark and light screenshots of the pill, the open panel, the done pill and the pa
 
 ## Open points
 
-- The step glyphs are Lucide icons (`ellipsis`, `search`, `file-text`, `pencil`, `square-terminal`, `pen-line`, `wrench`, `check`); the original draws its own glyphs at a 1.6 stroke, so ours look a touch heavier.
-- `write` and `tool` colours are our pick; the demo never shows them.
-- What the original's panel shows once the run is done (buttons or not) wasn't visible in its demo; ours hides Pause and Stop then, and the panel shrinks.
-- Stop in the demo clears the run and starts it again after 1.6 s; the original's demo behaviour after Stop is unknown.
+- The step glyphs are Lucide icons; the original draws its own glyphs at a 1.6 stroke, so ours look a touch heavier (deliberate).
+- The `write` and `tool` colours are our pick; the original's demo never shows them.

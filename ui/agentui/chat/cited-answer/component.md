@@ -58,8 +58,7 @@ In dark mode the frames now match the original. Over 150 matched frames the aver
 
 ## Open points
 
-- The frames caught mid-way through the preview opening or closing still differ (diff up to ~1.7). The curves come from the original's computed styles sampled over time, so this is most likely sampling phase, but the opacity delay on opening (100ms) is a guess.
-- I never saw the original's hover styles for Open source, Follow up, Copy quote and the close button, because the demo doesn't hover them. The background tints and arrow nudges are guesses.
-- The "Quote copied" status and the copied icon are not in the demo, so I could not compare them.
-- The original's icons may not be Lucide. The sizes are tuned by eye, and Lucide's strokes are slightly heavier at these sizes.
-- I didn't check the overflow "+N" chip or the narrow container-query layouts against the original.
+- The 100ms opacity delay when the preview opens is a guess.
+- Hover styles of Open source, Follow up, Copy quote and close are guesses; the original's demo never hovers them.
+- Icons are Lucide, sized by eye; the original's may be its own drawings (deliberate).
+- Not compared: the "Quote copied" state, the overflow "+N" chip and the narrow container-query layouts.

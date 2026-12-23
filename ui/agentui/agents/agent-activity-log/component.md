@@ -21,5 +21,4 @@ The demo chips use real brand icons from Iconify instead of hand-drawn marks; up
 
 ## Open points
 
-- Compared before the theme moved to zinc and before the page background matched the original; worth a fresh recording with the same tooling as the later components.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

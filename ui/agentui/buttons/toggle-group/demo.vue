@@ -95,7 +95,7 @@ onBeforeUnmount(stopDemo)
   box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
 }
 .tgld__row { display: grid; justify-items: start; gap: 8px; padding: 16px 0; }
-.tgld__row + .tgld__row { border-top: 0.5px solid rgba(0, 0, 0, 0.06); }
+.tgld__row + .tgld__row { border-top: 1px solid rgba(0, 0, 0, 0.06); }
 .dark .tgld__row + .tgld__row { border-top-color: rgba(255, 255, 255, 0.08); }
 .tgld__label { font-size: 12px; font-weight: 500; line-height: 16px; color: rgba(0, 0, 0, 0.45); }
 .dark .tgld__label { color: rgba(255, 255, 255, 0.46); }

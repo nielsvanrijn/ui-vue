@@ -42,8 +42,6 @@ Compact Breakdown now looks frame-identical to the original in dark mode. Final 
 
 ## Open points
 
-- Mid-switch frames differ slightly in timing. The original's motion looks spring-driven, and ours uses fixed-duration curves fitted to sampled positions.
-- The original's first frames could not be measured exactly: its count-up had already started before the page settled. The 1s count-up is fitted from the tail of that roll.
-- Colours 6 and 7 of the ramp (for more than five parts) are guesses; the demo only shows five.
-- The hover background in light mode (black at 0.04) is a guess mirrored from dark; only the dark hover was measured.
-- Keyboard focus rings and the touch-size rules were not compared against the original.
+- The switch and the first count-up are fitted from samples: the original's motion looks spring-driven, so mid-switch frames differ slightly.
+- Ramp colours 6 and 7 (more than five parts) are guesses; the demo shows five.
+- Not compared: keyboard focus rings and the touch-size rules.

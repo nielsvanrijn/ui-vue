@@ -16,6 +16,5 @@ The button itself was already right. Its sizes, radii, colours, shadows, hover a
 
 ## Open points
 
-- The original draws its Hugeicons with a 1.9 stroke; the Iconify glyphs are 1.5, so ours look visibly lighter.
-- The `active` press scale and the focus ring were not compared frame by frame. They come straight from the source values.
-- The touch-screen hit-area ring (`pointer: coarse`) was not checked.
+- The icons are drawn at 1.5; the original's Hugeicons are 1.9, visibly lighter. Iconify glyphs have a fixed stroke, so heavier strokes need an icon-wide approach (owner decision).
+- Not compared frame by frame: the press scale, the focus ring and the touch hit-area ring.

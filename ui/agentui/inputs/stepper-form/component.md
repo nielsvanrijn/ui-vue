@@ -35,8 +35,7 @@ Stepper Form now looks frame-identical to the original in dark mode. The final a
 
 ## Open points
 
-- **Short recording:** the original's demo only plays the typing intro. Other steps were compared from static pairs and sampled transition values, not from a full recording.
-- **Remaining static gaps:** the leftover diffs on steps 2–3 come mostly from the docs page, where the stage behind the card is shorter and darker below it. That is outside this folder.
-- **Not checked:** hover states, the touch (coarse pointer) sizes, the narrow container layout (under 420px) and an error thrown from `onComplete`.
-- **Spinner:** the "Creating…" spinner is `i-lucide-loader-circle`. The original's spinner looks very close but was not measured exactly.
-- **Long plan titles:** with the 72px minimum title width, a long title plus a badge may push the radio to the second line earlier than the original does.
+- The original's demo only plays the typing intro, so steps 2–3 were compared from stills and sampled transition values.
+- The "Creating…" spinner is Lucide's `loader-circle`; close to the original's but not measured.
+- With the 72px minimum title width, a long title plus a badge may wrap the radio earlier than the original (pro, unverified).
+- Not compared: hover states, touch sizes, an error thrown from `onComplete`, and the narrow layout below 420px (left for the narrow-layout round).

@@ -32,7 +32,8 @@ Differences:
 
 Motion (thinking, stream, rise, lever and switch changes) was compared as frame sequences and text timelines in dark and light.
 
+The forecast glides through `TrendChart`'s own value animation. "With the plan" and "You save" roll in place (260 ms, 4px, from 0.3 opacity, as in the original); `SpendPlan` does this itself because the shared `RollNumber` uses a longer, blurred roll. A saving of 0 reads "—". Download chart exports the plan with the levers as moved.
+
 ## Open points
 
-- "Download chart" on a plan exports the sample's starting lever values, not the moved ones.
-- The forecast glides through `TrendChart`'s own value animation. "With the plan" and "You save" roll in place: 260 ms, 4px, from 0.3 opacity, as in the original. `SpendPlan` does this itself, because the shared `RollNumber` uses a longer, blurred roll. A saving of 0 reads "—".
+None known.

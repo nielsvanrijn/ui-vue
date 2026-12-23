@@ -44,5 +44,4 @@ Our default card was checked again against the original's own Approval Card page
 
 ## Open points
 
-- The only frames above about 0.7 are mid-transition ones.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

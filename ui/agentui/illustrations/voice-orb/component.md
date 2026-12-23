@@ -25,5 +25,5 @@ The demo tours the states like the original's: idle 2 s, listening 3.2 s, thinki
 
 ## Open points
 
-- The motion itself is our own (dot layout, listening patches, ring rows and wave, light speed); it is not frame-identical to the original.
-- The default idle text is "Tap to speak" also without `@press`.
+- The motion (dot layout, listening patches, ring rows, wave, light speed) is our own build and not frame-identical (pro).
+- The idle text "Tap to speak" also shows without `@press`; the original's behaviour there is unknown (owner's call).

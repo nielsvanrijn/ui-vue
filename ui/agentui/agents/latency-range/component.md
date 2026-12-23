@@ -53,10 +53,6 @@ Latency Range now looks frame-identical to the original in dark mode. The light-
 
 ## Open points
 
-- **Icon:** the original draws its own small, flat pulse line. Ours uses `i-lucide-activity`, which is taller and spikier. This is the most visible difference that remains, a few pixels in the icon tile.
-- **Data:** the hourly values are read from the rendered bars, so they are accurate to within 1ms.
-  - We only saw p95 for 15:00 via its tooltip (4.3s), so 4300ms is a guess within that rounding.
-  - Runs for 05, 07, 18 and the night hours were never shown and are guesses.
-  - After 24 hours our demo repeats the first day. The original's second day differs slightly.
-- **Light-mode tooltip:** its shadow was not measured. It is a guess at a softer version of the dark one.
-- **Not checked:** keyboard focus ring styling, and the narrow (<400px) container layout. The original's behaviour there was not compared.
+- Hourly data: p95 for 15:00 (4.3 s) and runs for 05, 07, 18 and the night hours are guesses, and the demo's second day repeats the first.
+- Guessed: the light-mode tooltip shadow.
+- Not compared with the original: the keyboard focus ring and the narrow (<400 px) layout.

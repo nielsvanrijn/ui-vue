@@ -34,8 +34,7 @@ Review Center now looks frame-identical to the original in dark mode, and the li
 
 ## Open points
 
-- **Icon stroke:** the original draws its Hugeicons at a 1.6–1.8 stroke; the Iconify set is 1.5, so ours are a little thinner.
-- **Leave animation:** the queue row leaving after a decision (dim, check badge, collapse) runs slightly faster in ours. The worst frames are mid-collapse. I didn't tune the exact curve.
-- **Demo timing:** the original's typing in the editor goes "12 → 2 → 24", ours goes "12 → 1 → 2 → 24". That only shows up in single frames.
-- **Focus ring:** we can't see the original's focused-textarea style, because its demo never focuses the editor. Ours keeps the blue focus ring for real use.
-- **Light mode:** I checked one static frame (the Redline item). The edit and code states in light mode are not compared.
+- The original draws its Hugeicons at a 1.6–1.8 stroke; the Iconify set is 1.5, so ours are a little thinner.
+- The queue row leaving after a decision (dim, check badge, collapse) runs slightly faster than the original.
+- The editor's focused-textarea style can't be seen on the original (its demo never focuses it).
+- Light mode was checked on one static frame (Redline); the edit and code states were not.

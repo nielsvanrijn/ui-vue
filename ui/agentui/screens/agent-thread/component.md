@@ -100,7 +100,5 @@ Motion compared as frame sequences of the Live preset, the tool fold and answeri
 
 ## Open points
 
-- Our chip and Stop row sits in normal flow above the composer, so the thread shrinks with it. The original seems to do the same, but this was not measured.
-- On the original, Scrolled up showed no Jump pill in the frame we captured. Ours shows the pill once new lines arrive below.
-- Hover and pressed colours of the dock rows, the tiles and the banner were not measured.
-- Below 560px, the column and the foot take 12px sides and bubbles take up to 88%. This narrow layout was not compared.
+- Not measured against the original: whether the thread shrinks with the chip and Stop row, the Jump pill when scrolled up (ours shows once new lines arrive), and the hover and pressed colours of the dock rows, tiles and banner.
+- Below 560px the column and foot take 12px sides and bubbles up to 88%; not compared (narrow-layout round).

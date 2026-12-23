@@ -469,7 +469,7 @@ const defaultIcon = (item: PermissionPreviewItem) => item.icon ?? 'i-lucide-file
   transition: height 380ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 .prc button { cursor: pointer; }
-.prc button:focus-visible { outline: 2px solid var(--ui-prc-focus); outline-offset: 1px; }
+.prc button:focus-visible { outline: 2px solid var(--ui-prc-focus); outline-offset: 2px; }
 /* The old face goes at once; the new one settles in while the height follows */
 .prc-face { animation: prc-face-in 260ms cubic-bezier(0.3, 0.6, 0.3, 1) backwards; }
 

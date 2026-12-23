@@ -44,6 +44,5 @@ The remaining frame diffs come from motion catching different moments of the sam
 
 ## Open points
 
-- The header icon (`i-lucide-radar`) differs from the original's custom gauge.
-- The hover card is simpler than the original's.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+- The header icon (`i-lucide-radar`) differs from the original's own gauge glyph.
+- The hover card is simpler than the original's (too big for the triage pass).

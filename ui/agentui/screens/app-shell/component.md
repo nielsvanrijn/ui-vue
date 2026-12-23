@@ -92,6 +92,7 @@ The shell fills its parent (`h-full w-full`). On the docs site a screen's demo g
 ### Styling hooks
 
 - CSS variables on `.as-root` (light and dark): `--as-page`, `--as-main`, `--as-card`, `--as-tray`, `--as-line`, `--as-line-soft`, `--as-line-strong`, `--as-strong`, `--as-ink`, `--as-text`, `--as-muted`, `--as-faint`, `--as-chip`, `--as-chip-hover`, `--as-hover`, `--as-select`, `--as-accent`, `--as-accent-soft`, `--as-focus`, `--as-shadow-card`, `--as-shadow-field`, `--as-file-*`. They are the original's measured colours, so screens inside match the shell. Add the class `as-vars` to teleported content (menus, popovers) that should use them.
+- Menus, popovers, tooltips and modals teleport to Nuxt UI's portal target: on the docs site that is the screen stage's scaled canvas, elsewhere `body`.
 - Classes: `.as-page` (centred 760px column, 46/32/56 padding), `.as-page-title` (24/32, 500), `.as-page-sub`, `.as-card` (card surface + hairline shadow), `.as-field` (input-like surface), `.as-icon-btn` (28px icon button), `.as-item` (sidebar row).
 - The work area body has 16/14/14 padding; use negative margins for full-bleed tab content. Each tab pane is a flex column at least the body's height: give a child `flex-1` to fill it (e.g. a centred empty state).
 - The shell draws a `--as-focus` outline on `:focus-visible`, except on text inputs, textareas and selects, which draw their own ring.
@@ -112,9 +113,8 @@ Motion was compared frame by frame against the original in dark and light (recor
 
 ## Open points
 
-- The project icon is `folder-open`; the original draws a folder with a curved arrow that has no exact Hugeicons match.
-- Artifacts are read-only: no sheet editing, formulas beyond SUM/AVERAGE/MIN/MAX/COUNT over a range, rich-text document editing, Finder-style folder (rename, Quick Look, multi-select) or the artifact toolbars and context menus the docs describe.
-- Chats: no ⋯ menu, pin on hover or drag to reorder / into a folder.
-- The New tab's address field only emits on Enter (no browser view); a tool's ⋯ button has no menu.
+- The project icon is `folder-open`; the original's folder with a curved arrow has no Hugeicons match.
+- Artifacts are read-only: no sheet editing, formulas beyond SUM/AVERAGE/MIN/MAX/COUNT over a range, rich-text editing, Finder-style folder (rename, Quick Look, multi-select), or the artifact toolbars and context menus the docs describe (too big for this pass).
+- Chats have no ⋯ menu, pin on hover or drag to reorder / into a folder (too big for this pass).
+- The New tab's address field only emits on Enter (no browser view), and a tool's ⋯ button has no menu.
 - Inset with `header`: the original's layout for this combination wasn't visible; ours puts the bar at the top of the page panel with a line under it.
-- Menus, popovers, tooltips and modals teleport to Nuxt UI's portal target. On the docs site the screen stage provides one inside its scaled canvas, so they scale with the screen (and stay inside the stage); elsewhere they go to `body`.

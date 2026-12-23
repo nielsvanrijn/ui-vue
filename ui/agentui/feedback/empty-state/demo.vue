@@ -74,9 +74,11 @@ import EmptyState from './EmptyState.vue'
   line-height: 16px;
   font-weight: 500;
 }
+.esd-btn { transition: background-color 0.14s, color 0.14s, box-shadow 0.14s, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
 .dark .esd-btn { background: #1c1c1e; }
-.esd-btn:hover { background: var(--esd-surface); }
-.dark .esd-btn:hover { background: #222225; }
+.esd-btn:hover { background: var(--esd-surface); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.07); }
+.dark .esd-btn:hover { background: #1c1c1e; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.4); }
+.esd-btn:active { transform: scale(0.97); }
 .esd-btn .esd-btn__icon { width: 14px; height: 14px; color: var(--esd-icon); }
 
 .esd-panel { border-radius: 10px; background: var(--esd-surface); box-shadow: var(--esd-raise); }

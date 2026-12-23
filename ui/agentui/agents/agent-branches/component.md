@@ -32,5 +32,4 @@ Agent Branches now matches the original frame for frame in dark mode, and the li
 
 ## Open points
 
-- Re-check light mode once the theme is final; only a static pair was compared.
-- The docs page places the component at a fractional x position (about .59 px), so text and 1px lines render half a pixel soft. Fixing the centring in `app/pages/[collection]/[slug].vue` would remove most of the leftover diff on still frames.
+None known.

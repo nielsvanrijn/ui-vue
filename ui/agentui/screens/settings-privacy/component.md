@@ -32,6 +32,6 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 ## Open points
 
-- The original's stop-sharing glyph was never visible in the captures (it shows on hover). Ours is `unlink-03`.
+- The stop-sharing glyph is `unlink-03`; the original's only shows on hover and was never captured.
 - The empty state's line and the cookie-choice toast are our own.
-- The cookie rows have 8px vertical padding. Their exact spacing in the original wasn't measured.
+- The cookie rows' 8px vertical padding was not measured against the original.

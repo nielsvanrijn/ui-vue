@@ -50,8 +50,7 @@ Extraction Review now looks frame-identical to the original in dark mode. The fi
 
 ## Open points
 
-- The remaining video frames above about 0.55 are mid-transition ones, where the two 10 fps recordings caught different moments of a step.
-- The Intercom, PDF, Orders, CRM and Books glyphs come from Iconify (Lucide and Simple Icons), so their inner shapes differ by a pixel or two from the original's custom glyphs.
-- Text renders very slightly differently because the original loads Inter as a variable font and the docs app uses static Inter weights. This is outside this folder.
-- Not compared: hover states, keyboard focus styles, the narrow (stacked) layouts below 1060 px and 640 px, and the reduced-motion path. They follow the same tokens but were not measured against the original.
-- The unfocused input ring is a guess (the original's input is always focused when the form opens).
+- The Intercom, PDF, Orders, CRM and Books glyphs come from Iconify, so their inner shapes differ by a pixel or two.
+- Text renders very slightly differently: the docs app loads static Inter weights, the original variable Inter (outside this folder).
+- Guessed: the unfocused input ring (the original's input is always focused).
+- Not compared with the original: hover, keyboard focus, the stacked layouts below 1060 and 640 px and reduced motion.

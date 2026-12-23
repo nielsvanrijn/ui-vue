@@ -454,6 +454,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 
 <style>
 .rsm {
+  --rsm-focus: rgb(0 96 226 / 0.7);
   --rsm-bg: #fff;
   --rsm-text: rgb(0 0 0 / 0.88);
   --rsm-strong: #000;
@@ -470,6 +471,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   -webkit-font-smoothing: antialiased;
 }
 :where(.dark, [data-theme="dark"]) .rsm {
+  --rsm-focus: rgb(77 141 255 / 0.8);
   --rsm-bg: #1c1c1e;
   --rsm-text: rgb(255 255 255 / 0.9);
   --rsm-strong: #fff;
@@ -486,10 +488,10 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 
 .rsm-btn { transition: background-color 150ms ease, opacity 200ms ease; outline: none; }
 .rsm-btn:hover { background: var(--rsm-hover); }
-.rsm-btn:focus-visible { box-shadow: inset 0 0 0 1.5px var(--rsm-ring); }
+.rsm-btn:focus-visible { outline: 2px solid var(--rsm-focus); outline-offset: -2px; }
 .rsm-link { outline: none; border-radius: 4px; }
 .rsm-link:hover { text-decoration: underline; }
-.rsm-link:focus-visible { box-shadow: 0 0 0 1.5px var(--rsm-ring); }
+.rsm-link:focus-visible { outline: 2px solid var(--rsm-focus); outline-offset: 2px; }
 .rsm-fade { transition: opacity 240ms ease; }
 .rsm-tile { background: color-mix(in srgb, var(--rsm-tone) 12%, transparent); }
 .rsm-logo { background: var(--rsm-bg); box-shadow: var(--rsm-shadow); color: var(--rsm-strong); }

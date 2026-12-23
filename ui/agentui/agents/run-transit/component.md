@@ -30,9 +30,6 @@ The highest frames are mid-run ones. There the bar width and the sweep's positio
 
 ## Open points
 
-- The focus ring uses `--ui-primary`, which follows the theme. The original uses its own blue: `rgba(77,141,255,.8)` in dark mode and `rgba(0,96,226,.7)` in light mode. The ring isn't in the demo frames.
-- The paused and failed states aren't in the original's demo, so they weren't compared:
-  - paused desaturates the fill
-  - failed uses a pink gradient
-- The demo's curve is a fit to sampled values (0.01 + 0.0585·t + 0.00103·t²), not the original's exact formula.
-- The narrow layout (container under 360px) wasn't checked against the original.
+- The paused (desaturated) and failed (pink gradient) states are not in the original's demo and were not compared.
+- The demo's curve is a fit to sampled values (0.01 + 0.0585·t + 0.00103·t²).
+- The narrow layout (container under 360 px) was not compared.

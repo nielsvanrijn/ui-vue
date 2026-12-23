@@ -37,7 +37,7 @@ Motion compared as frame sequences (load, live playback, Stop, Rerun) in dark an
 
 ## Open points
 
-- Postgres shows the Simple Icons elephant tinted in the tool colour; the original draws its own square "P" tile.
+- Postgres shows the Simple Icons elephant in the tool colour, not the original's square "P" tile (deliberate).
 - The "Thinking" glyph is `circle-dot-dashed`, the nearest Hugeicons match to the original's dotted ring.
-- Token and cost numbers per step are our own sample values (they add up to the original's totals).
-- The layouts below 640px (two-by-two numbers, slimmer names) and 480px (name over its bar) follow the docs; not compared against the original at those sizes.
+- Per-step tokens and cost are our own sample values that add up to the original's totals.
+- The layouts below 640px and 480px follow the docs but aren't compared (narrow-layout round).

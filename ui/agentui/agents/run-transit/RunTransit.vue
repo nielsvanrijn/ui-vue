@@ -158,6 +158,7 @@ const label = computed(() => {
   --ui-rtx-raised: #fff;
   --ui-rtx-raise: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);
   --ui-rtx-hover: #f5f5f5;
+  --ui-rtx-ring: rgb(0 96 226 / 0.7);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   font-size: 13px;
   line-height: 20px;
@@ -181,6 +182,7 @@ const label = computed(() => {
   --ui-rtx-raised: #1c1c1f;
   --ui-rtx-raise: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px rgb(0 0 0 / 0.4);
   --ui-rtx-hover: #252528;
+  --ui-rtx-ring: rgb(77 141 255 / 0.8);
   color: rgb(255 255 255 / 0.62);
   background: rgb(255 255 255 / 0.024);
 }
@@ -194,7 +196,7 @@ const label = computed(() => {
 .rtx-arrow { transition: transform 200ms cubic-bezier(0.32, 0.72, 0.24, 1); }
 .rtx-btn:hover .rtx-arrow { transform: translateX(2px); }
 .rtx-btn:hover { background: var(--ui-rtx-hover); }
-.rtx-btn:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.rtx-btn:focus-visible { outline: 2px solid var(--ui-rtx-ring); outline-offset: 2px; }
 
 .rtx-route::before {
   content: "";

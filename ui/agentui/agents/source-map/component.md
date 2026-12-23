@@ -35,9 +35,6 @@ Source Map now looks frame-identical to the original in dark mode. The light-mod
 
 ## Open points
 
-- **Swap frames:** the only frames left above about 0.5 are mid-swap, and they come from sampling phase, not from a visible difference.
-- **CRM glyph:** the original draws a smaller head and shoulders than `i-lucide-user-round`.
-- **PDF glyph:** the original's page has two text lines and a faint fold. `i-lucide-file-text` has three lines and a full-strength fold.
-- **Light mode:** checked with one static pair only, in the done state of the first document. The light swap and reading states were not recorded.
-- **Interaction:** I didn't compare hover, focus, picking a field or the paused state with its 1 / 3 pager against the original frame by frame.
-- **Static screenshots:** in element screenshots of the original, the wires look cut short. That is a capture artefact on their side. The recordings show full wires.
+- Icons: the original's CRM glyph has a smaller head and shoulders than `i-lucide-user-round`, and its PDF page has two text lines and a faint fold.
+- Light mode was checked on one static pair (done state of the first document).
+- Hover, picking a field and the paused state with its 1 / 3 pager were not compared.

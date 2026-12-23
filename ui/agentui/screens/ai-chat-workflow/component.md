@@ -89,5 +89,5 @@ Differences:
 
 ## Open points
 
-- In a narrow work area the steps don't stack top to bottom. Below 640px, ChatSplit switches between Chat and Workflow, with an amber dot on Chat while the live-test question waits.
-- Any prompt replays the same sample build, as in the sibling AI Chat screens.
+- In a narrow work area the steps don't stack top to bottom (below 640px ChatSplit switches between Chat and Workflow instead); left for the narrow-layout round.
+- Any prompt replays the same sample build, as in the sibling AI Chat screens (deliberate).

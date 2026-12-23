@@ -16,12 +16,4 @@ The component (`Rating.vue`) already matched: sizes, colours, star and thumb gly
 
 ## Open points
 
-- The leftover diffs on interaction frames are timing only: the two runs caught the pop and hover transitions at slightly different moments.
-- Not checked:
-  - touch (`pointer: coarse`) hit areas
-  - RTL
-  - the `lg` size
-  - the disabled and read-only thumbs variants
-
-  The demo shows none of these.
-- The focus ring was checked only after an arrow-key move in dark mode.
+- Not compared (the demo doesn't show them): touch hit areas, RTL, the `lg` size and the disabled and read-only thumbs variants; the focus ring only in dark mode.

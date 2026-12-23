@@ -9,7 +9,7 @@ How busy every agent is, hour by hour, inside the App Shell. Today's KPIs are ru
 
 ## Props
 
-`title` (default `'Workload'`), `agents` (left out, a sample that follows the clock), `runsYesterday` (default 2684), `now` (epoch ms; the clock by default), `loading`, `empty`.
+`title` (default `'Workload'`), `agents` (left out, a sample that follows the clock), `runsYesterday` (left out, today's runs scaled so the change matches the original's at 18:45), `now` (epoch ms; the clock by default), `loading`, `empty`.
 
 ## Emits
 
@@ -25,6 +25,5 @@ Compared at 1440×900 with the original in dark and light, including the tip and
 
 ## Open points
 
-- The sample is generated from per-agent profiles, so the numbers come close to the original's but are not the same.
-- Before mounting, the screen renders at a fixed hour so the server and client output match. After mounting it moves to the real clock.
-- `runsYesterday` is a fixed number, so just after midnight the change on yesterday reads very low; the original seems to scale it to the time of day.
+- The sample comes from per-agent profiles, so the numbers come close to the original's but aren't the same.
+- Before mounting it renders at a fixed hour so server and client match; after mounting it follows the clock.
