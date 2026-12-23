@@ -45,12 +45,12 @@ const summary = computed(() => `${props.agents.length} ${props.agents.length ===
 <template>
   <section class="mci flex min-w-0 flex-col rounded-[14px] p-1" :aria-label="title">
     <span class="sr-only" role="status" aria-live="polite">{{ summary }}</span>
-    <header class="flex h-[26px] items-center gap-2 px-2.5 pt-1">
-      <svg class="mci-info size-3.5 opacity-70" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M7 1.2c.4 2.9 1.9 4.4 4.8 4.8-2.9.4-4.4 1.9-4.8 4.8C6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" /><circle cx="11.6" cy="11.4" r="1.1" opacity="0.55" /></svg>
-      <h3 class="mci-dim m-0 text-[11px] leading-[15px] font-medium tracking-[0.06em] uppercase">{{ title }}</h3>
-      <span class="mci-badge mci-muted rounded-md px-[5px] text-[11px] leading-[14px] font-medium tabular-nums">{{ agents.length }}</span>
+    <header class="flex h-[34px] items-center gap-1 pr-2 pl-2.5">
+      <svg class="mci-info mx-[3px] size-3.5 opacity-70" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M7 1.2c.4 2.9 1.9 4.4 4.8 4.8-2.9.4-4.4 1.9-4.8 4.8C6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" /><circle cx="11.6" cy="11.4" r="1.1" opacity="0.55" /></svg>
+      <h3 class="mci-dim m-0 ml-1 text-[11px] leading-5 font-medium tracking-[0.06em] uppercase">{{ title }}</h3>
+      <span class="mci-badge mci-muted rounded-md px-[5px] text-[11px] leading-[18px] font-medium tabular-nums">{{ agents.length }}</span>
     </header>
-    <ul v-if="agents.length" class="m-0 mt-1.5 grid list-none gap-[5px] p-0">
+    <ul v-if="agents.length" class="m-0 grid list-none gap-1.5 p-0">
       <li
         v-for="a in agents"
         :key="a.id"
@@ -66,12 +66,12 @@ const summary = computed(() => `${props.agents.length} ${props.agents.length ===
           :aria-controls="`${uid}-${a.id}`"
           @click="openId = openId === a.id ? null : a.id"
         >
-          <span class="flex min-w-0 items-center gap-3">
-            <svg class="mci-tone size-3.5 shrink-0" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M7 1.2c.4 2.9 1.9 4.4 4.8 4.8-2.9.4-4.4 1.9-4.8 4.8C6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" /><circle cx="11.6" cy="11.4" r="1.1" opacity="0.55" /></svg>
-            <span class="mci-fg min-w-0 truncate text-[13px] leading-[14px] font-medium">{{ a.task }}</span>
+          <span class="flex h-5 min-w-0 items-center gap-2.5">
+            <svg class="mci-tone mx-px size-3.5 shrink-0" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M7 1.2c.4 2.9 1.9 4.4 4.8 4.8-2.9.4-4.4 1.9-4.8 4.8C6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" /><circle cx="11.6" cy="11.4" r="1.1" opacity="0.55" /></svg>
+            <span class="mci-fg min-w-0 truncate text-[13px] leading-[18px] font-medium">{{ a.task }}</span>
           </span>
-          <span class="mci-muted block truncate pl-[26px] text-xs leading-3">{{ a.status === 'waiting' ? (a.ask ?? 'Needs your decision') : (a.error ?? 'Something went wrong') }}</span>
-          <span class="mci-muted flex min-w-0 items-center gap-1.5 pl-[26px] text-[12.5px] leading-3">
+          <span class="mci-muted block truncate pl-[26px] text-xs leading-4">{{ a.status === 'waiting' ? (a.ask ?? 'Needs your decision') : (a.error ?? 'Something went wrong') }}</span>
+          <span class="mci-muted mt-0.5 flex min-w-0 items-center gap-2 pl-[26px] text-[12.5px] leading-4">
             <span class="mci-tone mci-state grid size-3 shrink-0 place-items-center" aria-hidden="true">
               <svg v-if="a.status === 'failed'" class="size-3" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.8" fill="currentColor" /><path class="mci-cut" d="M6 3.6v2.8M6 8.3v.1" stroke-width="1.5" stroke-linecap="round" /></svg>
               <svg v-else class="size-3" viewBox="0 0 12 12" fill="currentColor"><path d="M6 1.6 11 10.2H1Z" /></svg>

@@ -21,6 +21,8 @@ Switching, checking lines and issuing compared as frame sequences and `getAnimat
 
 Screenshots of the live page and ours: invoice in dark, credit note and issued state in light. Layout, totals and badges line up; the demo lays it out at 760px and zooms to the preview.
 
+Size: the column headers (32px), the group row (40px) and the due line (20px) follow the original, the line table sizes its columns automatically and the credit rows share their width 5:4 between name and amount, so both sheets and the stage (725px at 1440, zoom 0.82) match in dark and light.
+
 ## Open points
 
-- In the block preview the sheets are 19px shorter than the original's (stage 706px against 725px at 1440); the padding around them matches.
+- None known.

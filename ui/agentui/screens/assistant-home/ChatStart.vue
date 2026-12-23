@@ -84,7 +84,7 @@ defineExpose({ ask, reset, focus })
       <slot name="title" />
     </h1>
     <div ref="composer" class="mt-[30px] w-full max-w-[672px]">
-      <ChatComposer class="max-w-none!" :placeholder="placeholder" :apps-loading="loading" @send="ask" />
+      <ChatComposer class="max-w-none!" :placeholder="placeholder" :apps-loading="loading" plus-menu="full" @send="ask" />
     </div>
     <div class="ascst-fade ascst-below w-full" :class="wide ? 'mt-7 max-w-[880px]' : 'mt-[18px] flex justify-center'" :data-leaving="leaving || undefined">
       <slot name="below" :ask="ask" />

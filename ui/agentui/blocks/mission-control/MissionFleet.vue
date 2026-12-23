@@ -1,14 +1,14 @@
 <script lang="ts">
-const MAIN_W = 240
-const MAIN_H = 74
-const MAIN_GAP = 6
-const SUB_W = 209
-const SUB_H = 74
-const SUB_GAP = 8
-const GAP = 37
+const MAIN_W = 312
+const MAIN_H = 96
+const MAIN_GAP = 8
+const SUB_W = 240
+const SUB_H = 96
+const SUB_GAP = 10
+const GAP = 48
 const INDENT = 24
-const ROW_Y = 15
-const AVATAR_X = 18
+const ROW_Y = 21
+const AVATAR_X = 21
 const R = 8
 const R_NESTED = 5
 </script>
@@ -57,7 +57,8 @@ const rows = computed<Row[]>(() => {
 const maxDepth = computed(() => rows.value.reduce((m, r) => Math.max(m, r.depth), 0))
 
 const root = ref<HTMLElement>()
-const width = ref(1000)
+// The fleet's width in the demo, so the first render lays out like the hydrated one
+const width = ref(632)
 let ro: ResizeObserver | undefined
 onMounted(() => {
   if (!root.value || typeof ResizeObserver === 'undefined') return
@@ -78,6 +79,10 @@ const treeTop = computed(() => {
   return Math.round(Math.max(0, Math.min(center - treeH.value / 2, colH.value - treeH.value)))
 })
 const height = computed(() => Math.max(colH.value, treeTop.value + treeH.value))
+// Hold the tallest tree seen for these leads, so switching leads doesn't shrink the panel
+const peak = ref(0)
+watch(() => props.agents.map(a => a.id).join(), () => (peak.value = 0))
+watch(height, h => (peak.value = Math.max(peak.value, h)), { immediate: true })
 
 const links = computed(() => {
   const y0 = openIndex.value * (MAIN_H + MAIN_GAP) + MAIN_H / 2
@@ -162,12 +167,12 @@ watch(() => props.open, () => (answerFor.value = null))
 
 <template>
   <div class="mcf min-w-0 text-[13px] leading-5">
-    <header class="mcf-head flex min-h-[38px] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3" role="status" aria-live="polite">
-      <span class="mcf-mark flex h-3 w-3 shrink-0 justify-center" aria-hidden="true">
-        <svg viewBox="0 0 14 14" class="size-3"><path d="M7 1.2C7.4 4.1 8.9 5.6 11.8 6 8.9 6.4 7.4 7.9 7 10.8 6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" fill="currentColor" /><circle cx="11.6" cy="11.4" r="1.1" fill="currentColor" opacity=".55" /></svg>
+    <header class="mcf-head flex min-h-[49px] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3.5" role="status" aria-live="polite">
+      <span class="mcf-mark flex h-3.5 w-4 shrink-0 justify-center" aria-hidden="true">
+        <svg viewBox="0 0 14 14" class="size-3.5"><path d="M7 1.2C7.4 4.1 8.9 5.6 11.8 6 8.9 6.4 7.4 7.9 7 10.8 6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" fill="currentColor" /><circle cx="11.6" cy="11.4" r="1.1" fill="currentColor" opacity=".55" /></svg>
       </span>
-      <h3 class="m-0 min-w-0 flex-1 truncate text-[13px] leading-[15px] font-medium text-highlighted">{{ title }}</h3>
-      <span class="mcf-dim flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1 text-xs leading-3 tabular-nums">
+      <h3 class="m-0 min-w-0 flex-1 truncate text-[13px] leading-5 font-medium text-highlighted">{{ title }}</h3>
+      <span class="mcf-dim flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1 text-xs leading-4 tabular-nums">
         <span>{{ plural(agents.length, 'agent') }} / {{ plural(subCount, 'sub-agent') }}</span>
         <span>{{ running }} running</span>
         <span v-if="waiting">{{ waiting }} needs you</span>
@@ -175,9 +180,9 @@ watch(() => props.open, () => (answerFor.value = null))
       </span>
     </header>
 
-    <div ref="root" class="relative px-3 pt-3 pb-3" :style="wide ? { height: `${height + 24}px` } : undefined">
+    <div ref="root" class="relative p-4" :style="wide ? { height: `${Math.max(height, peak) + 32}px` } : undefined">
       <ul
-        class="m-0 grid list-none gap-1.5 p-0"
+        class="m-0 grid list-none gap-2 p-0"
         :style="wide ? { width: `${MAIN_W}px` } : undefined"
         aria-label="Leads"
         @keydown="onColumnKey"
@@ -194,25 +199,25 @@ watch(() => props.open, () => (answerFor.value = null))
             :data-dim="(highlight ? dimmed(agent) : open && open !== agent.id) || undefined"
             @click="focusIndex = i; toggle(agent.id)"
           >
-            <span class="flex h-[23px] w-full min-w-0 items-start gap-2">
-              <span class="mcf-tile mt-[3px] grid size-[17px] shrink-0 place-items-center rounded-md text-highlighted" aria-hidden="true">
-                <slot name="avatar" :agent="agent"><UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-2.5" /></slot>
+            <span class="flex h-[30px] w-full min-w-0 items-start gap-2">
+              <span class="mcf-tile grid size-[22px] shrink-0 place-items-center rounded-md text-highlighted" aria-hidden="true">
+                <slot name="avatar" :agent="agent"><UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-[13px]" /></slot>
               </span>
               <span class="grid min-w-0 flex-1">
-                <span class="truncate text-[13px] leading-3 font-medium text-highlighted">{{ agent.name }}</span>
-                <span v-if="agent.model" class="mcf-dim truncate text-[11px] leading-[11px]">{{ agent.model }}</span>
+                <span class="truncate text-[13px] leading-4 font-medium text-highlighted">{{ agent.name }}</span>
+                <span v-if="agent.model" class="mcf-dim truncate text-[11px] leading-[14px]">{{ agent.model }}</span>
               </span>
               <MissionBadge :status="agent.status" />
             </span>
-            <span class="flex h-3 w-full min-w-0 items-center gap-1.5 text-xs leading-3">
+            <span class="flex h-4 w-full min-w-0 items-center gap-1.5 text-xs leading-4">
               <span v-if="agent.tools?.length" class="flex shrink-0" aria-hidden="true">
-                <span v-for="(tool, t) in agent.tools.slice(0, 3)" :key="tool" class="mcf-tile grid size-3 place-items-center rounded-[4px] text-highlighted" :class="t > 0 && '-ml-[3px]'">
-                  <UIcon :name="tool" class="size-2" />
+                <span v-for="(tool, t) in agent.tools.slice(0, 3)" :key="tool" class="mcf-tile grid size-4 place-items-center rounded-[4px] text-highlighted" :class="t > 0 && '-ml-1'">
+                  <UIcon :name="tool" class="size-2.5" />
                 </span>
               </span>
               <span class="min-w-0 truncate" :title="agent.task">{{ agent.task }}</span>
             </span>
-            <span class="flex h-[15px] w-full min-w-0 items-center gap-2 text-[11px] leading-3 tabular-nums">
+            <span class="flex h-5 w-full min-w-0 items-center gap-2 text-[11px] leading-4 tabular-nums">
               <span class="mcf-dim flex min-w-0 items-center gap-[5px] font-medium">
                 <svg class="size-2.5 shrink-0" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                   <circle cx="6" cy="6" r="4.75" stroke="currentColor" stroke-width="1.2" />
@@ -236,7 +241,7 @@ watch(() => props.open, () => (answerFor.value = null))
                 @close="answerFor = null"
                 @resolve="resolve(row.agent, $event)"
               >
-                <template #avatar="{ agent: a }"><slot name="avatar" :agent="a"><UIcon :name="a.avatar ?? 'i-lucide-bot'" class="size-2.5" /></slot></template>
+                <template #avatar="{ agent: a }"><slot name="avatar" :agent="a"><UIcon :name="a.avatar ?? 'i-lucide-bot'" class="size-[13px]" /></slot></template>
               </MissionSubCard>
             </li>
           </ul>
@@ -249,7 +254,7 @@ watch(() => props.open, () => (answerFor.value = null))
         :id="`${uid}-tree`"
         role="tree"
         :aria-label="`Sub-agents of ${openAgent.name}`"
-        class="pointer-events-none absolute top-3 left-3"
+        class="pointer-events-none absolute top-4 left-4"
         :style="{ width: `${MAIN_W + GAP + subW + maxDepth * INDENT}px`, height: `${height}px` }"
       >
         <template v-if="rows.length">
@@ -276,7 +281,7 @@ watch(() => props.open, () => (answerFor.value = null))
               @close="answerFor = null"
               @resolve="resolve(row.agent, $event)"
             >
-              <template #avatar="{ agent: a }"><slot name="avatar" :agent="a"><UIcon :name="a.avatar ?? 'i-lucide-bot'" class="size-2.5" /></slot></template>
+              <template #avatar="{ agent: a }"><slot name="avatar" :agent="a"><UIcon :name="a.avatar ?? 'i-lucide-bot'" class="size-[13px]" /></slot></template>
             </MissionSubCard>
           </div>
         </template>
@@ -340,7 +345,7 @@ watch(() => props.open, () => (answerFor.value = null))
 .mcf .mcf-card[data-dim] { opacity: 0.45; }
 .mcf .mcf-main[data-dim]:hover, .mcf .mcf-main[data-dim]:focus-visible { opacity: 1; }
 
-.mcf-badge { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 14px; padding: 0 6px 0 4px; border-radius: 4px; font-size: 11px; line-height: 14px; font-weight: 500; white-space: nowrap; color: color-mix(in srgb, var(--ui-text-highlighted) 62%, transparent); background: var(--mcf-idle-bg); }
+.mcf-badge { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 18px; padding: 0 6px 0 4px; border-radius: 4px; font-size: 11px; line-height: 16px; font-weight: 500; white-space: nowrap; color: color-mix(in srgb, var(--ui-text-highlighted) 62%, transparent); background: var(--mcf-idle-bg); }
 .mcf-badge[data-tone="running"] { color: var(--mcf-running); background: var(--mcf-running-bg); }
 .mcf-badge[data-tone="done"] { color: var(--mcf-done); background: var(--mcf-done-bg); }
 .mcf-badge[data-tone="waiting"] { color: var(--mcf-waiting); background: var(--mcf-waiting-bg); }
@@ -358,7 +363,7 @@ watch(() => props.open, () => (answerFor.value = null))
   left: -13px;
   top: -8px;
   width: 13px;
-  height: 23px;
+  height: 29px;
   border-left: 1.5px solid var(--mcf-link);
   border-bottom: 1.5px solid var(--mcf-link);
   border-bottom-left-radius: 8px;

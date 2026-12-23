@@ -53,10 +53,14 @@ Added for the screens that reuse the composer; left out, the composer looks and 
 - `onDictate`: the mic calls it instead of recording inside the composer, so a page can run its own dictation.
 - In a container under 400px the approval button shows only its hand icon and is a 28px square, as in the original's pane composers (AI Chat / Agents, AI Chat / Connection).
 - `v-model` binds the text, and `focus()` is exposed. Agent / Thread uses both for queued drafts, dictation and its / shortcut.
+- `plusMenu: 'full'`: the longer plus menu of the original's screens. Every row has its hint (Goal, Plan mode, Record a skill, Draw), a "Connect apps · n connected" row replaces "Work in a folder" when the tray is off, and Documents and PDF sit under a Plugins heading. It reaches the 340px cap, as on the original (checked in dark and light). AI Chat / Start and Agent / Thread use it.
+- Without the tray, the folder and apps menus opened from the plus menu hang off the plus button (left-aligned, touching it), as the original's Connect apps menu does.
+- Menu room is measured up to the nearest fixed ancestor, so a screen in the docs' full-screen view isn't cut down by the stage it left.
 
 ## Open points
 
-- The screens' originals list more rows in the plus sheet (Connect apps, Goal, a Plugins group); ours is shorter in AI Chat / Start and Agent / Thread, so it stops below the 340px cap there.
+- AI Chat / Connection and Workflow share the agents pane, so they also get the full plus menu; not compared with their originals.
+- The original fades the bottom edge of the plus sheet when it scrolls; ours doesn't. Its Goal, Record and PDF glyphs are its own; ours are the closest Hugeicons, Lucide and Simple Icons.
 - Icon strokes follow the original (1.6 for the composer's icons, 1.8 on the send arrow, 2 on the ticks). The plus and the approval hand are Lucide glyphs at 1.6; the original draws its own (filled plus, custom hand), so their shapes differ slightly.
 - Gmail and ClickUp marks come from `i-logos-*` (deliberate).
 - Not measured: the ready send button's hover colours, the light-mode trace colour (`#0060e2` is a guess) and the light folder/apps menu heading colour.

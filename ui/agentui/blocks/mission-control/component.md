@@ -32,12 +32,14 @@ Files: `MissionSummary.vue` (curve, ported from Agent Recap's chart), `MissionFl
 Screenshots of the live page and ours in dark and light at 1400px, ours at 700px, and these interactions on both: Failed and Running filters, hovering the Ops and Support lead dots, opening an inbox card, Answer in the fleet, Approve from the inbox. Data, counts (All 7, Running 3, Needs you 3, Failed 1), event times and the curve's shape match.
 
 Differences:
-- The fleet is a compact rebuild, not Agent Fleet itself: Agent Fleet's 96px cards and 584px wide layout don't fit beside the inbox, and it has no way to point at one agent. Cards are 74px as in the original; sub-agent cards widen to 240px when there is room.
+- The fleet is a compact rebuild, not Agent Fleet itself: Agent Fleet's 96px cards and 584px wide layout don't fit beside the inbox, and it has no way to point at one agent. Cards are 96px with the original's spacing; sub-agent cards widen to 312px when there is room.
 - The original also has an Agents / Inbox switch on narrow widths (hidden in its desktop demo); ours stacks the inbox under the fleet instead.
 - Long inbox details can truncate a few pixels earlier than the original's.
 
 Motion: frame sequences and the browser's animation list compared in dark and light (load, filter switch). The curve stands from the first frame with its dots popping in (360 ms), the filter has a sliding fill (380 ms), the inbox fades in from 40% with its status icons popping, and fleet, inbox and dot transitions use the original's timings. Running times render on the server, and the demo's clocks read like the original's on load (26m 05s running, 14m 00s waiting; the inbox counts from `asked`).
 
+Size: the demo lays the block out at 1100px and zooms it into the preview like the original; header, summary, fleet and inbox use the original's line heights and paddings, so the stage is 584px at 1440 in dark and light (also with another lead open). Previews under 640px show it at full size, which is only applied after mount.
+
 ## Open points
 
-- In the block preview ours is 603px tall against the original's 584px: the original lays the block out at 1100px and scales it down, ours renders at its own size with slightly larger gaps and header.
+- None known.

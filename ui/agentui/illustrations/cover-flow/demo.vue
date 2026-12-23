@@ -23,7 +23,7 @@ const items: (CoverFlowItem & { from: string, to: string })[] = gradients.map(([
 </script>
 
 <template>
-  <div class="-mx-6 sm:-mx-[45px]">
+  <div class="-mx-6 sm:mx-0">
     <CoverFlow :items="items" :item-width="240" :item-height="320" aria-label="Gradient collection">
       <template #cover="{ item }">
         <div class="size-full" :style="{ background: `linear-gradient(160deg, ${(item as typeof items[number]).from}, ${(item as typeof items[number]).to})` }" />

@@ -470,7 +470,7 @@ onBeforeUnmount(() => {
 .adc__count--soft { color: var(--adc-muted); }
 
 .adc__main { flex: 1; min-width: 0; padding: 6px; margin: -6px; }
-.adc__heading { display: flex; align-items: baseline; gap: 6px; color: var(--adc-strong); font-size: 13px; line-height: 20px; font-weight: 500; }
+.adc__heading { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; color: var(--adc-strong); font-size: 13px; line-height: 20px; font-weight: 500; }
 .adc__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 .adc__app {
   display: flex; flex-direction: column; padding: 16px; border-radius: 12px; background: var(--adc-card); box-shadow: var(--adc-hair);

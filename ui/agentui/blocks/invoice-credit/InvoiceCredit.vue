@@ -206,7 +206,7 @@ function edit() {
           <header class="flex items-start justify-between gap-4">
             <div class="min-w-0">
               <p class="m-0 text-2xl leading-8 font-medium tracking-[-0.01em] text-(--ivc-strong) tabular-nums">{{ money(invoice.total) }}</p>
-              <p class="m-0 mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-4 text-(--ivc-muted)">
+              <p class="m-0 mt-1 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-(--ivc-muted)">
                 <span v-if="dueDate">Due {{ dueDate }}</span>
                 <a v-if="payUrl" :href="payUrl" class="ivc-link font-medium" @click="payUrl === '#' && $event.preventDefault()">Pay online</a>
               </p>
@@ -278,7 +278,7 @@ function edit() {
           <header class="flex items-start justify-between gap-4">
             <div class="min-w-0">
               <p class="m-0 text-2xl leading-8 font-medium tracking-[-0.01em] text-(--ivc-strong)">Credit note</p>
-              <p class="m-0 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-(--ivc-muted)">
+              <p class="m-0 mt-1 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-(--ivc-muted)">
                 <span class="tabular-nums">{{ money(credit.total) }} credited{{ invoiceDate ? ` on ${invoiceDate}` : '' }}</span>
                 <span v-if="issued" class="ivc-issued">Issued</span>
               </p>
@@ -298,11 +298,11 @@ function edit() {
 
           <div class="mt-7">
             <p class="ivc-label m-0">Lines to credit</p>
-            <div class="ivc-crow ivc-crow-head mt-1.5" aria-hidden="true">
-              <span />
-              <span>Name</span>
+            <div class="ivc-crow ivc-crow-head my-1" aria-hidden="true">
+              <span class="ivc-cspace" />
+              <span class="ivc-cgrow">Name</span>
               <span class="ivc-num ivc-ctotal">Total</span>
-              <span class="ivc-num">Credit amount</span>
+              <span class="ivc-num ivc-camt">Credit amount</span>
             </div>
             <div v-for="r in rows" :key="r.id" class="ivc-crow" :data-off="!picked[r.id] || undefined">
               <label class="contents">
@@ -316,10 +316,10 @@ function edit() {
                 <span class="ivc-check" aria-hidden="true">
                   <svg viewBox="0 0 12 12" fill="none"><path d="m3 6.2 2 2 4-4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </span>
-                <span class="ivc-cname min-w-0 truncate">{{ r.name }}</span>
+                <span class="ivc-cname ivc-cgrow min-w-0 truncate">{{ r.name }}</span>
               </label>
               <span class="ivc-num ivc-ctotal text-(--ivc-soft)">{{ money(r.total) }}</span>
-              <span class="ivc-num">
+              <span class="ivc-num ivc-camt">
                 <label class="ivc-amount" :data-disabled="issued || !picked[r.id] || undefined">
                   <span class="text-(--ivc-muted)">{{ symbol }}</span>
                   <input
@@ -337,14 +337,14 @@ function edit() {
             </div>
           </div>
 
-          <div class="ivc-totals mt-4">
+          <div class="ivc-totals mt-5">
             <div><span>Subtotal</span><span class="text-(--ivc-text)">{{ money(credit.sub) }}</span></div>
             <div><span>Tax</span><span class="text-(--ivc-text)">{{ money(credit.tax) }}</span></div>
             <div class="ivc-total"><span class="font-medium text-(--ivc-text)">Adjustment total</span><b class="font-medium text-(--ivc-strong)">{{ money(-credit.total) }}</b></div>
             <div class="text-xs leading-4"><span>Applied to invoice</span><span class="text-(--ivc-soft)">{{ money(-credit.total) }} {{ isCode ? currency : 'USD' }}</span></div>
           </div>
 
-          <div class="mt-5 flex justify-end">
+          <div class="mt-6 flex justify-end">
             <button v-if="!issued" ref="issueBtn" type="button" class="ivc-primary" :disabled="credit.total === 0" @click="issue">Issue credit note</button>
             <button v-else ref="editBtn" type="button" class="ivc-btn" @click="edit">Edit credit note</button>
           </div>
@@ -484,7 +484,9 @@ function edit() {
 
 .ivc-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .ivc-table th {
+  height: 32px;
   padding: 0 0 8px 12px;
+  vertical-align: bottom;
   box-shadow: inset 0 -0.5px 0 var(--ivc-line);
   font-size: 10px;
   line-height: 16px;
@@ -495,10 +497,10 @@ function edit() {
   color: var(--ivc-muted);
 }
 .ivc-table td { padding: 10px 0 10px 12px; vertical-align: top; }
-.ivc-table th:first-child, .ivc-table td:first-child { padding-inline-start: 0; width: 39%; }
+.ivc-table th:first-child, .ivc-table td:first-child { padding-inline-start: 0; }
 .ivc-table tbody tr:first-child td { padding-top: 14px; }
 .ivc-table .ivc-num { text-align: end; }
-.ivc-group td { padding: 10px 0 2px !important; font-size: 12px; line-height: 16px; font-weight: 500; }
+.ivc-group td { height: 40px; padding: 10px 0 2px !important; vertical-align: middle; font-size: 12px; line-height: 16px; font-weight: 500; }
 
 .ivc-totals { display: flex; flex-direction: column; gap: 6px; width: 280px; max-width: 100%; margin-inline-start: auto; color: var(--ivc-muted); font-variant-numeric: tabular-nums; }
 .ivc-totals > div { display: flex; justify-content: space-between; gap: 16px; }
@@ -506,9 +508,9 @@ function edit() {
 .ivc-issued { padding: 0 6px; border-radius: 4px; background: var(--ivc-good-bg); color: var(--ivc-good); font-size: 11px; line-height: 18px; font-weight: 500; animation: ivc-pop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes ivc-pop { from { opacity: 0; transform: scale(0.9); } }
 
+/* Each row shares its space like the original: the name and the amount grow 5:4 around the total */
 .ivc-crow {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 112px 160px;
+  display: flex;
   align-items: center;
   gap: 12px;
   min-height: 48px;
@@ -517,9 +519,14 @@ function edit() {
 .ivc-crow-head { min-height: 32px; box-shadow: inset 0 -0.5px 0 var(--ivc-line); font-size: 12px; line-height: 16px; color: var(--ivc-muted); }
 .ivc-crow-head .ivc-num { color: var(--ivc-soft); }
 .ivc-crow .ivc-num { text-align: end; }
+.ivc-cspace { flex: none; width: 16px; }
+.ivc-cgrow { flex: 5 1 0; }
+.ivc-camt { flex: 4 1 0; min-width: 0; }
+.ivc-ctotal { flex: none; }
 .ivc-crow[data-off] .ivc-cname, .ivc-crow[data-off] .ivc-ctotal { opacity: 0.45; }
 .ivc-check {
   display: grid;
+  flex: none;
   place-items: center;
   width: 16px;
   height: 16px;
@@ -537,8 +544,8 @@ function edit() {
 .ivc-cname { cursor: pointer; }
 .ivc-amount {
   display: inline-flex;
-  height: 27px;
-  width: 116px;
+  height: 28px;
+  width: 120px;
   align-items: center;
   justify-content: flex-end;
   gap: 2px;
@@ -555,7 +562,6 @@ function edit() {
 @container (max-width: 559px) {
   .ivc-parties { grid-template-columns: minmax(0, 1fr); }
   .ivc-table .ivc-wide { display: none; }
-  .ivc-crow { grid-template-columns: 16px minmax(0, 1fr) 116px; }
   .ivc-ctotal { display: none; }
   .ivc-body { padding: 24px 20px 20px; }
 }
@@ -563,7 +569,7 @@ function edit() {
   .ivc-btn, .ivc-primary, .ivc-amount { height: 36px; }
   .ivc-seg { height: 40px; }
   .ivc-check { width: 20px; height: 20px; }
-  .ivc-crow { grid-template-columns: 20px minmax(0, 1fr) 112px 160px; }
+  .ivc-cspace { width: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ivc-sheet, .ivc-body, .ivc-thumb, .ivc-check svg, .ivc-btn, .ivc-primary { transition: none; }

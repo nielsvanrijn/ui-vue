@@ -6,12 +6,12 @@ import InvoiceCredit from './InvoiceCredit.vue'
 const WIDTH = 760
 const frame = ref<HTMLElement>()
 // Start at the full-width zoom so the server render matches the first frame
-const zoom = ref(624 / WIDTH)
+const zoom = ref(0.82)
 const fixed = ref(true)
 let ro: ResizeObserver | undefined
 onMounted(() => {
   ro = new ResizeObserver(() => {
-    const w = frame.value?.clientWidth ?? WIDTH
+    const w = frame.value?.getBoundingClientRect().width ?? WIDTH
     fixed.value = w >= 560
     zoom.value = fixed.value ? Math.min(1, w / WIDTH) : 1
   })
@@ -21,7 +21,7 @@ onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div ref="frame" class="mx-auto w-full max-w-[624px] py-8">
+  <div ref="frame" class="mx-auto w-full max-w-[623.2px] py-8">
     <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
       <InvoiceCredit />
     </div>

@@ -226,7 +226,7 @@ function onKey(e: KeyboardEvent) {
         </div>
 
         <div class="shrink-0 px-6 pb-5">
-          <ChatComposer class="mx-auto max-w-[680px]!" placeholder="Reply…" :tray="false" @send="ask" />
+          <ChatComposer plus-menu="full" class="mx-auto max-w-[680px]!" placeholder="Reply…" :tray="false" @send="ask" />
         </div>
       </section>
 

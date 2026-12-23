@@ -263,7 +263,7 @@ defineExpose({ ask })
     </div>
 
     <div class="mx-auto w-full max-w-[760px] shrink-0 pb-5">
-      <ChatComposer class="max-w-none!" :tray="false" :placeholder="placeholder" @send="(m: string) => ask(m)" />
+      <ChatComposer plus-menu="full" class="max-w-none!" :tray="false" :placeholder="placeholder" @send="(m: string) => ask(m)" />
     </div>
     <span class="sr-only" aria-live="polite">{{ announce }}</span>
   </div>

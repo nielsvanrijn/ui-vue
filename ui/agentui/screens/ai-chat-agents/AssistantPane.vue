@@ -120,7 +120,7 @@ onBeforeUnmount(() => ro?.disconnect())
     </div>
 
     <div class="shrink-0 px-3 pb-3">
-      <ChatComposer class="aqp-composer max-w-none!" :placeholder="placeholder" :tray="false" @send="emit('send', $event)" />
+      <ChatComposer plus-menu="full" class="aqp-composer max-w-none!" :placeholder="placeholder" :tray="false" @send="emit('send', $event)" />
     </div>
   </section>
 </template>

@@ -1,6 +1,6 @@
 # AI Chat / Start
 
-The start page of an AI assistant inside the App Shell: a greeting by time of day, the Chat Composer with its tray (folder, connected apps), and seven quick prompts. Sending (or a quick prompt) turns the page into a chat:
+The start page of an AI assistant inside the App Shell: a greeting by time of day, the Chat Composer with its tray (folder, connected apps) and the original's full plus menu (`plusMenu: 'full'`), and seven quick prompts. Sending (or a quick prompt) turns the page into a chat:
 - The title and quick prompts fade out (180 ms).
 - Your message rises in, followed by Thinking State with three steps (700 ms apart), which folds into "Worked for Ns".
 - An answer types in word by word.

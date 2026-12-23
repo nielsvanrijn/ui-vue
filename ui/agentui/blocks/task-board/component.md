@@ -18,7 +18,7 @@ Columns and cards rise in one after another; a 2px accent line shows where a dra
 
 ## Checked against the original
 
-Computed styles of the bar, columns, cards, filter menu, quick add and detail panel were read from the original preview in light and dark and copied. Screenshots at the original's 1240px layout scaled to 0.624 match closely in both modes; the demo scales the board the same way. Drag and drop, the panel's arrow keys, quick add and the filter were exercised in a headless browser, and the entrance, hover, panel, filter and compact toggle were compared as frame sequences in dark and light. The demo keeps the board top-aligned in a fixed height, as the original, so filtering doesn't move it.
+Computed styles of the bar, columns, cards, filter menu, quick add and detail panel were read from the original preview in light and dark and copied. Screenshots at the original's 1240px layout scaled to 0.624 match closely in both modes; the demo scales the board the same way. Drag and drop, the panel's arrow keys, quick add and the filter were exercised in a headless browser, and the entrance, hover, panel, filter and compact toggle were compared as frame sequences in dark and light. The demo keeps the board top-aligned in a fixed height, as the original, so filtering doesn't move it. Boxes measured at 1440 in dark and light match the original (board 774 × 357 at 60px from both stage edges, also with the panel open); the original parks its closed panel off the right edge, which only shows up in measurements.
 
 ## Differences and open points
 

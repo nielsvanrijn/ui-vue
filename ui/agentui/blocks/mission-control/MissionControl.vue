@@ -156,7 +156,7 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
 <template>
   <section class="mcc @container flex w-full min-w-0 flex-col gap-4" :aria-label="title">
     <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 class="m-0 min-w-0 truncate text-[15px] leading-[17px] font-medium text-highlighted">{{ title }}</h2>
+      <h2 class="m-0 min-w-0 truncate text-[15px] leading-[22px] font-medium text-highlighted">{{ title }}</h2>
       <div ref="seg" class="mcc-seg relative flex rounded-[9px] p-0.5" role="radiogroup" aria-label="Show agents" :data-fill="fill ? '' : undefined">
         <span v-if="fill" class="mcc-fill" aria-hidden="true" :style="{ width: `${fill.w}px`, transform: `translateX(${fill.x}px)` }" />
         <button
@@ -168,7 +168,7 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
           :aria-checked="filter === f.id"
           :aria-label="`${f.label}, ${counts[f.id]}`"
           :tabindex="filter === f.id ? 0 : -1"
-          class="mcc-chip relative flex h-[22px] items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] leading-4 font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          class="mcc-chip relative flex h-7 items-center gap-1.5 rounded-[7px] px-2.5 text-[12.5px] leading-5 font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-primary"
           :data-on="filter === f.id || undefined"
           @click="pick(f.id)"
           @keydown="onChipKey($event, i)"
@@ -180,7 +180,7 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
 
     <MissionSummary :events="events" :since="since" :now="clock" @point="onPoint" />
 
-    <div ref="row" class="mcc-row grid items-stretch gap-3" :style="rowMin ? { minHeight: `${rowMin}px` } : undefined">
+    <div ref="row" class="mcc-row grid items-stretch gap-4" :style="rowMin ? { minHeight: `${rowMin}px` } : undefined">
       <div class="mcc-fleet min-w-0 rounded-[10px]">
         <MissionFleet
           :agents="shownAgents"
@@ -236,7 +236,7 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
   position: absolute;
   top: 2px;
   left: 0;
-  height: 22px;
+  height: 28px;
   border-radius: 7px;
   transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -248,5 +248,8 @@ watch(filter, f => f === 'all' && (rowMin.value = 0))
 .mcc-row { grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 640px) {
   .mcc-row { grid-template-columns: minmax(0, 1fr) 323px; }
+}
+@container (min-width: 1000px) {
+  .mcc-row { grid-template-columns: minmax(0, 1fr) 420px; }
 }
 </style>

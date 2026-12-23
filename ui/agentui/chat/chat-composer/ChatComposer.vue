@@ -48,6 +48,8 @@ interface Row {
   role: 'menuitem' | 'menuitemcheckbox' | 'option'
   /** Starts a new group with a hairline above it */
   group?: string
+  /** The group's heading goes without the hairline */
+  bare?: boolean
 }
 </script>
 
@@ -80,6 +82,8 @@ export interface ChatComposerProps {
   busy?: boolean
   /** The mic calls this instead of recording here, e.g. to hand dictation to the page */
   onDictate?: () => void
+  /** "full" is the longer plus menu of the original's screens: hints on every row, Connect apps when the tray is off, and a Plugins group */
+  plusMenu?: 'compact' | 'full'
 }
 
 const props = withDefaults(defineProps<ChatComposerProps>(), {
@@ -92,6 +96,7 @@ const props = withDefaults(defineProps<ChatComposerProps>(), {
   apps: () => defaultApps,
   connectedApps: () => ['gmail'],
   tray: true,
+  plusMenu: 'compact',
 })
 const emit = defineEmits<{
   'send': [message: string, details: { model: string }]
@@ -198,7 +203,28 @@ function setButton(name: MenuName) {
 const list = ref<HTMLElement>()
 const panel = ref<HTMLElement>()
 
-const plusRows = computed<Row[]>(() => {
+const plusRows = computed<Row[]>(() => (props.plusMenu === 'full' ? fullPlusRows.value : compactPlusRows.value))
+const fullPlusRows = computed<Row[]>(() => {
+  const rows: Row[] = [
+    { id: 'files', label: 'Files and folders', icon: 'i-lucide-paperclip', role: 'menuitem' },
+    { id: 'claude', label: 'Attach Claude', icon: 'i-logos-claude-icon', role: 'menuitem' },
+  ]
+  if (props.tray && props.folders.length) rows.push({ id: 'folder', label: 'Work in a folder', hint: 'Choose a folder for this chat', icon: 'i-lucide-folder', role: 'menuitem' })
+  if (!props.tray && props.apps.length) {
+    const first = props.apps.find(a => connected.value.includes(a.id)) ?? props.apps[0]!
+    rows.push({ id: 'connect', label: 'Connect apps', hint: `${connected.value.length} connected`, icon: first.logo, color: first.color, role: 'menuitem' })
+  }
+  rows.push(
+    { id: 'goal', label: 'Goal', hint: 'Set a goal to keep working toward', icon: 'i-hugeicons-target-02', role: 'menuitem' },
+    { id: 'plan', label: 'Plan mode', hint: 'Turn on plan mode', icon: 'i-hugeicons-bulb', role: 'menuitemcheckbox', checked: planMode.value },
+    { id: 'skill', label: 'Record a skill', icon: 'i-lucide-circle-dot', role: 'menuitem' },
+    { id: 'draw', label: 'Draw', hint: 'Sketch a drawing', icon: 'i-hugeicons-signature', color: '#14b8a6', role: 'menuitem' },
+    { id: 'documents', label: 'Documents', hint: 'Create and edit documents', icon: 'i-simple-icons-googledocs', color: '#4285f4', role: 'menuitem', group: 'Plugins', bare: true },
+    { id: 'pdf', label: 'PDF', hint: 'Read, create and verify PDFs', icon: 'i-simple-icons-googledocs', color: '#e5484d', role: 'menuitem' },
+  )
+  return rows
+})
+const compactPlusRows = computed<Row[]>(() => {
   const rows: Row[] = [
     { id: 'files', label: 'Files and folders', icon: 'i-lucide-paperclip', role: 'menuitem' },
     { id: 'claude', label: 'Attach Claude', icon: 'i-logos-claude-icon', role: 'menuitem' },
@@ -247,15 +273,17 @@ function openMenu(name: MenuName, byKey = false) {
 function closeMenu(refocus = false) {
   const was = menu.value
   menu.value = null
-  if (refocus && was) buttons[was]?.focus()
+  if (refocus && was) (buttons[was] ?? buttons.plus)?.focus()
 }
 // Like the original: open upwards when the menu fits there (the plus sheet only
 // needs 160px of it) or that side has at least as much room, else downwards.
 // The plus sheet is capped at 340px
 function place() {
-  const btn = menu.value && buttons[menu.value]
+  // Without the tray, the folder and apps menus come from the plus menu and hang off its button
+  const own = menu.value && buttons[menu.value]
+  const btn = own || buttons.plus
   const box = root.value
-  if (!btn || !box || !panel.value || !list.value) return
+  if (!menu.value || !btn || !box || !panel.value || !list.value) return
   const plus = menu.value === 'plus'
   const r = (plus ? box : btn).getBoundingClientRect()
   const frame = visibleFrame(box)
@@ -273,23 +301,26 @@ function place() {
     ? { bottom: `${(R.bottom - r.top) / z + gapUp}px` }
     : { top: `${(r.bottom - R.top) / z + gapDown}px` }
   if (plus) Object.assign(p, { left: '0', right: '0' })
-  else if (menu.value === 'model' || menu.value === 'apps') Object.assign(p, { right: `${(R.right - r.right) / z}px`, width: `min(260px, ${(r.right - R.left) / z}px)` })
+  else if (own && (menu.value === 'model' || menu.value === 'apps')) Object.assign(p, { right: `${(R.right - r.right) / z}px`, width: `min(260px, ${(r.right - R.left) / z}px)` })
   else {
     const left = (r.left - R.left) / z
     Object.assign(p, { left: `${left}px`, width: `min(${menu.value === 'approval' ? 468 : 260}px, ${R.width / z - left}px)` })
   }
   pos.value = p
 }
-// The viewport, cut down by every ancestor that clips its overflow
+// The viewport, cut down by every ancestor that clips its overflow (up to a
+// fixed ancestor, which escapes the clipping above it)
 function visibleFrame(el: HTMLElement) {
   let top = 0
   let bottom = window.innerHeight
   for (let p = el.parentElement; p; p = p.parentElement) {
     const cs = getComputedStyle(p)
-    if (cs.overflowY === 'visible' && cs.overflowX === 'visible') continue
-    const b = p.getBoundingClientRect()
-    top = Math.max(top, b.top)
-    bottom = Math.min(bottom, b.bottom)
+    if (cs.overflowY !== 'visible' || cs.overflowX !== 'visible') {
+      const b = p.getBoundingClientRect()
+      top = Math.max(top, b.top)
+      bottom = Math.min(bottom, b.bottom)
+    }
+    if (cs.position === 'fixed') break
   }
   return { top, bottom }
 }
@@ -327,9 +358,9 @@ function pick(i: number) {
     announce.value = `Plan mode ${planMode.value ? 'on' : 'off'}`
     return
   }
-  if (row.id === 'folder') {
+  if (row.id === 'folder' || row.id === 'connect') {
     menu.value = null
-    return nextTick(() => openMenu('folder'))
+    return nextTick(() => openMenu(row.id === 'folder' ? 'folder' : 'apps'))
   }
   closeMenu(true)
 }
@@ -401,7 +432,7 @@ defineExpose({ focus: () => field.value?.focus() })
 const shownApps = computed(() => props.apps.slice(0, 3))
 const origin = computed(() => {
   const v = up.value ? 'bottom' : 'top'
-  return menu.value === 'model' || menu.value === 'apps' ? `${v} right` : menu.value === 'plus' ? `${v} left` : `${v} left`
+  return (menu.value === 'model' || menu.value === 'apps') && buttons[menu.value] ? `${v} right` : `${v} left`
 })
 </script>
 
@@ -592,8 +623,8 @@ const origin = computed(() => {
         >
           <span v-if="fill" class="chc-fill pointer-events-none absolute inset-x-0 top-0 rounded-md" :style="{ transform: `translateY(${fill.y}px)`, height: `${fill.h}px` }" aria-hidden="true" />
           <template v-for="(r, i) in rows" :key="r.id">
-            <div v-if="r.group" class="mx-2 my-1 border-t border-default" :class="r.group !== 'more' && 'mb-0'" role="separator" />
-            <div v-if="r.group && r.group !== 'more'" class="chc-head px-2 pt-1.5 pb-0.5 text-xs" aria-hidden="true">
+            <div v-if="r.group && !r.bare" class="mx-2 my-1 border-t border-default" :class="r.group !== 'more' && 'mb-0'" role="separator" />
+            <div v-if="r.group && r.group !== 'more'" class="chc-head px-2 pt-1.5 pb-0.5 text-xs" :class="r.bare && 'mt-1'" aria-hidden="true">
               {{ r.group }}
             </div>
             <div

@@ -1118,7 +1118,7 @@ const pendingTone = (p: Pending) => (p.voice ? 'var(--as-text)' : /\.(mov|mp4|we
             :placeholder="L.placeholder"
             :models="models ?? []"
             :tray="false"
-            :apps="[]"
+            plus-menu="full"
             :on-dictate="() => startDictation()"
             @send="send"
             @attach="onAttach"

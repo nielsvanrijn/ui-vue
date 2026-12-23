@@ -209,7 +209,7 @@ function go(label: string) {
           <b class="font-medium text-(--as-ink)">Orchestrator</b>
           Routes each request
         </span>
-        <ChatComposer class="max-w-none!" placeholder="Ask anything or @ to add context" :tray="false" @send="ask" />
+        <ChatComposer plus-menu="full" class="max-w-none!" placeholder="Ask anything or @ to add context" :tray="false" @send="ask" />
       </div>
     </div>
   </AppShell>

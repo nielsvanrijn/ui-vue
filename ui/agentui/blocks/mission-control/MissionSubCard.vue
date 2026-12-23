@@ -55,32 +55,32 @@ function activate() {
       @keydown.enter.prevent="activate"
       @keydown.space.prevent="activate"
     >
-      <span class="flex h-[23px] min-w-0 items-start gap-2">
-        <span class="mcf-tile mt-[3px] grid size-[17px] shrink-0 place-items-center rounded-md text-highlighted" aria-hidden="true">
-          <slot name="avatar" :agent="agent"><UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-2.5" /></slot>
+      <span class="flex h-[30px] min-w-0 items-start gap-2">
+        <span class="mcf-tile grid size-[22px] shrink-0 place-items-center rounded-md text-highlighted" aria-hidden="true">
+          <slot name="avatar" :agent="agent"><UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-[13px]" /></slot>
         </span>
         <span class="grid min-w-0 flex-1">
-          <span class="truncate text-[13px] leading-3 font-medium text-highlighted">{{ agent.name }}</span>
-          <span v-if="agent.model" class="mcf-dim truncate text-[11px] leading-[11px]">{{ agent.model }}</span>
+          <span class="truncate text-[13px] leading-4 font-medium text-highlighted">{{ agent.name }}</span>
+          <span v-if="agent.model" class="mcf-dim truncate text-[11px] leading-[14px]">{{ agent.model }}</span>
         </span>
         <MissionBadge :status="agent.status" />
       </span>
-      <span class="flex h-3 min-w-0 items-center gap-1.5 text-xs leading-3">
+      <span class="flex h-4 min-w-0 items-center gap-1.5 text-xs leading-4">
         <span v-if="agent.tools?.length" class="flex shrink-0" aria-hidden="true">
-          <span v-for="(tool, t) in agent.tools.slice(0, 3)" :key="tool" class="mcf-tile grid size-3 place-items-center rounded-[4px] text-highlighted" :class="t > 0 && '-ml-[3px]'">
-            <UIcon :name="tool" class="size-2" />
+          <span v-for="(tool, t) in agent.tools.slice(0, 3)" :key="tool" class="mcf-tile grid size-4 place-items-center rounded-[4px] text-highlighted" :class="t > 0 && '-ml-1'">
+            <UIcon :name="tool" class="size-2.5" />
           </span>
         </span>
         <span class="min-w-0 truncate" :title="agent.task">{{ agent.task }}</span>
       </span>
-      <span class="flex h-[15px] min-w-0 items-center gap-2 text-[11px] leading-3 tabular-nums">
+      <span class="flex h-5 min-w-0 items-center gap-2 text-[11px] leading-4 tabular-nums">
         <span class="mcf-strong min-w-0 truncate font-medium"><span :class="agent.status === 'running' && 'mcf-shine'">{{ dollars(branchCost(agent)) }}</span><span v-if="time" class="mcf-dim font-normal"> · {{ time }}</span></span>
         <button
           v-if="needsAnswer"
           type="button"
           tabindex="-1"
           aria-hidden="true"
-          class="mcf-tile mcf-strong ml-auto h-[15px] shrink-0 cursor-pointer rounded-[5px] px-2 text-[11px] leading-[15px] font-medium"
+          class="mcf-tile mcf-strong ml-auto h-5 shrink-0 cursor-pointer rounded-[5px] px-2 text-[11px] leading-5 font-medium"
           @click.stop="activate"
         >
           {{ waiting ? 'Answer' : 'Resolve' }}

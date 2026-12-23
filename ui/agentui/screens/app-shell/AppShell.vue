@@ -769,7 +769,7 @@ onBeforeUnmount(() => {
           </button>
         </UTooltip>
         <UTooltip text="Search" :content="{ side: 'right' }">
-          <button type="button" class="as-card mt-3 grid size-[30px] place-items-center rounded-full text-(--as-muted)" aria-label="Search" aria-haspopup="dialog" @click="searchOpen = true">
+          <button type="button" class="as-card mt-3 grid size-[30px] place-items-center rounded-lg text-(--as-muted)" aria-label="Search" aria-haspopup="dialog" @click="searchOpen = true">
             <UIcon name="i-hugeicons-search-01" class="size-4" />
           </button>
         </UTooltip>
@@ -781,7 +781,7 @@ onBeforeUnmount(() => {
               </button>
             </UTooltip>
             <template v-for="g in [...(projects?.length ? [{ label: 'Projects', items: projects.map(p => ({ label: p, icon: PROJECT_ICON })) }] : []), ...groupsShown]" :key="g.label">
-              <span class="my-4 h-px w-6 bg-(--as-line)" aria-hidden="true" />
+              <span class="mt-6 mb-[11px] h-px w-7 bg-(--as-line)" aria-hidden="true" />
               <UTooltip v-for="item in g.items" :key="item.label" :text="item.label" :content="{ side: 'right' }">
                 <button type="button" class="as-item grid size-[30px] place-items-center" :aria-current="active === item.label ? 'page' : undefined" :aria-label="item.label" @click="go(item.label)">
                   <UIcon :name="chats && g.label === 'Projects' && !openFolders.has(item.label) ? 'i-hugeicons-folder-01' : (item.icon ?? PROJECT_ICON)" class="size-4" />

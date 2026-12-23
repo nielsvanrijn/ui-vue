@@ -105,27 +105,27 @@ const label = computed(() => `${totals.value.done} done, ${totals.value.needs} $
     <p :id="`${uid}-d`" class="sr-only">{{ label }}</p>
     <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div class="min-w-0">
-        <h3 :id="`${uid}-t`" class="m-0 text-[13px] leading-[15px] font-medium text-highlighted">{{ title }}</h3>
-        <p class="mcs-muted m-0 mt-0.5 flex items-center gap-1.5 text-xs leading-[14px]">
+        <h3 :id="`${uid}-t`" class="m-0 text-[13px] leading-5 font-medium text-highlighted">{{ title }}</h3>
+        <p class="mcs-muted m-0 mt-0.5 flex items-center gap-1.5 text-xs leading-[18px]">
           <span>Since <time :datetime="new Date(since).toISOString()" :title="fmtFull(since)">{{ fmtTime(since) }}</time></span>
           <span class="mcs-chip rounded-[5px] px-1.5 text-[11.5px] font-medium tabular-nums">{{ span(length) }}</span>
         </p>
       </div>
-      <ul class="mcs-muted m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0 pt-1 text-xs leading-3 tabular-nums" aria-label="Summary">
+      <ul class="mcs-muted m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0 pt-1 text-xs leading-4 tabular-nums" aria-label="Summary">
         <li class="flex items-center gap-[5px]">
-          <UIcon name="i-lucide-circle-check" class="size-3" /><b class="mcs-fg font-medium">{{ totals.done }}</b> done
+          <UIcon name="i-lucide-circle-check" class="size-3.5" /><b class="mcs-fg font-medium">{{ totals.done }}</b> done
         </li>
         <li class="flex items-center gap-[5px]">
-          <UIcon name="i-lucide-user" class="size-3" /><b class="mcs-fg font-medium">{{ totals.needs }}</b> {{ totals.needs === 1 ? 'needs' : 'need' }} you
+          <UIcon name="i-lucide-user" class="size-3.5" /><b class="mcs-fg font-medium">{{ totals.needs }}</b> {{ totals.needs === 1 ? 'needs' : 'need' }} you
         </li>
         <li class="flex items-center gap-[5px]">
-          <UIcon name="i-lucide-triangle-alert" class="size-3" /><b class="mcs-fg font-medium">{{ totals.failed }}</b> failed
+          <UIcon name="i-lucide-triangle-alert" class="size-3.5" /><b class="mcs-fg font-medium">{{ totals.failed }}</b> failed
         </li>
       </ul>
     </header>
 
-    <div class="mt-[11px]" aria-hidden="true">
-      <div ref="chartEl" class="relative h-[74px] touch-none" @pointermove="onMove" @pointerleave="onLeave">
+    <div class="mt-3.5" aria-hidden="true">
+      <div ref="chartEl" class="relative h-24 touch-none" @pointermove="onMove" @pointerleave="onLeave">
         <svg class="absolute inset-0 size-full overflow-visible" viewBox="0 0 1000 100" preserveAspectRatio="none">
           <defs>
             <linearGradient :id="`${uid}-fade`" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
@@ -149,7 +149,7 @@ const label = computed(() => `${totals.value.done} done, ${totals.value.needs} $
         <template v-for="d in chart.dots" :key="d.id">
           <span
             v-if="progress >= d.x - 0.001"
-            class="mcs-dot absolute size-1 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            class="mcs-dot absolute size-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full"
             :class="active === d.id && 'scale-[1.7]'"
             :style="{ left: `${d.x * 100}%`, top: `${d.y}%`, background: DOT[d.kind] }"
           />
@@ -162,7 +162,7 @@ const label = computed(() => `${totals.value.done} done, ${totals.value.needs} $
           {{ fmtTime(activeEvent.at) }} · {{ activeEvent.title }}
         </div>
       </div>
-      <div class="mcs-dim mt-[3px] flex justify-between text-[10.5px] leading-[11px] tabular-nums">
+      <div class="mcs-dim mt-1 flex justify-between text-[10.5px] leading-[14px] tabular-nums">
         <span>{{ fmtTime(since) }}</span>
         <span>{{ fmtTime(until) }}</span>
       </div>

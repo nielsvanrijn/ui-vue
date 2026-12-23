@@ -27,7 +27,7 @@ The first waiting decision docks as its own card above the composer, with a page
   - `inbox/Wireframe.vue` and `SAMPLE_ARTIFACTS`
   - `agents/_shared/PixelMark.vue`
   - feedback: `Skeleton`, `Spinner`, `EmptyState`
-  - Chat Composer, without the tray and the apps (and without a model picker unless `models` is given). Its text is bound to the screen with `v-model`, "Files and folders" in the plus menu opens the file picker, and the mic hands over to the screen's dictation strip (`onDictate`).
+  - Chat Composer, without the tray (and without a model picker unless `models` is given), with the original's full plus menu (`plusMenu: 'full'`: Connect apps, Goal, a Plugins group). Its text is bound to the screen with `v-model`, "Files and folders" in the plus menu opens the file picker, and the mic hands over to the screen's dictation strip (`onDictate`).
 
 ## Props
 

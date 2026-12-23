@@ -32,4 +32,4 @@ Ported from the original's MIT source. Compared with dark and light screenshots 
 
 ## Differences
 
-- The stage is 593 px tall, against the original's 580 px.
+- None known. The stage uses the original's 580px height and `45px 0` padding (boxes measured at 1440 in dark and light).

@@ -362,7 +362,7 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
               <span class="size-[9px] rounded-[2px] bg-current" aria-hidden="true" />Stop
             </button>
           </div>
-          <ChatComposer class="mx-auto max-w-[680px]!" placeholder="Ask anything – it searches the web" :tray="false" @send="ask" />
+          <ChatComposer plus-menu="full" class="mx-auto max-w-[680px]!" placeholder="Ask anything – it searches the web" :tray="false" @send="ask" />
         </div>
       </section>
     </div>

@@ -153,7 +153,7 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
   overflow: hidden;
   border-radius: 10px;
   font-size: 13px;
-  line-height: 17px;
+  line-height: 20px;
   color: var(--lsp-text);
   background: var(--lsp-card);
   box-shadow: var(--lsp-shadow);
@@ -175,16 +175,16 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
 .lsp button:focus-visible { outline: 2px solid var(--lsp-accent); outline-offset: 2px; }
 .lsp svg { display: block; flex: none; }
 
-.lsp-head { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 10px; }
-.lsp-spark { display: grid; place-items: center; width: 16px; height: 17px; margin-top: 2px; flex: none; color: var(--lsp-accent); }
-.lsp-spark svg { width: 12px; height: 12px; }
+.lsp-head { display: flex; align-items: flex-start; gap: 10px; padding: 12px; }
+.lsp-spark { display: grid; place-items: center; width: 16px; height: 14px; margin-top: 11px; flex: none; color: var(--lsp-accent); }
+.lsp-spark svg { width: 14px; height: 14px; }
 .lsp[data-status='done'] .lsp-spark { color: var(--lsp-ok); }
 .lsp-heading { display: grid; flex: 1; min-width: 0; }
-.lsp-title { margin: 0; overflow: hidden; font-size: 13px; font-weight: 500; line-height: 17px; color: var(--ui-text-highlighted); white-space: nowrap; text-overflow: ellipsis; }
-.lsp-sub { display: flex; min-width: 0; margin: 0; font-size: 12px; line-height: 13px; color: var(--lsp-muted); white-space: nowrap; }
+.lsp-title { margin: 0; overflow: hidden; font-size: 13px; font-weight: 500; line-height: 20px; color: var(--ui-text-highlighted); white-space: nowrap; text-overflow: ellipsis; }
+.lsp-sub { display: flex; min-width: 0; margin: 0; font-size: 12px; line-height: 16px; color: var(--lsp-muted); white-space: nowrap; }
 .lsp-sep { margin: 0 6px; color: var(--lsp-faint); }
-.lsp-state { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 12px; line-height: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lsp-pulse { position: relative; width: 5px; height: 5px; border-radius: 50%; background: var(--lsp-accent); }
+.lsp-state { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lsp-pulse { position: relative; width: 6px; height: 6px; border-radius: 50%; background: var(--lsp-accent); }
 .lsp-pulse::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: var(--lsp-accent); opacity: 0; }
 .lsp[data-status='running'] .lsp-pulse::after { animation: lsp-pulse 1600ms linear infinite; }
 .lsp[data-status='paused'] .lsp-pulse { background: var(--lsp-faint); }
@@ -192,13 +192,13 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
 .lsp-btn { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 6px; color: var(--lsp-icon); background: var(--lsp-card); box-shadow: var(--lsp-shadow); }
 .lsp-btn svg { width: 16px; height: 16px; }
 
-.lsp-plan { display: grid; margin: 0; padding: 10px 12px 12px; list-style: none; border-top: 1px solid var(--lsp-line); }
-.lsp-step { position: relative; padding: 4px 0; transition: opacity 240ms ease; }
+.lsp-plan { display: grid; margin: 0; padding: 10px 14px 12px; list-style: none; border-top: 1px solid var(--lsp-line); }
+.lsp-step { position: relative; padding: 5px 0; transition: opacity 240ms ease; }
 .lsp-step[data-faded] { opacity: 0.4; }
-.lsp-step:not(:last-child)::after { content: ''; position: absolute; top: 21px; bottom: -4px; left: 6.25px; width: 0.5px; background: var(--lsp-rail); }
-.lsp-row { display: flex; align-items: center; gap: 10px; height: 17px; }
-.lsp-icon { display: grid; place-items: center; flex: none; width: 13px; height: 13px; color: var(--lsp-accent); }
-.lsp-icon svg { width: 13px; height: 13px; }
+.lsp-step:not(:last-child)::after { content: ''; position: absolute; top: 25px; bottom: -3px; left: 7.5px; width: 0.5px; background: var(--lsp-rail); }
+.lsp-row { display: flex; align-items: center; gap: 10px; height: 20px; }
+.lsp-icon { display: grid; place-items: center; flex: none; width: 16px; height: 16px; color: var(--lsp-accent); }
+.lsp-icon svg { width: 16px; height: 16px; }
 .lsp-step[data-status='pending'] .lsp-icon { color: var(--lsp-faint); }
 .lsp-pop { animation: lsp-pop 360ms var(--lsp-ease); }
 .lsp-gone { display: none !important; }
