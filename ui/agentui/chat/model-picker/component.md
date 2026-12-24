@@ -55,6 +55,8 @@ Model Picker now looks frame-identical to the original in dark mode, and the lig
   - The Auto glyph is a filled sparkle through the icon slot.
 - **Bug fix:** arrow-key navigation in the list was not wired up. It now is.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Lucide icons stand in for the original's 14-unit glyphs, so the lightbulb base and strokes differ slightly; the demo fills the Auto glyph itself (deliberate).

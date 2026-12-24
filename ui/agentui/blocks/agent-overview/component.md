@@ -25,8 +25,10 @@ Compared over 25 s as frame and text sequences in dark and light: like the origi
 
 Screenshots of the live page and ours in dark and light at 1400px, and ours at 700px. Same six cards, same order, same data (1,790 calls, 45h 20m, 26 runs with one over 250k, 0.7–2.0s, Postgres to Supabase, the 09:00–10:00 window).
 
-The original's denser look is not a block variant: its demo lays the block out at 1012px (500px cards) and zooms it to the 774px preview (zoom 0.765). Our demo does the same, so the cards are 382 × 154.5 on both sides and keep their wide layouts; previews under 600px stack the cards at full size. Time this week passes `live` except on the waiting steps, so its last Working tick shines on the original's schedule (on from the start, off around 10.5 s, back at 14.7 s).
+The original's denser look is not a block variant: its demo lays the block out at 1012px (500px cards) and zooms it to the 774px preview (zoom 0.765). Our demo does the same, so the cards are 382 × 154.5 on both sides and keep their wide layouts; previews under 760px show the cards at full size. Time this week passes `live` except on the waiting steps, so its last Working tick shines on the original's schedule (on from the start, off around 10.5 s, back at 14.7 s).
+
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show the cards at full size with the original's 96px top band on phones; the first frame is already right (zoom in CSS).
 
 ## Open points
 
-None known. Run Window's sweep and pixel loops already run while it is running (from about 4 s, when now passes 09:00), as on the original.
+- At narrow widths the Time this week legend (AgentTimeSplit) wraps a little differently from the original.

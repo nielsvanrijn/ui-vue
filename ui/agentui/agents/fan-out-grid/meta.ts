@@ -5,5 +5,5 @@ export default {
   description: 'One agent hands a big job to many workers – every task a cell on a live grid that fills in as they get through it, with retries, failures, cost and the time left.',
   category: 'Agents',
   tier: 'pro',
-  stage: { height: 380 },
+  stage: { height: 380, tablet: { height: 0 } },
 } satisfies ComponentMeta

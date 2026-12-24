@@ -16,6 +16,8 @@ Full-screen page at 1440 × 900 in dark and light: chats column (272px, #111113 
 
 Motion compared as frame sequences (load, the tool fold, sending) in dark and light: the fold opens in 460ms with its rows sliding down, and the chevron only shows on hover and turns when open. Messages rise in (8px, 420ms, cubic-bezier(.23,1,.32,1); Chat Thread's `rise="quick"`), also on load. For 2.5s after the answer lands it settles like the original: a blinking caret after its text (Chat Thread's `streaming`), the avatar dots pulsing (PixelMark, 90ms stagger) and a Stop pill 8px above the composer (fades in over 200ms; Stop ends the settle). The light avatar violet is now #a651f0.
 
+Narrow widths (390, 768, 1024) were compared too: under 560px of chat column the thread and composer get the original's tighter padding and gaps.
+
 ## Open points
 
 - The sample answers' times are fixed (seeded sample).

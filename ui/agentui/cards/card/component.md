@@ -16,6 +16,8 @@ Card now looks frame-identical to the original in dark mode, and the light-mode 
 - **Open button:** now has 10px side padding (it was 12px), the card's surface (`#26262a` in dark), the card's hairline-and-drop shadow instead of a Nuxt UI ring, and 90% ink. Its hover lifts the shadow.
 - **Footer status and the "Replies" caption:** the status is wrapped in its own span. The caption uses the original's muted 62% (61% in light) instead of zinc-400.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Hover colours of the "more" button and the demo buttons' focus rings are not measured from the original.

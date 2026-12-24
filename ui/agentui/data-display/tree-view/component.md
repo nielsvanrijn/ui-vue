@@ -12,6 +12,8 @@ The port was already faithful: card size, header, rows, guides, chevrons, colour
 - **Icons:** the original draws Hugeicons. The chevron is `i-hugeicons-arrow-right-01`, and the demo uses `folder-01`, `folder-open`, `file-01`, `file-code`, `csv-01`, `png-01` and `pdf-01`, rendered as normal icons. Strokes follow the original: 2 on the chevron, 1.6 on the file and folder glyphs.
 - **Demo timing:** the original opens `runs` 0.9s after mount, `run-418` at 2.0s and selects `report.md` at 3.1s. Ours used 0.6, 1.2 and 2.4s. That made `run-418` open before the first frame of the recording, so I changed ours to the original's timings.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width, and the card now shrinks to the preview below 760px like the original's.
+
 ## Open points
 
 - Folder glyphs are `folder-01` and `folder-open`; the original's (an inner line, an arrow) are not in the free set.

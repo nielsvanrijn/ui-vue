@@ -14,6 +14,8 @@ Resizable now looks frame-identical to the original in dark mode, and the light-
 - **Dots:** drawn with a 1px border instead of an inset shadow, as in the original.
 - **Stage:** the demo is now 400px tall with no extra padding, so the card sits at the same place in the stage.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared frame by frame: dragging, keyboard and collapse (the demo has no motion besides the spinner), touch and forced-colours styles. Their CSS is ported 1:1 from the clean source.

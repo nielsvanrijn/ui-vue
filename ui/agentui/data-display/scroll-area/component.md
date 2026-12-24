@@ -13,6 +13,8 @@ The component (`ScrollArea.vue`) already matched the original's layout and behav
 - **Numbers:** "12 read" and the read times use tabular figures, like the original.
 - **Muted colour:** muted text in dark mode went from 45% to 46% white.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared frame by frame: thumb dragging, paging on the track, and the hover fade-in (headless hover didn't show the bar on either side). The logic is the MIT source ported 1:1.

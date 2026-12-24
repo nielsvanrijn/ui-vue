@@ -33,3 +33,5 @@ Ported from the original's MIT source. Compared with dark and light screenshots 
 ## Differences
 
 - None known. The stage uses the original's 580px height and `45px 0` padding (boxes measured at 1440 in dark and light).
+
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; the strip now runs edge to edge without extra margins.

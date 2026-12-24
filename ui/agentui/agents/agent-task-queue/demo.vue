@@ -53,7 +53,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="-m-6 flex min-h-[400px] items-start justify-center px-4 pt-[47px] sm:-m-[45px] sm:min-h-[520px] sm:pt-[71px]">
+  <div class="stage-bleed flex min-h-[400px] items-start justify-center px-4 pt-[47px] sm:min-h-[520px] sm:pt-[71px]">
     <AgentTaskQueue
       label="Support queue"
       :agent="{ id: 'lumen', name: 'Lumen' }"

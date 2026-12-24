@@ -814,15 +814,18 @@ onBeforeUnmount(() => {
 
 /* Below 900px of shell the sidebar and work area fold into buttons at the top corners */
 .as-root[data-narrow] .ibx-head { padding-left: 52px; }
-.as-root[data-narrow] .ibx-read .ibx-col { padding-top: 64px; }
+.as-root[data-narrow] .ibx-read .ibx-col { padding-top: 95px; }
 @container (max-width: 640px) {
-  .ibx-head { padding-right: 52px; }
+  .as-root:has(> .as-panel-open:not([data-hidden])) .ibx-head { padding-right: 52px; }
   .ibx-list { width: 100%; box-shadow: none; }
   .ibx-read { display: none; }
   .ibx[data-reading] .ibx-list { display: none; }
   .ibx[data-reading] .ibx-read { display: block; }
-  .ibx-read .ibx-col { padding: 52px 18px 48px; }
-  .ibx-ghost, .ibx-send, .ibx-btn2, .ibx-sug, .ibx-seg { min-height: 36px; }
+  .as-root[data-narrow] .ibx-read .ibx-col { max-width: none; padding: 59px 20px 48px; }
+  /* Back sits in the header row, next to the sidebar button */
+  .ibx-back { position: absolute; top: 10px; left: 47px; margin: 0; }
+  .ibx-q { margin-top: 10px; font-size: 20px; line-height: 28px; }
+  .ibx-q + * { margin-top: 12px; }
   .ibx-col .ibx-field[type="text"] { flex-basis: 100%; }
   .ibx-col .ibx-field[type="text"] + * { margin-left: auto; }
   .ibx-col div:has(> .ibx-field[type="text"]) { flex-wrap: wrap; }

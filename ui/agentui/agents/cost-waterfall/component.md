@@ -30,6 +30,8 @@ Cost Waterfall now looks frame-identical to the original in dark mode. The avera
 
 **Icon strokes:** the collapse chevron at 1.8 and the demo's search icon at 2.2, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The header icon uses the shape of the `i-simple-icons-googlegemini` logo (deliberate).

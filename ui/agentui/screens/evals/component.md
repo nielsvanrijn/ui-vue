@@ -41,7 +41,8 @@ The test case card keeps the original's height and its table scrolls inside it. 
 - The loading chart's bars are lighter than the original's.
 - The diff label sits about 10px further left; the original indents it.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the header wraps, the right column moves under the chart and the stats go two by two at the original's widths, now by the shell's width.
+
 ## Open points
 
 - Picking an older version only relabels the chip and the output column; the original may swap the figures too.
-- Under 1000px the right column moves under the chart by viewport width, not by the shell's width (narrow-layout round).

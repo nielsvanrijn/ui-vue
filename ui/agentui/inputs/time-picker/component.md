@@ -16,6 +16,8 @@ Time Picker now looks frame-identical to the original. Over the 18 states, the a
 - **Caret:** after a click on the toggle or the field's padding, our caret sat before the text, because the server-rendered value leaves the selection at 0. It now goes after the text, but only when the field wasn't focused already.
 - **Unused `name` props:** I removed them from the demo, because the original renders no hidden inputs there.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The motion was compared at sampled moments only (opening, highlight glide, settled).

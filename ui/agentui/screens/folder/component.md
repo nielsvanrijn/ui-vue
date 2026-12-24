@@ -18,6 +18,9 @@ Reuses `FileCard`, `FolderMark` and `.fls-grid` from `../files`, plus Button, Em
 
 Full-frame mean grey diff: 1.78 in dark and 0.6 in light, mostly the workspace logo and name. Motion was compared frame by frame against the original in dark and light: the cards rising in, hover and the loading fade-in. The demo has the original's Data / Loading / Empty bar, so the stage is as tall as the original's.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the header wraps and the files follow the Files grid.
+
 ## Open points
 
 - The workspace name and logo come from the shell (deliberate).
+- At phone widths the content sits 4–13px lower than the original, whose page title is 20px there (an AppShell rule).

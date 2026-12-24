@@ -44,6 +44,8 @@ One small difference remains: the Intercom bars are a little thicker than theirs
   - Leads only show their count in `compact`, where it fits on the line. The default demo is unchanged.
 - Lines between two rows split the gap evenly: n lanes, n + 1 spaces. A lead's lines share one lane, as do the lines out of one output. Lines from a lead take the colour of the agent they reach, and lines into a destination the colour of the output's first update.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The Intercom bars are slightly thicker than the original's, because we use the Simple Icons logo (deliberate).

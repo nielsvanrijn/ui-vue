@@ -24,6 +24,8 @@ The remaining worst frames (up to 2.31) are all mid-transition, where the two re
 
 - **Hugeicons:** the risk tags and the pin now use the original's Hugeicons glyphs: `alert-02` (risky), `alert-diamond` (destructive) and `square-lock-02` (pin).
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The empty "Asks you first" text ("Every action runs on its own") is our own; the original never shows that state.

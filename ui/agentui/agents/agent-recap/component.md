@@ -22,6 +22,8 @@ One addition to the component's options: `RecapEvent` (in `recap.ts`) has a new 
 
 Their component doesn't move after load. Both versions open with the same replay: the line draws in, then cards and counts appear. Its timing may differ a little.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

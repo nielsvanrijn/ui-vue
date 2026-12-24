@@ -31,6 +31,8 @@ Compared at 1440×900 with the original in dark and light, board and list, and t
 - New task is the shared Dialog with its screen options, contained at the screen's root. The layer fades in over 180ms over a 16% / 40% black backdrop, the card rises from `translateY(8px) scale(.98)`, and it closes at once. Its buttons use `:appear="false"`, so nothing blurs in. As measured on the original.
 - The Board/List labels are the shared Tooltip below the button: 120ms `ease` fade and 2px drift after 400ms, 3px 7px padding and no shadow, as on the original.
 
+Narrow widths (390, 768, 1024) were compared too: the toolbar makes room for the shell's buttons, below 760px of page the board stacks with the status word on each card, and below 560px the tabs drop to their own row.
+
 ## Open points
 
-- None known.
+- At 1024 the original clips its own tabs under the shell button; ours keeps them visible.

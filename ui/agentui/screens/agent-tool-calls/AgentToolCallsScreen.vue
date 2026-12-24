@@ -255,6 +255,20 @@ function tabKey(e: KeyboardEvent) {
 const screen = ref<HTMLElement>()
 const runH = ref(320)
 const folded = ref(false)
+// The calls drawer starts at 240px on a chart area of 640px or less, 320px otherwise, until it is dragged
+const area = useTemplateRef<HTMLElement>('area')
+const runDefault = ref(320)
+let runTouched = false
+let areaRo: ResizeObserver | undefined
+onMounted(() => {
+  areaRo = new ResizeObserver(([e]) => {
+    if (!e) return
+    runDefault.value = e.contentRect.width <= 640 ? 240 : 320
+    if (!runTouched) runH.value = runDefault.value
+  })
+  if (area.value) areaRo.observe(area.value)
+})
+onBeforeUnmount(() => areaRo?.disconnect())
 const maxRun = () => Math.max(RUN_MIN, Math.floor((screen.value?.clientHeight ?? 830) / 2))
 function grip(e: PointerEvent) {
   const y0 = e.clientY
@@ -263,6 +277,7 @@ function grip(e: PointerEvent) {
   el.setPointerCapture(e.pointerId)
   // The docs stage scales the screen; read the scale off the root
   const scale = (screen.value?.getBoundingClientRect().height ?? 1) / (screen.value?.offsetHeight || 1) || 1
+  runTouched = true
   const move = (ev: PointerEvent) => (runH.value = Math.min(maxRun(), Math.max(RUN_MIN, h0 - (ev.clientY - y0) / scale)))
   const up = () => {
     el.removeEventListener('pointermove', move)
@@ -275,6 +290,7 @@ function grip(e: PointerEvent) {
 function gripKey(e: KeyboardEvent) {
   const step = e.shiftKey ? 64 : 16
   const map: Record<string, number> = { ArrowUp: step, ArrowDown: -step }
+  if (e.key === 'Home' || e.key === 'End' || map[e.key]) runTouched = true
   if (e.key === 'Home' || e.key === 'End') {
     e.preventDefault()
     runH.value = e.key === 'Home' ? maxRun() : RUN_MIN
@@ -388,25 +404,25 @@ const ready = computed(() => !props.loading && !props.empty)
 
       <div class="atc-content flex min-h-0 min-w-0 flex-1 flex-col" :data-panel="selection && ready ? '' : undefined">
         <!-- Chart -->
-        <div class="atc-area relative flex min-h-0 flex-1 flex-col overflow-auto">
-          <div class="flex h-[38px] shrink-0 items-center justify-between gap-2 px-2.5 pt-2.5">
+        <div ref="area" class="atc-area relative flex min-h-0 flex-1 flex-col overflow-auto">
+          <div class="atc-top flex h-[38px] shrink-0 items-center justify-between gap-2 px-2.5 pt-2.5">
             <nav class="flex h-7 items-center rounded-md bg-(--as-chip) text-[13px]" aria-label="Agent and time range">
-              <PathMenu :items="agentItems" label="Agent" :text="agent.name" :width="236" @select="pickAgent">
+              <PathMenu :items="agentItems" label="Agent" :text="agent.name" :width="236" class="atc-path-agent" @select="pickAgent">
                 <span v-if="live && ready" class="atc-env">Live</span>
               </PathMenu>
-              <i class="px-0.5 text-(--as-faint) not-italic" aria-hidden="true">/</i>
+              <i class="atc-path-agent px-0.5 text-(--as-faint) not-italic" aria-hidden="true">/</i>
               <PathMenu :items="rangeItems" label="Time range" :text="rangeInfo.label" @select="range = $event as CallRange" />
             </nav>
             <div class="flex gap-2" role="group" aria-label="Agent controls">
-              <button type="button" class="atc-tbtn" @click="openPicker">
-                <UIcon name="i-hugeicons-plus-sign" class="size-3.5 text-(--as-muted)" /> Connect tool
+              <button type="button" class="atc-tbtn" aria-label="Connect tool" @click="openPicker">
+                <UIcon name="i-hugeicons-plus-sign" class="size-3.5 text-(--as-muted)" /> <span class="atc-tbtn__label">Connect tool</span>
               </button>
-              <button type="button" class="atc-tbtn" :aria-pressed="paused" @click="togglePause">
-                <UIcon :name="paused ? 'i-hugeicons-play' : 'i-hugeicons-pause'" class="size-3.5 text-(--as-muted)" /> {{ paused ? 'Resume agent' : 'Pause agent' }}
+              <button type="button" class="atc-tbtn" :aria-label="paused ? 'Resume agent' : 'Pause agent'" :aria-pressed="paused" @click="togglePause">
+                <UIcon :name="paused ? 'i-hugeicons-play' : 'i-hugeicons-pause'" class="size-3.5 text-(--as-muted)" /> <span class="atc-tbtn__label">{{ paused ? 'Resume agent' : 'Pause agent' }}</span>
               </button>
             </div>
           </div>
-          <section class="grid min-h-[300px] flex-1 place-items-center px-6 pt-5 pb-7" :aria-label="`${agent.name} and its tools`">
+          <section class="atc-chart grid min-h-[300px] flex-1 place-items-center px-6 pt-5 pb-7" :aria-label="`${agent.name} and its tools`">
             <ToolChart
               :agent="agent"
               :agent-state="empty ? 'idle' : agentState"
@@ -436,7 +452,7 @@ const ready = computed(() => !props.loading && !props.empty)
             tabindex="0"
             @pointerdown="grip"
             @keydown="gripKey"
-            @dblclick="runH = 320"
+            @dblclick="runH = runDefault; runTouched = false"
           />
           <header class="atc-run__head flex h-11 shrink-0 items-center gap-2 pr-2 pl-2.5">
             <div ref="tablist" class="relative flex gap-0.5" role="tablist" aria-label="Tool calls" @keydown="tabKey">
@@ -449,9 +465,10 @@ const ready = computed(() => !props.loading && !props.empty)
                 :data-filled="fill ? '' : undefined"
                 :aria-selected="tab === 'calls'"
                 :tabindex="tab === 'calls' ? 0 : -1"
+                aria-label="Tool calls"
                 @click="tab = 'calls'; folded = false"
               >
-                <UIcon name="i-hugeicons-tools" class="size-3.5" /> Tool calls
+                <UIcon name="i-hugeicons-tools" class="size-3.5" /> <span class="atc-tab__label">Tool calls</span>
               </button>
               <button
                 type="button"
@@ -464,7 +481,7 @@ const ready = computed(() => !props.loading && !props.empty)
                 :tabindex="tab === 'failed' ? 0 : -1"
                 @click="tab = 'failed'; folded = false"
               >
-                <UIcon name="i-hugeicons-alert-02" class="size-3.5" /> Failed
+                <UIcon name="i-hugeicons-alert-02" class="size-3.5" /> <span class="atc-tab__label">Failed</span>
                 <span v-if="ready && summary.failed" class="atc-tab__count">{{ summary.failed }}</span>
               </button>
             </div>
@@ -497,10 +514,10 @@ const ready = computed(() => !props.loading && !props.empty)
                   Average time
                 </dt>
                 <dd class="m-0 flex items-center gap-1.5">
-                  <UIcon name="i-hugeicons-clock-01" class="size-[13px] text-(--as-faint)" />{{ summary.avg }}
+                  <UIcon name="i-hugeicons-clock-01" class="atc-sum__icon size-[13px] text-(--as-faint)" />{{ summary.avg }}
                 </dd>
               </div>
-              <div title="Tokens the results added to the agent's context">
+              <div class="atc-sum__tokens" title="Tokens the results added to the agent's context">
                 <dt class="sr-only">
                   Tokens
                 </dt>
@@ -662,8 +679,20 @@ const ready = computed(() => !props.loading && !props.empty)
 .atc-slide-leave-active { transition: opacity 260ms var(--as-ease), transform 260ms var(--as-ease); }
 .atc-slide-enter-from,
 .atc-slide-leave-to { opacity: 0; transform: translateX(8px); }
-@container (max-width: 760px) {
-  .atc-sum__time { display: none; }
+.atc-area, .atc-content { container-type: inline-size; }
+.as-root[data-narrow] .atc-top { padding-left: 52px; }
+.as-root[data-narrow] .atc-col-tokens { display: none; }
+@container (max-width: 640px) {
+  .atc-tab__label, .atc-sum__tokens, .atc-sum__icon { display: none; }
+  .atc-sum { gap: 10px; }
+  .atc-tbtn { width: 28px; padding: 0; justify-content: center; }
+  .atc-tbtn__label { display: none; }
+}
+@container (max-width: 640px) {
+  .atc-chart { padding: 12px 12px 16px; }
+}
+@container (max-width: 480px) {
+  .atc-path-agent { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .atc-slide-enter-active,

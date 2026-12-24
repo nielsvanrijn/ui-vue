@@ -6,4 +6,5 @@ export default {
   category: 'Illustrations',
   group: 'Product scenes',
   tier: 'free',
+  stage: { tablet: { height: 0 }, phone: { height: 0 } },
 } satisfies ComponentMeta

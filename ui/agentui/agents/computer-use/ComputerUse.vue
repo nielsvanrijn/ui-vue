@@ -313,7 +313,7 @@ function stepState(i: number) {
   font-size: 10px;
   line-height: 15px;
 }
-.cuse-view { aspect-ratio: 2 / 1; }
+.cuse-view { aspect-ratio: var(--cuse-aspect, 2 / 1); }
 .cuse-page { border-radius: 0 0 6px 6px; }
 .cuse-layer { container-type: inline-size; }
 .cuse-cursor { transition: left 720ms cubic-bezier(0.32, 0.72, 0.24, 1), top 720ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 300ms ease; }

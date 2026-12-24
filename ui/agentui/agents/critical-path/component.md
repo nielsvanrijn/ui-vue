@@ -21,6 +21,8 @@ Their preview is static during the 15 s (the grow-in animation finishes before r
 
 I changed `CriticalPath.vue`, `critical.ts`, `LaneMark.vue` and `demo.vue`.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

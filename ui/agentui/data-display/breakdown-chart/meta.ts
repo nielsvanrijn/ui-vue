@@ -5,5 +5,5 @@ export default {
   description: 'Stacked bar chart with measure, slice and segment pickers, a hover breakdown and a linked table.',
   category: 'Data display',
   tier: 'pro',
-  stage: { height: 800 },
+  stage: { height: 800, phone: { height: 800 } },
 } satisfies ComponentMeta

@@ -22,6 +22,8 @@ Full-screen page at 1440 × 900 in dark at 8 s (nearly identical), light, the wh
 - The field glow and the badge pop.
 - The follow-up prompts after Not now, Not yet and Save.
 
+Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+
 ## Open points
 
 - The chat column is resizable here; the docs don't say whether the original's is.

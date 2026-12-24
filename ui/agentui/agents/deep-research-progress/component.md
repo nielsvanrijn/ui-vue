@@ -50,6 +50,8 @@ In dark mode the frames now look identical to the original. The light-mode pair 
 
 **Icons (Hugeicons pass):** the Sources and Citations footer icons now use the original's Hugeicons (`globe-02`, `quote-up`); the rotated Lucide quote is gone. The source ticks stay Lucide's `check`, which is what the original draws.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Footer and card icons are Lucide stand-ins: Words (`text`, 3 lines against 4), Report (`file-text`) and Dig deeper (`telescope`); the free Hugeicons set has no exact match.

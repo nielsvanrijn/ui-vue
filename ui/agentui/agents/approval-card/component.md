@@ -42,6 +42,8 @@ The only gaps left are timing in mid-transition frames and the docs-page backgro
 
 Our default card was checked again against the original's own Approval Card page: it already says "Medium risk" there. The shorter "Medium" in AI Chat / Run came from the card's own rule that drops "risk" below 340px.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

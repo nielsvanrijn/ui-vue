@@ -136,9 +136,12 @@ onBeforeUnmount(() => ro?.disconnect())
 
 const winStart = computed(() => now.value - SPAN * NOW_AT)
 const px = (t: number) => ((t - winStart.value) / SPAN) * trackW.value
+// Labels at least 64px apart: 10s steps on a wide track, 20s or more on a narrow one
+const tickStep = computed(() => [1, 2, 3, 6].map(k => k * TICK).find(s => (s / SPAN) * trackW.value >= 64) ?? 6 * TICK)
 const ticks = computed(() => {
   const out: { t: number, x: number }[] = []
-  for (let t = Math.ceil(winStart.value / TICK) * TICK; t <= winStart.value + SPAN; t += TICK) out.push({ t, x: px(t) })
+  const step = tickStep.value
+  for (let t = Math.ceil(winStart.value / step) * step; t <= winStart.value + SPAN; t += step) out.push({ t, x: px(t) })
   return out
 })
 
@@ -321,7 +324,7 @@ function runNow() {
     @navigate="emit('navigate', $event)"
   >
     <div ref="scroller" class="aex h-full min-h-0 overflow-y-auto" :data-paused="!live || undefined" @scroll.passive="onScroll">
-      <header class="aex-head sticky top-0 z-[4] flex h-12 items-center justify-between gap-3 pr-3 pl-5" :data-scrolled="scrollTop > 0 || undefined">
+      <header class="aex-head sticky top-0 z-[4] flex h-12 items-center justify-between gap-3 pr-[calc(12px+var(--as-trail,0px))] pl-[calc(20px+var(--as-lead,0px))]" :data-scrolled="scrollTop > 0 || undefined">
         <h1 class="truncate leading-5 font-medium text-(--as-ink)" dir="auto" :title="title">
           {{ title }}
         </h1>
@@ -335,7 +338,7 @@ function runNow() {
         </span>
       </header>
 
-      <div class="px-5 pt-2 pb-10">
+      <div class="aex-body px-5 pt-2 pb-10">
         <div v-if="loading" class="grid pt-6" aria-busy="true">
           <span v-for="(s, i) in SKELETON_ROWS" :key="i" class="aex-cols grid h-8 items-center px-2.5">
             <span class="flex items-center gap-2"><Skeleton :width="18" :height="18" :radius="5" /><Skeleton :width="s[0]" :height="8" /></span>
@@ -606,7 +609,8 @@ button[aria-pressed="false"] > .aex-live { background: var(--as-faint); }
 @keyframes aex-spin { to { transform: rotate(360deg); } }
 @container (max-width: 640px) { .aex-cols { grid-template-columns: 150px minmax(0, 1fr); } }
 @container (max-width: 480px) {
-  .aex-cols { grid-template-columns: 110px minmax(0, 1fr); column-gap: 8px; }
+  .aex-body { padding: 8px 12px 32px; }
+  .aex-cols { grid-template-columns: 120px minmax(0, 1fr); column-gap: 8px; padding-inline: 6px; }
   .aex-label:not([data-state="waiting"], [data-state="failed"]) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

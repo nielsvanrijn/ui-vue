@@ -353,13 +353,13 @@ onBeforeUnmount(() => {
         <button
           ref="newBtn"
           type="button"
-          class="agt-btn ml-auto"
+          class="agt-btn agt-new ml-auto"
           :aria-label="L.newTask"
           aria-keyshortcuts="C N"
           :aria-expanded="composing"
           @click="composing ? closeComposer() : openComposer()"
         >
-          <UIcon name="i-hugeicons-add-01" class="size-3.5 text-(--as-muted)" />{{ L.newTask }}
+          <UIcon name="i-hugeicons-add-01" class="size-3.5 text-(--as-muted)" /><span class="agt-new__label">{{ L.newTask }}</span>
         </button>
       </header>
       <p class="sr-only" role="status" aria-live="polite">
@@ -745,11 +745,19 @@ button.agt-needs:hover { filter: saturate(1.4) brightness(0.96); }
   .agt-row[data-fresh], .agt-compose { animation: none; }
   .agt-chev, .agt-seg-fill { transition: none; }
 }
+/* Narrow shell: clear of the sidebar and panel buttons */
+.as-root[data-narrow] .agt-head { padding-left: 46px; padding-right: 52px; }
 @container (max-width: 560px) {
+  .agt-row { padding: 0 10px; gap: 10px; }
   .agt-row { --agt-row-h: 52px; height: 52px; }
   .agt-row > span:nth-of-type(1) { flex-direction: column; gap: 0; }
   .agt-status { font-size: 12px; line-height: 16px; }
   .agt-cols > span:not(:last-child) { display: none; }
+}
+@container (max-width: 400px) {
+  .agt-head { gap: 8px; }
+  .agt-new { width: 28px; justify-content: center; padding: 0; }
+  .agt-new__label { display: none; }
 }
 @media (pointer: coarse) {
   .agt-btn, .agt-link, .agt-pick { height: 36px; }

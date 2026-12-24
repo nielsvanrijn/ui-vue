@@ -32,6 +32,8 @@ The pair at 0:41 in light mode was captured before I lowered the now-line opacit
 
 Only `ui/agentui/agents/agent-timing/` changed (`AgentTiming.vue`, `PixelMark.vue`, `demo.vue`). The pixel mark has since moved to the shared `agents/_shared/PixelMark.vue`.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

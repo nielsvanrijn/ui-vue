@@ -12,6 +12,8 @@ The components themselves (`Skeleton.vue`, `SkeletonLoading.vue`) already matche
 - **Row mark:** the 16px dot mark in Data rows and the 16px skeleton square in Loading rows sat 2px too high. Both now have a 2px top margin, so they line up with the first text line like the original.
 - **Time column:** ours was a fixed 24px column with right-aligned text. The original sizes it to the content (at least 24px) with tabular numbers, so "21m" pushes the column wider and the title column narrower. Ours now does the same.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The light-mode Loading state was compared as a still pair only, not in motion.

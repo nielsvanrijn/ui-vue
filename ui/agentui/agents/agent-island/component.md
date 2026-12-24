@@ -25,6 +25,8 @@ Dark and light screenshots of the pill, the open panel, the done pill and the pa
 - Demo: the same script (Thinking → Searching → Reading ×2 → Editing → Running the tests → "Fixed the logout bug"), a new step every 2.2 s, done at 13.2 s and a 17.4 s loop, with Pause/Resume and Stop.
 - Frame sequences in dark and light (step change, done, loop restart, opening the panel, a new row while open, Pause) against the original: the pill keeps its natural width and stays centred while the shell springs and clips around it, the old words blur out at their full width, and the words blur in over 0.36 s.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The step glyphs are Lucide icons; the original draws its own glyphs at a 1.6 stroke, so ours look a touch heavier (deliberate).

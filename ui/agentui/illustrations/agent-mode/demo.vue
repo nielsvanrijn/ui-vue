@@ -4,7 +4,7 @@ import AgentMode from './AgentMode.vue'
 
 <template>
   <!-- Fills the stage edge to edge, like the original's preview -->
-  <div class="-m-6 h-[400px] sm:-m-[45px] sm:h-[520px]">
+  <div class="stage-bleed h-[400px] sm:h-[520px]">
     <AgentMode />
   </div>
 </template>

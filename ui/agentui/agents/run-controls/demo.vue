@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="rcl-stage -m-6 grid min-h-[600px] place-items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="rcl-stage stage-bleed grid min-h-[600px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <div class="w-full max-w-[520px]">
       <RunControls
         :agent="{ id: 'travel', name: 'Trip planner' }"

@@ -355,6 +355,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  container: anl / inline-size;
 }
 .anl-head {
   position: sticky;
@@ -570,5 +571,55 @@ onBeforeUnmount(() => {
   border-radius: 3px;
   background: #4fb0fe;
   transition: width 0.6s var(--as-ease);
+}
+/* Clear the shell's sidebar button */
+.as-root[data-narrow] .anl-head {
+  padding-left: 52px;
+}
+@container anl (max-width: 893px) {
+  .anl-row--main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .anl-row--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .anl-products {
+    grid-column: 1 / -1;
+  }
+}
+@container anl (max-width: 816px) {
+  .anl-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container anl (max-width: 586px) {
+  .anl-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    height: auto;
+    padding: 6px 8px 12px;
+  }
+  .as-root[data-narrow] .anl-head {
+    padding-left: 8px;
+  }
+  .anl-path {
+    width: 100%;
+    height: 36px;
+    padding-left: 44px;
+  }
+  .anl-head > div {
+    flex: 1;
+  }
+  .anl-head > div > :last-child {
+    margin-left: auto;
+  }
+  .anl-content {
+    padding: 0 8px 8px;
+  }
+}
+@container anl (max-width: 560px) {
+  .anl-row--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

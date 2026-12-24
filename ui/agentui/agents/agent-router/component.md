@@ -37,6 +37,8 @@ The component also gained an `emptyText` prop for the empty request slot.
 
 **Icon strokes:** channel icons at 1.6, the idle ring at 2.2 and the last-message arrow at 1.8, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The dashed idle circle and the glow (a gradient instead of the original's blurred wavy shape) are our own approximations (pro item).

@@ -28,6 +28,8 @@ The light-mode screenshot of theirs comes from an earlier run; I re-shot ours af
 
 - `fill`: the stream takes its parent's height when the parent has one. The root becomes a flex column, the messages scroll and the tabs and composer keep their size. It is plain CSS (the stream's flex basis is `maxHeight`), so without a set height it stays `maxHeight` tall and the server render is right at any width. Live Session uses it beside its side column and under it.
 
+Narrow widths compared with the original inside Live Session: a reply's quote stays on one line with an ellipsis, as on the original.
+
 ## Open points
 
 - The chip icons are outline Lucide icons; the original's are filled two-tone, which the installed sets don't have.

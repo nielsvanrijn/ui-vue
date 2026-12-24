@@ -309,16 +309,16 @@ const status = ref('')
           </EmptyState>
         </div>
 
-        <div v-else class="grid gap-7 px-5 pt-2 pb-10">
+        <div v-else class="arl-page grid gap-7 px-5 pt-2 pb-10">
           <!-- Rollout -->
           <section v-if="loading" class="arl-card grid gap-3 rounded-[14px] px-4 pt-5 pb-4" aria-busy="true" aria-label="Loading rollout">
             <Skeleton :width="220" :height="9" />
             <Skeleton width="100%" :height="9" />
             <Skeleton :width="160" :height="7" />
           </section>
-          <section v-else-if="featured" class="arl-card grid gap-3.5 rounded-[14px] px-4 pt-4 pb-3.5" aria-label="Rollout" :data-phase="featured.status">
+          <section v-else-if="featured" class="arl-card arl-hero grid gap-3.5 rounded-[14px] px-4 pt-4 pb-3.5" aria-label="Rollout" :data-phase="featured.status">
             <div class="arl-top flex items-center justify-between gap-3">
-              <span class="flex min-w-0 items-center gap-2.5">
+              <span class="arl-who flex min-w-0 items-center gap-2.5">
                 <span class="arl-tile grid size-7 shrink-0 place-items-center rounded-lg">
                   <AgentMark :id="agent.id" :size="12" :color="agent.color" :working="featured.status === 'canary'" />
                 </span>
@@ -330,13 +330,13 @@ const status = ref('')
                 </span>
               </span>
               <span v-if="rolling" class="arl-actions flex shrink-0 items-center gap-1.5">
-                <button type="button" class="arl-ring arl-ghost flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" @click="togglePause">
-                  <UIcon :name="rolling.status === 'paused' ? 'i-hugeicons-play' : 'i-hugeicons-pause'" class="size-4 text-(--as-muted)" />{{ rolling.status === 'paused' ? 'Resume' : 'Pause' }}
+                <button type="button" class="arl-ring arl-ghost arl-pause flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" :aria-label="rolling.status === 'paused' ? 'Resume' : 'Pause'" @click="togglePause">
+                  <UIcon :name="rolling.status === 'paused' ? 'i-hugeicons-play' : 'i-hugeicons-pause'" class="size-4 text-(--as-muted)" /><span class="arl-pause-label">{{ rolling.status === 'paused' ? 'Resume' : 'Pause' }}</span>
                 </button>
                 <button type="button" class="arl-ring arl-btn flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" @click="rollback">
                   <UIcon name="i-hugeicons-arrow-turn-backward" class="size-4 text-(--as-muted)" />Roll back
                 </button>
-                <button type="button" class="arl-ring arl-primary flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" @click="promote()">
+                <button type="button" class="arl-ring arl-primary arl-promote flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" @click="promote()">
                   <UIcon name="i-hugeicons-rocket-01" class="size-4" />{{ nextShare == null ? 'Finish' : `Promote to ${stepLabel(nextShare)}` }}
                 </button>
               </span>
@@ -412,12 +412,12 @@ const status = ref('')
                   @focus="activeRow = i"
                   @keydown="onRowsKey"
                 >
-                  <span class="flex min-w-0 items-center gap-2.5">
+                  <span class="arl-rlabel flex min-w-0 items-center gap-2.5">
                     <span class="arl-ver shrink-0 rounded-md px-1.5 font-mono text-[11.5px]/5 font-medium text-(--as-ink)" :title="r.version">{{ r.version }}</span>
                     <span class="truncate leading-[18px] text-(--as-ink)" dir="auto" :title="r.summary">{{ r.summary }}</span>
                   </span>
                   <span class="arl-author-col truncate text-[12.5px] text-(--as-muted)" dir="auto" :title="r.author">{{ r.author }}</span>
-                  <span><span class="arl-status inline-flex h-5 items-center rounded-md px-[7px] text-[11.5px] font-medium whitespace-nowrap" :data-status="r.status">{{ statusText(r) }}</span></span>
+                  <span class="arl-rstatus"><span class="arl-status inline-flex h-5 items-center rounded-md px-[7px] text-[11.5px] font-medium whitespace-nowrap" :data-status="r.status">{{ statusText(r) }}</span></span>
                   <span class="text-right text-xs whitespace-nowrap text-(--as-muted) tabular-nums">{{ ago(r.at, now) }}</span>
                 </button>
               </li>
@@ -618,10 +618,30 @@ const status = ref('')
   .arl-li, .arl-step, .arl-line, .arl-change, .arl-fill[data-moving]::after { animation: none; }
   .arl-fill[data-moving]::before { animation: none; display: none; }
 }
+.as-root[data-narrow] .arl-head { padding-left: calc(20px + var(--as-lead, 0px)); padding-right: calc(16px + var(--as-trail, 0px)); }
 @container (max-width: 700px) {
-  .arl-mcols { grid-template-columns: minmax(0, 1fr) 72px 72px 84px; }
+  .arl-mcols { grid-template-columns: minmax(0, 1fr) 72px 72px 86px; }
   .arl-gate-col { display: none; }
-  .arl-rcols { grid-template-columns: minmax(0, 1fr) 120px 56px; }
+  .arl-rcols { grid-template-columns: minmax(0, 1fr) 132px 56px; }
   .arl-author-col { display: none; }
+}
+@container (max-width: 640px) {
+  .arl-top { flex-wrap: wrap; }
+  .arl-who { flex: 1 0 100%; }
+  .arl-actions { flex-wrap: wrap; }
+}
+@container (max-width: 512px) {
+  .arl-head.pr-3 { padding-right: 8px; }
+  .as-root[data-narrow] .arl-head { padding-right: calc(12px + var(--as-trail, 0px)); }
+  .arl-page { padding: 8px 12px 32px; }
+  .arl-hero { padding: 14px 12px 12px; }
+  .arl-actions { flex: 1 0 100%; flex-wrap: nowrap; }
+  .arl-pause { width: 40px; padding: 0; justify-content: center; }
+  .arl-pause-label { display: none; }
+  .arl-promote { margin-left: auto; }
+  .arl-mcols { grid-template-columns: minmax(0, 1fr) 64px 64px 72px; column-gap: 8px; padding-inline: 4px; font-size: 12.5px; }
+  .arl-rcols { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 20px 19px; align-content: center; row-gap: 3px; height: 56px; }
+  .arl-rlabel { grid-row: 1 / 3; }
+  .arl-rstatus, .arl-rcols > :last-child { justify-self: end; }
 }
 </style>

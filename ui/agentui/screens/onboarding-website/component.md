@@ -33,8 +33,9 @@ One form. Enter, comma or space adds the text as a chip; Enter on the empty fiel
 
 Checked at 1440 × 900 in dark and light against the original's full-screen page after its auto-type demo: mean grey difference 0.76 (dark) and 0.71 (light) on 0–255. The window lands at the same offset (−692px), with the same mask, card sizes, table, chat and glow. Interactions checked: typing shows a Queued row, Enter/comma add, invalid input and Backspace behave as in the original. Motion was compared as frame sequences in dark and light: the glide starts 0.7s after load, typing 1s after load at 70–120ms a key and adds the chip 0.7s after the last key, the sheen sweeps every 3.2s, and text fades in with the original's blur, offset and scale. Before a name exists the card's mark shows the pattern's gaps, its bubble is empty and the chat's mark pulses.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; at 900px and below the dashboard preview is hidden and Log out moves to the right, and up to 1280px the preview's sidebar folds to an icon rail.
+
 ## Open points
 
 - The logo is a letter tile; the original shows its own mark (deliberate).
 - The light glow strength is a guess.
-- The original's flat layout and the narrow (< 900px) layout were not compared; ours makes the step full width and fades the dashboard behind it.

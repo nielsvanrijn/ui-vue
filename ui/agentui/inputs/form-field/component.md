@@ -18,6 +18,8 @@ Form Field now looks frame-identical to the original. The final average diff ove
 
   I checked 17 inputs, including `1.`, `.5`, `1e3`, `+5`, `1,5` and `$50`. Ours gives the same message and `aria-invalid` as the original for every one.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The dark-mode select chevron is near-invisible, copied from the original (maybe a bug there). Owner decision: keep, or restore the white 46% variant in `.dark .ffd`.

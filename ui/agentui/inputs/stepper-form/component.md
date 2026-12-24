@@ -33,6 +33,8 @@ Stepper Form now looks frame-identical to the original in dark mode. The final a
 - **Focus:** on each step change, the step heading now takes focus, as in the original. Before, the first field or the selected plan did, which showed a focus ring on the plan card.
 - **Motion:** the incoming step now slides and fades in on one 350ms ease-out curve, and the outgoing one on a 270ms curve. Before, both used 360ms for the slide and 260ms ease for the fade. The original's leaving pane fades noticeably faster, and its height glide already matched.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The original's demo only plays the typing intro, so steps 2–3 were compared from stills and sampled transition values.

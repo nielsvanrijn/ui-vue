@@ -116,7 +116,7 @@ Read-only (default): `=SUM/AVERAGE/MIN/MAX/COUNT(A1:B2)` cells are worked out. E
 - ⌘K / Ctrl+K opens the search palette (menu, projects or groups, chats), unless an editor (a contenteditable or a handler that prevented it) uses the key.
 - Chat rows: ⋯ (labelled "Options for …") and pin ("Pin …" / "Unpin …", `aria-pressed`) per row; rename in place (Enter keeps, Esc drops).
 - The work area is a labelled `aside`, `inert` while folded. Sidebar items are buttons with `aria-current="page"`; in the rail every icon has a label and a tooltip.
-- Below 900px of shell width, the sidebar and the work area become drawers with a scrim.
+- At 900px of shell width and below, the sidebar (264px) and the work area (360px, up to the width minus 56px; flat 30px) become drawers that slide in over a scrim; the sidebar drawer leaves out the what's new stack and closes on Escape. At 600px and below the inset page sits 6px from the edges, and the root carries `data-tight` (as it carries `data-narrow` at 900px and below) for screens that change layout there. A page that draws its own header adds `var(--as-lead, 0px)` to its left padding and `var(--as-trail, 0px)` to its right padding: 32px and 30px (only with a work area) while narrow, so the open buttons don't cover it.
 
 ## Comparison with the original
 
@@ -125,6 +125,8 @@ Checked against the original's full-screen page (1440 × 900) in dark and light,
 Motion was compared frame by frame against the original in dark and light (recorded frame sequences plus the running CSS animations and transitions): folding the sidebar and the work area (columns slide over 420ms while the work area fades and drifts 16px; the open button fades in after 160ms), the rail's logo / expand crossfade, hover on items, icon buttons, search and work-area rows, tab hover and close, and the Getting started card growing into the setup guide and back. Timings and easings match the measured ones. The account, workspace and tab menus scale in from 0.96 with a 4px drift (220ms; submenus 160ms from 0.98) and close at once; the search palette's overlay fades in over 200ms and the palette drops 6px over 260ms, as measured on the original; the Getting started card rises 6px over 360ms on load.
 
 The chat sidebar (order, folder icons, hover tools, ⋯ menus with submenus and their placement – they flip above the row when the shell has no room below), the apps rail (agent-chat-rail), the breadcrumb header (onboarding), the 16px app tile in a tab (agent-permissions) and the small chips (agent-tasks) were compared against the original's pages in dark and light at 1440 × 900 (the chat menus' rows centre their icon and text, and a row stays lit while its menu is open); the editable document, sheet and folder against the original's App Shell and AI Chat / Agents pages (static and their main interactions).
+
+Narrow widths (390, 768 and 1024px) were compared against the original's full-screen page: the 900px and 600px breakpoints, the drawers' size, rounding, ring and shadow, the scrim (55% black in dark, 28% in light) and the slide timings (420ms in, 380ms out) match.
 
 ## Open points
 

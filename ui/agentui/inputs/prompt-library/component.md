@@ -23,6 +23,8 @@ Prompt Library now looks frame-identical to the original in dark mode, and the l
   - **Sequence:** it now loops through the original's cycle: Write release notes, then Explain an error, then Summarize a meeting. The values are the original's. The first template opens after 0.4s and typing starts 2.5s later. Characters come every 80ms, with about 0.5s between fields.
   - **Reset:** a filled template holds for 3.6s. Then the card mounts again, empty, with the same blur-in. The next template follows 0.9s later.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Typing runs at a steady 80ms per character; the original varies (about 30–100ms), so single frames can be one character apart.

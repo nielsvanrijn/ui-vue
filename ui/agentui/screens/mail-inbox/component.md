@@ -40,8 +40,9 @@ Full-screen page at 1440 × 900 in dark and light: default list, three mails ope
 
 Motion was compared frame by frame against the original in dark and light (frame sequences plus the running animations): the row hover and picked pill, checkboxes, a group's chevron (the rows fold without animation, as on the original), the Filter popover, Smart inbox, opening a mail (the drafted reply lands with a blur and a 3px rise), the Drafting shimmer and the agent mark's diagonal twinkle, and New mail.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; below a 622px shell the table turns into two-line rows without the header and label columns, as on the original.
+
 ## Open points
 
 - No row menu (Shift+F10 / right click: read, star, label, move, snooze, archive, delete); too big for this pass.
-- On phones the rows don't stack; the table scrolls (narrow-layout round).
 - Forward and Attach a file have no action.

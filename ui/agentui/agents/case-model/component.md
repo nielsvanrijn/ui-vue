@@ -37,6 +37,8 @@ Light mode now matches the original, with one exception: the two avatar photos. 
 - **Avatars (the main remaining diff):** the original serves its own photos (`/avatars/mara.jpg`, `/avatars/theo.jpg`), while ours are local portraits from `ui/agentui/portraits/`, so the faces differ. I left them as they are.
 - **Blue glow on "Approve the payout":** only showed in the 13.6s still. That's a difference in timing, not in how the frames look.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Mara's photo is a local portrait from `ui/agentui/portraits/` (deliberate); the original serves its own photos.

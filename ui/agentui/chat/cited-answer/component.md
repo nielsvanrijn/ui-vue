@@ -56,6 +56,8 @@ In dark mode the frames now match the original. Over 150 matched frames the aver
   - The green tiles are painted over the card colour, so the tile fill no longer shows through.
   - The stage keeps a 640px minimum height, so the page doesn't jump when the preview opens.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The 100ms opacity delay when the preview opens is a guess.

@@ -21,14 +21,14 @@ const items: Testimonial[] = [
 
 <template>
   <div class="mx-auto grid w-full max-w-[1000px] gap-6">
-    <header class="grid justify-items-center gap-1.5 px-4 text-center">
+    <header class="grid justify-items-center gap-1.5 px-4 text-center max-[760px]:px-12">
       <p class="text-[10px] font-medium uppercase leading-4 tracking-[0.5px] text-black/45 dark:text-white/45">
         Testimonials
       </p>
-      <h2 class="text-2xl font-medium leading-8 tracking-[-0.24px] text-highlighted">
+      <h2 class="text-2xl font-medium leading-8 tracking-[-0.24px] text-balance text-highlighted max-[760px]:text-[22px] max-[760px]:leading-7">
         Loved by product teams
       </h2>
     </header>
-    <TestimonialWall :items="items" label="What product teams say" class="[--twl-height:580px]" />
+    <TestimonialWall :items="items" label="What product teams say" class="[--twl-height:580px] max-[760px]:[--twl-height:540px]" />
   </div>
 </template>

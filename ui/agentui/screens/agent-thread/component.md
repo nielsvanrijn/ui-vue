@@ -98,7 +98,9 @@ Differences:
 
 Motion compared as frame sequences of the Live preset, the tool fold and answering the dock, in dark and light. The orchestrator's mark pulses like the original's while it streams (1.2s, 1 → 0.35, 90ms stagger, off dots 0.16 → 0.35; PixelMark's `stagger`, `dim` and `offOpacity`). Live now follows the original's beats: your message about 0.95s after the thread, the answer with its tools at 1.7s, the question docking as it is asked, and the dock's room opening (420ms) so the thread slides. Answering the queue gives a short reply and moves the Ingest task to 3/4.
 
+Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+
 ## Open points
 
+- Narrow: the messages above the composer sit up to 8px off the original's (the same offset shows at 1440).
 - Not measured against the original: whether the thread shrinks with the chip and Stop row, the Jump pill when scrolled up (ours shows once new lines arrive), and the hover and pressed colours of the dock rows, tiles and banner.
-- Below 560px the column and foot take 12px sides and bubbles up to 88%; not compared (narrow-layout round).

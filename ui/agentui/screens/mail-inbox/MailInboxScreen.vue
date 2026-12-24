@@ -318,7 +318,7 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
         <span class="mbx-tools-end">
           <span class="mbx-smart">
             <span class="mbx-mark mbx-agent" aria-hidden="true"><i v-for="(on, i) in agentDots" :key="i" :data-on="on || undefined" /></span>
-            <Switch v-model="smart" size="sm" label="Smart inbox" class="mbx-switch" />
+            <Switch v-model="smart" size="sm" class="mbx-switch"><template #label><span class="mbx-smart-label">Smart inbox</span></template></Switch>
           </span>
           <button type="button" class="mbx-new" @click="newMail">
             <UIcon name="i-hugeicons-pencil-edit-02" class="size-3.5" />
@@ -360,9 +360,9 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
             <tr v-for="n in 9" :key="n" class="mbx-row">
               <td class="mbx-check"><Skeleton :width="16" :height="16" radius="4px" /></td>
               <td><span class="mbx-from"><Skeleton :width="28" :height="28" radius="50%" /><Skeleton :width="80 + (n * 13) % 40" :height="8" radius="4px" /></span></td>
-              <td><Skeleton :width="`${50 + (n * 17) % 40}%`" :height="8" radius="4px" /></td>
+              <td class="mbx-msg"><Skeleton :width="`${50 + (n * 17) % 40}%`" :height="8" radius="4px" /></td>
               <td><Skeleton :width="56" :height="8" radius="4px" /></td>
-              <td class="mbx-right"><Skeleton :width="24" :height="8" radius="4px" class="ml-auto" /></td>
+              <td class="mbx-right mbx-time"><Skeleton :width="24" :height="8" radius="4px" class="ml-auto" /></td>
             </tr>
           </tbody>
 
@@ -603,7 +603,7 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 </template>
 
 <style>
-.mbx { display: flex; flex-direction: column; height: 100%; min-height: 0; font-size: 13px; color: var(--as-text); }
+.mbx { display: flex; flex-direction: column; height: 100%; min-height: 0; font-size: 13px; color: var(--as-text); container: mbx / inline-size; }
 .mbx-head { display: flex; align-items: center; gap: 12px; height: 48px; flex-shrink: 0; padding: 0 56px 0 20px; }
 .mbx-path { display: flex; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--as-ink); }
 .mbx-path i { font-style: normal; color: var(--as-faint); }
@@ -779,6 +779,33 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
 :where(.dark, [data-theme='dark']) .mbx-tag { color: var(--mbx-c); background: color-mix(in srgb, var(--mbx-c) 16%, transparent); }
 :where(.dark, [data-theme='dark']) .mbx-draft .mbx-agent, :where(.dark, [data-theme='dark']) .mbx-drafted .mbx-agent, :where(.dark, [data-theme='dark']) .mbx-reply-draft .mbx-agent { --mbx-dot: rgb(77 141 255 / 0.85); }
 :where(.dark, [data-theme='dark']) .mbx-agent-note[data-tone='red'] { color: #ea6c71; background: #311b1e; }
+
+.as-root[data-narrow] .mbx-head { padding-left: 52px; }
+
+/* Phone list: two-line rows without the header and label columns */
+@container mbx (max-width: 622px) {
+  .mbx-tools { padding-inline: 16px; }
+  .mbx-smart { gap: 0; }
+  .mbx-smart-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mbx-sep { display: none; }
+  .mbx-scroll { padding-inline: 16px; }
+  .mbx-table, .mbx-table tbody { display: block; }
+  .mbx-table colgroup, .mbx-table thead { display: none; }
+  .mbx-group { display: block; }
+  .mbx-group td { display: flex; align-items: center; height: 44px; padding: 0; }
+  .mbx-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; row-gap: 2px; height: auto; padding: 10px 0; border-bottom: 1px solid var(--as-line); }
+  .mbx-row td { height: auto; padding: 0; border-bottom: 0; }
+  .mbx-row td:nth-child(4) { display: none; }
+  .mbx-table .mbx-row .mbx-check { display: flex; align-items: center; width: auto; padding: 0; }
+  .mbx-row .mbx-time { display: flex; align-items: center; padding-left: 8px; }
+  .mbx-row .mbx-msg { grid-column: 2 / -1; grid-row: 2; padding-left: 38px; }
+  .mbx-row:focus-visible td, .mbx-row:focus-visible td:first-child, .mbx-row:focus-visible td:last-child { box-shadow: none; }
+  .mbx-row:focus-visible { box-shadow: inset 0 0 0 2px var(--as-focus); border-radius: 10px; }
+  .mbx-empty { display: block; }
+}
+@container mbx (max-width: 586px) {
+  .mbx-path { font-size: 14px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .mbx-chev, .mbx-row > td:first-child::before, .mbx-cb { transition: none; }

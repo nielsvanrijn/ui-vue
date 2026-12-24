@@ -1629,9 +1629,11 @@ button.ath-file:hover { background: var(--as-chip-hover); }
   40% { box-shadow: var(--as-shadow-card), 0 0 0 6px var(--as-line-strong); }
   100% { box-shadow: var(--as-shadow-card), 0 0 0 10px transparent; }
 }
-@media (max-width: 560px) {
+.ath { container-type: inline-size; }
+@container (max-width: 560px) {
   .ath-col { padding-inline: 12px; }
-  .ath-foot { padding-inline: 12px; }
+  .ath-foot { padding: 2px 12px 8px; }
+  .ath-summary-item { padding-inline: 6px; }
   .ath-bubble { max-width: 88%; }
 }
 @media (prefers-reduced-motion: reduce) {

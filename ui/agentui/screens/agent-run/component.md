@@ -35,6 +35,9 @@ Motion compared as frame sequences of the whole run and the approval, in dark an
 
 The draft's diff marks whole figures ("$4.2M" → "$4.3M", "stayed flat at 2.1" → "fell to 1.8"). The original's live page splits them at the dot ("$4.[2M]", "[stayed flat at 2.] 1[.8]"); ours keeps them whole on purpose, since a half-marked number reads as a typo.
 
+Narrow widths (390, 768, 1024) were compared too: the bar makes room for the shell's buttons, and with the shell at 590px or less the Runs crumb goes, the status shows as a dot, the padding tightens and the figures take two columns.
+
 ## Open points
 
 - The Workflows group icon is the closest Hugeicons (`flow`), not compared glyph by glyph.
+- The shared InlineDiff in the panel uses 13px where the original uses 12.5px (all widths).

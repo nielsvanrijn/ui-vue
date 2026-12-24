@@ -281,20 +281,20 @@ function go(label: string) {
     :panel-width="{ default: 360, min: 300, max: 480 }"
     @navigate="go"
   >
-    <div class="flex h-full min-h-0 flex-col">
+    <div class="arn-root flex h-full min-h-0 flex-col">
       <!-- Bar -->
-      <header class="flex h-12 shrink-0 items-center justify-between gap-3 pr-3 pl-5 text-(--as-muted)">
+      <header class="arn-bar flex h-12 shrink-0 items-center justify-between gap-3 pr-3 pl-5 text-(--as-muted)">
         <span class="flex min-w-0 items-center gap-2">
-          <button type="button" class="flex items-center gap-2 hover:text-(--as-ink)" @click="go('Runs')">
+          <button type="button" class="arn-crumb flex items-center gap-2 hover:text-(--as-ink)" @click="go('Runs')">
             <UIcon name="i-hugeicons-play-circle" class="size-[15px]" />Runs
           </button>
           <template v-if="!empty">
-            <i class="text-(--as-faint) not-italic" aria-hidden="true">/</i>
+            <i class="arn-crumb text-(--as-faint) not-italic" aria-hidden="true">/</i>
             <Skeleton v-if="loading" :width="180" :height="8" :radius="4" />
             <template v-else>
-              <b class="truncate font-medium text-(--as-ink)" :title="title">{{ title }}</b>
+              <b class="arn-title truncate font-medium text-(--as-ink)" :title="title">{{ title }}</b>
               <span class="arn-pill ml-1" :data-tone="pill.tone" role="status">
-                <i aria-hidden="true" :data-live="phase === 'running' || phase === 'waiting' || undefined" />{{ pill.label }}
+                <i aria-hidden="true" :data-live="phase === 'running' || phase === 'waiting' || undefined" /><span class="arn-pill-label">{{ pill.label }}</span>
               </span>
             </template>
           </template>
@@ -314,7 +314,7 @@ function go(label: string) {
         </span>
       </header>
 
-      <div class="min-h-0 flex-1 overflow-y-auto px-8 pt-5 pb-10">
+      <div class="arn-scroll min-h-0 flex-1 overflow-y-auto px-8 pt-5 pb-10">
         <!-- Empty -->
         <div v-if="empty && !loading" class="arn-block mx-auto mt-4 max-w-[720px] px-6! py-12!">
           <EmptyState bare title="No runs yet" text="Ask an agent for something in Chat – its plan, tool calls and approvals show up here as it runs." icon="i-hugeicons-play-circle" class="mx-auto max-w-[320px]">
@@ -329,9 +329,9 @@ function go(label: string) {
         <div v-else class="mx-auto flex max-w-[720px] flex-col gap-3" :aria-busy="loading || undefined">
           <!-- Run -->
           <section class="flex flex-col px-1 pt-1 pb-[18px]" aria-label="Run">
-            <span class="flex items-center text-[12.5px]/[22px] text-(--as-muted)">
+            <span class="text-[12.5px]/[22px] text-(--as-muted)" :class="loading ? 'flex items-center' : 'block'">
               <Skeleton v-if="loading" :width="22" :height="22" :radius="7" class="mr-2" />
-              <span v-else class="arn-avatar mr-2" aria-hidden="true"><UIcon name="i-hugeicons-ai-brain-01" class="size-3.5" /></span>
+              <span v-else class="arn-avatar mr-2 align-top" aria-hidden="true"><UIcon name="i-hugeicons-ai-brain-01" class="size-3.5" /></span>
               <Skeleton v-if="loading" :width="236" :height="8" :radius="4" />
               <template v-else>
                 {{ agent }}<i class="mx-1.5 text-(--as-faint) not-italic" aria-hidden="true">·</i>started by {{ user.name }}{{ startedAt ? ` at ${startedAt}` : '' }}
@@ -353,7 +353,7 @@ function go(label: string) {
                 </template>
               </span>
             </span>
-            <dl class="mt-3.5 mb-0 grid grid-cols-4 gap-3">
+            <dl class="arn-stats mt-3.5 mb-0 grid grid-cols-4 gap-3">
               <div v-for="f in [{ k: 'Steps', v: `${doneCount} / ${steps.length}` }, { k: 'Tool calls', v: String(totalCalls) }, { k: 'Time', v: clock(elapsed) }, { k: 'Cost', v: '$0.14' }]" :key="f.k" class="grid gap-0.5">
                 <dt class="text-xs/[19px] text-(--as-muted)">
                   {{ f.k }}
@@ -720,6 +720,19 @@ function go(label: string) {
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
+}
+.arn-root { container-type: inline-size; }
+.as-root[data-narrow] .arn-bar { padding-left: calc(20px + var(--as-lead, 0px)); padding-right: calc(16px + var(--as-trail, 0px)); }
+@container (max-width: 590px) {
+  .as-root[data-narrow] .arn-bar { padding-right: calc(12px + var(--as-trail, 0px)); }
+  .as-root[data-narrow] .arn-crumb { display: none; }
+  .as-root[data-narrow] .arn-title { margin-left: 8px; }
+  .as-root[data-narrow] .arn-pill { width: 22px; padding: 0; justify-content: center; }
+  .as-root[data-narrow] .arn-pill-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .as-root[data-narrow] .arn-scroll { padding: 12px 12px 24px; }
+  .as-root[data-narrow] .arn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 10px; }
+  .as-root[data-narrow] .arn-block { padding: 12px; }
+  .as-root[data-narrow] .arn-plan .apl-step { column-gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arn-pill i[data-live],

@@ -81,7 +81,7 @@ const liveNow = computed(() => (touched.value ? undefined : now.value))
 </script>
 
 <template>
-  <div class="prc-stage -m-6 flex min-h-[530px] justify-center rounded-lg px-6 pt-16 pb-12 sm:-m-[45px] sm:px-[45px]" @pointerdown="touched = true" @keydown="touched = true">
+  <div class="prc-stage stage-bleed flex min-h-[530px] justify-center rounded-lg px-6 pt-16 pb-12 sm:px-[45px]" @pointerdown="touched = true" @keydown="touched = true">
     <div class="grid w-full max-w-[420px] content-start gap-2.5">
       <div v-if="visible.includes('push')" :key="`push-${run}`" class="prc-zoom">
         <PermissionRequest

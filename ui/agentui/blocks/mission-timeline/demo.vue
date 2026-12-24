@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import MissionTimeline, { type MissionAgent, type MissionEvent } from './MissionTimeline.vue'
 
 const MIN = 60_000
@@ -66,33 +67,19 @@ const events: MissionEvent[] = [
   { id: 'e7', agent: 'launch', at: ago(9.6), kind: 'done', title: 'Launch plan approved' },
 ]
 
-// The block is laid out at 1100px and scaled to the stage, like the original preview
-const W = 1100
-const frame = ref<HTMLElement>()
-// Zoom (not transform) so the frame takes the scaled height; starts at the desktop stage's ratio
-const scale = ref(846 / W)
-let ro: ResizeObserver | undefined
-function fit() {
-  if (frame.value) scale.value = Math.min(1, frame.value.clientWidth / W)
-}
 onMounted(() => {
-  ro = new ResizeObserver(fit)
-  if (frame.value) ro.observe(frame.value)
-  fit()
   timer = setInterval(() => (now.value += 1000), 1000)
 })
 onBeforeUnmount(() => {
-  ro?.disconnect()
   clearInterval(timer)
 })
 </script>
 
 <template>
   <div class="px-6 py-10">
-    <div ref="frame" class="w-full">
-      <div class="pb-1.5" :style="{ width: `${W}px`, zoom: scale }">
-        <MissionTimeline :agents="agents" :events="events" :since="ago(45)" :now="now" />
-      </div>
-    </div>
+    <!-- Laid out at 1100px and zoomed to the stage, like the original preview; narrow previews stack at full size -->
+    <ZoomFrame :width="1100" :stack-below="640" class="pb-1.5">
+      <MissionTimeline :agents="agents" :events="events" :since="ago(45)" :now="now" />
+    </ZoomFrame>
   </div>
 </template>

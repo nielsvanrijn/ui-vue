@@ -28,6 +28,8 @@ All of them match, at a mean of 0.000. The only exception is a frame captured mi
 
 - **Demo padding:** the wrapper's vertical padding is now 44px instead of 40px, so the box behind the form is 400px tall like the original's stage content. Nothing else needed changing: geometry, colours, type, shadows, icons and motion already matched the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The demo card uses fixed colours like the original's demo, so it doesn't follow a custom app theme (deliberate).

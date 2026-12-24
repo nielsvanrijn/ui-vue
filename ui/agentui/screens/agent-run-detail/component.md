@@ -35,9 +35,10 @@ Compared at 1440×900 with the original's full-screen page in dark and light: li
 
 Motion compared as frame sequences (load, live playback, Stop, Rerun) in dark and light: rows drop in and bars wipe open on load, the playback ticks every 0.5s with 1s linear glides, the demo starts at 41s and starts over 6.5s after the end, and Stop / Rerun show a short toast ("Stopping the run", "Run started again").
 
+Narrow widths (390, 768, 1024) were compared too: the page leaves 56px for the shell's buttons when narrow or below 640px, and below 480px rows stack with the original's tighter padding.
+
 ## Open points
 
 - Postgres shows the Simple Icons elephant in the tool colour, not the original's square "P" tile (deliberate).
 - The "Thinking" glyph is `circle-dot-dashed`, the nearest Hugeicons match to the original's dotted ring.
 - Per-step tokens and cost are our own sample values that add up to the original's totals.
-- The layouts below 640px and 480px follow the docs but aren't compared (narrow-layout round).

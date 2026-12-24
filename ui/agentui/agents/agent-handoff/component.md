@@ -33,6 +33,8 @@ Agent Handoff now matches the original frame for frame in dark mode. The final a
 - (Fixed in the triage round: the leaving Working label drops its spinner, so the badge narrows to the Working text during the crossfade, as in the original.)
 - Light mode is near-identical in the static pair.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

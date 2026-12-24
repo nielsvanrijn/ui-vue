@@ -398,7 +398,7 @@ defineExpose({ toggle, remove, compact })
   --cw-ok: #5fc88a;
   --cw-ok-bg: rgb(125 207 159 / 0.14);
 }
-.cw-field { grid-template-columns: repeat(var(--cw-cols), minmax(0, 1fr)); }
+.cw-field { grid-template-columns: repeat(var(--cw-columns, var(--cw-cols)), minmax(0, 1fr)); }
 .cw-cell {
   position: relative;
   aspect-ratio: 1;

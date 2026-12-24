@@ -36,6 +36,8 @@ To compare, I recorded our page at a 1401px-wide window. At 1400 our component s
 - `PixelMark.vue` (since replaced by the shared `agents/_shared/PixelMark.vue`)
 - `demo.vue`
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

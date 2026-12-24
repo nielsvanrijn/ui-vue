@@ -125,6 +125,7 @@ onBeforeUnmount(() => {
     :projects="['Q3 Campaign', 'Brand assets', 'Hiring', 'Research']"
     @navigate="emit('navigate', $event)"
   >
+    <div class="fls">
     <div class="fls-page">
       <h1 class="as-page-title">
         Files
@@ -280,10 +281,14 @@ onBeforeUnmount(() => {
         </FileCard>
       </div>
     </div>
+    </div>
   </AppShell>
 </template>
 
 <style>
+.fls {
+  container: fls / inline-size;
+}
 .fls-page {
   padding: 46px 32px 56px;
 }
@@ -314,9 +319,10 @@ onBeforeUnmount(() => {
 }
 .fls-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px 16px;
   margin-top: 12px;
 }
 .fls-toolbar__right {
@@ -463,5 +469,35 @@ onBeforeUnmount(() => {
 }
 .fls-empty {
   margin-top: 16px;
+}
+@container fls (max-width: 755px) {
+  .fls-folders:not([data-view="list"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.as-root[data-narrow] .fls-page {
+  padding-inline: 24px;
+}
+/* Phone widths: tools on their own row with the action at the end, search below */
+@container fls (max-width: 586px) {
+  .as-root[data-narrow] .fls-page {
+    padding-inline: 16px;
+  }
+  .fls-toolbar__right {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .fls-toolbar__right > :has(input) {
+    order: 1;
+    width: 100%;
+  }
+  .fls-toolbar__right > :last-child {
+    margin-left: auto;
+  }
+}
+@container fls (max-width: 480px) {
+  .fls-folders:not([data-view="list"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

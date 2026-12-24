@@ -12,7 +12,7 @@ const NAV: ShellNavItem[] = [
 const LIST = { default: 280, min: 220, max: 400 }
 // The picked item keeps at least this much room next to the list
 const ITEM_MIN = 380
-const NARROW = 760
+const NARROW = 750
 
 type Entry =
   | { type: 'chat', q: string, words: { t: string, b: boolean }[], n: number, suggestion?: NonNullable<InspectorItem['ask']>['suggestion'], used?: boolean }
@@ -41,7 +41,7 @@ function words(text: string) {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import PixelMark from '../../agents/_shared/PixelMark.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
@@ -249,8 +249,26 @@ function submit() {
 
 const root = useTemplateRef<HTMLElement>('root')
 const scroller = useTemplateRef<HTMLElement>('scroller')
-const reading = ref(false)
-const narrow = () => (root.value?.clientWidth ?? 1440) < NARROW
+// Narrow: one column that opens on the item; `browsing` shows the list instead
+const browsing = ref(false)
+const small = ref(false)
+const narrow = () => small.value
+let sizeRo: ResizeObserver | undefined
+// Narrow: the open step's tab starts the strip
+function stepsToActive() {
+  const strip = root.value?.querySelector<HTMLElement>('.ibs-steps')
+  const tab = strip?.querySelector<HTMLElement>(`[data-step="${stepId.value}"]`)
+  if (strip && tab) strip.scrollLeft += tab.getBoundingClientRect().left - strip.getBoundingClientRect().left - 14
+}
+onMounted(() => {
+  sizeRo = new ResizeObserver(() => {
+    const was = small.value
+    small.value = (root.value?.clientWidth ?? 1440) < NARROW
+    if (small.value && !was) nextTick(stepsToActive)
+  })
+  if (root.value) sizeRo.observe(root.value)
+})
+onBeforeUnmount(() => sizeRo?.disconnect())
 
 function pickStep(id: string, focus = false) {
   stepId.value = id
@@ -270,7 +288,7 @@ function pickItem(id: string, how: 'click' | 'key' = 'click') {
   picked.value = { ...picked.value, [step.value.id]: id }
   if (how === 'key') nextTick(() => root.value?.querySelector<HTMLElement>(`[data-item="${id}"]`)?.focus())
   else if (narrow()) {
-    reading.value = true
+    browsing.value = false
     nextTick(() => root.value?.querySelector<HTMLElement>('[data-ibs-back]')?.focus())
   }
 }
@@ -298,7 +316,7 @@ function onListKey(e: KeyboardEvent) {
   if (next) pickItem(next.id, 'key')
 }
 function back() {
-  reading.value = false
+  browsing.value = true
   nextTick(() => root.value?.querySelector<HTMLElement>(`[data-item="${item.value?.id}"]`)?.focus())
 }
 
@@ -348,7 +366,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
     default-collapsed
     @navigate="emit('navigate', $event)"
   >
-    <div ref="root" class="ibs flex h-full min-h-0 flex-col text-[13px]" :data-reading="reading || undefined">
+    <div ref="root" class="ibs flex h-full min-h-0 flex-col text-[13px]" :data-browsing="browsing || undefined">
       <!-- Run header and steps -->
       <header class="ibs-head shrink-0 pt-3 pb-2">
         <div class="ibs-title flex h-7 items-center gap-2.5 pr-3 pl-5">
@@ -359,16 +377,17 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
             <h1 class="m-0 truncate text-sm font-semibold text-(--as-strong)">
               {{ data.title }}
             </h1>
-            <small class="mr-auto shrink-0 truncate text-xs text-(--as-muted)">Run #{{ data.number }} · {{ isEmpty ? 'not run yet' : data.when }}</small>
+            <small class="ibs-meta mr-auto shrink-0 truncate text-xs text-(--as-muted)">Run #{{ data.number }} · {{ isEmpty ? 'not run yet' : data.when }}</small>
           </template>
           <button
             type="button"
-            class="ibs-btn flex h-7 shrink-0 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium"
+            class="ibs-btn ibs-rerun flex h-7 shrink-0 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium"
             :disabled="loading || !!playing"
+            :aria-label="isEmpty ? 'Run step' : 'Re-run step'"
             @click="isEmpty ? runStep() : rerunStep()"
           >
             <UIcon :name="isEmpty ? 'i-hugeicons-play' : 'i-hugeicons-reload'" class="size-3.5" />
-            {{ isEmpty ? 'Run step' : 'Re-run step' }}
+            <span class="ibs-btn__label">{{ isEmpty ? 'Run step' : 'Re-run step' }}</span>
           </button>
         </div>
         <div v-if="loading" class="mt-3 flex h-[30px] items-center gap-3 pl-3.5">
@@ -478,7 +497,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
             <div ref="scroller" class="ibs-scroll min-h-0 flex-1 overflow-y-auto">
               <div :key="itemKey" class="ibs-col">
                 <h2 class="m-0 flex items-start gap-2.5 text-[15px]/[22px] font-semibold text-(--as-strong)">
-                  <button v-if="reading" type="button" class="ibs-icon -ml-1 grid size-[22px] shrink-0 place-items-center rounded-md" aria-label="Back to the list" data-ibs-back @click="back">
+                  <button v-if="small" type="button" class="ibs-icon -ml-1 grid size-[22px] shrink-0 place-items-center rounded-md" aria-label="Back to the items" data-ibs-back @click="back">
                     <UIcon name="i-hugeicons-arrow-left-01" class="size-4" />
                   </button>
                   <span v-if="item.row != null" class="ibs-num grid size-[22px] shrink-0 place-items-center rounded-md text-[11px] font-normal tabular-nums" aria-hidden="true">{{ item.row }}</span>
@@ -685,14 +704,20 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 @container (max-width: 884px) {
   .ibs-title { padding-left: 52px; }
 }
-@container (max-width: 760px) {
-  .ibs-list { width: 100% !important; box-shadow: none; }
-  .ibs-edge, .ibs-main { display: none; }
-  .ibs[data-reading] .ibs-list { display: none; }
-  .ibs[data-reading] .ibs-main { display: flex; }
-  .ibs-col { padding: 18px 16px 24px; }
+.as-root[data-narrow] .ibs-meta { display: none; }
+.as-root[data-narrow] .ibs-title h1 { margin-right: auto; }
+@container (max-width: 749px) {
+  .ibs-list { display: none; width: 100% !important; box-shadow: none; }
+  .ibs-edge { display: none; }
+  .ibs[data-browsing] .ibs-list { display: flex; }
+  .ibs[data-browsing] .ibs-main { display: none; }
+  .ibs-col { padding: 14px 16px 20px; }
+  .ibs-col > section.mt-6 { margin-top: 20px; }
+  .ibs-rerun { width: 28px; justify-content: center; padding: 0; }
+  .ibs-btn__label { display: none; }
+  .ibs-tr { grid-template-columns: 28px minmax(0, 1fr) 64px 48px; }
+  .ibs-box > div { grid-template-columns: 76px minmax(0, 1fr); }
   .ibs-askwrap { padding: 8px 12px 12px; }
-  .ibs-sbtn, .ibs-cmp, .ibs-why { min-height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ibs-in, .ibs-caret, .ibs-item[data-landed] { animation: none; }

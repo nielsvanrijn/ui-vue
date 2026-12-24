@@ -21,3 +21,5 @@ Agent Crew now matches the original frame for frame in dark mode, and the light-
 **Icons (Hugeicons):** the folder-picker chevron is `i-hugeicons-arrow-down-01`; the done and needs-you status icons are `i-hugeicons-tick-02` and `i-hugeicons-clock-01`, as in the original. The other status and action icons stay Lucide (not seen as Hugeicons on the original).
 
 **Icon strokes:** the folder-picker chevron and the last-message arrow at 1.8, the folder at 1.6, status icons at 2 (done 2.4), as measured on the original.
+
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.

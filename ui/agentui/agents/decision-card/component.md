@@ -38,6 +38,8 @@ Two quirks in the recordings, neither a real difference:
 
 **Icon strokes:** in the demo composer, the plus, Auto chevron and mic at 1.6 and the send arrow at 1.8, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

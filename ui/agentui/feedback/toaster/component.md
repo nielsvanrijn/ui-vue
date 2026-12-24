@@ -41,6 +41,8 @@ The Toaster demo now looks frame-identical to the original in dark mode, and the
   - The icon pops (0.8 → 1.105 → 0.993 → 1 over 500ms), and the check draws in 350ms after a 150ms delay.
   - The text crossfades: the new text arrives from +4px with a 3px blur, and the old text leaves to −4px with a 3px blur, both over 250ms. Before, there was only an opacity fade-in.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Lucide file, save, trash, upload and refresh icons stand in for the original's own drawings, so small glyph diffs remain (deliberate).

@@ -33,4 +33,4 @@ Compared at 1440×900 with the original in dark and light, including the loading
 
 - The sample's catches are invented; counts and lane positions come close to the original's (pro item).
 - No rule editor: New rule only emits.
-- The phone layout (lane under the rule name) is reduced to dropping the agents column below 760px (narrow-layout round).
+- Narrow widths (390, 768, 1024) were compared: under 760px of page the agents column goes, and under 552px the lane moves under the rule name with the switch beside both. No differences known there.

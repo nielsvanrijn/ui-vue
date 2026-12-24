@@ -40,6 +40,8 @@ agent-queue now matches the original's layout, colours and motion in dark mode. 
 
 **Icon strokes:** header, Pause/Play and stepper icons at 1.8, job icons at 2 (the search tool 2.2, set in the demo), the Done/Failed chips at 2.4 and the priority arrow at 2.8, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not frame-identical: the original plays a fixed script that our demo only imitates, so the depth chart and the jobs on screen differ at a given moment (too big for this pass).

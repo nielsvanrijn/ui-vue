@@ -19,6 +19,8 @@ Plan vs Actual now looks frame-identical to the original in dark mode, and the l
 - **Footer legend:** swatches are 14 × 8px with 2.5px corners, drawn as pseudo-elements.
 - **Demo:** step costs and start times now match the original's numbers. It ticks with `requestAnimationFrame` instead of a 100ms interval, so the clock and bars move smoothly.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Only 0:06–2:35 of the run was compared frame by frame; the overrun and finished states (3:00 on) were checked on screenshot pairs, and whether the original moves bars in steps was not checked.

@@ -188,11 +188,18 @@ function onEsc(e: KeyboardEvent) {
 watch([scope, view, () => counts.value[scope.value]], () => nextTick(() => placeFills()))
 // The toolbar comes back with the board: place the fills there without sliding
 watch([openId, () => props.loading, () => props.empty], () => nextTick(() => placeFills(false)))
+// Narrow layouts move and resize the buttons under the fills
+let resize: ResizeObserver | undefined
 onMounted(() => {
   window.addEventListener('keydown', onEsc, true)
   placeFills(false)
+  resize = new ResizeObserver(() => placeFills(false))
+  if (bar.value) resize.observe(bar.value)
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onEsc, true))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onEsc, true)
+  resize?.disconnect()
+})
 function onCardKey(e: KeyboardEvent, id: string) {
   if (e.key === 'Enter') {
     e.preventDefault()
@@ -651,6 +658,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
 
 <style>
 .kbn {
+  container: kbn / inline-size;
   --kbn-col: rgba(0, 0, 0, 0.025);
   --kbn-blue: #0070d6;
   --kbn-amber: #e8b000;
@@ -857,7 +865,7 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
 }
 .kbn-col {
   display: flex;
-  flex: 1 0 240px;
+  flex: 1 0 272px;
   min-width: 0;
   flex-direction: column;
   padding: 4px;
@@ -995,6 +1003,13 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   align-items: center;
   gap: 7px;
   white-space: nowrap;
+}
+.kbn-state > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kbn-state > svg {
+  flex: none;
 }
 .kbn-counts {
   display: flex;
@@ -1474,5 +1489,49 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
 @media (prefers-reduced-motion: reduce) {
   .kbn-col, .kbn-card, .kbn-row, .kbn-comment, .kbn-main, .kbn-details { animation: none !important; }
   .kbn-fill { transition: none; }
+}
+/* Clear the shell's sidebar button */
+.as-root[data-narrow] .kbn-bar {
+  padding-left: 52px;
+}
+.as-root[data-narrow] .kbn-col {
+  flex-basis: 264px;
+}
+/* Phone widths: tools on a second row, scopes and New task on a third */
+@container kbn (max-width: 586px) {
+  .as-root[data-narrow] .kbn-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    height: auto;
+    padding: 6px 8px 0;
+  }
+  .kbn-bar > .kbn-path {
+    width: 100%;
+    height: 36px;
+    padding-left: 44px;
+  }
+  .kbn-bar > .kbn-tools {
+    flex: 1;
+    margin-left: 44px;
+  }
+  .kbn-tools > * {
+    flex: none;
+  }
+  .kbn-tools > .kbn-seg {
+    margin-left: auto;
+  }
+  .kbn-toolbar {
+    align-items: center;
+    padding: 7px 8px 8px;
+  }
+  .kbn-scopes span {
+    display: none;
+  }
+  .kbn-board {
+    padding: 0 8px 8px;
+  }
+  .as-root[data-narrow] .kbn-col {
+    flex-basis: 248px;
+  }
 }
 </style>

@@ -5,4 +5,5 @@ export default {
   description: 'One task passed from agent to agent like a baton, played back live – every agent a tile with its pixel mark that fills in as the baton travels, and a log of the run.',
   category: 'Agents',
   tier: 'pro',
+  stage: { phone: { height: 520 } },
 } satisfies ComponentMeta

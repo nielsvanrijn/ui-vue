@@ -17,6 +17,8 @@ The endless "Trusted by" strip. Every row repeats its logos as often as the widt
 
 Dark and light screenshots of the preview side by side: same two rows, order, label style, fade and colours. The speed was measured on the original preview (about 36 px/s) and the demo uses it. Frame sequences from the first frame and the row offsets sampled every 100 ms through a hover and leave match the original's easing; the second row now starts half a set along from the server render, so it no longer jumps on hydration.
 
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: the preview uses the original's narrow padding and height (52px 0 24px, 360px) at 641 to 760px; heights match.
+
 ## Open points
 
 - None known. The rows are offset by half a set as in the original, so the exact positions in a screenshot depend on timing.

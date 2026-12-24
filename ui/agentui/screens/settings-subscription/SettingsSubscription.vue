@@ -288,7 +288,7 @@ function resume() {
           <b>Chat, agents, meetings &amp; apps</b>
         </span>
         <span class="sb-group-actions">
-          <span v-if="!loading" class="text-(--as-muted)">{{ SEATS }} members</span>
+          <span v-if="!loading" class="sb-seats-note text-(--as-muted)">{{ SEATS }} members</span>
           <Button variant="secondary" size="sm" @click="emit('navigate', 'Members')">
             Manage members
           </Button>
@@ -1258,7 +1258,7 @@ function resume() {
 }
 
 /* Narrow panels: plan, cards and details stack, usage goes two by two */
-@container (max-width: 700px) {
+@container (max-width: 696px) {
   .sb-summary {
     grid-template-columns: 1fr;
   }
@@ -1283,6 +1283,14 @@ function resume() {
     grid-template-columns: minmax(0, 1fr) auto 104px;
   }
   .sb-tr > :nth-child(3) {
+    display: none;
+  }
+  .sb-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .sb-seats-note {
     display: none;
   }
 }

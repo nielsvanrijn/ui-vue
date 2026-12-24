@@ -24,8 +24,11 @@ The layout, colours and type already matched before this pass, with a first diff
   - Phase timings are now 1410 / 1400 / 1400ms with a 7s hold after passing, as measured on the original.
   - Each run remounts the component, so discs and rows start fresh instead of animating back from the previous run.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; the card now fits a phone instead of overflowing it.
+
 ## Open points
 
 - The "Stopped after N rounds" state is not in the demo; its 45% bar dim is a guess.
 - The light recording was not compared frame by frame, only static pairs.
 - Disc opacity fades after a pass use CSS `ease` over 0.4 s, close to but not fitted to the measured curve.
+- On a phone the preview is about 75px taller than the original's.

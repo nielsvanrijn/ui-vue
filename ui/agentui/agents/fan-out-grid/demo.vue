@@ -115,7 +115,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="fog-stage -m-6 flex min-h-[460px] items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="fog-stage stage-bleed flex min-h-[460px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <!-- A new key per loop, so the cells come in again like a fresh job -->
     <FanoutGrid
       :key="loop"

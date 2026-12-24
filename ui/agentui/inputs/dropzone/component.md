@@ -45,6 +45,8 @@ Dropzone now looks frame-identical to the original in dark mode, and the light-m
   - **Clear button:** now a raised button 28px tall. Ours was an outline `UButton`.
 - **Demo:** the "Play again" button is gone, because the original has none. The timeline is now about 0.3s idle, then about 1.15s of dragging, then the sequential drop. The sample rates are set so Hero-Shot finishes first, Budget fails at 62%, and the report finishes last, like the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The arrow bob (3px) and the tick-pop curve are estimates from a few samples (pro).

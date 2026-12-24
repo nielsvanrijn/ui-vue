@@ -29,6 +29,8 @@ Three opt-in props, for screens whose original draws its own modal (Kanban's Cre
 - `enterFrom`: the card's starting transform; default `translateY(6px) scale(0.97)`.
 - `scrim`: the backdrop colour; by default 0.16 black, 0.5 in dark mode.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The modal alert sits higher relative to the frame because our docs page is too short to scroll the frame to mid-viewport. Needs a change outside this folder (docs page).

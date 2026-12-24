@@ -16,6 +16,8 @@ Text Area was already frame-identical to the original, so I changed no code. Ove
 - **Expand motion:** I sampled the field height and the icon swap opacity every frame for 400ms after the click. Both versions run 154 → 254px on the same curve, within one frame. The swap fade matches as well.
 - **Light mode:** the static pair has a diff of 0.000.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The expand/minimise icons are Hugeicons; the original draws its own versions with a wider gap between the arrows.

@@ -39,6 +39,8 @@ Agent Graph now matches the original frame for frame in dark mode. The final ave
 
 **Icon strokes:** tool icons at 2 and the done badge tick at 3, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - At the loop seam the original's calls/min drops by a few calls; ours keeps counting.

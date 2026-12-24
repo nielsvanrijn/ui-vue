@@ -40,7 +40,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="grid min-h-[520px] place-items-center py-8">
+  <div class="grid min-h-[520px] grid-cols-[minmax(0,1fr)] place-items-center py-8">
     <SelfReviewLoop
       :key="run"
       class="w-[600px] max-w-full"

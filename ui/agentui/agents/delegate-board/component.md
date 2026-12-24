@@ -35,6 +35,8 @@ Delegate Board now matches the original frame for frame in dark mode, and the li
   - **Sequence:** it follows the original's timeline: suggestion at 0.8s, then hand-off 1.1s later, three times (release notes → Writer, flaky test → Coder, Stripe → Ops). Auto turns on 0.9s later and hands out the rest. The board resets 6.3s after Auto turned on, and the next suggestion follows 1.2s later.
   - **Takeover:** ours used one fixed 1.5s step for the whole sequence. A click or key press still stops the loop.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The header icon is our own drawing, close to the original's star and dot.

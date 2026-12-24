@@ -55,6 +55,8 @@ In dark mode, Memory Graph now matches the original frame by frame. The final av
   4. GitHub plus recalling the budget and Dec 11
   5. Reset
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The chat artifact icon is Lucide's outlined `messages-square`; the original's is a filled blue bubble, which no allowed icon set has.

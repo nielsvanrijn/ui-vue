@@ -48,6 +48,8 @@ Metering Chart now looks frame-identical to the original in dark mode. The light
   - At about 3,150 (around 30 s), the window rolls on by a day, like the original: the period becomes "Sep 2 – Sep 22", the labels move to Sep 6/12/18 and a new live bar starts small.
   - The totals follow the sum of the days, as the original's do.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Live values are random walks in both versions, so live bar heights and totals never match frame for frame; growth rate and rollover are fitted.

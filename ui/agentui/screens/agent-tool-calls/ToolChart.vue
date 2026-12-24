@@ -74,11 +74,14 @@ const AGENT_LABEL: Record<AgentState, string> = { running: 'Working', waiting: '
 
 const wrap = ref<HTMLElement>()
 const width = ref(0)
+// A chart area of 640px or less lays the tools out in two stretched columns
+const compact = ref(false)
 const placeholders = computed(() => (props.loading ? 7 : 0))
 const count = computed(() => (props.loading ? placeholders.value : props.empty ? 0 : props.cards.length))
 const cols = computed(() => {
   const n = count.value
   if (!n) return 1
+  if (compact.value) return Math.min(2, n)
   const fit = width.value ? Math.max(1, Math.floor((width.value + GAP_X) / (CARD_MIN + GAP_X))) : 4
   return Math.max(1, Math.min(n > 3 ? Math.ceil(n / 2) : n, fit))
 })
@@ -93,6 +96,7 @@ function measure() {
   const root = wrap.value
   if (!root) return
   width.value = root.parentElement?.clientWidth ?? root.clientWidth
+  compact.value = (root.closest<HTMLElement>('.atc-area')?.clientWidth ?? Infinity) <= 640
   const box = root.getBoundingClientRect()
   // The docs stage scales the screen with a transform; measure in layout pixels
   const k = root.offsetWidth ? box.width / root.offsetWidth : 1
@@ -278,7 +282,7 @@ function cardLabel(c: ChartCard) {
     </div>
 
     <!-- Tools -->
-    <div v-if="count" class="atc-org__row grid gap-x-2.5 gap-y-6" :style="{ gridTemplateColumns: `repeat(${cols}, minmax(0, ${CARD_MAX}px))` }">
+    <div v-if="count" class="atc-org__row grid gap-x-2.5 gap-y-6" :style="{ gridTemplateColumns: `repeat(${cols}, minmax(0, ${compact ? '1fr' : `${CARD_MAX}px`}))` }">
       <template v-if="loading">
         <div v-for="i in placeholders" :key="i" :data-tile="`sk${i}`" data-node-skip class="atc-card atc-card--tile flex items-center gap-2.5 px-2.5">
           <Skeleton :width="30" :height="30" :radius="8" />
@@ -364,6 +368,12 @@ function cardLabel(c: ChartCard) {
 }
 .atc-card--agent { width: 300px; height: 64px; }
 .atc-card--tile { width: 100%; height: 56px; }
+@container (max-width: 640px) {
+  .atc-org { row-gap: 32px; }
+  .atc-org__row { gap: 20px 8px; }
+  .atc-card--agent { width: 100%; }
+  .atc-card--tile { height: 52px; }
+}
 .atc-card:hover { box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 1px 3px rgba(0, 0, 0, 0.08); }
 .atc-card[data-selected] { box-shadow: 0 0 0 1px var(--as-line-strong), 0 2px 6px rgba(0, 0, 0, 0.1); }
 .atc-card:focus-visible { box-shadow: 0 0 0 2px var(--as-focus); }

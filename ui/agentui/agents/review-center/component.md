@@ -34,6 +34,8 @@ Review Center now looks frame-identical to the original in dark mode, and the li
 
 **Icon strokes:** icons at 1.8, the header badge and Edit pencil at 1.6, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The queue row leaving after a decision (dim, check badge, collapse) runs slightly faster than the original.

@@ -84,6 +84,8 @@ The remaining worst frames are all mid-motion: the cursor or scroll is at a slig
 
 "You're in control" is neutral grey, as on the original's own page and its workflow monitor (measured after Take over in dark and light). The background is 4% black / 6% white, the text 88% / 90% and the hand 45% / 46%. It was amber before.
 
+Narrow widths compared with the original inside Workflow Monitor: the page aspect can be set with `--cuse-aspect` (Workflow Monitor uses 16:10 on cards up to 448px).
+
 ## Open points
 
 - The step icons and the cursor are our own SVGs (no Lucide match); an optional `icon` per step accepts any Iconify icon.

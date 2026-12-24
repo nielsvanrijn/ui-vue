@@ -17,6 +17,8 @@ Token Forecast looks frame-identical to the original in dark mode. Final average
 - **Stat tiles:** the number row aligns on the baseline with a 5px gap, and the change badge is centred with 2px extra space before it.
 - **Dark colours:** range values in the tooltip are 90% white instead of 88%; the dark-only popover shadow was dropped, so cards use the same shadow as the original in both modes.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The fan's sweep-in easing and delays are fitted from 10fps recordings, so small timing differences remain.

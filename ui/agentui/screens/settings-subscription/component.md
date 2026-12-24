@@ -27,6 +27,8 @@ Checked at 1440 × 900 against the original's full-screen page in dark and light
 
 Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the Plans head stacks and the member count goes away with the rest of the narrow layout.
+
 ## Open points
 
 - The plan data, run-tier prices, compare table and the cancel and address-edit flows are our own; the docs only name them.

@@ -33,6 +33,8 @@ Away Summary now looks the same as the original's frame by frame, in dark and li
 
 **Icons (Hugeicons pass):** the chevrons and the "Got it" tick now use the original's Hugeicons glyphs (`arrow-down-01`, `tick-02`). The demo's send arrow stays Lucide's `arrow-up`, which is what the original draws.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; rows now shrink and truncate on a phone instead of pushing their buttons out.
+
 ## Open points
 
 - The divider text is 197 px against 200 px: the docs app loads static Inter and the original variable Inter (outside this folder).

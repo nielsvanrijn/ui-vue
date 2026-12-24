@@ -16,6 +16,8 @@ Badge now looks frame-identical to the original in both modes. Final average dif
 - **Icon stroke:** the leading icon is stroked at 2, as in the original (Hugeicons default is 1.5).
 - **Text colours:** the original uses alpha whites and blacks, not our tokens. "Runs" is 62% (was highlighted white), row titles are 90% (light 88%), and meta text, "Needs you" and "Triage agent" are 45%.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The demo card colours are hard-coded, because the original's greys don't follow the zinc tokens.

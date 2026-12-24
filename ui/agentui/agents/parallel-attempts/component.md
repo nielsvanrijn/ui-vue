@@ -33,6 +33,8 @@ Parallel Attempts now looks frame-identical to the original in dark mode, and th
 - **Gemini logo:** it is now the Gemini mark with the original's blue-to-purple gradient, set through the icon slot in the demo.
 - **Cost format:** amounts that round to a whole cent show 2 decimals, so $0.0099 reads "$0.01" and no longer "$0.010".
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Loop restart and race-settle frames still differ by about 0.1 s, and our cost starts counting slightly later in the rise-in.

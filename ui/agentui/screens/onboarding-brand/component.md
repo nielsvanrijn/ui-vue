@@ -22,6 +22,8 @@ Enter or a comma adds a name; Enter on the empty field continues. Backspace in t
 
 Dark and light at 1440 × 900 after the auto-type demo ("Northwind Co."): mean grey difference 0.77 and 0.76. Same window offset (−138px), card, chips and hint. The auto-type demo was compared as a frame sequence in dark and light: a short form shows on the card only once it is a chip, the chips beside it glide aside, and the hint appears with the second name.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view through the shared frame in onboarding-website.
+
 ## Open points
 
 - The frame's open points (letter-tile logo, light glow strength) are listed under Onboarding / Website.

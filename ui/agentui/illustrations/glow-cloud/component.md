@@ -17,6 +17,8 @@ It shares its shape and motion with Frost Cloud through `../frost-cloud/cloud.ts
 
 Ported from the original's MIT source. Compared as a frame sequence against its preview, in dark and light: the first frame, the float, the pointer follow and the click bounce with its wink. Body gradient, rim, eyes, sky and the motion's tempo match. The glances and blinks are random in both, so they never line up frame for frame.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 None.

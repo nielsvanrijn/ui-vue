@@ -24,6 +24,8 @@ The diff is the mean absolute difference on a 0–255 grey scale, across 15 s at
 
 **What's left:** the spark timing is random on both sides. The rest is about one frame of timing drift in the running numbers and progress bars, plus sub-pixel text rendering.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

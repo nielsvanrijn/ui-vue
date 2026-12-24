@@ -37,6 +37,8 @@ Model Pull now looks frame-identical to the original in dark mode. Final average
   - **Verifying:** the six digests are checked 300 ms apart.
   - **Loading and Ready:** the model loads into memory, then holds on Ready for about 4.3 s before the loop restarts.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Both run live with a little download jitter, so frames differ by a few MB and the Load→Ready switch can land a frame apart.

@@ -14,6 +14,8 @@ OTP Input now looks frame-identical to the original in dark mode, and the light-
 
 Everything else already matched: layout, sizes, fonts, colours, shadows, ring, caret, shimmer, shake, clearing, the Verified pill and the countdown. The demo sequence also matched: a wrong code, a retype with the ring held on the first cell, success, then a reset.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared (only the autoplay demo was): typing, paste, resend after the countdown, and the narrow layout below 340px.

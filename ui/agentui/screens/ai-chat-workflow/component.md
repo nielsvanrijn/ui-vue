@@ -87,7 +87,10 @@ Motion was compared as frame sequences and text timelines in dark and light:
 Differences:
 - The Not yet answer and the reply to it are our own. The original's text for that path wasn't checked.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the path drops Personal when the work area is 620px or narrower.
+
 ## Open points
 
-- In a narrow work area the steps don't stack top to bottom (below 640px ChatSplit switches between Chat and Workflow instead); left for the narrow-layout round.
 - Any prompt replays the same sample build, as in the sibling AI Chat screens (deliberate).
+- At a 620px work area and below the original stacks the steps top to bottom and shows the logs as a row of chips above the detail; ours keeps the wide canvas and logs.
+- On phones the original puts the Chat and Workflow tabs in the top bar without the Assistant header (ChatSplit).

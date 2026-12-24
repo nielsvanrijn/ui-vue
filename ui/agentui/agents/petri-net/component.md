@@ -43,6 +43,8 @@ Petri Net now looks frame-identical to the original in dark mode. The light-mode
   - A finished loop rests 4 × pace before it starts over.
   - The engine now ticks every 16 ms, not every 50 ms.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The page loads a slightly different Inter build than the original ("Docs to write" 63.7 vs 63.3 px), which shows as faint text outlines; outside this folder.

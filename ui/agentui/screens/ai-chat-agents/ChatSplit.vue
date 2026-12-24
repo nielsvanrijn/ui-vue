@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-// The narrow chat on the left and a work pane on the right. Under 640px of width the two switch at
-// the top; with `resizable` the chat's edge drags like the sidebar's.
+// The narrow chat on the left and a work pane on the right. Under 750px of width the two switch at
+// the top (in place of the chat's own bar); with `resizable` the chat's edge drags like the sidebar's.
 const props = withDefaults(defineProps<{
   /** Name of the work pane in the switch, e.g. "Agents" */
   label: string
@@ -57,6 +57,7 @@ function key(e: KeyboardEvent) {
   <div class="aqs @container h-full min-h-0">
     <div class="aqs-grid" :data-pane="pane" :style="style">
       <div class="aqs-switch" role="tablist" aria-label="View">
+        <span class="aqs-switch__fill" aria-hidden="true" />
         <button type="button" role="tab" :aria-selected="pane === 'chat'" @click="pane = 'chat'">
           Chat<i v-if="dot === 'chat'" aria-label="needs you" />
         </button>
@@ -146,35 +147,48 @@ function key(e: KeyboardEvent) {
 .aqs-switch {
   display: none;
 }
-@container (max-width: 640px) {
+@container (max-width: 749px) {
   .aqs-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    padding-top: 52px;
+  }
+  .aqs-grid .aqp-head {
+    display: none;
   }
   .aqs-switch {
+    position: absolute;
+    top: 10px;
+    left: calc(20px + var(--as-lead, 0px));
+    right: calc(12px + var(--as-trail, 0px));
     display: flex;
     gap: 2px;
-    margin: 8px 12px 0;
-    padding: 2px;
-    border-radius: 8px;
+  }
+  .aqs-switch__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(50% - 1px);
+    border-radius: 6px;
     background: var(--as-chip);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .aqs-grid[data-pane="work"] .aqs-switch__fill {
+    transform: translateX(calc(100% + 2px));
   }
   .aqs-switch button {
     position: relative;
     flex: 1;
-    height: 28px;
+    height: 30px;
     border-radius: 6px;
     color: var(--as-muted);
     font-size: 13px;
+    transition: color 150ms;
   }
   .aqs-switch button[aria-selected="true"] {
-    background: var(--as-card);
-    box-shadow: var(--as-shadow-card);
     color: var(--as-ink);
   }
   .aqs-switch i {
     position: absolute;
-    top: 7px;
+    top: 8px;
     margin-left: 4px;
     width: 6px;
     height: 6px;
@@ -184,7 +198,7 @@ function key(e: KeyboardEvent) {
   .aqs-chat,
   .aqs-work {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 1;
   }
   .aqs-edge {
     display: none;
@@ -192,6 +206,11 @@ function key(e: KeyboardEvent) {
   .aqs-grid[data-pane="chat"] .aqs-work,
   .aqs-grid[data-pane="work"] .aqs-chat {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aqs-switch__fill {
+    transition: none;
   }
 }
 </style>

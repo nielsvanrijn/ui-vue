@@ -253,7 +253,7 @@ function time(t: AgentTask) {
           </h4>
           <span class="ainb-badge ainb-muted grid h-[18px] min-w-5 place-items-center rounded-md px-[5px] text-[11px] leading-5 font-medium tabular-nums">{{ col.tasks.length }}</span>
         </header>
-        <ul class="m-0 grid list-none gap-1.5 p-0">
+        <ul class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0">
           <li
             v-for="t in col.tasks"
             :key="t.id"
@@ -346,7 +346,7 @@ function time(t: AgentTask) {
     </div>
 
     <!-- List: one card per task in column order -->
-    <ul v-else class="m-0 grid list-none gap-1.5 p-0">
+    <ul v-else class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0">
       <li v-for="t in listTasks" :key="t.id" :data-card="t.id" :data-status="t.status" :data-open="openId === t.id || undefined" class="ainb-card rounded-[10px]">
         <button
           type="button"

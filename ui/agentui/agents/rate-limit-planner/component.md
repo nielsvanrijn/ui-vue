@@ -34,6 +34,8 @@ Rate Limit Planner now looks frame-identical to the original in dark mode, and t
   - **Drag:** Lead research is now dragged at a linear speed, not eased, over 5.3 s each way, with a 1.6 s hold at each end.
   - **Measured load:** it now has a single, slower wobble.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The "Spread out" icon is a custom wave in the original; ours is `i-lucide-chart-spline`.

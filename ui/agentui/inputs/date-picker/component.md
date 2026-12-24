@@ -16,6 +16,8 @@ Date Picker is pixel-identical to the original in dark mode. The final average d
 
 - **Demo layout:** the component itself already matched: same field, card, colours, sizes and motion. Only the demo wrapper differed. Ours centred the form vertically in a 480px box with 32px padding. The original puts the form at the top of a 448px box, which leaves room for the open calendar. The wrapper is now a 448px-high grid that places the form at the top, centred horizontally.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared frame by frame: the opening, month-slide and pick animations (keyframes and timings come from the source).

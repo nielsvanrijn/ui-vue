@@ -220,7 +220,9 @@ const OUTCOME = { done: 'Done', approved: 'Approved', declined: 'Declined', bloc
       <span />
     </template>
 
-    <div class="apm mx-auto grid max-w-[680px] gap-7 px-6 pt-6 pb-12">
+    <!-- Narrow page: tighter padding, the three levels stacked, apps without their summary -->
+    <div class="@container">
+    <div class="apm mx-auto grid max-w-[680px] gap-6 px-4 pt-4 pb-10 @min-[621px]:gap-7 @min-[621px]:px-6 @min-[621px]:pt-6 @min-[621px]:pb-12">
       <p class="-mb-2 leading-5 text-(--as-muted)">
         {{ L.intro }}
       </p>
@@ -230,9 +232,9 @@ const OUTCOME = { done: 'Done', approved: 'Approved', declined: 'Declined', bloc
           {{ L.autonomy }}
         </h2>
         <div class="apm-card rounded-[10px] p-1.5">
-          <div class="apm-tiles relative grid grid-cols-1 gap-0.5 rounded-[9px] p-[3px] sm:grid-cols-3" role="radiogroup" aria-labelledby="apm-autonomy" @keydown="onPresetKey">
+          <div class="apm-tiles relative grid grid-cols-1 gap-0.5 rounded-[9px] p-[3px] @min-[621px]:grid-cols-3" role="radiogroup" aria-labelledby="apm-autonomy" @keydown="onPresetKey">
             <span
-              class="apm-thumb pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] hidden w-[calc((100%-10px)/3)] rounded-[7px] sm:block"
+              class="apm-thumb pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] hidden w-[calc((100%-10px)/3)] rounded-[7px] @min-[621px]:block"
               :style="{ transform: `translateX(calc(${PRESETS.indexOf(preset)} * (100% + 2px)))` }"
               aria-hidden="true"
             />
@@ -242,7 +244,7 @@ const OUTCOME = { done: 'Done', approved: 'Approved', declined: 'Declined', bloc
               :ref="el => { if (el) presetEls[PRESETS.indexOf(p)] = el as HTMLElement }"
               type="button"
               role="radio"
-              class="apm-tile apm-ring relative grid content-start gap-1 rounded-[7px] px-3 pt-2.5 pb-3 text-left"
+              class="apm-tile apm-ring relative grid content-start gap-1 rounded-[7px] px-2.5 py-2 text-left @min-[621px]:px-3 @min-[621px]:pt-2.5 @min-[621px]:pb-3"
               :aria-checked="preset === p"
               :tabindex="preset === p ? 0 : -1"
               @click="pickPreset(p)"
@@ -294,17 +296,17 @@ const OUTCOME = { done: 'Done', approved: 'Approved', declined: 'Declined', bloc
               @click="openApp(a)"
             >
               <AppMark :app="a" :size="28" />
-              <span class="grid w-[200px] min-w-0">
+              <span class="grid w-[200px] min-w-0 @max-[620px]:w-auto @max-[620px]:flex-1">
                 <span class="truncate leading-5 font-medium text-(--as-ink)" dir="auto" :title="a.name">{{ a.name }}</span>
                 <span v-if="a.account" class="truncate text-xs/4 text-(--as-faint)" dir="auto" :title="a.account">{{ a.account }}</span>
               </span>
-              <span class="flex min-w-0 flex-1 items-center justify-end gap-2.5">
+              <span class="flex min-w-0 flex-1 items-center justify-end gap-2.5 @max-[620px]:flex-none">
                 <span class="flex h-1 w-9 shrink-0 gap-0.5" aria-hidden="true">
                   <template v-for="l in LEVELS" :key="l">
                     <span v-if="counts(appRules(a.id))[l]" class="apm-seg rounded-[2px]" :data-level="l" :style="{ flexGrow: counts(appRules(a.id))[l], flexBasis: 0 }" />
                   </template>
                 </span>
-                <span class="apm-words truncate text-xs text-(--as-muted)">{{ summary(counts(appRules(a.id))) }}</span>
+                <span class="apm-words truncate text-xs text-(--as-muted) @max-[620px]:hidden">{{ summary(counts(appRules(a.id))) }}</span>
               </span>
               <UIcon name="i-hugeicons-arrow-right-01" class="size-3 shrink-0 text-(--as-faint)" />
             </button>
@@ -338,6 +340,7 @@ const OUTCOME = { done: 'Done', approved: 'Approved', declined: 'Declined', bloc
       <p class="sr-only" role="status" aria-live="polite">
         {{ live }}
       </p>
+    </div>
     </div>
 
     <template #tab-app>

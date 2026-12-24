@@ -17,6 +17,8 @@ The port already matched the original closely. Final average diff over 150 match
 
 - `motion="slide"`: the pill moves as one piece, `transform` and `width` over 340 ms `cubic-bezier(0.22, 1, 0.36, 1)`, without the edge stretch or the press shrink. This is how the original's Settings · Members tabs move (measured with `getAnimations()`). Left out, the stretch stays as in the original component. Settings Members uses it.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - `pause` has two equal columns where the original's Board icon has uneven ones (deliberate: the port sticks to Lucide).

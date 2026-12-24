@@ -49,6 +49,8 @@ Compared with `getAnimations()` timings on the original's component page and its
 
 - `detailed`: the week view as the original's Schedule screen draws it. Cards are the day view's (13px regular titles, the time next to a short meeting's title, full join labels such as "Join on Google Meet"), and the day header is 30px with plain 24px ‹ › buttons (when `bar` is off). Left out, the week view is unchanged. Schedule uses it.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The avatars are our own portraits from `ui/agentui/portraits/`; most of the remaining diff is there.

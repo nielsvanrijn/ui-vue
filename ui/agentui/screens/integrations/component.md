@@ -18,6 +18,9 @@ Reuses `SectionTabs` from `../files`, plus Button, TextField, EmptyState and Ske
 - Light: 0.87 for the full frame.
 - Motion was compared frame by frame against the original in dark and light (frame sequences plus the running animations): the connect spinner and the add / check icon pop, the "X connected" / "X disconnected" toast, the "more" rows rising in, the list rising again on tab and search changes, "No integrations found", the request popover and the loading skeleton (same bar sizes and row pitch).
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the grid drops to one column and the toolbar wraps at the original's widths.
+
 ## Open points
 
 - The brand logos are Iconify `logos` / `simple-icons` glyphs; a few differ slightly from the original's marks, and HubSpot is the one-colour glyph.
+- At phone widths the header sits 8px off; the original's page title shrinks to 20px there (an AppShell rule).

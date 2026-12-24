@@ -17,8 +17,9 @@ Full-screen page at 1440 × 900 in dark and light. Grid of four 214px columns wi
 
 Motion was compared with getAnimations() and frame sequences in dark and light. The board has no entrance animation, as in the original. Sending matches AI Chat / Start: the board fades and the composer glides about 498px down. The activity tip is inverted (ink background, 11px, "6 chats · Wed, Sep 2") and appears without a transition. The hovered day gets a ring with a gap, and the weeks run Sunday to Saturday up to Sat, Nov 7, as in the original.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the board goes to two columns below 640px and one below 420px, with This month before Files.
+
 ## Open points
 
 - The brand line is the workspace's letter tile and name, not the original's logo (deliberate).
 - The activity squares and total come from a seeded sample, so they differ from the original's (deliberate).
-- Narrow layouts (two columns, stacked) were not compared with the original.

@@ -26,8 +26,9 @@ Emits: `pause(agent, paused)`, `create(newAgent)`, `navigate(label)` (sidebar it
 
 Checked against the original's full-screen page at 1440 × 848, dark and light. Toolbar, card geometry (355 × 127, 14px padding, 22px mark tile, 18px app tiles), status badges, model chip, stats, the panel's sections and the chart all line up to within a pixel or two. Motion was compared frame by frame in dark and light: card rise, the sliding scope and view fills, the step ticker, the New agent window (no close animation, as in the original), the landing card with its wave and the toast.
 
+Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+
 ## Open points
 
 - The Grok logo is the self-hosted mark, inverted on dark, and the Researcher's web tool uses the OpenAI mark (deliberate).
-- Below 560px the original moves the tools above the tabs and turns New agent into a +; ours keeps one toolbar row that scrolls (narrow-layout round).
 - New agent's model list is fixed (`MODELS` in `agents.ts`).

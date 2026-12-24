@@ -23,10 +23,12 @@ Load, tabs, KPI pick and menus compared as frame sequences and `getAnimations()`
 
 Computed styles of all parts and states (tabs, reports open, financials, settings, switcher, filter, mention list, picked KPI) were read from the original preview in light and dark and copied. Screenshots at the original's 900px layout scaled to 0.82 match closely in both modes; the demo scales the block the same way.
 
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show it at full size; below 680px the header, activity rows and KPI cards wrap like the original's. On a phone ours is about 20px taller.
+
 ## Differences and open points
 
 - Icons are Lucide; the original draws its own thinner glyphs.
 - Lumen Labs and Halcyon Health only exist by name in the original's switcher; their numbers, reports and context are our own demo data.
 - "New client" turns into an inline name field in the menu; the original's exact flow isn't documented.
 - Picking a financial row also fades the other KPI cards (one shared selection); on the original only picking from a KPI card clearly does.
-- Below 680px the KPIs wrap into two rows, the tabs stretch and search moves under them (per the docs; not compared on a phone).
+- Below 680px the Gross margin KPI wraps its trend a little differently from the original's.

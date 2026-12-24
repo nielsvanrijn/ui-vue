@@ -38,8 +38,10 @@ Differences:
 
 Motion: frame sequences and the browser's animation list compared in dark and light (load, filter switch). The curve stands from the first frame with its dots popping in (360 ms), the filter has a sliding fill (380 ms), the inbox fades in from 40% with its status icons popping, and fleet, inbox and dot transitions use the original's timings. Running times render on the server, and the demo's clocks read like the original's on load (26m 05s running, 14m 00s waiting; the inbox counts from `asked`).
 
-Size: the demo lays the block out at 1100px and zooms it into the preview like the original; header, summary, fleet and inbox use the original's line heights and paddings, so the stage is 584px at 1440 in dark and light (also with another lead open). Previews under 640px show it at full size, which is only applied after mount.
+Size: the demo lays the block out at 1100px and zooms it into the preview like the original; header, summary, fleet and inbox use the original's line heights and paddings, so the stage is 584px at 1440 in dark and light (also with another lead open). Previews under 640px show it at full size.
+
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 640px frame both show it at full size, and the server render already does (zoom in CSS). On a phone ours is about 24px shorter.
 
 ## Open points
 
-- None known.
+- The sub-agent tree lines at narrow widths differ slightly from the original's.

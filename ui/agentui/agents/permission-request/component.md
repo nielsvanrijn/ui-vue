@@ -42,6 +42,8 @@ Permission Request now looks frame-identical to the original in dark mode, and t
   - **Drain bar:** it now always follows the clock with a 1s linear transition, which gives the original's lagging, smooth drain.
 - **Demo sequence:** events now fire at the original's times: scope 1.52s, grant 2.93s, mail 4.73s, deny 7.63s, refund 9.43s, allow 12.33s, loop 14.13s. A rAF clock replaces the 100ms interval. The fast clock steps one minute every 0.1s, like the original's label. The stage is now 530px tall with the stack 64px from the top.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - File and rocket preview glyphs are the original's own 1.5px drawings, so they stay Lucide (2px) and look slightly heavier; the destructive-risk icon was not seen on the original.

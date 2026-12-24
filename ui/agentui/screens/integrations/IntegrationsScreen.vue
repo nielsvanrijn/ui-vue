@@ -180,6 +180,7 @@ onBeforeUnmount(() => {
     :projects="['Q3 Campaign', 'Brand assets', 'Hiring', 'Research']"
     @navigate="emit('navigate', $event)"
   >
+    <div class="int">
     <div class="int-page">
       <h1 class="as-page-title">
         Integrations
@@ -190,7 +191,7 @@ onBeforeUnmount(() => {
 
       <div class="int-bar">
         <SectionTabs v-model="tab" label="Integrations" :tabs="[{ id: 'all', label: 'All' }, { id: 'connected', label: 'Connected' }, { id: 'available', label: 'Available' }]" />
-        <div class="flex items-center gap-1.5">
+        <div class="int-bar__end flex items-center gap-1.5">
           <TextField v-model="query" size="sm" type="search" placeholder="Search integrations" class="w-[254px]">
             <template #prefix>
               <UIcon name="i-hugeicons-search-01" class="size-4" />
@@ -300,6 +301,7 @@ onBeforeUnmount(() => {
         </section>
       </div>
     </div>
+    </div>
 
     <template #overlay>
       <ShellToast v-if="toast" :key="toast.id">{{ toast.text }}</ShellToast>
@@ -308,10 +310,17 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
+.int {
+  container: int / inline-size;
+}
 .int-page {
   width: min(957px, 100% - 64px);
   margin: 0 auto;
   padding: 40px 0 64px;
+  container: int-page / inline-size;
+}
+.as-root[data-narrow] .int-page {
+  width: min(957px, 100% - 48px);
 }
 .int-bar {
   position: sticky;
@@ -483,5 +492,30 @@ onBeforeUnmount(() => {
   border-radius: 9px;
   background: var(--as-card);
   box-shadow: var(--as-shadow-card);
+}
+@container int-page (max-width: 709px) {
+  .int-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Phone widths: search gets its own row under the tabs */
+@container int (max-width: 586px) {
+  .as-root[data-narrow] .int-page {
+    width: calc(100% - 32px);
+  }
+  .int-bar {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .int-bar__end {
+    display: contents;
+  }
+  .int-bar__end > :first-child {
+    order: 1;
+    width: 100%;
+  }
+  .int-section[data-first] {
+    margin-top: 28px;
+  }
 }
 </style>

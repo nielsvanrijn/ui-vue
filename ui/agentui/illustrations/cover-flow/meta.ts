@@ -6,5 +6,5 @@ export default {
   category: 'Illustrations',
   group: 'Card illustrations',
   tier: 'free',
-  stage: { height: 580, padding: '45px 0', clip: true },
+  stage: { height: 580, padding: '45px 0', clip: true, tablet: { height: 520 }, phone: { height: 520, padding: '52px 0px' } },
 } satisfies ComponentMeta

@@ -31,6 +31,8 @@ Motion was compared in dark and light: the hero's drift loops, the field's focus
 - The original's hero has a photographic light layer (diagonal beams). Ours is CSS gradients only, with the same colours and drift loops, so the beams are softer.
 - Sample data uses "acme" where the original names its own brand; sparklines and made-up analysis numbers are our own.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the hero no longer overflows, and below a 560px shell the padding, title and keyword rows tighten as on the original.
+
 ## Open points
 
 - What a real page analysis returns is up to `analyse`; the made-up one picks four sample prompts.

@@ -30,6 +30,8 @@ I didn't check the pop-up card that opens when you click a wait, because it does
 - BlockedOnYouMark.vue
 - demo.vue
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared with the original: the pop-up card that opens when you click a wait.

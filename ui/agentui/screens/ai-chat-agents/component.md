@@ -22,13 +22,15 @@ Events: `prompt(text)`, `resolve(agent, block, action)`, `navigate(label)`.
 
 ## Canvas
 
+When the stage is under 640px wide the sub-agents stack under the orchestrator on one spine, at full size, and the canvas pans instead of fitting.
+
 Fit, zoom in and out, and drag to pan. The dot grid scales with the zoom. Arrow keys move between cards (roving tabindex), Enter opens the details panel and Esc closes it. Run again restarts the script.
 
 ## Shared files (also used by AI Chat / Fix Connection)
 
 - `pane.ts`: `PaneMessage` (text with `**bold**` and `` `code` ``, plus an optional block), `usePaneThread()` (`say` streams three words per tick; `ask`, `reset`, `streaming`; timers stop on unmount), and `paneChats()`.
 - `AssistantPane.vue`: header with the mark, History and New chat, then the thread (a live region) and the Chat Composer. The thread scrolls down on new messages, and also when its content grows below them (blocks, the `after` slot), unless you scrolled up. Props: `messages`, `placeholder`, `busy`, `loading`, `mark`. Events: `send`, `history`, `newChat`. Slots: `block` (`{ message }`) and `after`.
-- `ChatSplit.vue`: chat column (380px, or 330 under a 1100px container) next to the work pane. It can be resizable, with a separator that works by pointer and by keyboard (arrows, Shift, Home/End; double-click resets). Under a 640px container it becomes a Chat / `label` switch with an amber `dot`. Slots: `chat`, `work`.
+- `ChatSplit.vue`: chat column (380px, or 330 under a 1100px container) next to the work pane. It can be resizable, with a separator that works by pointer and by keyboard (arrows, Shift, Home/End; double-click resets). Under a 750px container it becomes a Chat / `label` switch at the top, in place of the chat's Assistant bar, with an amber `dot`. Slots: `chat`, `work`.
 - The 3 × 3 dot mark is the shared `agents/_shared/PixelMark.vue` (`cells`, `color`, `twinkle`). The twinkle is 1.2 s, 1 → 0.2 with a 120 ms diagonal stagger by default; `stagger`, `dim`, `offOpacity` and `offTwinkle` (off dots that twinkle too) tune it for other screens, e.g. Agent Thread and AI Chat / Double Sidebar (90 ms, 0.35, 0.16).
 - `crew.ts` and `CrewCanvas.vue`: the team, the blocks and the canvas (exposes `open(agentId)`).
 
@@ -41,6 +43,8 @@ Motion was compared as frame sequences in dark and light, against the original's
 - The script's step timings, the counts, the block glow and wave, the drop-in and the instant removal of a block.
 - The running light (8 stacked dashes), the streaming caret and the message rise.
 - The mark's twinkle.
+
+Narrow widths (390, 768 and 1024) were also compared with the original's full page.
 
 ## Open points
 

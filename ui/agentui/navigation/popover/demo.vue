@@ -25,7 +25,7 @@ function save() {
 </script>
 
 <template>
-  <div class="grid w-full place-content-center px-6 pt-10 pb-64" style="grid-template-columns: minmax(0, 420px)">
+  <div class="grid w-full place-content-center px-6 pt-10 pb-64 max-[640px]:px-0 max-[640px]:pt-0" style="grid-template-columns: minmax(0, 420px)">
     <section class="popd" aria-label="Weekly digest">
       <div class="popd__row">
         <span class="popd__text">

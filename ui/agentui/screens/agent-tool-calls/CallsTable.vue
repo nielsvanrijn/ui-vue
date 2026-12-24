@@ -65,23 +65,23 @@ const rowLabel = (c: ToolCall) => [fmtClock(c.at), props.tools[c.tool]?.name ?? 
   <div ref="body" class="atc-tablewrap relative min-h-0 flex-1 overflow-auto">
     <table class="atc-table w-full" aria-label="Tool calls, newest first" :aria-busy="loading || undefined">
       <colgroup>
-        <col class="w-[128px]">
+        <col class="atc-col-time w-[128px]">
         <col class="w-[172px]">
-        <col>
-        <col class="w-[116px]">
-        <col class="w-[88px]">
+        <col class="atc-col-input">
+        <col class="atc-col-status w-[116px]">
+        <col class="atc-col-len w-[88px]">
         <col class="atc-col-tokens w-[76px]">
         <col class="atc-col-run w-[124px]">
       </colgroup>
       <thead>
         <tr>
-          <th scope="col" class="pl-4">
+          <th scope="col" class="atc-time pl-4 text-xs">
             Time
           </th>
           <th scope="col">
             Tool
           </th>
-          <th scope="col">
+          <th scope="col" class="atc-col-input">
             Input
           </th>
           <th scope="col">
@@ -100,13 +100,13 @@ const rowLabel = (c: ToolCall) => [fmtClock(c.at), props.tools[c.tool]?.name ?? 
       </thead>
       <tbody v-if="loading">
         <tr v-for="i in 8" :key="i">
-          <td class="pl-4">
+          <td class="atc-time pl-4">
             <Skeleton :width="52" :height="8" />
           </td>
           <td>
             <span class="flex items-center gap-2"><Skeleton :width="20" :height="20" :radius="5" /><Skeleton :width="56 + (i * 13) % 40" :height="8" /></span>
           </td>
-          <td>
+          <td class="atc-col-input">
             <Skeleton :width="`${40 + (i * 17) % 30}%`" :height="8" />
           </td>
           <td>
@@ -136,7 +136,7 @@ const rowLabel = (c: ToolCall) => [fmtClock(c.at), props.tools[c.tool]?.name ?? 
           @keydown="onKey($event, i)"
           @focus="current = c.id"
         >
-          <td class="pl-4 text-xs text-(--as-muted) tabular-nums" :title="new Date(c.at).toLocaleString('en-US')">
+          <td class="atc-time pl-4 text-xs text-(--as-muted) tabular-nums" :title="new Date(c.at).toLocaleString('en-US')">
             {{ fmtClock(c.at) }}
           </td>
           <th scope="row" class="font-normal">
@@ -145,7 +145,7 @@ const rowLabel = (c: ToolCall) => [fmtClock(c.at), props.tools[c.tool]?.name ?? 
               <span class="truncate text-(--as-ink)" dir="auto">{{ tools[c.tool]?.name ?? c.tool }}</span>
             </span>
           </th>
-          <td class="atc-mono truncate text-(--as-muted)" :title="inputLine(c.input)">
+          <td class="atc-mono atc-col-input truncate text-(--as-muted)" :title="inputLine(c.input)">
             {{ inputLine(c.input) }}
           </td>
           <td>
@@ -171,6 +171,7 @@ const rowLabel = (c: ToolCall) => [fmtClock(c.at), props.tools[c.tool]?.name ?? 
 
 <style>
 .atc-tablewrap { container-type: inline-size; }
+.atc-table th.atc-time { font-size: 12px; }
 .atc-table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 .atc-table th,
 .atc-table td { height: 34px; padding: 0 10px; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
@@ -200,11 +201,20 @@ const rowLabel = (c: ToolCall) => [fmtClock(c.at), props.tools[c.tool]?.name ?? 
 .atc-rise-enter-active { transition: opacity 360ms var(--as-ease), transform 360ms var(--as-ease); }
 .atc-rise-enter-from { opacity: 0; transform: translateY(-4px); }
 .atc-rise-leave-active { display: none; }
-@container (max-width: 640px) {
+@container (max-width: 900px) {
   .atc-col-run { display: none; }
 }
-@container (max-width: 540px) {
+@container (max-width: 680px) {
   .atc-col-tokens { display: none; }
+}
+/* Four columns that share the width, and scroll sideways below 416px */
+@container (max-width: 640px) {
+  .atc-table { min-width: 416px; }
+  .atc-col-input { display: none; }
+  .atc-col-time { width: 76px; }
+  .atc-col-status { width: 104px; }
+  .atc-col-len { width: 64px; }
+  .atc-table .atc-time { padding-left: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .atc-rise-enter-active { transition: none; }

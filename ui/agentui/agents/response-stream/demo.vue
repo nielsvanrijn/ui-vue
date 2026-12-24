@@ -104,7 +104,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="rst-stage -m-6 flex min-h-[460px] justify-center rounded-lg px-6 pt-16 pb-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="rst-stage stage-bleed flex min-h-[460px] justify-center rounded-lg px-6 pt-16 pb-12 sm:px-[45px]">
     <div class="flex w-full max-w-[520px] flex-col gap-4">
       <p class="rst-bubble m-0 self-end rounded-[12px_12px_4px_12px] px-3 py-2 text-[13px] leading-5">
         How should we roll out the new billing page?

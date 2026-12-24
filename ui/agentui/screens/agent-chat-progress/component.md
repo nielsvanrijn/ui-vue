@@ -13,7 +13,7 @@ A plain chat with what the assistant is doing beside it, as part of the page: th
 
 ## Responsive / keyboard
 
-× hides the panel and a button in the bar brings it back (it says whether it's open and how many outputs there are). Under 760px of page width the panel starts closed and slides over the chat; × or Esc closes it and focus returns to the button.
+× hides the panel and a button in the bar brings it back (it says whether it's open and how many outputs there are). Under 720px of page width the panel starts closed and slides over the chat; × or Esc closes it and focus returns to the button.
 
 ## Checked against the original
 
@@ -21,7 +21,10 @@ Full-screen page at 1440 × 900 in dark and light: thread column (680px), 16px b
 
 Motion compared as frame sequences (load, tool cards opening, section folds) in dark and light: the section folds use 260ms with the head's gap closing, and the content fades.
 
+Narrow widths (390, 768, 1024) were compared too: under 720px the panel slides over the chat without a dimmed backdrop and the thread and composer get tighter padding.
+
 ## Open points
 
+- The thread sits a few pixels off the original's scroll position, and the panel's file names wrap a little differently (also at 1440).
 - File-type logos come from `i-simple-icons-*` (Google Docs, Sheets, Word, Markdown), not the original's own drawings (deliberate).
 - Sending adds a short sample answer, not new steps or outputs (no agent behind the sample).

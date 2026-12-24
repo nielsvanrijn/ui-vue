@@ -12,6 +12,8 @@ The Separator demo is now frame-identical to the original apart from a 1px hairl
 - **Meta text:** the original sets the run counts, times and durations ("12 runs", "14:02 · 3m 12s") in tabular numbers. Ours used proportional digits, so those labels were up to 7px narrower and the header stats sat further right. The demo's meta style now uses `font-variant-numeric: tabular-nums`.
 - **Everything else already matched:** the component itself (0.5px hairlines, the 16px upright line, label gap, colours, font) and the demo card's size, padding, radius, shadow and text. I checked them against computed styles and element boxes.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared at device pixel ratio 2.

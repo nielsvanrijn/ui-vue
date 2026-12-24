@@ -40,6 +40,8 @@ Model Router now looks frame-identical to the original in dark mode, and the lig
   - Deploying now reads "Policy v14 · Deploying…" with a 10px spinner.
   - After a deploy the button says "✓ Deployed" and the status says "Deployed to chat-prod" until the next change, as in the original. The demo's deploy now takes 0.8s, like the original's.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - When the strategy changes the original rolls the price digits; ours tweens the number, so mid-change frames differ.

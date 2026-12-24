@@ -40,6 +40,8 @@ Scheduled Runs now looks frame-identical to the original in dark mode, and the l
   - Gemini in the header is now `i-simple-icons-googlegemini` with the original's blue-to-purple gradient, set through a new optional `logoColor` on `ScheduledAgent`, which takes a CSS colour or gradient.
 - **Card detail line:** uses tabular figures, and the title and detail carry a `title` tooltip.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The stat icons are the closest Lucide icons; the original's own pull-request (third circle), link (smaller) and file (no fold) glyphs differ.

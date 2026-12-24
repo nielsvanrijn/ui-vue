@@ -21,6 +21,8 @@ The photo is a local portrait from `ui/agentui/portraits/`, the same one other d
 
 Our crop runs past the bottom of our preview box, onto the page background, so I scored only the top 320 rows. Over the full crop the average is 5.2.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The avatar is a local portrait from `ui/agentui/portraits/`; the original's own photo can't be reused (deliberate).

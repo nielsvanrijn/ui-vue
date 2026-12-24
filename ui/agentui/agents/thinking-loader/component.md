@@ -17,6 +17,8 @@ Thinking Loader now looks frame-identical to the original in dark mode. The fina
   - **Loop:** after 10s it turns done ("Thought for 10s"), holds for 2.6s, and then starts again. It does not remount, so the done label rolls back into "Thinking" as it does on the original.
   - **Height:** vertical padding sets the stage to the original's 330px height.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

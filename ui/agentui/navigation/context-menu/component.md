@@ -33,6 +33,8 @@ The menu component itself (`ContextMenu.vue`, `ContextMenuLevel.vue`, `menu.ts`)
   - The "Sort by" submenu now reads Newest, Name, Size, with icons. It used to read Name, Date modified, Size, without icons.
 - **Stage:** the demo is now 444px tall with the card at the top, as in the original. It used to have 64px of padding and a 620px minimum height.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The original's plain folder and stacked-tray Archive are not in the free Hugeicons set (`folder-01`, `archive-04` stand in).

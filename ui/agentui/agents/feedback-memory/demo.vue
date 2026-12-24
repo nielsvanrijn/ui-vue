@@ -60,7 +60,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="fbm-stage -m-6 flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="fbm-stage stage-bleed flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <Transition name="fbm-rerun" mode="out-in">
       <FeedbackMemory
         :key="run"

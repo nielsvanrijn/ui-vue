@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import AoChip from './AoChip.vue'
@@ -59,11 +59,22 @@ function measureFill() {
   const b = tabEls.value[TABS.findIndex(t => t.id === tab.value)]
   if (b) fill.value = { x: b.offsetLeft, w: b.offsetWidth }
 }
+// Tabs turn to icons and the axis thins out on a narrow stage
+const rootEl = ref<HTMLElement>()
+const ticksW = ref(800)
+let ro: ResizeObserver | undefined
 onMounted(() => {
   measureFill()
   tabsReady.value = true
   document.fonts?.ready.then(measureFill)
+  ro = new ResizeObserver(() => {
+    measureFill()
+    const w = rootEl.value?.querySelector<HTMLElement>('.ao-trace__ticks')?.clientWidth
+    if (w) ticksW.value = w
+  })
+  if (rootEl.value) ro.observe(rootEl.value)
 })
+onBeforeUnmount(() => ro?.disconnect())
 watch([tab, errors, () => props.loading], () => nextTick(measureFill))
 function onTabKey(e: KeyboardEvent, i: number) {
   const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key]
@@ -106,10 +117,12 @@ function onGripKey(e: KeyboardEvent) {
 // --- Trace
 const axis = computed(() => {
   const ends = props.spans.map(s => s.end ?? props.now)
-  const { step, max } = niceAxis(Math.max(props.now, ...ends) / 1000)
+  // About 88px per step, at least five steps; labels closer than 60px show every other one
+  const { step, max } = niceAxis(Math.max(props.now, ...ends) / 1000, Math.max(5, ticksW.value / 88))
   const ticks: number[] = []
   for (let t = 0; t <= max + 1e-6; t += step) ticks.push(t)
-  return { step, max: max * 1000, ticks }
+  const every = Math.max(1, Math.ceil(60 / ((step / max) * ticksW.value)))
+  return { step, max: max * 1000, ticks, every }
 })
 const pct = (ms: number) => `${Math.max(0, Math.min(100, (ms / axis.value.max) * 100))}%`
 const spansOf = computed(() => {
@@ -261,7 +274,7 @@ defineExpose({ focusTab })
 </script>
 
 <template>
-  <section class="ao-run" aria-label="Run" :data-folded="folded || undefined" :style="{ height: folded ? '44px' : `${height}px` }">
+  <section ref="rootEl" class="ao-run" aria-label="Run" :data-folded="folded || undefined" :style="{ height: folded ? '44px' : `${height}px` }">
     <div
       class="ao-run__grip"
       role="separator"
@@ -293,7 +306,7 @@ defineExpose({ focusTab })
           @keydown="onTabKey($event, i)"
         >
           <UIcon :name="t.icon" class="ao-tabs__icon" />
-          <span>{{ t.id }}</span>
+          <span class="ao-tabs__label">{{ t.id }}</span>
           <span v-if="t.id === 'Events' && errors && !loading" class="ao-tabs__count ao-num">{{ errors }}</span>
         </button>
       </div>
@@ -340,7 +353,7 @@ defineExpose({ focusTab })
                   v-for="(t, i) in axis.ticks.slice(0, -1)"
                   :key="t"
                   :data-last="i === axis.ticks.length - 2 || undefined"
-                  :style="{ left: pct(t * 1000) }"
+                  :style="{ left: pct(t * 1000), visibility: i % axis.every ? 'hidden' : undefined }"
                 >{{ axisLabel(t) }}</span>
               </template>
             </span>
@@ -378,7 +391,7 @@ defineExpose({ focusTab })
                 @click="focusKey.Trace = r.key; emit('open', r.agent.id)"
                 @keydown="onTraceKey($event, r)"
               >
-                <span v-if="!r.call" class="ao-trace__name" :style="{ paddingLeft: `${r.depth * 14}px` }">
+                <span v-if="!r.call" class="ao-trace__name ao-trace__name--agent" :style="{ '--d': r.depth }">
                   <button
                     type="button"
                     class="ao-trace__chev"
@@ -394,7 +407,7 @@ defineExpose({ focusTab })
                   <span class="ao-trace__title" dir="auto" :title="r.agent.name">{{ r.agent.name }}</span>
                   <AoChip v-if="r.agent.status !== 'done'" :status="r.agent.status" bare class="ml-auto" />
                 </span>
-                <span v-else class="ao-trace__name" :style="{ paddingLeft: `${(r.depth - 1) * 14 + 22}px` }">
+                <span v-else class="ao-trace__name ao-trace__name--call" :style="{ '--d': r.depth }">
                   <i class="ao-trace__sq" :data-kind="r.call.kind" />
                   <span class="ao-trace__call" :title="r.call.name">{{ r.call.name }}</span>
                   <span v-if="r.call.detail" class="ao-trace__detail" :title="r.call.detail">{{ r.call.detail }}</span>

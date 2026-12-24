@@ -48,6 +48,8 @@ All are off by default, so the demo is unchanged.
 - `lane.iconColor`: tints a one-colour lane icon, such as a GitHub or HubSpot logo. Without it, icons stay gray.
 - Lanes keep their elements when `lanes` changes, so a filtered roadmap glides lanes to their new rows and dependency lines follow. Bars only grow in for lanes that are new.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The badge icons are Lucide `activity`, `pause` and `check`, not the original's own glyphs; "Pause" is outlined rather than two solid bars (deliberate).

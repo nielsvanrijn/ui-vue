@@ -62,6 +62,8 @@ The finished state differs by 0.44 on the card in dark mode and 0.44 in light mo
   - It shows "Waiting" for 0.9 s, jumps to the first edit, plays at 18× and holds "Done" for 4.5 s. Then it loops, without a Replay button.
 - **Popover:** it now has the original's 10px radius, dark surface, shadow and scale-in. It shows the running totals ("Added 104 +44") and "Binary file changed" for binary edits.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The hover popover's layout and row spacing are our own; only its text was checked.

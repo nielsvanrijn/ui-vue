@@ -18,6 +18,8 @@ Reasoning Summary now looks frame-identical to the original in dark mode, includ
 - **Motion timing:** panels open over 360ms with a softer ease, and the fades on rows, segments and buttons are 200–240ms.
 - **Demo sequence:** like the original, each round opens with the first search already done. After about 4.5s on the finished state the card fades out over 400ms, then remounts so open panels and hover state reset.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Search is `i-hugeicons-search-01` (original draws it at 1.8, so ours is thinner); the other kind icons are the original's own drawings and stay Lucide.

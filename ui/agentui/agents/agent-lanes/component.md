@@ -48,6 +48,8 @@ Blocks sit at percentages of the track, so they render on the server and are the
 - `showZeroRunning`: keeps "0 running" in the header instead of hiding it.
 - The header now reads "1 needs you" and "2 need you".
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

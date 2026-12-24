@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import MissionControl from './MissionControl.vue'
 import type { MissionAgent, MissionEvent, MissionStatus } from './mission'
 
@@ -22,28 +23,12 @@ const S = 5 / 60
 
 const now = ref(T0)
 let timer: ReturnType<typeof setInterval> | undefined
-// Laid out at 1100px and zoomed to the preview, like the original; narrow previews keep the stacked layout at full size
-const W = 1100
-const frame = ref<HTMLElement>()
-// Start at the desktop preview's zoom so the server render matches the first frame
-const zoom = ref(846 / W)
-const fixed = ref(true)
-let ro: ResizeObserver | undefined
-function fit() {
-  const w = frame.value?.clientWidth ?? W
-  fixed.value = w >= 640
-  zoom.value = fixed.value ? Math.min(1, w / W) : 1
-}
 
 onMounted(() => {
   timer = setInterval(() => (now.value += 1000), 1000)
-  ro = new ResizeObserver(fit)
-  if (frame.value) ro.observe(frame.value)
-  fit()
 })
 onBeforeUnmount(() => {
   clearInterval(timer)
-  ro?.disconnect()
 })
 
 // Spend per second of the running agents
@@ -103,24 +88,23 @@ onBeforeUnmount(() => resets.forEach(clearTimeout))
 
 <template>
   <div class="px-6 py-10">
-    <div ref="frame" class="w-full">
-      <div :style="fixed ? { width: `${W}px`, zoom } : undefined" class="pb-1.5">
-        <MissionControl
-          :agents="agents"
-          :events="events"
-          :since="ago(45)"
-          :now="now"
-          :on-approve="a => set(a, 'running')"
-          :on-reject="a => set(a, 'stopped')"
-          :on-retry="a => set(a, 'running')"
-          :on-dismiss="a => set(a, 'done')"
-        >
-          <template #avatar="{ agent }">
-            <UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-[13px]" :class="agent.avatar === GEMINI && 'mcd-gemini'" />
-          </template>
-        </MissionControl>
-      </div>
-    </div>
+    <!-- Laid out at 1100px and zoomed to the preview, like the original; narrow previews keep the stacked layout at full size -->
+    <ZoomFrame :width="1100" :stack-below="640" class="pb-1.5">
+      <MissionControl
+        :agents="agents"
+        :events="events"
+        :since="ago(45)"
+        :now="now"
+        :on-approve="a => set(a, 'running')"
+        :on-reject="a => set(a, 'stopped')"
+        :on-retry="a => set(a, 'running')"
+        :on-dismiss="a => set(a, 'done')"
+      >
+        <template #avatar="{ agent }">
+          <UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-[13px]" :class="agent.avatar === GEMINI && 'mcd-gemini'" />
+        </template>
+      </MissionControl>
+    </ZoomFrame>
   </div>
 </template>
 

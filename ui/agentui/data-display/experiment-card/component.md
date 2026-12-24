@@ -40,6 +40,8 @@ Experiment Card now looks frame-identical to the original in dark mode, and the 
   - **Pick:** the picked row gets a blue tint and hairline. Its badge fills with the variant colour and the letter cross-fades to a check.
 - **Demo:** it now loops like the original, one step every 2.2s: open, Revenue, Bounce, Conversion, close. The stage keeps a 320px-high box with the card at the top.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The lead chip's trend icon is lucide's; the original's is slightly smaller and bolder.

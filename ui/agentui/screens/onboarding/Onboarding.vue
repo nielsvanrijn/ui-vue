@@ -199,7 +199,7 @@ onBeforeUnmount(() => {
               </span>
               <span class="text-xs leading-[inherit] text-(--as-muted)"><span :key="count" class="onb-num text-(--as-ink)">{{ count }}</span> of 4 done</span>
             </div>
-            <ol class="grid gap-px">
+            <ol class="onb-steps grid gap-px">
               <li v-for="(s, i) in STEPS" :key="s.title">
                 <button
                   type="button"
@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
               </li>
             </ol>
           </div>
-          <button type="button" class="flex items-center gap-2.5 rounded-xl p-2 text-left hover:bg-(--as-hover)">
+          <button type="button" class="onb-help flex items-center gap-2.5 rounded-xl p-2 text-left hover:bg-(--as-hover)">
             <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-(--as-chip) text-(--as-text)">
               <UIcon name="i-hugeicons-customer-support" class="size-[15px]" />
             </span>
@@ -278,7 +278,7 @@ onBeforeUnmount(() => {
                 <p class="onb-text">Your agents can read from and act in the apps you connect. Change this anytime.</p>
               </div>
               <ul class="as-card grid rounded-xl py-1">
-                <li v-for="(tool, i) in TOOLS" :key="tool.id" class="onb-rise flex h-14 items-center gap-3 px-3.5" :class="i ? 'shadow-[inset_0_1px_0_var(--as-line-soft)]' : ''" :style="{ animationDelay: `${i * 30}ms` }">
+                <li v-for="(tool, i) in TOOLS" :key="tool.id" class="onb-rise flex min-h-14 items-center gap-3 px-3.5 py-2" :class="i ? 'shadow-[inset_0_1px_0_var(--as-line-soft)]' : ''" :style="{ animationDelay: `${i * 30}ms` }">
                   <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-white shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.12),0_1px_1.5px_rgba(0,0,0,0.08)]">
                     <UIcon :name="tool.logo" class="size-4" :class="tool.tint" />
                   </span>
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
                       {{ tool.name }}
                       <span v-if="values.tools.includes(tool.id)" class="onb-fade rounded-md bg-success/10 px-[7px] py-px text-[11.5px]/4 font-normal text-success">Connected</span>
                     </span>
-                    <span class="truncate text-[12.5px]/[18px] text-(--as-muted)">{{ tool.text }}</span>
+                    <span class="text-[12.5px]/[18px] text-(--as-muted)">{{ tool.text }}</span>
                   </span>
                   <Switch :model-value="values.tools.includes(tool.id)" :aria-label="`Connect ${tool.name}`" @update:model-value="toggleTool(tool.id, $event)" />
                 </li>
@@ -465,11 +465,31 @@ onBeforeUnmount(() => {
 @container (max-width: 980px) {
   .onb {
     grid-template-columns: minmax(0, 600px);
-    padding: 16px 24px 48px;
+    row-gap: 28px;
+    padding: 12px 32px 48px;
   }
   .onb-aside {
     position: static;
     padding-top: 0;
+  }
+  .onb-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .onb-help {
+    display: none;
+  }
+}
+/* The shell's tight layout (600px viewport) */
+@container (max-width: 586px) {
+  .onb {
+    padding: 8px 16px 48px;
+  }
+  .onb .onb-title {
+    font-size: 20px;
+    line-height: 26px;
+  }
+  .onb-steps {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .onb-kicker {

@@ -26,6 +26,9 @@ Motion was compared as frame sequences in dark and light: the entrance (key figu
 
 The chart axes read 3k / 1.5k and $160 / $80 like the original (`TrendChart`'s `TREND_STEPS_FINE` in ChartCard), and the key-figure bars are 5.5px wide (`barWidth`).
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the header wraps, the rows stack and the stats go two by two at the same widths.
+
 ## Open points
 
 None known.
+- Below 640px the stat cards stack their value and bars, while the original keeps them side by side; StatCard switches on the viewport, not its own width.

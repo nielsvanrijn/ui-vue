@@ -3,7 +3,25 @@ import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { StageMeta } from '../../ui/types'
 
 const props = defineProps<StageMeta>()
-const vars = computed(() => ({ '--stage-h': `${props.height ?? 520}px`, '--stage-pad': props.padding ?? (props.block ? '0px' : '45px') }))
+// The original's preview has four widths: desktop, up to 860px (blocks get a 28px top band), 641–760px
+// (per item) and up to 640px (per item, 52px 16px and 400px tall by default)
+function sides(pad: string) {
+  const [t = '0px', r = t, b = t, l = r] = pad.trim().split(/\s+/)
+  return [t, r, b, l]
+}
+const vars = computed(() => {
+  const h = props.height ?? 520
+  const pad = props.padding ?? (props.block ? '0px' : '45px')
+  const narrow = props.block && !props.padding ? '28px 0px 0px' : pad
+  const tablet = { height: props.tablet?.height ?? h, padding: props.tablet?.padding ?? narrow }
+  const phone = props.block
+    ? { height: props.phone?.height ?? tablet.height, padding: props.phone?.padding ?? tablet.padding }
+    : { height: props.phone?.height ?? 400, padding: props.phone?.padding ?? '52px 16px' }
+  const out: Record<string, string> = { '--stage-h': `${h}px`, '--stage-h-t': `${tablet.height}px`, '--stage-h-p': `${phone.height}px` }
+  for (const [tier, value] of [['d', pad], ['n', narrow], ['t', tablet.padding], ['p', phone.padding]] as const)
+    sides(value).forEach((v, i) => { out[`--dst-${tier}${'trbl'[i]}`] = v })
+  return out
+})
 
 // The docs layout and centring can put the stage and the demo on fractional pixels, which blurs text
 // and hairlines. Nudge both onto whole pixels with layout offsets (a transform would resample and blur).
@@ -38,13 +56,13 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <!-- Like the original's preview: 520px tall and 45px padding unless the item sets its own (from sm up; blocks
-       have none), and an inset ring that takes no room and that artwork bleeding to the edge paints over.
-       Demos that bleed to the edge use -m-6 sm:-m-[45px]. -->
+  <!-- Like the original's preview: 520px tall and 45px padding unless the item sets its own (blocks have none),
+       and an inset ring that takes no room and that artwork bleeding to the edge paints over.
+       Demos that bleed to the edge put `stage-bleed` on their root. -->
   <div
     ref="stage"
-    class="relative isolate grid min-h-[400px] overflow-hidden rounded-[18px] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] sm:min-h-(--stage-h) sm:p-(--stage-pad)"
-    :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'sm:h-(--stage-h)', block ? 'p-(--stage-pad)' : 'p-6']"
+    class="dst relative isolate grid min-h-(--stage-h-p) overflow-hidden rounded-[18px] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] min-[641px]:min-h-(--stage-h-t) min-[761px]:min-h-(--stage-h)"
+    :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'min-[641px]:h-(--stage-h-t) min-[761px]:h-(--stage-h)']"
     :style="vars"
   >
     <div ref="content" class="relative w-[round(down,100%,2px)] min-w-0">
@@ -52,3 +70,11 @@ onBeforeUnmount(() => observer?.disconnect())
     </div>
   </div>
 </template>
+
+<style>
+.dst { --dst-t: var(--dst-pt); --dst-r: var(--dst-pr); --dst-b: var(--dst-pb); --dst-l: var(--dst-pl); padding: var(--dst-t) var(--dst-r) var(--dst-b) var(--dst-l); }
+@media (min-width: 641px) { .dst { --dst-t: var(--dst-tt); --dst-r: var(--dst-tr); --dst-b: var(--dst-tb); --dst-l: var(--dst-tl); } }
+@media (min-width: 761px) { .dst { --dst-t: var(--dst-nt); --dst-r: var(--dst-nr); --dst-b: var(--dst-nb); --dst-l: var(--dst-nl); } }
+@media (min-width: 861px) { .dst { --dst-t: var(--dst-dt); --dst-r: var(--dst-dr); --dst-b: var(--dst-db); --dst-l: var(--dst-dl); } }
+.dst .stage-bleed { margin: calc(-1 * var(--dst-t)) calc(-1 * var(--dst-r)) calc(-1 * var(--dst-b)) calc(-1 * var(--dst-l)); }
+</style>

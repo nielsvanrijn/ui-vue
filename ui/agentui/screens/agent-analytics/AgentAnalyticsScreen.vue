@@ -220,11 +220,23 @@ onMounted(() => {
   watch([segEl, range], measureSeg, { flush: 'post', immediate: true })
 })
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
+
+// The original's phone layout follows the shell's width (600px and below)
+const root = useTemplateRef<HTMLElement>('root')
+const phone = ref(false)
+let shellRo: ResizeObserver | undefined
+onMounted(() => {
+  const shell = root.value?.closest('.as-root')
+  if (!shell) return
+  shellRo = new ResizeObserver(([e]) => (phone.value = !!e && e.contentRect.width <= 600))
+  shellRo.observe(shell)
+})
+onBeforeUnmount(() => shellRo?.disconnect())
 </script>
 
 <template>
   <AppShell active="Model usage" :workspace="workspace" :user="user" :nav="NAV" @navigate="emit('navigate', $event)">
-    <div class="aan" :aria-busy="loading || undefined">
+    <div ref="root" class="aan" :aria-busy="loading || undefined" :data-phone="phone || undefined">
       <header>
         <span ref="menuAnchor" class="relative flex">
           <button
@@ -591,10 +603,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   flex: 1;
   gap: 20px;
   min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .aan-tabs button {
   position: relative;
+  flex: none;
   height: 40px;
+  white-space: nowrap;
   color: var(--as-muted);
   outline: none;
   transition: color 0.14s ease;
@@ -631,9 +647,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 }
 .aan-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  height: 28px;
+  min-height: 28px;
 }
 .aan-seg {
   position: relative;
@@ -644,6 +661,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
   position: relative;
   z-index: 1;
   height: 28px;
+  white-space: nowrap;
   padding: 0 10px;
   border-radius: 6px;
   color: var(--as-muted);
@@ -895,16 +913,39 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer))
 .aan-last {
   color: var(--as-muted);
 }
-@container (max-width: 860px) {
-  .aan-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+@container (max-width: 766px) {
   .aan-row {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 76px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 70px;
   }
   .aan-row > :nth-child(n + 5) {
     display: none;
   }
+}
+/* Narrow shell: room for the open-sidebar button on top, two KPIs a row, four columns */
+.as-root[data-narrow] .aan {
+  padding-top: 56px;
+}
+.as-root[data-narrow] .aan-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.as-root[data-narrow] .aan-row {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 70px;
+}
+.as-root[data-narrow] .aan-row > :nth-child(n + 5) {
+  display: none;
+}
+.as-root[data-narrow] .aan[data-phone] {
+  gap: 12px;
+  padding: 52px 12px 20px;
+}
+.as-root[data-narrow] .aan[data-phone] .aan-chart {
+  padding: 8px 4px 4px 0;
+}
+.as-root[data-narrow] .aan[data-phone] .aan-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.as-root[data-narrow] .aan[data-phone] .aan-row > :nth-child(n + 4) {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .aan-meter i,

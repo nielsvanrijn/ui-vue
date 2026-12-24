@@ -58,6 +58,8 @@ In dark mode the frames now match the original. The final average diff over 150 
   - `PipeLogo.plate`: a fill colour behind a brand mark's cut-outs
   - `KINDS[].iconClass`
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The step icons are Lucide stand-ins for the original's own glyphs: Route (rotated `split`) has diagonal arrowheads, and the tick and pause differ slightly.

@@ -23,6 +23,8 @@ A frosted white cloud with eyes cut out of it, on a coloured sky. The sky shines
 
 Ported from the original's MIT source. Compared with dark and light screenshots of its preview. The demo fills the stage with the sky and the cloud is at most 380 px or 78% wide, as on the original's page. Cloud, eyes, shine, halo and sky match. The float and breathing were sampled over time against the original (same curve and period); glances and blinks are random on both sides.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 None.

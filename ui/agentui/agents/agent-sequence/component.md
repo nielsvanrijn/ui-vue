@@ -21,6 +21,8 @@ The leftover diff is mostly the moving parts being at a different point in their
 
 **Limits:** the "N working" colour was later measured on the original (light `rgb(0 109 203 / .95)`, dark `#6cbcff`). Our recordings use a 1401px viewport, because at 1400 our page puts the component half a pixel off.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

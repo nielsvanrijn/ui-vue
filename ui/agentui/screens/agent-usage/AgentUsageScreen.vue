@@ -130,7 +130,9 @@ const todayPt = computed(() => [cx(today.value - 1), cy(spent.value)] as const)
 const forecastPath = computed(() => `M${todayPt.value[0].toFixed(1)},${todayPt.value[1].toFixed(1)}L${cx(props.daysInMonth - 1).toFixed(1)},${cy(forecast.value).toFixed(1)}`)
 const ticks = computed(() => {
   const n = props.daysInMonth
-  return [1, 8, 15, Math.round(n * 0.77), n].map((d, i, all) => ({ d, x: cx(d - 1), anchor: i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle' }))
+  // A narrow chart keeps only the first, middle and last day
+  const days = width.value < 560 ? [1, 15, n] : [1, 8, 15, Math.round(n * 0.77), n]
+  return days.map((d, i, all) => ({ d, x: cx(d - 1), anchor: i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle' }))
 })
 const chartLabel = computed(() => [
   `Spend this month, day by day: ${fmt(spent.value)} by ${dayName(today.value)}`,
@@ -270,7 +272,7 @@ onBeforeUnmount(() => {
     @navigate="emit('navigate', $event)"
   >
     <div class="agu @container flex h-full min-h-0 flex-col">
-      <header class="agu-head flex h-12 shrink-0 items-center gap-2.5 pr-3 pl-5">
+      <header class="agu-head flex h-12 shrink-0 items-center gap-2.5 pr-[calc(12px+var(--as-trail,0px))] pl-5">
         <h1 class="m-0 text-[13px]/5 font-medium text-(--as-ink)">
           {{ L.usage }}
         </h1>
@@ -281,7 +283,7 @@ onBeforeUnmount(() => {
       </p>
 
       <div class="min-h-0 flex-1 overflow-auto">
-        <div class="mx-auto grid max-w-[720px] gap-7 px-6 pt-6 pb-12">
+        <div class="agu-body mx-auto grid max-w-[720px] grid-cols-[minmax(0,1fr)] gap-7 px-6 pt-6 pb-12">
           <EmptyState v-if="empty && !loading" title="Nothing spent yet" text="What your agent spends shows up here as soon as it runs." icon="i-hugeicons-analytics-01" class="agu-empty">
             <template #action>
               <Button size="sm" variant="secondary" icon="i-hugeicons-add-01" @click="emit('navigate', 'Tasks')">
@@ -335,7 +337,7 @@ onBeforeUnmount(() => {
                 @pointerleave="focusDay = null"
                 @blur="focusDay = null"
               >
-                <svg :width="width" :height="CHART_H" :viewBox="`0 0 ${width} ${CHART_H}`" aria-hidden="true" class="block overflow-visible">
+                <svg :width="width" :height="CHART_H" :viewBox="`0 0 ${width} ${CHART_H}`" aria-hidden="true" class="absolute top-0 left-0 block overflow-visible">
                   <defs>
                     <linearGradient id="agu-fill" x1="0" x2="0" y1="0" y2="1">
                       <stop offset="0" stop-color="var(--agu-line)" stop-opacity="0.16" />
@@ -682,7 +684,9 @@ onBeforeUnmount(() => {
   .agu-area, .agu-curve, .agu-forecast, .agu-pulse, .agu-bar > span, .agu-chip { animation: none; }
   .agu-now, .agu-dbar, .agu-bar > span, .agu-seg__fill { transition: none; }
 }
+.as-root[data-narrow] .agu-head { padding-left: 46px; }
 @container (max-width: 620px) {
+  .agu-body { gap: 24px; padding: 16px 16px 40px; }
   .agu-stats { grid-template-columns: repeat(2, 1fr); }
   .agu-stats > div:nth-child(3) { box-shadow: inset 0 0.5px 0 0 var(--as-line); }
   .agu-stats > div:nth-child(4) { box-shadow: inset 0.5px 0.5px 0 0 var(--as-line); }

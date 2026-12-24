@@ -33,6 +33,8 @@ Source Map now looks frame-identical to the original in dark mode. The light-mod
   - The dashed border on a looked-up chip is 21% white, not 24%.
   - The pause bars have 1.2 corners.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - Icons: the original's CRM glyph has a smaller head and shoulders than `i-lucide-user-round`, and its PDF page has two text lines and a faint fold.

@@ -28,5 +28,7 @@ Agent State Machine now matches the original frame for frame in dark mode. Acros
 
 To get the same box size in the recordings, the recorder caps our wrapper at 804px wide in the page.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 

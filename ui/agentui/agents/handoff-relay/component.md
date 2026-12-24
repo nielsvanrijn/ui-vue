@@ -41,6 +41,8 @@ Handoff Relay now matches the original frame for frame in dark mode, and the lig
   - Drive is `i-simple-icons-googledrive` in `#1fa463`.
 - **Demo costs:** the per-step costs now follow the original's running total ($0.05, $0.09, $0.13 … $0.37).
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The restart and Replay icons are Lucide `rotate-ccw`; the original's arrow is slightly different and thinner (1.8).

@@ -21,6 +21,8 @@ Usage Meter now looks frame-identical to the original in dark mode. Final averag
   - The button's nudge is now a scale from 0.94 to 1.04 and back to 1.
   - Text that swaps (status, button label, per-day readout) fades in with a 2px blur. The per-day readout takes 220ms.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - Mid-transition frames differ a little (bar rise, the button label while it turns solid).

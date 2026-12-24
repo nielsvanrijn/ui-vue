@@ -379,7 +379,7 @@ function tryExample() {
           </EmptyState>
         </div>
 
-        <div v-else class="grid gap-[22px] px-5 pt-2 pb-10">
+        <div v-else class="agd-body grid gap-[22px] px-5 pt-2 pb-10">
           <!-- Checks in the last hour -->
           <section class="grid gap-2.5 px-2.5" aria-label="Checked in the last hour">
             <template v-if="loading">
@@ -416,7 +416,7 @@ function tryExample() {
           <!-- Rules -->
           <section class="grid" aria-label="Rules">
             <div class="agd-cols h-7 items-center pr-14 pl-2.5 text-[11.5px] text-(--as-faint)" aria-hidden="true">
-              <span>Rule</span><span class="agd-agents-col">Agents</span><span>Last 60s</span><span class="text-right">Last hour</span><span>Action</span>
+              <span class="agd-c-label">Rule</span><span class="agd-agents-col">Agents</span><span class="agd-c-lane">Last 60s</span><span class="agd-c-hour text-right">Last hour</span><span class="agd-c-action">Action</span>
             </div>
             <ul v-if="loading" class="m-0 grid list-none p-0" aria-busy="true" aria-label="Loading rules">
               <li v-for="i in 6" :key="i" class="agd-li relative flex h-14 items-center">
@@ -449,13 +449,13 @@ function tryExample() {
                   @focus="activeRow = i"
                   @keydown="onRowsKey($event, 'row')"
                 >
-                  <span class="agd-dim flex min-w-0 items-center gap-2.5">
+                  <span class="agd-dim agd-c-label flex min-w-0 items-center gap-2.5">
                     <span class="agd-tile grid size-[22px] shrink-0 place-items-center rounded-md" :data-action="r.mode === 'monitor' ? 'monitor' : r.action">
                       <UIcon :name="ACTION_ICON[r.mode === 'monitor' ? 'monitor' : r.action]" class="size-[13px]" />
                     </span>
                     <span class="grid min-w-0 gap-px">
                       <span class="truncate leading-[18px] font-medium text-(--as-ink)" dir="auto" :title="r.name">{{ r.name }}</span>
-                      <span class="truncate text-xs/4 text-(--as-muted)" dir="auto" :title="r.description">{{ r.description }}</span>
+                      <span class="agd-desc truncate text-xs/4 text-(--as-muted)" dir="auto" :title="r.description">{{ r.description }}</span>
                     </span>
                   </span>
                   <span class="agd-agents-col agd-dim flex h-[18px] items-center" :title="r.agents.map(a => agentOf(a)?.name ?? 'Removed agent').join(', ')">
@@ -477,8 +477,8 @@ function tryExample() {
                       @click.stop="openHit(d.hit)"
                     />
                   </span>
-                  <span class="agd-dim text-right text-(--as-ink) tabular-nums">{{ hourCount[r.id] }}</span>
-                  <span class="agd-dim">
+                  <span class="agd-dim agd-c-hour text-right text-(--as-ink) tabular-nums">{{ hourCount[r.id] }}</span>
+                  <span class="agd-dim agd-c-action">
                     <span class="agd-badge inline-flex h-5 items-center rounded-md px-[7px] text-[11.5px] font-medium" :data-action="r.mode === 'monitor' ? 'monitor' : r.action">{{ r.mode === 'monitor' ? 'Monitor' : ACTION_LABEL[r.action] }}</span>
                   </span>
                 </button>
@@ -686,7 +686,7 @@ function tryExample() {
   --agd-amber-soft: rgba(255, 178, 36, 0.14);
   --agd-green: #5fc88a;
 }
-.agd-cols { display: grid; grid-template-columns: 256px 72px 168px 64px 76px; column-gap: 16px; }
+.agd-cols { display: grid; grid-template-columns: minmax(0, 1fr) 72px 168px 64px 76px; column-gap: 16px; }
 .agd-ring:focus { outline: none; }
 .agd-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 .agd-btn { background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-shadow-card); }
@@ -787,7 +787,22 @@ function tryExample() {
   .agd-dot, .agd-seg, .agd-live-dot::after, .agd-tip, .agd-catch, .agd-wait, .agd-result, .agd-modes-fill { animation: none !important; transition: none !important; }
 }
 @container (max-width: 760px) {
-  .agd-cols { grid-template-columns: minmax(0, 1fr) 168px 64px 76px; }
+  .agd-cols { grid-template-columns: minmax(0, 1fr) 120px 48px 76px; }
   .agd-agents-col { display: none; }
 }
+/* Narrow page: name over its lane, the action beside both, no description or count */
+@container (max-width: 552px) {
+  .agd-cols { grid-template-columns: minmax(0, 1fr) 64px; grid-template-areas: "label action" "lane action"; column-gap: 10px; }
+  .agd-c-label { grid-area: label; }
+  .agd-c-action { grid-area: action; }
+  .agd-c-hour, .agd-desc, div.agd-cols > .agd-c-lane { display: none; }
+  .agd-row .agd-lane { grid-area: lane; height: 12px; margin-left: 32px; }
+  .agd-row .agd-lane .agd-dot { top: 3px; }
+  .agd-li, .agd-row { height: 64px; }
+  .agd-row { align-content: center; row-gap: 7px; }
+  .agd-body { padding-inline: 12px; }
+  .agd-li > span:last-child { width: 52px; }
+  div.agd-cols { grid-template-areas: "label action"; padding-right: 52px; }
+}
+.as-root[data-narrow] .agd-head { padding: 0 calc(12px + var(--as-trail, 0px)) 0 calc(20px + var(--as-lead, 0px)); }
 </style>

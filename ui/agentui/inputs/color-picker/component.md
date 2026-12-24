@@ -16,6 +16,8 @@ The component itself (button, card, area, sliders, hex field, presets) already m
 - **Text colours:** the subtitle and footer line used `text-muted`, and "2m" used `text-dimmed`. They now use the original's translucent black and white values.
 - **Presets:** four values differed: Sky `#1ab0f0` is now Cyan `#14b3f0`, Green is `#5fc88a`, Orange is `#f28a2e`, and Pink is `#ee3e9e`.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared with the live page: dragging the area and sliders, preset and button hover, focus rings, an invalid hex, `alpha`, `side="top"`, the `sm` size and touch sizes.

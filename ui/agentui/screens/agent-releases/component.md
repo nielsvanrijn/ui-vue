@@ -28,8 +28,9 @@ The bar steps from share to share with a sweeping sheen and a pulsing leading ed
 
 Compared at 1440×900 with the original in dark and light, including loading and empty, Pause / Resume, Promote to 100 % and Finish (the live version retires) and a rolled-back release. Motion was compared frame by frame (entrance, sheen and glow, step timing, toasts, panel switch) in dark and light.
 
+Narrow widths (390, 768, 1024) were compared too: the bar makes room for the shell's buttons, below 640px of page the rollout buttons move under the title, and below 512px Pause is icon-only, the padding and metric columns tighten and release rows show status above the time.
+
 ## Open points
 
 - With your own `releases`, Promote / Pause / Roll back change a local copy and emit; it doesn't step on its own (pass `nextStepAt` for the countdown).
-- The phone layout (buttons on their own row, status beside the summary) is reduced to dropping the gate and author columns below 700px (narrow-layout round).
 - No New release form: the button only emits.

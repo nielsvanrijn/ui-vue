@@ -42,6 +42,8 @@ Fan-out Grid now looks frame-identical to the original in dark mode, and the lig
 
 Layout, sizes, fonts and the dark-mode colours were already identical: every measured box and computed colour matches.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The per-task spend isn't observable on the original, only the total; the demo shares the total by work done (deliberate sample data).

@@ -292,7 +292,8 @@ watch(() => byId.value, (map) => {
         <svg class="rct-spin size-2.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="3" stroke-opacity=".25" /><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
         Investigating
       </span>
-      <span class="min-w-[156px] text-right text-xs/4 text-(--rct-muted) tabular-nums">
+      <span v-if="isList" class="text-right text-xs/4 text-(--rct-muted) tabular-nums">{{ ruledOut }}/{{ hypotheses.length }} ruled out</span>
+      <span v-else class="min-w-[156px] text-right text-xs/4 text-(--rct-muted) tabular-nums">
         {{ hypotheses.length }} {{ hypotheses.length === 1 ? 'hypothesis' : 'hypotheses' }} · {{ ruledOut }} ruled out
       </span>
     </header>

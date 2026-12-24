@@ -42,6 +42,8 @@ The highest-diff frames are mid-transition frames that the 10 fps sampling caugh
 - **Light card shadow:** no change needed. The card and "New chat" button shadows compute identically to theirs, and the light screenshot pair has a mean diff of 2.6.
 - **Not changed:** their Compact icon is a custom SVG (two arrows pointing at a solid line). No lucide icon draws that, so I kept `i-lucide-fold-vertical`, whose middle line is dashed. That's a tiny difference at 12px.
 
+Narrow widths compared with the original inside Live Session: a `--cw-columns` custom property lets a narrow card draw fewer columns (Live Session uses 20 below 360px).
+
 ## Open points
 
 - The Compact icon (`i-lucide-fold-vertical`) has a dashed middle line; the original's is solid, and no installed glyph has a solid one.

@@ -172,7 +172,7 @@ defineExpose({ decide })
 </script>
 
 <template>
-  <div class="gates grid w-full max-w-[560px] text-[13px] leading-5 text-(--g-text)">
+  <div class="gates grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)] text-[13px] leading-5 text-(--g-text)">
     <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
 
     <!-- Summary -->
@@ -226,7 +226,7 @@ defineExpose({ decide })
         ref="stack"
         role="group"
         :aria-label="open.length ? `${open.length} ${open.length === 1 ? 'request waits' : 'requests wait'} – on top: ${top?.action}` : 'No requests'"
-        class="grid h-[360px] pt-[22px]"
+        class="grid h-[360px] grid-cols-[minmax(0,1fr)] pt-[22px]"
         @keydown="onStackKey"
       >
         <button

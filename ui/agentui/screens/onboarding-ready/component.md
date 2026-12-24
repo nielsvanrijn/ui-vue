@@ -26,6 +26,8 @@ The summary is a `dl`; each Edit button names its row ("Edit voice"). Long answe
 
 Dark and light at 1440 × 900 with `autoFocus`: mean grey difference 0.15 in both. The coming alive was compared as a frame sequence in dark and light: 1.3s after load, with the numbers in a 90ms stagger and a pulsing dot before Live.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view through the shared frame in onboarding-website.
+
 ## Open points
 
 - None known.

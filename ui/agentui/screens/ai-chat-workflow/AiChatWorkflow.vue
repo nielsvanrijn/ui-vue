@@ -489,6 +489,7 @@ function isBlock(m: PaneMessage, b: string) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   height: 100%;
+  container: caw-work / inline-size;
 }
 .caw-split--logs {
   right: 0;

@@ -36,6 +36,8 @@ Root Cause Tree now looks frame-identical to the original in dark mode. The ligh
 - **Demo:** the script now matches the original's loop. It lasts 22.5 s, and the first check starts 1.8 s after a reset. Each check takes 1.8 s, with 0.9 s between checks. Before, it lasted 22.9 s, the first check started at 2.2 s, and one gap was 0.8 s.
 - **Accessibility label:** the failure card's label no longer counts the hypotheses below it, and it says "investigating" only while a check is running.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; in the list layout the header sums up as "0/5 ruled out" like the original's, so it fits a phone.
+
 ## Open points
 
 - Icons: database and alert are the original's Hugeicons drawn at 2 there (ours thinner); the terminal glyph is a little squarer and the Stripe "S" smaller in its tile.

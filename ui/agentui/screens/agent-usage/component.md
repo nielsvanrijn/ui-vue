@@ -32,6 +32,8 @@ The demo plays a run every 3.4 s, cycling through five sample runs (`SAMPLE_RUNS
 
 Compared at 1440×900 with the original's full page in dark and light, plus Loading, Empty, Models and the day reading on the curve. Motion was compared as frame sequences in dark and light: the load, a run's moment (paused and seeked) and switching to Models.
 
+Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+
 ## Open points
 
 - Which model each sample run belongs to is a guess; the Models view's amounts and colours match the original's at rest.

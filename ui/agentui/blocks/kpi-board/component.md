@@ -27,3 +27,5 @@ The overview's three gridlines come from `TrendChart`'s `gridlines` option with 
 Differences:
 - Sparklines fill a little more height: `TrendChart` pads its domain differently.
 - Numbers roll from 0 once the page has hydrated (StatCard renders 0 on the server), so on a slow load they sit at 0 a moment longer than on the original.
+
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show it at full size with a 96px top band on phones, and the stacked focus chart is 64px tall like the original's..

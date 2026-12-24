@@ -61,11 +61,11 @@ function openChat(c: ShellChat) {
         <span :class="!hello && 'invisible'">{{ hello || 'Hello' }}</span>
       </template>
       <template #below="{ ask }">
-        <div class="flex max-w-[610px] flex-wrap justify-center gap-x-2 gap-y-[7px]" :aria-busy="loading || undefined">
+        <div class="ash-chips flex max-w-[610px] flex-wrap justify-center gap-x-2 gap-y-[7px]" :aria-busy="loading || undefined">
           <template v-if="loading">
-            <Skeleton v-for="(q, i) in QUICK_PROMPTS" :key="q.label" :width="[140, 128, 140, 104, 124, 116, 112][i]" :height="32" :radius="16" />
+            <Skeleton v-for="(q, i) in QUICK_PROMPTS" :key="q.label" class="ash-chip-skel" :data-i="i" :width="[140, 128, 140, 104, 124, 116, 112][i]" :height="32" :radius="16" />
           </template>
-          <button v-for="q in QUICK_PROMPTS" v-else :key="q.label" type="button" class="ash-chip" :title="q.label" @click="ask(q.label)">
+          <button v-for="(q, i) in QUICK_PROMPTS" v-else :key="q.label" type="button" class="ash-chip" :data-i="i" :title="q.label" @click="ask(q.label)">
             <UIcon :name="q.icon" class="size-[15px] shrink-0" />
             <span class="truncate">{{ q.label }}</span>
           </button>
@@ -91,5 +91,24 @@ function openChat(c: ShellChat) {
 .ash-chip:hover {
   background: var(--as-chip);
   color: var(--as-ink);
+}
+/* Narrower pages show fewer quick prompts */
+@container ascst (max-width: 696px) {
+  .ash-chips {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-items: center;
+  }
+  :is(.ash-chip, .ash-chip-skel)[data-i="6"] {
+    display: none;
+  }
+}
+@container ascst (max-width: 484px) {
+  .ash-chips {
+    grid-template-columns: repeat(2, auto);
+  }
+  :is(.ash-chip, .ash-chip-skel):is([data-i="4"], [data-i="5"]) {
+    display: none;
+  }
 }
 </style>

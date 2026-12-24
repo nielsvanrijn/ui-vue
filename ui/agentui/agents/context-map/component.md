@@ -48,6 +48,8 @@ The remaining worst frames (136–139) fall in the compaction squeeze, which onl
 
 **Light mode:** the static pair matches in colours, borders, badge and layout. Ours is about a second further into the demo in that shot (81% vs 92%), which is load-timing only.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The red threshold (96%) is inferred from the original showing amber at 95% and red at 96%.

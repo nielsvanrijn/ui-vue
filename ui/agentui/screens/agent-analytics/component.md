@@ -40,4 +40,4 @@ Compared at 1440 × 900 in dark and light with the original's full-screen page, 
 ## Open points
 
 - Custom switches to a fixed 21-day sample, as the original's preview does; there is no date picker.
-- The phone layout from the docs (model, runs and tokens only) isn't built; below 860px the figures go two by two and the table drops success and last used (narrow-layout round).
+- Narrow widths (390, 768, 1024) were compared: in a narrow shell the figures go two by two and the table keeps four columns; with the shell at 600px or less it shows model, runs and tokens. No differences known beyond the ones above.

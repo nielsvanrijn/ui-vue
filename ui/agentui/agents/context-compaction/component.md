@@ -68,6 +68,8 @@ Things I checked that already match: the bar growth curve, the percentage and to
 
 **Icons (Hugeicons pass):** the row icons now use the original's Hugeicons: `settings-02` (system), `wrench-01` (tools), `computer-terminal-01` (tool, and read_file in the demo), `layers-01` (summary), and in the demo `search-01`, `test-tube-01` and `pencil-edit-02`. The app chips in the tools popover are unchanged.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Ours ran about 0.4 s ahead of the original in the recording, so a few frames catch the list mid-scroll; not yet traced to the demo or to page load.

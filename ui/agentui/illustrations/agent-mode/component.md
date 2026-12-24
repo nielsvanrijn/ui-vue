@@ -18,6 +18,8 @@ Fills its box (at least 320 × 400). The composer is always wider than the box a
 
 Rendered DOM and computed styles idle and hovered, in light and dark (composer geometry, padding, radius, shadows, placeholder sizes, pill states, pixel colours, cursor rest offset and press timing, gradient layers and their drift keyframes), and screenshots of idle and on states in both themes. The hover and leave timeline was compared frame by frame in dark and light (all animations and transitions paused at the same times), which set the placeholder and pill delays to the original's 720 / 760 / 700ms.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The middle background layer is drawn with gradients instead of the original's blurred bitmap, so the bottom blobs differ a little.

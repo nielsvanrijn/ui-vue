@@ -19,6 +19,8 @@ The demo chips use real brand icons from Iconify instead of hand-drawn marks; up
 
 `BrandMark.vue` was removed; the demo passes these names in each chip's `icon` field.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 None known.

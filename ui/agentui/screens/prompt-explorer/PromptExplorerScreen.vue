@@ -170,7 +170,7 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
             {{ title }}
           </template>
           <template v-else>
-            Explore what people are<br>prompting ChatGPT
+            Explore what people are <br class="pex-title__br">prompting ChatGPT
           </template>
         </h2>
         <div class="pex-box" :data-open="listOpen || undefined">
@@ -403,6 +403,7 @@ const kwLabel = (k: PexKeyword) => `${k.text}, ${short(k.volume)} prompts a mont
   position: relative;
   isolation: isolate;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 28px;
   padding: 72px 24px 88px;
@@ -860,6 +861,47 @@ button.pex-kw:hover {
   }
   .pex-res > :nth-child(n + 4) {
     display: none;
+  }
+}
+.as-root[data-narrow] .pex {
+  padding-top: 56px;
+}
+/* Phone widths: the .pex padding and gap shrink by 4px, set through its children */
+@container (max-width: 522px) {
+  .pex > * {
+    margin-inline: -4px;
+  }
+  .pex > * + * {
+    margin-top: -4px;
+  }
+  .pex > :last-child {
+    margin-bottom: -8px;
+  }
+  .pex-hero {
+    gap: 22px;
+    padding: 40px 12px 16px;
+  }
+  .pex-title {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .pex-title__br {
+    display: none;
+  }
+  .pex-field {
+    font-size: 16px;
+  }
+  .pex-bar {
+    gap: 8px;
+  }
+  .pex-kw[data-spark] {
+    grid-template-columns: minmax(0, 1fr) 72px 52px;
+  }
+  .pex-spark {
+    display: none;
+  }
+  .pex-col {
+    padding: 14px 14px 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

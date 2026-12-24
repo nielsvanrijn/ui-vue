@@ -45,6 +45,8 @@ Read from the original's `getAnimations()` and compared as paused frames in dark
 - **Bar grow:** 700ms on the same curve, each bar 18ms after the one before.
 - **Hover:** the guide, dots and tooltip glide 90ms ease-out. The tooltip flips past the middle through `translate` (180ms), so it slides across instead of jumping. It fades out with its last point still in it, also when the `tooltip` prop turns false while it shows (Revenue Chat while dragging).
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Two quirks of the original are not copied: no hover when the pointer jumps straight between sparklines, and a stale light-mode tooltip after a programmatic tab switch.

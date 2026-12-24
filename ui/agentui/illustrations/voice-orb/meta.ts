@@ -6,5 +6,5 @@ export default {
   category: 'Illustrations',
   group: 'Product scenes',
   tier: 'pro',
-  stage: { height: 480 },
+  stage: { height: 480, tablet: { height: 0, padding: '120px 16px 24px' }, phone: { padding: '120px 16px 24px' } },
 } satisfies ComponentMeta

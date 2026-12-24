@@ -512,7 +512,7 @@ const hint = computed(() => (phase.value === 'then' ? 'then' : phase.value === '
                 <!-- A follow-up -->
                 <div v-if="o.next" class="dct-fu" :data-awake="awake(i) || undefined">
                   <div :ref="el => setLeaf(el, i)" class="dct-fq" :data-awake="awake(i) || undefined">
-                    {{ o.next.question }}
+                    {{ o.next.question }}<span class="dct-fq-count"> {{ o.next.options.length }} options</span>
                   </div>
                   <ul class="dct-then">
                     <li
@@ -964,6 +964,10 @@ const hint = computed(() => (phase.value === 'then' ? 'then' : phase.value === '
 .dct-tree[data-narrow] .dct-bcell { width: auto; }
 .dct-tree[data-narrow] .dct-rcell { margin: 8px 0 0 20px; }
 .dct-tree[data-narrow] .dct-rcell:empty { display: none; }
+/* Narrow trees fold a follow-up to its question until it is the one being answered */
+.dct-fq-count { display: none; margin-left: 4px; opacity: .55; }
+.dct-tree[data-narrow] .dct-fu:not([data-awake]) .dct-fq-count { display: inline; }
+.dct-tree[data-narrow] .dct-fu:not([data-awake]) .dct-then { display: none; }
 .dct-tree[data-narrow] .dct-outcome,
 .dct-tree[data-narrow] .dct-answer { position: relative; top: auto; left: auto; margin-top: 8px; }
 

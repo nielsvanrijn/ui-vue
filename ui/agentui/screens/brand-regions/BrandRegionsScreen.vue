@@ -96,7 +96,7 @@ const picked = ref<Record<BrFilter, string[]>>({ tags: [], topics: [], platforms
 const FILTERS = computed(() => [
   { kind: 'tags' as const, label: 'Tags', icon: 'i-hugeicons-tag-01', options: props.tags },
   { kind: 'topics' as const, label: 'Topics', icon: 'i-hugeicons-hashtag', options: props.topics },
-  { kind: 'platforms' as const, label: 'Platforms', icon: 'i-hugeicons-ai-chat-02', options: props.platforms },
+  { kind: 'platforms' as const, label: 'Platforms', icon: 'i-hugeicons-layers-01', options: props.platforms },
 ])
 function setFilter(kind: BrFilter, values: string[]) {
   picked.value[kind] = values
@@ -803,11 +803,20 @@ li:has(> .br-row[data-on]) + li > .br-row {
 .br-list__empty {
   padding: 32px 8px;
 }
-@container (max-width: 900px) {
+/* Clear the shell's sidebar button */
+.as-root[data-narrow] .br {
+  padding-top: 56px;
+}
+@container (max-width: 639px) {
   .br-card {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 420px auto;
+    grid-template-rows: auto auto;
     height: auto;
+  }
+  /* Stacked, the map keeps its proportions */
+  .br-map__stage {
+    flex: none;
+    height: calc(45.2cqw + 12px);
   }
   .br-side {
     box-shadow: inset 0 0.5px 0 var(--br-tabline);
@@ -815,9 +824,81 @@ li:has(> .br-row[data-on]) + li > .br-row {
   .br-list {
     max-height: 360px;
   }
+}
+/* The original also stacks whenever the shell is narrow */
+.as-root[data-narrow] .br-card {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  height: auto;
+}
+.as-root[data-narrow] .br-map__stage {
+  flex: none;
+  height: calc(45.2cqw + 12px);
+}
+.as-root[data-narrow] .br-side {
+  box-shadow: inset 0 0.5px 0 var(--br-tabline);
+}
+.as-root[data-narrow] .br-list {
+  max-height: 360px;
+}
+@container (max-width: 533px) {
   .br-bar {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
     height: auto;
+  }
+}
+/* Phone widths: the actions get their own row above the tabs, filters share the width.
+   The container's padding can't change here, so the children reach into it. */
+@container (max-width: 482px) {
+  .br {
+    gap: 12px;
+  }
+  .br > * {
+    margin-inline: -20px;
+  }
+  .br > header {
+    margin-top: -4px;
+  }
+  .br-title {
+    margin-bottom: 8px;
+  }
+  .br-tabsrow {
+    flex-wrap: wrap;
+    row-gap: 22px;
+    height: auto;
+    box-shadow: none;
+  }
+  .br-tabsrow__end {
+    order: -1;
+    justify-content: flex-end;
+    width: 100%;
+    padding-bottom: 0;
+  }
+  .br-tabs {
+    flex-basis: 100%;
+    box-shadow: inset 0 -0.5px 0 var(--br-tabline);
+  }
+  .br-filters {
+    align-self: stretch;
+  }
+  .br-filters > * {
+    flex: 1;
+    min-width: 0;
+  }
+  .br-filters .br-btn {
+    justify-content: center;
+    width: 100%;
+  }
+  .br-bar {
+    margin-top: -4px;
+  }
+  .br-map {
+    padding: 10px;
+  }
+  .br .br-card .br-map__stage {
+    height: calc(45.2cqw + 30px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

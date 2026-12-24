@@ -76,7 +76,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="aal-stage -m-6 min-h-[577px] rounded-lg px-6 py-[47px] sm:-m-[45px] sm:px-[45px]">
+  <div class="aal-stage stage-bleed min-h-[577px] rounded-lg px-6 py-[47px] sm:px-[45px]">
     <div class="mx-auto max-w-[560px]">
       <AgentActivityLog :entries="entries" :agents="agents" task="Ship the pricing page" :on-answer="answer" />
     </div>

@@ -105,14 +105,23 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 // The panel is part of the page; narrow, it slides over the chat
 const root = useTemplateRef<HTMLElement>('root')
 const narrow = ref(false)
-const open = ref(true)
+// Open beside the chat when wide; as an overlay, closed until asked for, when narrow
+const wideOpen = ref(true)
+const drawerOpen = ref(false)
+const open = computed({
+  get: () => (narrow.value ? drawerOpen.value : wideOpen.value),
+  set: (v: boolean) => {
+    if (narrow.value) drawerOpen.value = v
+    else wideOpen.value = v
+  },
+})
 const toggleBtn = useTemplateRef<HTMLButtonElement>('toggleBtn')
 let observer: ResizeObserver | undefined
 onMounted(() => {
   observer = new ResizeObserver(([e]) => {
-    const was = narrow.value
-    narrow.value = (e?.contentRect.width ?? 1000) < 760
-    if (narrow.value && !was) open.value = false
+    if (!e?.contentRect.width) return
+    narrow.value = e.contentRect.width < 720
+    if (!narrow.value) drawerOpen.value = false
   })
   if (root.value) observer.observe(root.value)
 })
@@ -145,6 +154,19 @@ watch(messages, () => nextTick(() => {
   const el = scroller.value
   if (el) el.scrollTop = el.scrollHeight
 }), { deep: true })
+// A thread longer than the page opens at its end and stays there as the page resizes, unless scrolled up
+let atEnd = true
+let endRo: ResizeObserver | undefined
+onMounted(() => {
+  const el = scroller.value
+  if (!el) return
+  el.addEventListener('scroll', () => (atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 8), { passive: true })
+  endRo = new ResizeObserver(() => {
+    if (atEnd) el.scrollTop = el.scrollHeight
+  })
+  endRo.observe(el)
+})
+onBeforeUnmount(() => endRo?.disconnect())
 
 function go(label: string) {
   active.value = label
@@ -172,8 +194,8 @@ function onKey(e: KeyboardEvent) {
     @open-chat="openChat"
   >
 
-    <div ref="root" class="acp relative grid h-full" :class="open && !narrow ? 'grid-cols-[minmax(0,1fr)_300px]' : 'grid-cols-1'" @keydown="onKey">
-      <section class="flex min-w-0 flex-col" aria-label="Chat">
+    <div ref="root" class="acp relative grid h-full grid-rows-[minmax(0,1fr)]" :data-narrow="narrow || undefined" :class="open && !narrow ? 'grid-cols-[minmax(0,1fr)_300px]' : 'grid-cols-1'" @keydown="onKey">
+      <section class="flex min-h-0 min-w-0 flex-col" aria-label="Chat">
         <header class="flex h-12 shrink-0 items-center justify-end gap-2 pr-3 pl-5">
           <h1 class="sr-only">
             {{ empty ? 'New chat' : TITLE }}
@@ -195,7 +217,7 @@ function onKey(e: KeyboardEvent) {
           </button>
         </header>
 
-        <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-6">
+        <div ref="scroller" class="acp-scroll min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-6">
           <div v-if="loading" class="mx-auto flex max-w-[680px] flex-col gap-[18px]" aria-busy="true" aria-label="Loading the chat">
             <Skeleton width="80%" :height="60" :radius="16" class="self-end" />
             <Skeleton :height="44" :radius="10" />
@@ -225,17 +247,17 @@ function onKey(e: KeyboardEvent) {
           </ChatThread>
         </div>
 
-        <div class="shrink-0 px-6 pb-5">
+        <div class="acp-foot shrink-0 px-6 pb-5">
           <ChatComposer plus-menu="full" class="mx-auto max-w-[680px]!" placeholder="Reply…" :tray="false" @send="ask" />
         </div>
       </section>
 
-      <div v-if="narrow && open" class="absolute inset-0 z-10 bg-black/20" aria-hidden="true" @click="setOpen(false)" />
+      <div v-if="narrow && open" class="absolute inset-0 z-10" aria-hidden="true" @click="setOpen(false)" />
       <aside
         v-show="open"
         id="acp-side"
         class="acp-side min-w-0 overflow-y-auto"
-        :class="narrow && 'absolute inset-y-0 right-0 z-20 w-[300px] max-w-[calc(100%-40px)] shadow-xl'"
+        :class="narrow && 'absolute inset-y-0 right-0 z-20 w-[300px] max-w-[calc(100%-40px)]'"
         aria-label="Progress"
       >
         <div class="relative px-4 pb-5">
@@ -356,6 +378,8 @@ function onKey(e: KeyboardEvent) {
 </template>
 
 <style>
+.acp[data-narrow] .acp-scroll { padding: 8px 16px 16px; }
+.acp[data-narrow] .acp-foot { padding: 0 8px 8px; }
 .acp-thread {
   gap: 18px;
 }

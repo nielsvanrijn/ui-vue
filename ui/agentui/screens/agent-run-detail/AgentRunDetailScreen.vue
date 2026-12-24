@@ -243,7 +243,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 
         <section aria-label="Steps" class="grid gap-2.5">
           <div class="flex justify-end">
-            <span class="flex gap-3 text-xs/[18.5px] text-(--as-muted)" aria-hidden="true">
+            <span class="ard-legend flex gap-3 text-xs/[18.5px] text-(--as-muted)" aria-hidden="true">
               <span v-for="[k, l] in LEGEND" :key="k" class="flex items-center gap-1.5"><i class="ard-swatch" :data-kind="k" />{{ l }}</span>
             </span>
           </div>
@@ -446,15 +446,21 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 @keyframes ard-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }
 @keyframes ard-sweep { from { background-position: -60px 0; } to { background-position: calc(100% + 60px) 0; } }
 @keyframes ard-glow { from { opacity: 0.45; } to { opacity: 1; } }
+.as-root[data-narrow] .ard-page { padding-top: 56px; }
 @container (max-width: 640px) {
+  .ard-page { padding-top: 56px; }
   .ard-cols { grid-template-columns: 150px minmax(0, 1fr); }
   .ard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ard-tick[data-odd] { display: none; }
 }
 @container (max-width: 480px) {
   .ard-cols { grid-template-columns: minmax(0, 1fr); }
-  .ard-row { height: auto; padding-block: 6px; row-gap: 2px; }
-  .ard-row > span:last-child { height: 22px; }
+  .ard-page { padding: 56px 12px 32px; }
+  .ard-row { height: auto; padding: 6px 10px 4px; row-gap: 2px; }
+  .ard-row > span:last-child { height: 20px; }
+  .ard-row .ard-bar { top: 3px; }
+  .ard-row .ard-label { top: 1px; }
+  .ard-legend { column-gap: 10px; }
   .ard-cols[aria-hidden] > span:first-child, li.ard-cols > span:first-child { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

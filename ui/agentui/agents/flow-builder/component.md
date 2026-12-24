@@ -39,6 +39,8 @@ Flow Builder now matches the original frame for frame in dark mode. The light-mo
 - **Tokens:** muted text is now 46% white and the meter track 7% white, matching the original's dark values.
 - **Demo sequence:** step times are now 620 / 1700 / 620 / 620 / 1000 / 620 ms, with a 120ms pause between one step passing and the next starting, as measured on the original. It runs once and stays on "Passed".
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The flash is a lookalike from blurred gradients, so mid-flash frames differ where the bright patches sit; its light-mode colours are a guess.

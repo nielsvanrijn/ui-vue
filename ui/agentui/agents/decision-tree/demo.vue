@@ -188,7 +188,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="mx-auto flex h-[550px] w-full max-w-[804px] items-center px-6" @pointerdown="touched = true" @keydown="touched = true">
+  <div class="mx-auto flex h-[550px] w-full max-w-[804px] items-center px-6 max-[760px]:h-auto max-[760px]:px-0 max-[760px]:pt-[26px]" @pointerdown="touched = true" @keydown="touched = true">
     <DecisionTree ref="tree" :decisions="decisions" :on-choose="onChoose" />
   </div>
 </template>

@@ -285,6 +285,25 @@ const menuOpen = ref<'project' | 'run' | null>(null)
 // --- Run panel
 const tab = ref<AoTab>(props.defaultTab)
 const runHeight = ref(256)
+// The run panel opens 24px lower on a narrow stage, until it is resized by hand
+const root = ref<HTMLElement>()
+let autoHeight = true
+let setting = false
+let rootRo: ResizeObserver | undefined
+watch(runHeight, () => {
+  if (!setting) autoHeight = false
+})
+onMounted(() => {
+  rootRo = new ResizeObserver(() => {
+    const w = root.value?.offsetWidth
+    if (!w || !autoHeight) return
+    setting = true
+    runHeight.value = w <= 640 ? 232 : 256
+    nextTick(() => (setting = false))
+  })
+  if (root.value) rootRo.observe(root.value)
+})
+onBeforeUnmount(() => rootRo?.disconnect())
 const runFolded = ref(false)
 
 function onRootKey(e: KeyboardEvent) {
@@ -306,7 +325,7 @@ const flowing = computed(() => ticking.value)
     :side-cards="false"
     @navigate="emit('navigate', $event)"
   >
-    <div class="ao" :data-paused="!ticking || undefined" @keydown="onRootKey">
+    <div ref="root" class="ao" :data-paused="!ticking || undefined" @keydown="onRootKey">
       <div class="ao__area">
         <OrchCanvas
           ref="canvas"
@@ -325,7 +344,7 @@ const flowing = computed(() => ticking.value)
 
         <div class="ao-top" :style="{ right: current ? `${PANEL_W + 20}px` : '10px' }">
           <nav class="ao-path" aria-label="Run path">
-            <DropdownMenu click-focus="item" :items="projectItems" :width="240" aria-label="Projects" class="ao-menu-anchor" @update:open="o => (menuOpen = o ? 'project' : null)">
+            <DropdownMenu click-focus="item" :items="projectItems" :width="240" aria-label="Projects" class="ao-menu-anchor ao-proj" @update:open="o => (menuOpen = o ? 'project' : null)">
               <template #trigger="{ triggerProps }">
                 <button type="button" class="ao-crumb" v-bind="triggerProps" :aria-label="`Project ${projectName}`" :title="projectName">
                   <span class="ao-crumb__text" dir="auto">{{ projectName }}</span>
@@ -333,7 +352,7 @@ const flowing = computed(() => ticking.value)
                 </button>
               </template>
             </DropdownMenu>
-            <i aria-hidden="true">/</i>
+            <i class="ao-proj" aria-hidden="true">/</i>
             <DropdownMenu click-focus="item" :items="runItems" :width="240" aria-label="Runs" class="ao-menu-anchor" @update:open="o => (menuOpen = o ? 'run' : null)">
               <template #trigger="{ triggerProps }">
                 <button type="button" class="ao-crumb" v-bind="triggerProps" :aria-label="`Run ${runId}, ${env}`" :title="runId">
@@ -684,6 +703,8 @@ button.ao-row:hover { background: var(--as-hover); }
 .ao-trace__row[data-on] .ao-bar { box-shadow: inset 0 0 0 1px var(--ao-bar-on); }
 .ao-trace__row[data-dim], .ao-cost tr[data-dim], .ao-event[data-dim] { opacity: 0.4; }
 .ao-trace__name { display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px; }
+.ao-trace__name--agent { padding-left: calc(var(--d) * 14px); }
+.ao-trace__name--call { padding-left: calc((var(--d) - 1) * 14px + 22px); }
 .ao-trace__chev { display: grid; flex: none; place-items: center; width: 16px; height: 18px; border-radius: 4px; color: var(--as-faint); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 .ao-trace__chev > * { width: 12px; height: 12px; }
 .ao-trace__chev[data-open] { transform: rotate(90deg); }
@@ -755,5 +776,25 @@ button.ao-event:hover { background: var(--as-hover); }
 @media (prefers-reduced-motion: reduce) {
   .ao-bar::before, .ao-bar::after, .ao-call::before { display: none; }
   .ao-tabs__fill, .ao-world[data-glide], .ao-panel-enter-active, .ao-events > li, .ao-bar, .ao-call { transition: none; animation: none; }
+}
+.ao { container-type: inline-size; }
+.as-root[data-narrow] .ao-top { left: calc(20px + var(--as-lead, 0px)); }
+@container (max-width: 710px) {
+  .ao-env { display: none; }
+}
+/* Narrow: icon-only controls and tabs, no token count */
+@container (max-width: 640px) {
+  .ao-controls .ao-btn { width: 28px; padding: 0; }
+  .ao-controls .ao-btn > span, .ao-tabs__label, .ao-sum > div:nth-child(3), .ao-sum dd > .ao-sum__icon { display: none; }
+  .ao-sum { gap: 10px; }
+  .ao-trace { min-width: 0; }
+  .ao-tb__zoom { display: none; }
+  .ao-trace__name--agent { padding-left: calc(min(var(--d), 2) * 8px); }
+  .ao-trace__name--call { padding-left: calc(min(var(--d), 2) * 8px + 22px); }
+  .ao-trace__name--agent > .ao-mark { display: none; }
+  .ao-trace__axis, .ao-trace__row { grid-template-columns: 132px minmax(0, 1fr) 44px; column-gap: 8px; padding: 0 6px; }
+}
+@container (max-width: 480px) {
+  .ao-proj { display: none; }
 }
 </style>

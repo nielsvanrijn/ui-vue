@@ -722,6 +722,29 @@ onBeforeUnmount(() => clearTimeout(timer))
   0% { transform: translateX(-100%); }
   60%, 100% { transform: translateX(100%); }
 }
+/* Below 1280px the preview's sidebar folds to an icon rail */
+@container (max-width: 1280px) {
+  .obd-side {
+    width: 52px;
+    padding: 10px 8px;
+  }
+  .obd-ws {
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+  }
+  .obd-ws > :not(:first-child) {
+    display: none;
+  }
+  .obd-nav {
+    justify-items: center;
+    padding: 0;
+  }
+  .obd-nav > .obd-sk,
+  .obd-nav-row > :not(:first-child) {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .obd-win { transition: none; }
   .obd-win::after { display: none; }

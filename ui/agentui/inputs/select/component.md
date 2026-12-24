@@ -32,6 +32,8 @@ Nothing else needed changing. The trigger, label, hint, error text, list card, o
 
 **Shared fix (first open):** on the very first open the highlight grew in from 0 px (height and `translateY`, 180 ms), because it was placed while the popover still measured 0. The original places it without motion. It now waits until the rows have a height, so it appears in place; `getAnimations()` on open now lists the same four animations as the original (trigger ring, chevron, list, tick).
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The Product and Founder icons are Lucide's closest matches; the original's demo draws its own upright rocket and baseline bar chart.

@@ -41,6 +41,8 @@ In dark mode the frames now look the same as the original's. The average diff ov
   - Gemini is now `i-simple-icons-googlegemini` with the original's blue-to-violet gradient running from bottom-left to top-right. The `avatar` slot now also gets a `size` prop so the demo can set the icon's size.
   - The terminal icon is stretched to 10.5×9.5 to get closer to the original's wide box.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Icons: Database, Search, the back chevron and the done tick are drawn at 2–2.4 in the original (ours thinner); the terminal, Stripe, OpenAI and Claude marks differ by about a pixel. The failed and replay icons were not seen on the original.

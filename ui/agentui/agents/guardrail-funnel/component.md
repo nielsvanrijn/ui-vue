@@ -37,6 +37,8 @@ In dark mode our Guardrail Funnel now looks frame-identical to the original. The
 
 **Icon strokes:** stage icons at 1.6 and the example's tool logo at 1.8, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The wrench and Output-check bubble are close to, not exactly, the free Hugeicons glyphs (likely a newer version).

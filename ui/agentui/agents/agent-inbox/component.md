@@ -23,6 +23,9 @@ The Agent Inbox now matches the original frame for frame in dark mode, and the l
 
 The only remaining visible difference is the wrench glyph: `i-lucide-wrench` is slightly different in shape from the original's.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; cards now shrink to a narrow preview instead of overflowing it.
+
 ## Open points
 
 - The wrench glyph is `i-lucide-wrench`, slightly different in shape from the original's (deliberate).
+- On a phone the original shows the inbox grouped by status (Needs you, Running, Done); ours keeps its list with the open card.

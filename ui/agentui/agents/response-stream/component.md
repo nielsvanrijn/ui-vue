@@ -18,6 +18,8 @@ Response Stream now looks frame-identical to the original in dark mode, and the 
 
 An earlier pass had already matched the layout, type, colours, word blur-in, caret, agent mark, steer and queued chips, and the demo sequence and timing.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Icons: the original draws its own at a 1.6 stroke (Lucide is 2); Continue uses `i-hugeicons-play` (1.5), and the copy icon is a different shape.

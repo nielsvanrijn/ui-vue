@@ -25,3 +25,5 @@ Agent Tree now looks frame-identical to the original in dark mode. Final average
 **Icons (Hugeicons):** the needs-you/failed header chevrons and the fold chevron are `i-hugeicons-arrow-down-01` (they were inline copies), and the done, failed and needs-you status icons are `i-hugeicons-tick-02`, `i-hugeicons-alert-02` and `i-hugeicons-clock-01`, as in the original.
 
 **Icon strokes:** chevrons at 1.8, status icons at 2 (done 2.4), as measured on the original. The original's failed triangle mixes 2, 2.2 and 2.6 inside one glyph; ours uses 2 throughout.
+
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.

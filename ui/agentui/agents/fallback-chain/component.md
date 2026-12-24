@@ -30,6 +30,8 @@ Fallback Chain now looks frame-identical to the original in dark mode. Final ave
   - Gemini was a wordmark that rendered as tiny text. It is now the sparkle with the original's blue-to-violet gradient.
   - Grok was the wrong mark. It is now the Grok logo, black in light mode and white in dark.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Guessed by eye: the easing of the text swap, ring fade and response delay.

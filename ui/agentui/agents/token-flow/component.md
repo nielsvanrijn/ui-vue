@@ -37,6 +37,8 @@ Token Flow now matches the original frame for frame in dark mode. The final aver
   - The diagram also swells the way the original's does while answers land (see open points).
   - The demo is pinned to the top of its area, so growth pushes downward instead of re-centring.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Between about 8 and 22 s the original's diagram swells by up to 29 px with thicker bands, with no rule visible from the page; the demo replays the measured height via `height`, but bands don't overshoot, so the Claude card stays 72 px where the original's reaches 75 px.

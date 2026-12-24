@@ -18,6 +18,8 @@ Clicking anywhere focuses the real input, stops the demo and clears its text; ty
 
 Rendered DOM and computed styles (frame, floor boxes and blur, composer layers, key grid, colours light/dark), and a frame sequence in dark and light against the original's preview. The typing log (key down and up, text changes), the floor outline over time, the waves and the flashes were sampled per frame. Layout, keys, input, glow, entrance, floor, waves, flashes and typing rhythm match; the demo is cover-fitted to the stage like the original's preview.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The flash colour per key (orange to pink across the board) is approximated (pro: the original's values can't be read).

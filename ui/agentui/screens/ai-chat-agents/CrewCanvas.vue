@@ -8,6 +8,13 @@ const ROW_Y = 240
 const BLOCK_GAP = 9
 const BLOCK_H = 96
 const R = 8
+// Under 640px of stage the team stacks below the orchestrator, indented, on one spine
+const STACK_BELOW = 640
+const INDENT = 28
+const SPINE_X = 18
+const STACK_Y = 192
+const STACK_GAP = 24
+const STACK_TOP = 58
 
 const CHIP: Record<CrewState, { label: string, icon?: string }> = {
   idle: { label: 'Idle' },
@@ -56,22 +63,43 @@ const emit = defineEmits<{
 
 const orch = computed(() => props.agents.find(a => a.id === ORCHESTRATOR_ID)!)
 const team = computed(() => props.agents.filter(a => a.id !== ORCHESTRATOR_ID))
-const worldW = computed(() => team.value.length * CARD_W + (team.value.length - 1) * GAP_X)
-const worldH = ROW_Y + CARD_H + BLOCK_GAP + BLOCK_H
+const blocked = computed(() => team.value.filter(a => a.block && !a.block.resolved))
+const stacked = ref(false)
+// Top of each team card when stacked: a block under a card pushes the next ones down
+const stackY = computed(() => {
+  let y = STACK_Y
+  return team.value.map((a) => {
+    const top = y
+    y += CARD_H + STACK_GAP + (blocked.value.includes(a) ? BLOCK_GAP + BLOCK_H : 0)
+    return top
+  })
+})
+const worldW = computed(() => (stacked.value ? INDENT + CARD_W : team.value.length * CARD_W + (team.value.length - 1) * GAP_X))
+const worldH = computed(() => {
+  if (!stacked.value) return ROW_Y + CARD_H + BLOCK_GAP + BLOCK_H
+  const last = team.value.at(-1)
+  return (stackY.value.at(-1) ?? 0) + CARD_H + (last && blocked.value.includes(last) ? BLOCK_GAP + BLOCK_H : 0)
+})
 
 function pos(a: CrewAgent) {
-  if (a.id === ORCHESTRATOR_ID) return { x: (worldW.value - CARD_W) / 2, y: 0 }
+  if (a.id === ORCHESTRATOR_ID) return { x: stacked.value ? 0 : (worldW.value - CARD_W) / 2, y: 0 }
   const i = team.value.indexOf(a)
-  return { x: i * (CARD_W + GAP_X), y: ROW_Y }
+  return stacked.value ? { x: INDENT, y: stackY.value[i]! } : { x: i * (CARD_W + GAP_X), y: ROW_Y }
+}
+function spine(y: number) {
+  return `M${SPINE_X} ${CARD_H}V${y - R}Q${SPINE_X} ${y} ${SPINE_X + R} ${y}H${INDENT}`
 }
 const lines = computed(() => {
   const o = pos(orch.value)
   return team.value.map((a) => {
     const p = pos(a)
+    if (stacked.value) {
+      const y = p.y + 24
+      return { a, d: spine(y), from: [SPINE_X, CARD_H], to: [INDENT, y] }
+    }
     return { a, d: elbow(o.x + CARD_W / 2, CARD_H, p.x + CARD_W / 2, ROW_Y), from: [o.x + CARD_W / 2, CARD_H], to: [p.x + CARD_W / 2, ROW_Y] }
   })
 })
-const blocked = computed(() => team.value.filter(a => a.block && !a.block.resolved))
 
 function tone(a: CrewAgent) {
   return a.block && !a.block.resolved ? a.block.tone : undefined
@@ -93,10 +121,17 @@ function fit() {
   if (!el) return
   const w = el.clientWidth
   const h = el.clientHeight
-  const s = Math.min(1, (w - 96) / worldW.value, (h - 140) / worldH)
+  stacked.value = w < STACK_BELOW
+  if (stacked.value) {
+    view.s = 1
+    view.x = (w - worldW.value) / 2
+    view.y = STACK_TOP
+    return
+  }
+  const s = Math.min(1, (w - 96) / worldW.value, (h - 140) / worldH.value)
   view.s = s
   view.x = (w - worldW.value * s) / 2
-  view.y = (h - worldH * s) / 2
+  view.y = (h - worldH.value * s) / 2
 }
 function zoom(f: number) {
   const el = stage.value
@@ -157,11 +192,12 @@ function onKey(e: KeyboardEvent, a: CrewAgent) {
   }
   else if (e.key === 'ArrowUp') {
     e.preventDefault()
-    focusCard(ORCHESTRATOR_ID)
+    focusCard(stacked.value && i > 0 ? team.value[i - 1]!.id : ORCHESTRATOR_ID)
   }
   else if (e.key === 'ArrowDown') {
     e.preventDefault()
     if (a.id === ORCHESTRATOR_ID) focusCard(team.value[0]!.id)
+    else if (stacked.value) focusCard(team.value[Math.min(team.value.length - 1, i + 1)]!.id)
   }
   else if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
@@ -243,7 +279,7 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
           <circle :cx="l.to[0]" :cy="l.to[1]" r="3" class="acc-end" />
         </g>
         <g v-for="a in blocked" :key="`b-${a.id}`" :data-tone="tone(a)" data-link>
-          <path class="acc-line" :d="`M${pos(a).x + CARD_W / 2} ${ROW_Y + CARD_H}V${ROW_Y + CARD_H + BLOCK_GAP}`" />
+          <path class="acc-line" :d="`M${pos(a).x + CARD_W / 2} ${pos(a).y + CARD_H}V${pos(a).y + CARD_H + BLOCK_GAP}`" />
         </g>
       </svg>
 
@@ -306,7 +342,7 @@ const gridStyle = computed(() => ({ backgroundSize: `${18 * view.s}px ${18 * vie
           :key="`${a.id}-${a.block!.id}`"
           class="acc-block"
           :data-tone="a.block!.tone"
-          :style="{ left: `${pos(a).x}px`, top: `${ROW_Y + CARD_H + BLOCK_GAP}px` }"
+          :style="{ left: `${pos(a).x}px`, top: `${pos(a).y + CARD_H + BLOCK_GAP}px` }"
         >
           <b class="flex items-center gap-2 font-medium text-(--as-strong)">
             <UIcon name="i-hugeicons-alert-02" class="acc-block-icon size-[13px] shrink-0" />

@@ -14,6 +14,8 @@ The component itself already matched the original: sizes, colours, the hairlines
 - **Stage padding:** the vertical padding is now 55px, so the demo is as tall as the original's stage (364px). The card's base font size is 13px.
 - **Formatting icons:** the original draws Hugeicons; the demo uses the same glyphs (`text-bold`, `text-italic`, `code`, `left-to-right-list-bullet`) through the normal icon rendering.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not recorded: hover and press states (same CSS as the original).

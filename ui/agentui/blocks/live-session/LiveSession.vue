@@ -119,7 +119,13 @@ const agentCount = computed(() => {
   .lss-main { position: relative; }
   .lss-main > * { position: absolute; inset: 0; }
 }
-@container (min-width: 560px) and (max-width: 859.98px) {
-  .lss-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@container (max-width: 859.98px) {
+  /* Stacked under the stream, plan and context keep their own widths */
+  .lss-side > :first-child { max-width: 460px; }
+  .lss-context { max-width: 360px; }
+}
+/* A context card narrower than 360px draws its cells in 20 columns */
+@container (max-width: 359.98px) {
+  .lss-context { --cw-columns: 20; }
 }
 </style>

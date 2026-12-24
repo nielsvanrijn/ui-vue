@@ -1,18 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import AgentOverview from './AgentOverview.vue'
 import type { ActivityDay, ActivityTool } from '../../agents/tool-activity/ToolActivity.vue'
 import type { TimeSlice } from '../../agents/agent-time-split/AgentTimeSplit.vue'
 import type { BudgetModel, BudgetRun } from '../../agents/token-budget/TokenBudget.vue'
 import type { LatencyPoint } from '../../agents/latency-range/LatencyRange.vue'
-
-// Laid out at 1012px and zoomed to the preview, as the original does; narrow previews stack the cards at full size
-const WIDTH = 1012
-const frame = ref<HTMLElement>()
-// Start at the full-width zoom so the server render matches the first frame
-const zoom = ref(774 / WIDTH)
-const fixed = ref(true)
-let ro: ResizeObserver | undefined
 
 // Every card runs the same live loop as on its own page
 const open = () => {}
@@ -154,12 +147,6 @@ const win = ref<[number, number]>([9 * 60, 10 * 60])
 const now = ref(FROM)
 
 onMounted(() => {
-  ro = new ResizeObserver(() => {
-    const w = frame.value?.clientWidth ?? WIDTH
-    fixed.value = w >= 600
-    zoom.value = fixed.value ? Math.min(1, w / WIDTH) : 1
-  })
-  if (frame.value) ro.observe(frame.value)
   transitT0 = performance.now()
   timers[0] = setTimeout(callStep, 700)
   timers.push(
@@ -172,7 +159,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   timers.forEach(t => clearTimeout(t))
-  ro?.disconnect()
 })
 
 const transit = computed(() => ({
@@ -200,16 +186,15 @@ const runWindow = computed(() => ({
 </script>
 
 <template>
-  <div ref="frame" class="mx-auto w-full max-w-[774px] py-9">
-    <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
-      <AgentOverview
-        :activity="{ title: 'Tool calls', tools, days, onAction: open }"
-        :time-split="{ title: 'Time this week', slices, live: !waiting, onAction: open }"
-        :budget="{ title: 'Tokens per run', runs, limit: 250_000, models, onAction: open }"
-        :latency="{ title: 'Response time', points, target: 2500, onAction: open }"
-        :transit="transit"
-        :window="runWindow"
-      />
-    </div>
-  </div>
+  <!-- Laid out at 1012px and zoomed to the preview, as the original does; narrow previews stack the cards at full size -->
+  <ZoomFrame :width="1012" :fit="774" :inset="60" pad="36px 0px" :stack-below="760" stack-pad="20px 16px" narrow-stack-pad="96px 16px 20px">
+    <AgentOverview
+      :activity="{ title: 'Tool calls', tools, days, onAction: open }"
+      :time-split="{ title: 'Time this week', slices, live: !waiting, onAction: open }"
+      :budget="{ title: 'Tokens per run', runs, limit: 250_000, models, onAction: open }"
+      :latency="{ title: 'Response time', points, target: 2500, onAction: open }"
+      :transit="transit"
+      :window="runWindow"
+    />
+  </ZoomFrame>
 </template>

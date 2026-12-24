@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { man32, woman26, woman44 } from '../../portraits'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import ClientContext, { type ContextClient, type ContextSetting } from './ClientContext.vue'
 
 const lena = { name: 'Lena Hart', avatar: woman26 }
@@ -89,22 +89,11 @@ const clients: ContextClient[] = [
   },
 ]
 
-// The original lays the block out at 900px and scales it into the preview
-const WIDTH = 900
-const box = ref<HTMLElement>()
-const zoom = ref(0.82)
-let ro: ResizeObserver | undefined
-onMounted(() => {
-  ro = new ResizeObserver(([e]) => (zoom.value = Math.min(0.82, (e?.contentRect.width ?? WIDTH) / WIDTH)))
-  if (box.value) ro.observe(box.value)
-})
-onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div ref="box" class="flex w-full justify-center py-8">
-    <div :style="{ width: `${WIDTH}px`, zoom }" class="shrink-0">
-      <ClientContext :clients="clients" :me="{ name: 'Sofia Marino', avatar: woman44 }" />
-    </div>
-  </div>
+  <!-- The original lays the block out at 900px and scales it into the preview; narrow previews show it at full size -->
+  <ZoomFrame :width="900" :fit="738" :inset="70" pad="32px 0px" :stack-below="760" stack-pad="20px 16px">
+    <ClientContext :clients="clients" :me="{ name: 'Sofia Marino', avatar: woman44 }" />
+  </ZoomFrame>
 </template>

@@ -367,6 +367,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   height: 100%;
   min-height: 100%;
   padding-bottom: 12px;
+  container: crm / inline-size;
 }
 .crm-top {
   display: flex;
@@ -415,12 +416,15 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   gap: 4px;
   height: 44px;
   padding: 0 14px 12px;
+  overflow: hidden;
 }
 .crm-tool {
+  flex: none;
   width: 28px;
   height: 28px;
 }
 .crm-sep {
+  flex: none;
   width: 1px;
   height: 18px;
   margin: 0 6px;
@@ -434,7 +438,9 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
 }
 .crm-tab {
   display: flex;
+  flex: none;
   align-items: center;
+  white-space: nowrap;
   gap: 8px;
   height: 32px;
   padding: 0 12px 0 10px;
@@ -566,5 +572,17 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
 }
 .crm-skel td:first-child {
   padding: 0;
+}
+/* Clear the shell's sidebar button */
+.as-root[data-narrow] .crm-top {
+  padding-left: 52px;
+}
+@container crm (max-width: 586px) {
+  .crm-tabs {
+    padding-inline: 8px;
+  }
+  .crm-panel {
+    margin-inline: 6px;
+  }
 }
 </style>

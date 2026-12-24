@@ -113,7 +113,7 @@ function frame(ts: number) {
   raf = requestAnimationFrame(frame)
 }
 
-// Laid out at 1100px and scaled to the stage, like the original preview
+// Laid out at 1100px and scaled to the stage, like the original preview; narrow previews stack at full size
 const W = 1100
 // The same fit in CSS, so the server-rendered first frame is already scaled
 const FIT = `min(1, tan(atan2(100cqw, ${W}px)))`
@@ -141,9 +141,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="w-full px-6 py-10 [container-type:inline-size]">
-    <div ref="box" :style="{ height: height ? `${height}px` : `calc(720px * ${FIT})` }">
-      <div ref="canvas" class="origin-top-left" :style="{ width: `${W}px`, minHeight: '720px', transform: `scale(${height ? scale : FIT})` }">
+  <div class="rid w-full px-6 py-10">
+    <div ref="box" class="rid__box" :style="{ '--rid-h': height ? `${height}px` : `calc(720px * ${FIT})` }">
+      <div ref="canvas" class="rid__canvas" :style="{ '--rid-w': `${W}px`, '--rid-s': height ? scale : FIT }">
         <RunInspector
           v-model:selected="selected"
           v-model:call="call"
@@ -155,3 +155,13 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style>
+.rid { container-type: inline-size; }
+.rid__box { height: var(--rid-h); }
+.rid__canvas { width: var(--rid-w); min-height: 720px; transform-origin: top left; transform: scale(var(--rid-s)); }
+@container (width < 640px) {
+  .rid__box { height: auto; }
+  .rid__canvas { width: auto; min-height: 0; transform: none; }
+}
+</style>

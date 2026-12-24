@@ -104,9 +104,9 @@ const fileColor = (name: string) => `var(--as-file-${fileKind(name)})`
         </div>
 
         <div v-else class="@container" :aria-busy="loading || undefined">
-          <div class="aso-board grid grid-cols-4 gap-2 @max-[720px]:grid-cols-2 @max-[440px]:grid-cols-1">
+          <div class="aso-board grid grid-cols-4 gap-2 @max-[640px]:grid-cols-2 @max-[420px]:grid-cols-1">
             <!-- Activity -->
-            <section class="aso-card col-span-2 @max-[440px]:col-span-1" aria-labelledby="aso-activity">
+            <section class="aso-card col-span-2 @max-[420px]:col-span-1" aria-labelledby="aso-activity">
               <h2 id="aso-activity" class="aso-head">
                 <UIcon name="i-hugeicons-calendar-03" class="aso-head-icon" />Activity
               </h2>
@@ -124,7 +124,7 @@ const fileColor = (name: string) => `var(--as-file-${fileKind(name)})`
             </section>
 
             <!-- Recent chats -->
-            <section class="aso-card col-span-2 @max-[440px]:col-span-1" aria-labelledby="aso-recent">
+            <section class="aso-card col-span-2 @max-[420px]:col-span-1" aria-labelledby="aso-recent">
               <div class="flex items-center justify-between gap-2">
                 <h2 id="aso-recent" class="aso-head">
                   <UIcon name="i-hugeicons-clock-01" class="aso-head-icon" />Recent chats
@@ -179,7 +179,7 @@ const fileColor = (name: string) => `var(--as-file-${fileKind(name)})`
             </section>
 
             <!-- Files -->
-            <section class="aso-card col-span-2 @max-[440px]:col-span-1" aria-labelledby="aso-files">
+            <section class="aso-card col-span-2 @max-[640px]:order-1 @max-[420px]:col-span-1" aria-labelledby="aso-files">
               <div class="flex items-center justify-between gap-2">
                 <h2 id="aso-files" class="aso-head">
                   <UIcon name="i-hugeicons-file-02" class="aso-head-icon" />Files made for you

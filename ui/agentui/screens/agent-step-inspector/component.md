@@ -33,6 +33,8 @@ Compared at 1440×900 in dark and light on all five steps: the default Write pos
 - The rail's fourth and fifth icons are Hugeicons picks close to the original's.
 - The Check post item that needs a fix wasn't visible before the fix. Its reason text is ours.
 
+Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+
 ## Open points
 
 - Long lists render every row; the docs' windowed list isn't built.

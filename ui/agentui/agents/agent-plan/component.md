@@ -29,6 +29,8 @@ The files I changed are `/Users/nielsvanrijn/Documents/personal/ui-vue/ui/agentu
 
 **Icons (Hugeicons):** the drag handle is `i-hugeicons-drag-drop-vertical`, as in the original. The other header and row icons stay Lucide; the original draws its own glyphs there.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

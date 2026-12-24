@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import KpiBoard, { type KpiBoardData } from './KpiBoard.vue'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -68,42 +69,24 @@ const order = ['30d', '90d', '7d']
 let timer: ReturnType<typeof setInterval> | undefined
 const stop = () => clearInterval(timer)
 
-// Laid out at 960px and zoomed to the preview, like a page-wide dashboard
-const WIDTH = 960
-const frame = ref<HTMLElement>()
-// Start at the full-width zoom so the server render matches the first frame
-const zoom = ref(726 / WIDTH)
-// Narrow previews show the stacked layout at full size instead of a tiny page
-const fixed = ref(true)
-let ro: ResizeObserver | undefined
 
 onMounted(() => {
   timer = setInterval(() => (range.value = order[(order.indexOf(range.value) + 1) % order.length]!), 3500)
-  ro = new ResizeObserver(() => {
-    const w = frame.value?.clientWidth ?? WIDTH
-    fixed.value = w >= 560
-    zoom.value = fixed.value ? Math.min(1, w / WIDTH) : 1
-  })
-  if (frame.value) ro.observe(frame.value)
 })
-onBeforeUnmount(() => {
-  stop()
-  ro?.disconnect()
-})
+onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div ref="frame" class="mx-auto w-full max-w-[726px] py-9 sm:min-h-[520px]" @pointerdown="stop" @focusin="stop">
-    <div :style="fixed ? { width: `${WIDTH}px`, zoom } : undefined">
-      <KpiBoard
-        v-model:range="range"
-        title="Dashboard"
-        :data="data"
-        :ranges="ranges"
-        :segments="segments"
-        :setup="{ label: 'Set up' }"
-        :action="{ label: 'See full analytics' }"
-      />
-    </div>
-  </div>
+  <!-- Laid out at 960px and zoomed to the preview like a page-wide dashboard; narrow previews stack at full size -->
+  <ZoomFrame :width="960" :fit="726" :inset="84" pad="36px 0px" :stack-below="760" stack-pad="20px 16px" narrow-stack-pad="96px 16px 20px" @pointerdown="stop" @focusin="stop">
+    <KpiBoard
+      v-model:range="range"
+      title="Dashboard"
+      :data="data"
+      :ranges="ranges"
+      :segments="segments"
+      :setup="{ label: 'Set up' }"
+      :action="{ label: 'See full analytics' }"
+    />
+  </ZoomFrame>
 </template>

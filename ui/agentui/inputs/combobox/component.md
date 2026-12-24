@@ -51,6 +51,8 @@ The only frames above ~0.4 are mid-transition ones, where the two runs caught di
   - **Placement:** the field now sits 56px below the stage top with a 448px-tall area, like the original's stage.
   - **Invite row:** the demo is creatable, with an "Invite “…”" label.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The chevron, × and + are Lucide glyphs instead of the original's own paths. Their strokes are set (2.4, 2.3) so the rendered line is as thick as the original's (16px glyph at 1.65, 12px at 1.9); the shapes still differ slightly.

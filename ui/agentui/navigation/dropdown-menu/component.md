@@ -32,6 +32,8 @@ The menu itself was already pixel-identical in size and colour: panel 186×225, 
 
 - `clickFocus="item"`: a pointer click opens the menu with the focus (and the highlight) on the checked item, or on the first one, as the keys do. Left out, a click focuses the menu itself, as in the original component. The original's screens open their menus this way (checked with the focused element after a click), so Agent Permissions, Settings Members, Settings Notifications, CRM, Kanban, Agent Inbox Board and Brand Regions use it.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The original's plain folder and stacked-tray Archive are not in the free Hugeicons set (`folder-01`, `archive-04` stand in).

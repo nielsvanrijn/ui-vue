@@ -30,6 +30,8 @@ Agent Branches now matches the original frame for frame in dark mode, and the li
 - I recorded ours at viewport width 1401: the docs page puts our component at a fractional x, and 1401 gets closest to a whole pixel (.09 px).
 - The dev server was briefly unreachable at the start but came back without me touching it.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

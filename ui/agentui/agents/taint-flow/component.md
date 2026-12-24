@@ -36,6 +36,8 @@ At the start the average was 1.82. Most of that came from the demo loop and from
 - **Blocked arrow:** the line now ends 24px before the receiver, and the shield sits 15px before it. Before, these were 23px and 14px.
 - **Demo sequence:** the pauses between steps now match the original: 600, 800, 800, 900, 900, 1000, 800, 1100, 1400, 800 and 800 ms. The finished run holds for 5.2s and then fades out over 0.4s with `ease`. After that the diagram remounts with a 0.5s fade from a 4px blur. Before, our demo used even 800ms steps, held for 6s and jumped straight back to empty.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Light-mode alphas are copied from the original's computed values (e.g. 74.7%, 60.5%); custom colours other than blue get no theme-specific alpha.

@@ -233,7 +233,7 @@ function onFoldEnd(e: TransitionEvent) {
 
     <!-- Divider, shown when folded -->
     <div
-      class="aw-fold grid"
+      class="aw-fold grid grid-cols-[minmax(0,1fr)]"
       :class="isCollapsed ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
       :inert="!isCollapsed || undefined"
     >
@@ -261,7 +261,7 @@ function onFoldEnd(e: TransitionEvent) {
 
     <!-- The card -->
     <div
-      class="aw-fold grid"
+      class="aw-fold grid grid-cols-[minmax(0,1fr)]"
       :class="isCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'"
       :inert="isCollapsed || undefined"
       @transitionend="onFoldEnd"

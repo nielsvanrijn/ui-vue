@@ -24,6 +24,8 @@ In dark mode, Rerank List looks frame-identical to the original on still frames.
 - **Header:** the header sat 1 px lower. Its top padding is now 4 px.
 - **Agent mark:** the gap between squares is now 1.5 px (was 1.44 px).
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The source tiles use outlined Lucide icons at 10 px; the original draws small filled glyphs.

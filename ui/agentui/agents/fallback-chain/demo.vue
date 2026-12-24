@@ -77,7 +77,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="fbc-stage -m-6 flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="fbc-stage stage-bleed flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <FallbackChain
       class="mx-auto w-full max-w-[740px]"
       title="Summarize support ticket"

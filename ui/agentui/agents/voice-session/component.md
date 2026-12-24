@@ -51,6 +51,8 @@ The lanes diff comes from bars that never sit at the same x in two recordings. T
   - P50 is the nearest-rank median, which gives the original's 630 → 625 → 630 sequence.
   - The person avatar is a closer-looking portrait.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Lane bar heights come from seeded noise, so frames never line up exactly; at the loop restart the original reseeds with a different history (450 and 360 ms labels), ours repeats the first one.

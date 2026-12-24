@@ -29,8 +29,11 @@ With your own `calls`, the screen only emits for approve, reject and retry, and 
 Compared at 1440×900 with the original's full-screen page in dark and light. Checked states: the default view, the Slack, Gmail and Web tool panels, a waiting call, a finished call, a failed call, the agent panel, the Connect tool picker, the range menu, the Failed tab, Loading and Empty. Layout, card sizes, line routing and colours, chips, table columns and the panel sections match closely. The live sample runs the same way (a running Web call finishes, then new Web / Files / Notion / Stripe calls come in).
 Motion was compared frame by frame (screenshot sequences, running animations and pixel tracking, dark and light): the eight-step sample loop and its 5 s pace, the pulse along a line when a call starts, the sliding tab fill, the panel push, new table rows, the picker's fade and pop over the whole shell and the menu's entrance follow the original.
 
+Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+
 ## Open points
 
+- Narrow: the run summary's numbers sit up to 13px off the original's.
 - Only `layout="org"` is built; `compact` and `canvas` (pan and zoom) aren't (too big).
 - Sample texts the live page doesn't show (outputs, errors, the other agents, the three available tools) are our own.
 - The failed-call panel has a Retry call button the docs don't describe.

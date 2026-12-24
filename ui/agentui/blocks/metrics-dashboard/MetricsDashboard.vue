@@ -335,7 +335,7 @@ onBeforeUnmount(() => {
           <label class="md-compare inline-flex cursor-pointer items-center gap-2 text-(--md-soft)" :data-disabled="!prevBuckets || undefined">
             <input v-model="compare" type="checkbox" role="switch" class="peer sr-only" :disabled="!prevBuckets">
             <span class="md-switch" aria-hidden="true" />
-            Compare to previous period
+            <span>Compare<span class="md-compare-rest"> to previous period</span></span>
           </label>
         </div>
       </div>
@@ -458,6 +458,7 @@ onBeforeUnmount(() => {
 .md-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @container (max-width: 639px) {
   .md-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md-compare-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .md-lists { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 459px) {

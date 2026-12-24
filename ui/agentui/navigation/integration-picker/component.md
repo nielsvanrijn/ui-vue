@@ -40,6 +40,8 @@ In dark mode Integration Picker now looks frame-identical to the original. The a
 - **Footer:** 12px gap, a 6px dot, tabular numbers, and keys as text glyphs (↑ ↓ ↵) in 20px boxes with 2px gaps. The labels have the original's 4/8px margins.
 - **Demo:** the card is centred in a full-width grid without vertical padding, like the original's stage.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The narrow layouts (container queries under 560px and 400px) are our own; the original was only checked at 660px.

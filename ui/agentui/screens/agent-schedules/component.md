@@ -28,6 +28,8 @@ The clock ticks every second (every 100 ms while a run goes): the line grows at 
 
 Compared at 1440×900 with the original's full page in dark and light, plus Loading, Empty and a Run now moment. Layout, columns, colours, badges, switch and panel match. Motion was compared as frame sequences in dark and light: the scheduled run and Run now (start, 9 s progress, end), the glow (2.2 s), the chip fade, switch, row and button transitions.
 
+Narrow widths (390, 768, 1024) were compared too: the bar makes room for the shell's buttons, below 640px of page the padding tightens, the chart labels every 4 hours on small charts, and below 440px rows take three lines.
+
 ## Open points
 
 - The activity line is a made-up curve from the run times (the original's data source isn't public).

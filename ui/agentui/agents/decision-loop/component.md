@@ -29,6 +29,8 @@ Changed files:
 - DecisionLoop.vue
 - demo.vue
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The Intercom tile recolours the black `logos-intercom-icon` blue with a blend overlay, and the code icon is hand-drawn (no installed glyph matches either).

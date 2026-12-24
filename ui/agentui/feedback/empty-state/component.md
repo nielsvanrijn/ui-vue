@@ -15,6 +15,8 @@ Empty State is now frame-identical to the original in dark mode. The average dif
 - **"Run details" panel:** it is now an `aside` with 10px corners instead of 12px. The background is `#141416` in dark (white in light) and the panel has the same 0.5px ring and shadow as the button. The header is 40px tall with 14px side padding and a 0.5px inset bottom line. The body is 132px tall with 16px side padding, and the bare Empty State inside uses `tall` to centre itself, as in the original.
 - **Icons:** the original draws Hugeicons; the component's default is now `i-hugeicons-file-02` and the demo uses `calendar-03`, `plus-sign` and `activity-01`, the same glyphs.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The small-screen padding (under 560px) was not compared.

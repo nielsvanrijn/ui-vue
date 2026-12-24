@@ -38,5 +38,6 @@ Compared at 1440×900 in dark and light: the decision, pick, approval and questi
 - The kind icons come from Hugeicons and are close to the original's, not identical (pick and decision especially).
 - The original's "You're all caught up" and the Done details of the other items weren't visible. Ours are built from the docs.
 
-## Open points
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the list and the reading view match within a few pixels.
 
+## Open points

@@ -5,5 +5,5 @@ export default {
   description: 'Everything an agent did on a run as a log you read like a story – sub-agents branch off on their own lanes and merge back in, questions wait right in the log.',
   category: 'Agents',
   tier: 'pro',
-  stage: { height: 667 },
+  stage: { height: 667, phone: { height: 667 } },
 } satisfies ComponentMeta

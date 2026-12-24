@@ -42,6 +42,8 @@ The conflict-radar component now matches the original nearly frame-for-frame in 
 
 The remaining frame diffs come from motion catching different moments of the same animation (bar sheen, line drawing in, the "Pick a way" panel fading in), not from layout.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The header icon (`i-lucide-radar`) differs from the original's own gauge glyph.

@@ -58,6 +58,8 @@ The checked preset is the one most rules already follow. Picking it again puts b
 
 Checked against the original's full-screen page (1440 × 848) in dark and light, with Stripe open. Intro, preset tiles and gliding thumb, the count line and its bar, the app rows with their mini bars and words, the red lines and the whole panel match position for position. Motion was compared frame by frame (the preset thumb, the bar segments, tile colours, the level menu) in dark and light.
 
+Narrow widths (390, 768, 1024) were compared too: below 620px of page the padding tightens, the preset tiles stack and the app rows drop their words.
+
 ## Open points
 
 - Below 620px the original opens an app in a sheet; ours uses the shell's drawer below 900px (narrow-layout round).

@@ -17,6 +17,8 @@ Rendered DOM and computed styles (panel, well, foot, kbd, glow, mask, dark value
 
 Frame sequence over 4 s compared in dark and light: glow drift (9 s alternate), dot blink (1.6 s) and the clock ticking each second from 0:07 match.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; up to 760px the demo zooms to 0.8 without its offset, like the original.
+
 ## Open points
 
 - The bars' rise-and-fall rhythm is our own sine mix (pro: the original's can't be read).

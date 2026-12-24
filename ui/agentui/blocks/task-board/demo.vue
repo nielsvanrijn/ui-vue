@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { man32, man46, woman26, woman44, woman6 } from '../../portraits'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import TaskBoard, { type Task, type TaskLabel, type TaskPerson, type TaskStatus } from './TaskBoard.vue'
 
 const statuses: TaskStatus[] = [
@@ -40,23 +41,12 @@ const tasks = ref<Task[]>([
   { key: 'NW-171', title: 'Fix crash when uploading large avatars', status: 'done', priority: 3, created: 'Sep 15', labels: ['mobile', 'bug'], assignee: 'jonas' },
 ])
 
-// The original lays the board out at 1240px and scales it into the preview
-const WIDTH = 1240
-const box = ref<HTMLElement>()
-const zoom = ref(0.624)
-let ro: ResizeObserver | undefined
-onMounted(() => {
-  ro = new ResizeObserver(([e]) => (zoom.value = Math.min(0.624, (e?.contentRect.width ?? WIDTH) / WIDTH)))
-  if (box.value) ro.observe(box.value)
-})
-onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <!-- A fixed height with the board at the top, so filtering doesn't move it -->
-  <div ref="box" class="flex h-[520px] w-full items-start justify-center py-8">
-    <div :style="{ width: `${WIDTH}px`, zoom }" class="shrink-0">
-      <TaskBoard v-model:tasks="tasks" :statuses="statuses" :labels="labels" :people="people" :path="['Northwind', 'Launch', 'Sprint 12']" />
-    </div>
-  </div>
+  <!-- The original lays the board out at 1240px and scales it into the preview; narrow previews show it at full size.
+       At least the stage height with the board at the top, so filtering doesn't move it. -->
+  <ZoomFrame :width="1240" :fit="774" :inset="60" pad="32px 0px" :stack-below="760" stack-pad="20px 16px" class="min-h-[520px]">
+    <TaskBoard v-model:tasks="tasks" :statuses="statuses" :labels="labels" :people="people" :path="['Northwind', 'Launch', 'Sprint 12']" />
+  </ZoomFrame>
 </template>

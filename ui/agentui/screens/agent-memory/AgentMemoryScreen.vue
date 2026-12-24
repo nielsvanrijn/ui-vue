@@ -441,8 +441,8 @@ function cameFromLine(m: AgentMemory) {
   >
     <div ref="root" class="amm @container relative flex h-full min-h-0 flex-col text-[13px]">
       <header class="amm-head flex h-12 shrink-0 items-center gap-3 pl-5" :class="panelOpen ? 'pr-3' : 'pr-12'">
-        <h1 class="m-0 flex items-baseline gap-2 text-[13px]/5 font-medium text-(--as-ink)">
-          {{ L.memory }}<span v-if="!loading" class="font-normal text-(--as-faint) tabular-nums" :aria-label="`${savedCount} saved`">{{ savedCount }}</span>
+        <h1 class="amm-h1 m-0 flex items-baseline gap-2 text-[13px]/5 font-medium text-(--as-ink)">
+          {{ L.memory }}<span v-if="!loading" class="amm-h1-count font-normal text-(--as-faint) tabular-nums" :aria-label="`${savedCount} saved`">{{ savedCount }}</span>
         </h1>
         <div ref="tabs" class="amm-tabs relative flex gap-0.5" role="tablist" aria-label="Show" :data-fill="fill ? '' : undefined">
           <span v-if="fill" class="amm-tab-fill absolute inset-y-0 left-0 rounded-md" :style="{ width: `${fill.w}px`, transform: `translateX(${fill.x}px)` }" aria-hidden="true" />
@@ -466,7 +466,7 @@ function cameFromLine(m: AgentMemory) {
             </template>
           </button>
         </div>
-        <label class="amm-search ml-auto flex h-7 w-[220px] items-center gap-1.5 rounded-md px-2 text-(--as-faint)">
+        <label class="amm-search ml-auto flex h-7 w-[220px] min-w-0 shrink items-center gap-1.5 rounded-md px-2 text-(--as-faint)">
           <UIcon name="i-hugeicons-search-01" class="size-3.5 shrink-0" />
           <input
             ref="search"
@@ -481,8 +481,8 @@ function cameFromLine(m: AgentMemory) {
             @keydown="onSearchKey"
           >
         </label>
-        <button type="button" class="amm-ring amm-btn flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" aria-keyshortcuts="N" :aria-expanded="composing" @click="startCompose">
-          <UIcon name="i-hugeicons-plus-sign" class="size-4 text-(--as-muted)" />{{ L.remember }}
+        <button type="button" class="amm-ring amm-btn amm-remember flex h-7 shrink-0 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" aria-keyshortcuts="N" :aria-expanded="composing" :aria-label="L.remember" @click="startCompose">
+          <UIcon name="i-hugeicons-plus-sign" class="size-4 shrink-0 text-(--as-muted)" /><span class="amm-remember-label">{{ L.remember }}</span>
         </button>
       </header>
 
@@ -573,13 +573,13 @@ function cameFromLine(m: AgentMemory) {
                 @keydown="onTreeKey($event, { key: `m:${m.id}`, kind: 'row', group: g, m })"
               >
                 <UIcon :name="m.review ? 'i-hugeicons-sparkles' : SOURCE_ICON[m.source.kind]" class="amm-glyph size-3.5 shrink-0 text-(--as-muted)" />
-                <span class="min-w-0 flex-1 truncate text-(--as-ink)" dir="auto" :title="m.text">{{ m.text }}</span>
+                <span class="amm-text min-w-0 flex-1 truncate text-(--as-ink)" dir="auto" :title="m.text">{{ m.text }}</span>
                 <span v-if="m.review" class="flex shrink-0 gap-1" aria-hidden="true">
                   <button type="button" tabindex="-1" class="amm-mini h-6 rounded-md px-2 text-xs font-medium" @click.stop="forget(m)">{{ L.dontKeep }}</button>
                   <button type="button" tabindex="-1" class="amm-mini amm-mini-card h-6 rounded-md px-2 text-xs font-medium" @click.stop="keep(m)">{{ L.keep }}</button>
                 </span>
                 <template v-else>
-                  <span class="amm-src w-[92px] shrink-0 truncate text-xs text-(--as-faint)" aria-hidden="true" dir="auto" :title="sourceLabel(m)">{{ sourceLabel(m) }}</span>
+                  <span class="amm-src w-[92px] shrink-0 truncate text-right text-xs text-(--as-faint)" aria-hidden="true" dir="auto" :title="sourceLabel(m)">{{ sourceLabel(m) }}</span>
                   <span class="amm-uses-col w-[46px] shrink-0 text-right text-xs text-(--as-faint) tabular-nums" aria-hidden="true"><span class="amm-uses inline-block">{{ compact(m.uses ?? 0) }}×</span></span>
                   <span class="amm-time w-7 shrink-0 text-right text-xs text-(--as-muted) tabular-nums" aria-hidden="true">{{ recalling.has(m.id) ? 'now' : short(m.usedAt ?? m.source.at, now) }}</span>
                 </template>
@@ -761,6 +761,7 @@ function cameFromLine(m: AgentMemory) {
 .amm-used li + li { box-shadow: inset 0 0.5px 0 var(--as-line); }
 @keyframes amm-in { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes amm-out { from { height: 40px; } to { opacity: 0; transform: translateX(8px); height: 0; } }
+@keyframes amm-out-tall { from { height: 56px; } to { opacity: 0; transform: translateX(8px); height: 0; padding-block: 0; } }
 @keyframes amm-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes amm-drop { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes amm-sheen { from { background-position: -60% 0; } 70% { opacity: 1; } to { background-position: 160% 0; opacity: 0; } }
@@ -774,8 +775,31 @@ function cameFromLine(m: AgentMemory) {
 @media (pointer: coarse) {
   .amm-hint { display: none; }
 }
+.as-root[data-narrow] .amm-head { padding-left: calc(14px + var(--as-lead, 0px)); padding-right: calc(22px + var(--as-trail, 0px)); }
 @container (max-width: 720px) {
   .amm-src { display: none; }
+}
+/* Narrow: an icon-only Remember, rows wrap to two lines without the use count */
+@container (max-width: 560px) {
+  .amm-head { gap: 8px; }
+  .amm-h1-count, .amm-remember-label, .amm-uses-col { display: none; }
+  .amm-search { flex: 1 1 0; width: auto; }
+  .amm-remember { width: 28px; padding: 0; justify-content: center; }
+  .amm-row { height: auto; min-height: 56px; padding: 8px 10px; gap: 10px; }
+  .amm-row .amm-glyph { align-self: flex-start; margin-top: 2px; }
+  .amm-text { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .amm-row[data-leaving] { min-height: 0; animation-name: amm-out-tall; }
+}
+@container (max-width: 460px) {
+  .amm-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Search folds into an icon that takes the tabs' place while in use */
+@container (max-width: 400px) {
+  .amm-tab { padding-inline: 6px; }
+  .amm-search { flex: 0 0 28px; padding: 0 7px; cursor: text; }
+  .amm-search input { width: 0; }
+  .amm-head:has(.amm-search:focus-within) .amm-tabs { display: none; }
+  .amm-search:focus-within { flex: 1 1 0; margin-left: 0; }
 }
 @container (max-width: 340px) {
   .amm-long { display: none; }

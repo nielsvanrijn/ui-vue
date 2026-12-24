@@ -48,6 +48,8 @@ Static pairs:
 - **Demo:** the wrapper's vertical padding is gone and its minimum height is 464px, matching the original's stage box.
 - **Compact layout:** as in the original, it now follows the panel's own width (a container query at 600px), not the viewport. Below that, the presets turn into a row of outlined chips without "Custom", only the second month shows with room for six weeks, and Cancel and Apply sit right-aligned under the summary. The panel defaults to `min(652px, 100vw - 32px)`; the demo sizes it to the stage, so a narrow stage (such as a 700px window) gets the compact layout. A 572px compact panel matches the original's section for section.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The original's start day stays slightly blurred after its pop (a compositing artefact); ours stays crisp (deliberate).

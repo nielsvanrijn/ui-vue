@@ -23,7 +23,10 @@ In the map, arrows move between cells, Home/End go to a row's ends and Esc leave
 
 Compared at 1440×900 with the original in dark and light, including the tip and the agent panel. Motion was compared frame by frame in dark and light: the diagonal cell entrance, the breathing now cell, the live bars and colours, and the header fade on scroll.
 
+Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+
 ## Open points
 
+- Below 480px every other half-hour cell is hidden, as on the original, but the arrow keys still stop on the hidden cells.
 - The sample comes from per-agent profiles, so the numbers come close to the original's but aren't the same.
 - Before mounting it renders at a fixed hour so server and client match; after mounting it follows the clock.

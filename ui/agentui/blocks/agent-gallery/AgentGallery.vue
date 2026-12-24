@@ -322,7 +322,7 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
 
 .agc { padding: 8px 0; }
 .agc__head { max-width: 560px; margin: 0 auto 32px; text-align: center; padding: 0 20px; }
-.agc__head h2 { color: var(--agc-strong); font-size: 24px; line-height: 32px; font-weight: 500; letter-spacing: -0.01em; }
+.agc__head h2 { color: var(--agc-strong); font-size: 24px; line-height: 32px; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
 .agc__head p { margin-top: 4px; text-wrap: balance; }
 
 .agc__viewport { overflow: hidden; outline: none; border-radius: 12px; padding: 1px 0; }
@@ -470,12 +470,12 @@ const initials = (name: string) => name.split(' ').map(w => w[0]).join('').slice
 
 @container (max-width: 759px) {
   /* A container can't restyle itself, so the sizes go on its children */
-  .agc > * { --agc-open: calc(100cqw - 72px); --agc-inset: 16px; }
-  .agc__track { height: 520px; }
-  .agc__page { padding: 20px 20px 24px; }
-  .agc__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .agc__new { padding: 0 8px; font-size: 0; gap: 0; }
-  .agc__new > .agc__i14 { font-size: 13px; }
+  /* The open panel takes 70% and crops a 640px screen; the slim panels peek beside it */
+  .agc > * { --agc-open: 70cqw; --agc-inset: 24px; }
+  .agc__head { margin-bottom: 24px; }
+  .agc__screen { top: 40px; width: 640px; }
+  .agc__page { padding: 24px 40px 32px; }
+  .agc__foot { width: auto; margin-inline: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .agc :is(.agc__track, .agc__panel, .agc__art, .agc__label, .agc__screen, .agc__arrows button) { transition: none !important; }

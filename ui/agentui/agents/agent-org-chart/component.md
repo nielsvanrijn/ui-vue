@@ -24,6 +24,8 @@ Agent Org Chart now looks frame-identical to the original in dark mode. The aver
 
 **Remaining differences:** the avatars are still local portraits from `ui/agentui/portraits/`, because the original uses its own pictures. There are also some sub-pixel text-width differences of under 1px.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The avatars are local portraits from `ui/agentui/portraits/`, not the original's pictures (deliberate).

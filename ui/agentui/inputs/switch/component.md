@@ -17,6 +17,8 @@ Switch was already frame-identical apart from the demo's outer padding. The aver
 
 The component (`Switch.vue`) needed no changes.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared: focus rings, touch sizes, and the slide animation frame by frame (only end states).

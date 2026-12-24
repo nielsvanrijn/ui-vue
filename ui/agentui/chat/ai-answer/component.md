@@ -36,6 +36,8 @@ AI Answer now looks frame-identical to the original in dark mode, and the light-
 - **Timing:** words now follow the clock instead of chained timeouts, so a busy main thread no longer stretches the stream. Before this, ours showed "Answered in 3.5s". Writing also waits until the cards have started.
 - **Demo:** the demo reserves the original's 684px stage height, so the card doesn't move the page around while it grows.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The copy glyph, the filled thumbs (no thin gap in the cuff) and the sparkle are our own drawings or Lucide, so they differ slightly (deliberate; the original's code is pro).

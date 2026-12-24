@@ -23,6 +23,8 @@ The component itself (`Tooltip.vue`, `place.ts`) already matched the original's 
 
 `skipDelay` (default true) can be turned off so a label always waits its full delay, also right after a neighbour's; Agent Inbox Board's Board/List switch does this, as the original waits 400ms for each label there.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width, and the card now shrinks to the preview on phones like the original's.
+
 ## Open points
 
 - Moving onto a neighbour and clicking it at once keeps the original's auto-shown label open; ours closes it (deliberate: a normal hover behaves the same).

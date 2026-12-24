@@ -16,6 +16,8 @@ Text Field now matches the original pixel for pixel in dark and light mode, at r
 
 Layout, colours, borders, shadows, the error and hint swap, and the copied tick already matched.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The "3" in "9/32" is flat-topped on the original: its Inter build's tabular figures differ from the site font's (outside this folder).

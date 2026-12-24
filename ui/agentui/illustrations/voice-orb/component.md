@@ -23,6 +23,8 @@ Computed styles of the root, label and dots; screenshots of all four states in d
 
 The demo tours the states like the original's: idle 2 s, listening 3.2 s, thinking 2.6 s, speaking 3.6 s, repeating; clicking the orb steps to the next state and any click ends the tour. Frame sequences of each state and of the idle-to-thinking blend compared in dark and light: dots now collapse straight onto the ring at their own longitude, the ring and its light run clockwise, and listening throws coherent accent patches.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The motion (dot layout, listening patches, ring rows, wave, light speed) is our own build and not frame-identical (pro).

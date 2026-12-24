@@ -19,6 +19,8 @@ Avatar now looks frame-identical to the original in dark mode, apart from the tw
 - **Group:** the agent in the header group no longer twinkles. In the original only the list's agent is working.
 - **Photos:** the original's portraits are hosted on the original. I swapped ours to the closest portraits I could find, now local files in `ui/agentui/portraits/` (`woman-85.webp` and `man-97.webp`).
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The Mara and Jonas portraits are our own; the original's photos have an unknown licence.

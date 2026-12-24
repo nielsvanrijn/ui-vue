@@ -149,7 +149,7 @@ const money = (n: number) => `$${n < 0.1 ? n.toFixed(n < 0.01 ? 3 : 2) : n.toFix
     @navigate="emit('navigate', $event)"
   >
     <div class="aiv @container flex h-full min-h-0 flex-col">
-      <header class="flex h-12 shrink-0 items-center gap-3 pr-12 pl-5">
+      <header class="flex h-12 shrink-0 items-center gap-3 pr-12 pl-[calc(20px+var(--as-lead,0px))]">
         <h1 class="m-0 min-w-0 flex-1 truncate text-[13px]/5 font-medium text-(--as-ink)">
           {{ title }}
         </h1>
@@ -168,9 +168,9 @@ const money = (n: number) => `$${n < 0.1 ? n.toFixed(n < 0.01 ? 3 : 2) : n.toFix
           <EmptyState title="The run hasn't started" text="Once the agents start looking into it, their branches, every step and what they found show up here." icon="i-hugeicons-git-branch" class="max-w-[420px]" />
         </div>
 
-        <div v-else class="mx-auto grid max-w-[1040px] gap-7 px-6 pt-2 pb-12 @[1100px]:px-[59px]">
+        <div v-else class="mx-auto grid max-w-[1040px] gap-7 px-6 pt-2 pb-12 @max-[480px]:px-4 @[1100px]:px-[59px]">
           <!-- Meta line -->
-          <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-(--as-muted)">
+          <p class="m-0 -mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-(--as-muted) @max-[480px]:-mb-4">
             <template v-if="loading">
               <Skeleton :width="220" :height="10" />
             </template>

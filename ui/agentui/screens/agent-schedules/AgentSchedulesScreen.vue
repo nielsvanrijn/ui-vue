@@ -194,7 +194,7 @@ const ticks = computed(() => {
   const first = new Date(start.value)
   first.setMinutes(0, 0, 0)
   for (let t = first.getTime(); t <= start.value + BEFORE + AFTER; t += HOUR) {
-    if (new Date(t).getHours() % 2 || t < start.value) continue
+    if (new Date(t).getHours() % (width.value < 440 ? 4 : 2) || t < start.value) continue
     const px = x(t)
     if (px >= 0 && px <= width.value) out.push({ x: px, label: clock(t) })
   }
@@ -306,14 +306,14 @@ onBeforeUnmount(() => {
       </p>
 
       <div class="min-h-0 flex-1 overflow-auto">
-        <div class="mx-auto grid max-w-[760px] gap-7 px-6 pt-6 pb-12">
+        <div class="ags-page mx-auto grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-7 px-6 pt-6 pb-12">
           <!-- Loading -->
           <template v-if="waiting">
             <section class="grid gap-2" aria-busy="true">
               <h2 class="ags-label">
                 {{ L.aroundNow }}
               </h2>
-              <div class="ags-card grid gap-2.5 px-4 py-3.5">
+              <div class="ags-card grid grid-cols-[minmax(0,1fr)] gap-2.5 px-4 py-3.5">
                 <div class="flex h-[19px] items-center justify-between text-xs text-(--as-muted)">
                   {{ L.activity }}<Skeleton :width="88" :height="8" />
                 </div>
@@ -352,7 +352,7 @@ onBeforeUnmount(() => {
               <h2 id="ags-now-h" class="ags-label">
                 {{ L.aroundNow }}
               </h2>
-              <div class="ags-card grid gap-2.5 px-4 py-3.5">
+              <div class="ags-card grid grid-cols-[minmax(0,1fr)] gap-2.5 px-4 py-3.5">
                 <div class="flex items-baseline justify-between gap-3 text-xs/[19px] text-(--as-muted)">
                   <span>{{ L.activity }}</span>
                   <span class="tabular-nums"><b class="font-medium text-(--as-ink)">{{ actions }}</b> {{ L.actions }}</span>
@@ -432,12 +432,12 @@ onBeforeUnmount(() => {
                     <span class="ags-dot" :data-paused="s.paused || undefined" :style="{ '--ags-tone': tone(s.tone) }" aria-hidden="true" />
                     <span class="flex min-w-0 flex-1 items-baseline gap-2.5 text-[13px]/5">
                       <span class="ags-name truncate font-medium" dir="auto" :title="s.name">{{ s.name }}</span>
-                      <span class="truncate text-(--as-muted)" dir="auto" :title="s.cadence">{{ s.cadence }}</span>
+                      <span class="ags-cadence truncate text-(--as-muted)" dir="auto" :title="s.cadence">{{ s.cadence }}</span>
                     </span>
                     <span class="ags-next flex w-[190px] shrink-0 items-baseline justify-end gap-1.5 text-[13px]/5 text-(--as-ink) tabular-nums">
                       <span v-if="s.paused" class="text-(--as-faint)">{{ L.paused }}</span>
                       <template v-else-if="nextOf(s)">
-                        <span>{{ when(nextOf(s)!, now) }}</span><span class="text-xs text-(--as-faint)">{{ until(nextOf(s)! - now) }}</span>
+                        <span>{{ when(nextOf(s)!, now) }}</span><span class="ags-until text-xs text-(--as-faint)">{{ until(nextOf(s)! - now) }}</span>
                       </template>
                     </span>
                     <span class="ags-last flex w-[78px] shrink-0 justify-end">
@@ -740,7 +740,9 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .ags-glow, .ags-chip, .ags-live { animation: none; }
 }
+.as-root[data-narrow] .ags-head { padding-left: calc(14px + var(--as-lead, 0px)); padding-right: calc(12px + var(--as-trail, 0px)); }
 @container (max-width: 640px) {
+  .ags-page { padding: 16px 16px 40px; }
   .ags-last, .ags-cost { display: none; }
   .ags-next { width: auto; }
 }
@@ -748,7 +750,12 @@ onBeforeUnmount(() => {
   .ags-main { flex-wrap: wrap; height: auto; padding-block: 6px; row-gap: 0; }
   .ags-row { height: auto; }
   .ags-main > span:nth-child(2) { flex-direction: column; gap: 0; }
-  .ags-next { width: 100%; justify-content: flex-start; padding-left: 20px; font-size: 12px; }
+  .ags-main { padding-block: 8px; }
+  .ags-cadence { font-size: 12px; line-height: 16px; }
+  .ags-next { width: 100%; justify-content: flex-start; gap: 0; padding-left: 20px; font-size: 12px; line-height: 16px; }
+  .ags-until { color: inherit; }
+  .ags-until::before { content: "\00a0·\00a0"; }
+  [aria-labelledby="ags-list-h"] { row-gap: 4px; }
 }
 @media (pointer: coarse) {
   .ags-switch { width: 40px; height: 24px; border-radius: 12px; }

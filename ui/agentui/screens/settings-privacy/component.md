@@ -30,8 +30,11 @@ Checked against the original's full-screen page (1440 × 900) in dark and light,
 
 Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; Manage cookies and Subscribe go under their row, full width, when rows stack.
+
 ## Open points
 
 - The stop-sharing glyph is `unlink-03`; the original's only shows on hover and was never captured.
 - The empty state's line and the cookie-choice toast are our own.
 - The cookie rows' 8px vertical padding was not measured against the original.
+- Rows stack at a 600px content box (SettingsLayout) where the original stacks at a 600px page.

@@ -31,6 +31,8 @@ Labels sit on top of their fields. Tone and reply length are radio groups with o
 
 Dark and light at 1440 × 900: mean grey difference 0.17 and 0.15. Tone, length and the handover switch were compared as frame sequences in dark and light: one fill slides under the chosen option (380ms) and the test chat's reply fades in again. The greetings and the nine test-chat replies match the original's text; an empty name falls back to "the <brand> assistant" as in the original.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view through the shared frame in onboarding-website.
+
 ## Open points
 
 - The invalid-address styling (a red hairline) is ours; the original's wasn't seen.

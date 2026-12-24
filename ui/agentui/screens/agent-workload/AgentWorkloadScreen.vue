@@ -201,7 +201,7 @@ onBeforeUnmount(() => clearInterval(timer))
     @navigate="emit('navigate', $event)"
   >
     <div class="awl @container flex h-full min-h-0 flex-col">
-      <header class="awl-head relative z-[3] flex h-12 shrink-0 items-center gap-3 pr-12 pl-5">
+      <header class="awl-head relative z-[3] flex h-12 shrink-0 items-center gap-3 pr-12 pl-[calc(20px+var(--as-lead,0px))]">
         <h1 class="m-0 truncate text-[13px]/5 font-medium text-(--as-ink)">
           {{ title }}
         </h1>
@@ -212,20 +212,20 @@ onBeforeUnmount(() => clearInterval(timer))
           <EmptyState title="No runs today" text="Once an agent runs, its load shows up here hour by hour – with its limit, the busiest hour and the longest wait." icon="i-hugeicons-chart-line-data-01" class="max-w-[420px]" />
         </div>
 
-        <div v-else class="mx-auto flex max-w-[920px] flex-col gap-7 px-6 pt-4 pb-12">
+        <div v-else class="awl-page mx-auto flex max-w-[920px] flex-col gap-7 px-6 pt-4 pb-12">
           <!-- Today -->
           <section class="flex flex-col gap-2" aria-labelledby="awl-today">
             <h2 id="awl-today" class="m-0 text-xs/4 font-medium text-(--as-muted)">
               Today
             </h2>
-            <div class="grid grid-cols-3 gap-2 @max-[640px]:gap-1.5">
+            <div class="awl-kpis grid grid-cols-3 gap-2">
               <div v-for="k in ['runs', 'busiest', 'wait'] as const" :key="k" class="awl-card flex flex-col gap-2.5 rounded-xl px-3.5 py-3">
                 <h3 class="m-0 flex items-center gap-1.5 text-xs/4 font-medium text-(--as-ink)">
-                  <UIcon :name="k === 'runs' ? 'i-hugeicons-play-circle' : k === 'busiest' ? 'i-hugeicons-clock-01' : 'i-hugeicons-hourglass'" class="size-3.5 text-(--as-muted)" />
+                  <UIcon :name="k === 'runs' ? 'i-hugeicons-play-circle' : k === 'busiest' ? 'i-hugeicons-clock-01' : 'i-hugeicons-hourglass'" class="awl-kpi-icon size-3.5 text-(--as-muted)" />
                   {{ k === 'runs' ? 'Runs' : k === 'busiest' ? 'Busiest hour' : 'Longest wait' }}
                 </h3>
                 <Skeleton v-if="loading" :width="110" :height="16" />
-                <p v-else class="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-lg/6 font-medium tracking-[-0.01em] text-(--as-ink)">
+                <p v-else class="awl-big m-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-lg/6 font-medium tracking-[-0.01em] text-(--as-ink)">
                   <template v-if="k === 'runs'">
                     <span class="tabular-nums">{{ runsToday.toLocaleString('en-US') }}</span>
                     <span class="truncate text-[11.5px]/4 font-normal tracking-normal tabular-nums" :class="change >= 0 ? 'text-[#3aa46a] dark:text-[#5fc88a]' : 'text-(--as-muted)'">{{ change >= 0 ? '+' : '−' }}{{ Math.abs(change) }} % on yesterday</span>
@@ -254,7 +254,7 @@ onBeforeUnmount(() => clearInterval(timer))
                 <span class="ml-1">At limit</span>
               </span>
             </div>
-            <div class="awl-card relative flex flex-col gap-2.5 rounded-xl px-3.5 py-3">
+            <div class="awl-card awl-act relative flex flex-col gap-2.5 rounded-xl px-3.5 py-3">
               <div v-if="loading" class="grid gap-1 pt-0.5">
                 <div v-for="r in 6" :key="r" class="grid grid-cols-[16px_1fr] items-center gap-2.5">
                   <Skeleton :width="12" :height="12" :radius="3" />
@@ -273,7 +273,7 @@ onBeforeUnmount(() => clearInterval(timer))
                 @blur="tip = null"
                 @pointerleave="tip = null"
               >
-                <div v-for="(a, r) in list" :key="a.id" class="grid grid-cols-[16px_1fr] items-center gap-2.5">
+                <div v-for="(a, r) in list" :key="a.id" class="awl-row grid grid-cols-[16px_1fr] items-center gap-2.5">
                   <span class="flex items-center" :title="a.name"><AgentMark :id="a.id" :size="12" :color="a.color" /></span>
                   <span class="awl-cells grid gap-0.5">
                     <i
@@ -291,7 +291,7 @@ onBeforeUnmount(() => clearInterval(timer))
                   </span>
                 </div>
                 <!-- Axis -->
-                <div class="mt-1 grid grid-cols-[16px_1fr] items-center gap-2.5" aria-hidden="true">
+                <div class="awl-row mt-1 grid grid-cols-[16px_1fr] items-center gap-2.5" aria-hidden="true">
                   <span />
                   <span class="relative h-[18px]">
                     <span
@@ -304,11 +304,11 @@ onBeforeUnmount(() => clearInterval(timer))
                     <span class="awl-now absolute top-0 -translate-x-1/2 rounded-full px-1.5 py-px text-[11px]/4 font-medium tabular-nums" :style="{ left: `${(hourNow / 24) * 100}%` }">{{ nowLabel }}</span>
                   </span>
                 </div>
-                <span class="awl-nowline pointer-events-none absolute top-0 bottom-[22px] w-px" :style="{ left: `calc(26px + (100% - 26px) * ${hourNow / 24})` }" aria-hidden="true" />
+                <span class="awl-nowline pointer-events-none absolute top-0 bottom-[22px] w-px" :style="{ left: `calc(var(--awl-lead, 26px) + (100% - var(--awl-lead, 26px)) * ${hourNow / 24})` }" aria-hidden="true" />
                 <span v-if="tip" class="awl-tip pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md px-2 py-1 text-xs whitespace-nowrap" :style="{ left: `${tip.x}px`, top: `${tip.y - 6}px` }" aria-hidden="true">{{ tipText(tip.row, tip.col) }}</span>
               </div>
               <span class="sr-only" aria-live="polite">{{ announce }}</span>
-              <p class="m-0 flex justify-between gap-2 text-[11.5px]/4 text-(--as-text)">
+              <p class="awl-foot m-0 flex justify-between gap-2 text-[11.5px]/4 text-(--as-text)">
                 <span class="truncate tabular-nums">{{ loading ? '' : `${runsToday.toLocaleString('en-US')} runs today · ${list.length} agents` }}</span>
                 <span class="text-(--as-muted)">Paler squares are expected</span>
               </p>
@@ -477,7 +477,26 @@ onBeforeUnmount(() => clearInterval(timer))
   .awl-bar { transition: none; }
 }
 @container (max-width: 640px) {
+  .awl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .awl-kpis > :nth-child(3) { grid-column: span 2; }
+  .awl-map { row-gap: 3px; }
+  .awl-cells { gap: 1.5px; }
   .awl-cols { grid-template-columns: 16px minmax(0, 1fr) 40px 48px; }
   .awl-meter-col, .awl-runs-col { display: none; }
+}
+@container (max-width: 480px) {
+  .awl-page { gap: 24px; padding: 12px 16px 40px; }
+  .awl-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .awl-kpis > :nth-child(3) { grid-column: auto; }
+  .awl-kpis > .awl-card { padding: 10px; }
+  .awl-kpi-icon { display: none; }
+  .awl-big { font-size: 16px; }
+  .awl-act { padding: 12px; }
+  .awl-map { row-gap: 2px; --awl-lead: 24px; }
+  .awl-row { column-gap: 8px; }
+  /* Every other half hour, so the squares stay big enough to read */
+  .awl-cells { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+  .awl-cells > :nth-child(even) { display: none; }
+  .awl-foot > :nth-child(2) { display: none; }
 }
 </style>

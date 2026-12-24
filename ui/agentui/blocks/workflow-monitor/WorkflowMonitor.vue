@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="wfm @container w-full min-w-0 overflow-hidden rounded-[14px]" :aria-label="title">
-    <div class="relative">
+    <div class="wfm-browser relative">
       <ComputerUse v-bind="useProps">
         <slot />
         <template v-if="$slots['model-logo']" #model-logo>
@@ -591,6 +591,8 @@ onBeforeUnmount(() => {
 @keyframes wfm-halo { 0% { transform: scale(0.6); opacity: 0.9; } 70%, 100% { transform: scale(2); opacity: 0; } }
 @keyframes wfm-card { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes wfm-pixel { 50% { opacity: 0.2; } }
+/* Narrow cards show a 16:10 page, as the docs say */
+@container (max-width: 448px) { .wfm-browser { --cuse-aspect: 16 / 10; } }
 @media (prefers-reduced-motion: reduce) {
   .wfm *, .wfm *::before, .wfm *::after { animation: none !important; transition: none !important; }
 }

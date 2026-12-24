@@ -35,6 +35,8 @@ context-relay now matches the original frame for frame: the average diff dropped
 
 **Icon strokes:** the queue icon and last-message arrow at 1.8, task source icons at 1.6 and the spinners at 2.5, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The Idle badge icon may be 1–2 px off; the original draws its own dashed ring there.

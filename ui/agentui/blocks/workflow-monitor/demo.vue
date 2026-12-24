@@ -53,9 +53,18 @@ const greeting = computed(() => voice.value === 'Friendly'
   ? 'Hey! I\'m the Lumen Labs assistant – what can I help you with today?'
   : 'Hi, I\'m the Lumen Labs assistant – ask me anything about our products, plans or your account.')
 
-// The page is drawn at 960×480 and scaled to the window
+// The page is drawn 960px wide (820px in small windows) at the window's aspect and scaled to it
 const page = ref<HTMLElement>()
-const scale = ref(0.72)
+const view = ref({ w: 960, h: 480, scale: 0.72 })
+// Spots are % of the 960×480 page; the form is centred in the left 56%, so re-centre them on other page sizes
+const MAIN = 537.6
+const placed = computed<UseCursor>(() => {
+  const { w, h } = view.value
+  const c = cursor.value
+  const x = c.x / 100 * 960
+  if (x >= MAIN || (w === 960 && h === 480)) return c
+  return { ...c, x: (w * 0.56 / 2 + x - MAIN / 2) / w * 100, y: (h / 2 + c.y / 100 * 480 - 240) / h * 100 }
+})
 let ro: ResizeObserver | undefined
 
 // --- The log: the demo clock starts at 09:41:00 and runs in real time
@@ -204,7 +213,12 @@ function frame() {
   raf = requestAnimationFrame(frame)
 }
 onMounted(() => {
-  ro = new ResizeObserver(() => (scale.value = (page.value?.offsetWidth ?? 692) / 960))
+  ro = new ResizeObserver(() => {
+    const el = page.value
+    if (!el?.offsetWidth) return
+    const w = el.offsetWidth < 400 ? 820 : 960
+    view.value = { w, h: w * el.offsetHeight / el.offsetWidth, scale: el.offsetWidth / w }
+  })
   if (page.value) ro.observe(page.value)
   run++
   play(run).catch(() => {})
@@ -230,7 +244,7 @@ function handBack() {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[720px] py-8">
+  <div class="mx-auto w-full max-w-[768px] px-3 py-5 min-[641px]:px-6 min-[641px]:py-8">
     <WorkflowMonitor
       title="New signup → workspace setup"
       :agent="{
@@ -241,7 +255,7 @@ function handBack() {
         steps,
         current: at,
         status,
-        cursor,
+        cursor: placed,
         control,
         onTakeOver: takeOver,
         onHandBack: handBack,
@@ -257,9 +271,9 @@ function handBack() {
       </template>
 
       <div ref="page" class="cud absolute inset-0" :data-shown="shown || undefined">
-        <div class="absolute top-0 left-0 h-[480px] w-[960px] origin-top-left" :style="{ transform: `scale(${scale})` }">
+        <div class="absolute top-0 left-0 origin-top-left" :style="{ width: `${view.w}px`, height: `${view.h}px`, transform: `scale(${view.scale})` }">
           <!-- Right: the app filling in behind the setup -->
-          <div class="cud-side absolute inset-y-0 left-[537.6px] w-[1088px] pt-6 pl-2">
+          <div class="cud-side absolute inset-y-0 left-[56%] w-[1088px] pt-6 pl-2">
             <div class="cud-app flex w-[1080px]" :data-scrolled="scrolled || undefined">
               <aside class="flex w-[52px] shrink-0 flex-col items-center gap-[22px] px-2 py-2.5">
                 <span class="grid h-8 w-9 place-items-center">
@@ -343,7 +357,7 @@ function handBack() {
           </div>
 
           <!-- Left: the setup flow -->
-          <main class="absolute inset-y-0 left-0 flex w-[537.6px] flex-col items-center justify-center px-6 py-5">
+          <main class="absolute inset-y-0 left-0 flex w-[56%] flex-col items-center justify-center px-6 py-5">
             <div class="flex w-[440px] flex-col items-center text-center">
               <div class="flex gap-1">
                 <i v-for="n in 3" :key="n" class="h-[3px] w-4 rounded-[2px]" :class="n <= screen ? 'cud-on' : 'cud-off'" />

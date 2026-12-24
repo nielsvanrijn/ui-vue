@@ -5,4 +5,5 @@ export default {
   description: 'A local model downloading like ollama pull, only calmer – each layer fills its own bar with speed and time left, then the digests are checked and it loads until Ready.',
   category: 'Data display',
   tier: 'pro',
+  stage: { phone: { height: 520 } },
 } satisfies ComponentMeta

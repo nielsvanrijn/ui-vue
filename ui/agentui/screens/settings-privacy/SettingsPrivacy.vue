@@ -184,8 +184,8 @@ function deleteChats() {
         <Switch v-else :model-value="v.trainOnChats" aria-label="Improve models with my chats" @update:model-value="toggle('trainOnChats', $event, 'Training on your chats')" />
       </SettingsRow>
       <div>
-        <SettingsRow title="Cookies on this browser" description="Choose which cookies this device may keep" inline>
-          <Button variant="secondary" size="sm" :disabled="loading" :aria-expanded="cookiesOpen" aria-controls="spv-cookies" @click="cookiesOpen = !cookiesOpen">
+        <SettingsRow title="Cookies on this browser" description="Choose which cookies this device may keep">
+          <Button variant="secondary" size="sm" class="spv-wide" :disabled="loading" :aria-expanded="cookiesOpen" aria-controls="spv-cookies" @click="cookiesOpen = !cookiesOpen">
             {{ cookiesOpen ? 'Done' : 'Manage cookies' }}
           </Button>
         </SettingsRow>
@@ -205,7 +205,7 @@ function deleteChats() {
 
     <SettingsHeading title="Emails" />
     <section class="sl-card" aria-label="Emails">
-      <SettingsRow title="Product updates" inline>
+      <SettingsRow title="Product updates">
         <template #description>
           <Skeleton v-if="loading" :width="380" :height="8" line />
           <template v-else>
@@ -213,10 +213,10 @@ function deleteChats() {
           </template>
         </template>
         <Skeleton v-if="loading" :width="76" :height="24" :radius="6" />
-        <Button v-else-if="v.productEmails" variant="secondary" size="sm" @click="v.productEmails = false; save('Unsubscribed from product updates')">
+        <Button v-else-if="v.productEmails" variant="secondary" size="sm" class="spv-wide" @click="v.productEmails = false; save('Unsubscribed from product updates')">
           Unsubscribe
         </Button>
-        <Button v-else variant="primary" size="sm" @click="v.productEmails = true; save('Subscribed to product updates')">
+        <Button v-else variant="primary" size="sm" class="spv-wide" @click="v.productEmails = true; save('Subscribed to product updates')">
           Subscribe
         </Button>
       </SettingsRow>
@@ -382,6 +382,12 @@ function deleteChats() {
 @media (pointer: coarse) {
   .spv-stop {
     opacity: 1;
+  }
+}
+/* Stacked rows: the button spans the row, as the field controls do */
+@container (max-width: 600px) {
+  .spv-wide {
+    width: 100%;
   }
 }
 </style>

@@ -351,15 +351,15 @@ onBeforeUnmount(() => {
 <template>
   <section class="rin @container w-full min-w-0 text-[13px] leading-5" :aria-label="`Run: ${run.task ?? run.name}`">
     <div class="rin-head mx-auto">
-      <header class="mb-4 flex items-center gap-2">
+      <header class="mb-4 flex items-center gap-x-2 gap-y-1 @max-[559px]:flex-wrap">
         <svg class="rin-accent size-3.5 shrink-0" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M7 1.2c.4 2.9 1.9 4.4 4.8 4.8-2.9.4-4.4 1.9-4.8 4.8C6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" fill="currentColor" />
           <circle cx="11.6" cy="11.4" r="1.1" fill="currentColor" opacity="0.55" />
         </svg>
-        <h3 class="m-0 min-w-0 flex-1 truncate text-[13px] leading-5 font-medium text-highlighted" dir="auto" :title="run.task ?? run.name">
+        <h3 class="m-0 min-w-0 flex-1 truncate text-[13px] @max-[559px]:basis-[calc(100%-22px)] leading-5 font-medium text-highlighted" dir="auto" :title="run.task ?? run.name">
           {{ run.task ?? run.name }}
         </h3>
-        <span class="rin-dim flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-4 tabular-nums" aria-live="polite">
+        <span class="rin-dim flex shrink-0 flex-wrap items-center @max-[559px]:ml-auto gap-x-2.5 gap-y-1 text-xs leading-4 tabular-nums" aria-live="polite">
           <span>{{ agents.length }} {{ agents.length === 1 ? 'agent' : 'agents' }}</span>
           <span v-if="running" class="rin-run">{{ running }} running</span>
           <span class="rin-fg min-w-11 text-right font-medium">{{ formatCost(total) }}</span>

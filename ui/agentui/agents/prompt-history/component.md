@@ -21,6 +21,8 @@ Prompt History now looks frame-identical to the original in dark mode, and the l
   - While an answer is being written, the prompt text runs a 1.6s shimmer and the tag gets a light sweep.
 - **Demo sequence:** loops like the original. It opens the edit box on "Make it shorter", clears it and types "Make it more playful", which branches into v2. Then "Keep it under 80 words" is answered, edited into "Add a P.S. about annual plans" (v3), held for about 4.7s, and reset. Clicking or typing stops the loop.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Mid-transition timing (blur-in, typing cadence) is tuned by eye on 10 fps frames.

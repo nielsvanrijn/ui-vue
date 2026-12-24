@@ -42,6 +42,8 @@ Judge Bracket now looks frame-identical to the original in dark mode. The final 
   - **Texts:** fixed to match the original (full idempotency-key line, the state machine's line break, "+6 −0" for the debounce).
   - **Gemini logo:** now `i-simple-icons-googlegemini` in the original's blue.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The champion's trophy is Lucide's trophy with a filled cup; the original's glyph is slightly different.

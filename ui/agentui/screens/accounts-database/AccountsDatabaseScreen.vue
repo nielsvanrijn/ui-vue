@@ -40,7 +40,7 @@ const RING = 2 * Math.PI * 6
 </script>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea } from '../app-shell/shell'
 import type { WorkAreaTab } from '../app-shell/shell'
@@ -150,6 +150,18 @@ function onRowKey(e: KeyboardEvent, r: Row) {
 // Work area: one tab per account, an empty "Account" tab when none is open
 const tabs: WorkAreaTab[] = [{ id: 'none', title: 'Account', icon: 'i-hugeicons-building-03' }]
 const wa = useWorkArea({ tabs, defaultTabs: ['none'], newTab: false })
+
+// The original's phone layout follows the shell's width (640px and below), not this page's
+const root = useTemplateRef<HTMLElement>('root')
+const phone = ref(false)
+let shellRo: ResizeObserver | undefined
+onMounted(() => {
+  const shell = root.value?.closest('.as-root')
+  if (!shell) return
+  shellRo = new ResizeObserver(([e]) => (phone.value = !!e && e.contentRect.width <= 640))
+  shellRo.observe(shell)
+})
+onBeforeUnmount(() => shellRo?.disconnect())
 function openRow(r: Row) {
   focusKey.value = r.key
   if (!tabs.some(t => t.id === r.key)) tabs.push({ id: r.key, title: r.name, icon: 'i-hugeicons-building-03' })
@@ -186,7 +198,7 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
     :panel-width="{ default: 380 }"
     @navigate="active = $event; emit('navigate', $event)"
   >
-    <div class="adb">
+    <div ref="root" class="adb" :data-phone="phone || undefined">
       <header class="adb-head">
         <h1 class="adb-path">
           <span class="text-(--as-muted)">Accounts</span>
@@ -219,12 +231,12 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
       <div class="adb-scroll">
         <table class="adb-table" :aria-label="`Accounts for ${company}`">
           <colgroup>
-            <col style="width: 45px">
-            <col style="min-width: 208px">
-            <col style="width: 157px">
-            <col style="width: 148px">
-            <col class="adb-col-found" style="width: 116px">
-            <col style="width: 72px">
+            <col class="adb-col-num">
+            <col class="adb-col-name">
+            <col class="adb-col-signal">
+            <col class="adb-col-people">
+            <col class="adb-col-found">
+            <col class="adb-col-fit">
           </colgroup>
           <thead>
             <tr>
@@ -415,8 +427,17 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
 </template>
 
 <style>
+/* Phone-wide shell: no # and Found columns, shorter rows */
+.adb[data-phone] .adb-head .adb-path { font-size: 14px; }
+.adb[data-phone] .adb-scroll { padding: 0 16px 20px; }
+.adb[data-phone] .adb-table { min-width: 600px; }
+.adb[data-phone] .adb-table td { height: 60px; }
+.adb[data-phone] .adb-col-name { width: 35.5%; }
+.adb[data-phone] .adb-col-signal { width: 27%; }
+.adb[data-phone] .adb-col-people { width: 25.5%; }
+.adb[data-phone] :is(.adb-num, .adb-found, .adb-col-num, .adb-col-found) { display: none; }
 .adb { display: flex; flex-direction: column; height: 100%; min-height: 0; font-size: 13px; color: var(--as-text); }
-.adb-head { display: flex; align-items: center; height: 48px; flex-shrink: 0; padding: 0 56px 0 20px; }
+.adb-head { display: flex; align-items: center; height: 48px; flex-shrink: 0; padding: 0 56px 0 calc(20px + var(--as-lead, 0px)); }
 .adb-path { display: flex; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--as-ink); }
 .adb-path i { font-style: normal; color: var(--as-faint); }
 .adb-tools { display: flex; align-items: center; gap: 10px 12px; padding: 4px 20px 12px; flex-shrink: 0; }
@@ -428,12 +449,19 @@ const emptyMarks = computed(() => [1, 0, 5].map(i => DEFAULT_ACCOUNTS[i]!.logo!)
 .adb-tool:hover, .adb-tool-on { background: var(--as-chip-hover); }
 
 .adb-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 20px; }
-.adb-table { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 0; }
+.adb-table { width: 100%; min-width: 680px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .adb-table th { position: sticky; top: 0; z-index: 1; height: 36px; padding: 0 14px; background: var(--as-tray); font-size: 12px; font-weight: 500; text-align: left; white-space: nowrap; color: var(--as-muted); }
 .adb-table th:first-child { border-radius: 8px 0 0 8px; }
 .adb-table th:last-child { border-radius: 0 8px 8px 0; }
 .adb-table td { height: 64px; padding: 0 14px; border-bottom: 1px solid var(--as-line); color: var(--as-ink); }
-.adb-table .adb-num { width: 45px; color: var(--as-muted); }
+.adb-table .adb-num { color: var(--as-muted); }
+/* 208 / 157 / 148 / 116px at 746px wide, shrinking together down to the 680px minimum */
+.adb-col-num { width: 45px; }
+.adb-col-name { width: 33.07%; }
+.adb-col-signal { width: 24.96%; }
+.adb-col-people { width: 23.53%; }
+.adb-col-found { width: 18.44%; }
+.adb-col-fit { width: 72px; }
 .adb-right { text-align: right !important; }
 .adb-sort { display: inline-flex; align-items: center; gap: 4px; height: 24px; margin: 0 -6px; padding: 0 6px; border-radius: 5px; font-weight: 500; transition: color 0.14s, background-color 0.14s; }
 .adb-sort:hover { background: var(--as-hover); color: var(--as-ink); }

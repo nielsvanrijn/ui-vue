@@ -27,6 +27,8 @@ Agent Findings now looks frame-identical to the original in dark mode. The remai
 
 **Light mode:** a static screenshot pair matches. The original's crop sits about 90 px lower on its page, so the diff strip in that image doesn't line up; compare the top two panels.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

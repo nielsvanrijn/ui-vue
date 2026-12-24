@@ -48,6 +48,8 @@ Memory Panel now looks frame-identical to the original in dark mode. Final avera
   - It loops like the original, about 13.5 s per cycle: forget → undo → Projects → All → resume → pause.
   - The stage has 45px top padding, so the card sits where the original's does.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Mid-transition easing and durations (forget/undo folds, count roll) are estimated from 10 fps frames.

@@ -44,8 +44,9 @@ Differences:
 - The New task window is the shared Dialog with its screen options: contained at the screen's root, so the overlay covers the whole screen. The layer fades in over 180ms, the card drops in from `translateY(-6px) scale(.98)`, and it closes at once, as measured on the original.
 - Your own activity is signed with `user.name` ("moved it to high priority · just now"); the original's wording for these lines wasn't checked.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the header wraps into path and tools and columns narrow as on the original.
+
 ## Open points
 
 - Drag and drop is HTML5 drag only; moving a card by keyboard goes through the issue's Priority menu.
 - Attach and Unsubscribe only show the control; Copy link copies the issue number and shows a toast.
-- No phone layout beyond the board scrolling sideways (narrow-layout round).

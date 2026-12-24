@@ -30,6 +30,8 @@ Default state (step 2) at 1440 × 900: mean grey difference 0.62 (dark) and 0.64
 
 The checklist's position per step was measured against the original: it is sticky at 76px, so it sits 12px lower only while the step is taller than it (step 2).
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; once the checklist moves above the step it runs in two columns, Need a hand? goes away, and the tight shell drops to one column with a 20px step title.
+
 ## Open points
 
 - The role picker is a styled native select; the original's menu wasn't inspected.

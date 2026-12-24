@@ -16,6 +16,8 @@ No emits or slots. CSS variables: `--ui-if-bg` (stage background) and `--ui-if-f
 
 Rendered DOM and computed styles in both themes (artboard scale, blob gradients and drift keyframes, orbit geometry and gradient, pill slots, card and ring styles, type), the state timeline recorded from the live page (charge, sweep, hub glow and step timings, which slot a pill recycles into), and screenshots of several moments in dark and light plus the reduced-motion state. The demo covers the stage like the original's preview. Motion compared over a dozen cycles in dark and light (state timeline plus frame sequences): step, charge, sweep, hub glow and the first cycle's start after mount match within a few ms.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Logos are Iconify icons (Okta and Zendesk from Simple Icons, the hub a Hugeicons pinwheel instead of the original's own mark).

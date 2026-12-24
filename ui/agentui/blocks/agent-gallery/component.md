@@ -13,7 +13,7 @@ Slim gradient panels with one open product screen in the middle. Pick a panel an
 
 The screen is built from the item: `trigger` in the sub line, `guardrail` as the compose placeholder, the first step as the newest context note, the other steps as the older one, `skills` in the "Connected" line.
 
-The root is a carousel section. The strip has three copies of the items so it never runs out, and jumps back into the middle copy after each glide. Side panels are buttons "Show …"; ← / → switch while the strip has focus; the caption is a polite live region. Below 760px of container width the open panel fills the width with a slim panel peeking on each side. Reduced motion switches instantly.
+The root is a carousel section. The strip has three copies of the items so it never runs out, and jumps back into the middle copy after each glide. Side panels are buttons "Show …"; ← / → switch while the strip has focus; the caption is a polite live region. Below 760px of container width the open panel takes 70% and crops a 640px screen, with the slim panels peeking beside it. Reduced motion switches instantly.
 
 ## Checked against the original
 
@@ -23,6 +23,8 @@ Screenshots of the live page and ours in dark and light, mid-glide and after key
 
 Differences:
 - Feed icons in the screen are picked from Hugeicons by meaning.
+
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show it at full size with the open panel at 70% cropping a 640px screen, and the heights match.
 
 ## Open points
 

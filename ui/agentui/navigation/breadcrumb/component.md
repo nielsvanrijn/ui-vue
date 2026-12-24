@@ -21,6 +21,8 @@ Breadcrumb now looks frame-identical to the original. The original's demo is sta
 
 The Breadcrumb component's own styles, sizes and colours already matched the clean source.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared frame by frame: the menu's open animation and the current crumb's slide-in (end states match). Hover, focus and the upward menu were not compared.

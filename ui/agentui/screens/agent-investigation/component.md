@@ -24,6 +24,8 @@ The steps list is one tab stop. ↑/↓/Home/End move and Enter opens or closes 
 
 Compared at 1440×900 with the original in dark and light, including playback, opening a step and the usage numbers. Motion was compared frame by frame (state timelines and running animations, dark and light): the steps follow the playback and Replay at the original's moments, including the short all-done pause before the loop, and the ahead steps' fade and the hover fill match. Replay, Share, Deny and Approve are the shared Button (secondary; Approve primary), with the original's icon and label entrance on mount.
 
+Narrow widths (390, 768, 1024) were compared too: the bar makes room for the shell's buttons and below 480px of page the padding and the gap above the card tighten.
+
 ## Open points
 
-None known.
+- The shared AgentBranches differs at every width: no −10s/−5s tick labels, a slightly different time window, and "1 sub-agent at work" stays at 390.

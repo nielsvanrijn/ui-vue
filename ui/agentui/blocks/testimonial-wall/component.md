@@ -17,6 +17,8 @@ The landing-page wall of quotes. Quotes are dealt into columns (3 on wide contai
 
 Dark and light screenshots side by side: card size, 14/22 quotes, stars, verified check, initials, gaps and the top/bottom fade match. The demo's heading and 580px wall height follow the original preview. Compared as frame sequences in dark and light: column speeds, hover ease-to-stop and restart, and the hover lift match; the server-rendered frame already sits at each column's start offset, so nothing jumps on mount.
 
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: up to 760px the preview, heading (22px) and wall (540px) follow the original's narrow sizes.
+
 ## Open points
 
 - None known.

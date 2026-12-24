@@ -243,8 +243,8 @@ onBeforeUnmount(() => {
       @navigate="emit('navigate', $event)"
     >
       <div ref="root" class="aibd @container flex h-full min-h-0 flex-col" :data-view="view">
-        <div class="flex h-12 shrink-0 items-center justify-between gap-3 py-2.5 pr-3 pl-3.5">
-          <span class="relative -m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Tasks" @keydown="onRoving($event, scopes.map(s => s.id), scope, v => (scope = v), 'data-scope')">
+        <div class="aibd-bar flex h-12 shrink-0 items-center justify-between gap-3 py-2.5 pl-[calc(14px+var(--as-lead,0px))]">
+          <span class="aibd-tabs relative -m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Tasks" @keydown="onRoving($event, scopes.map(s => s.id), scope, v => (scope = v), 'data-scope')">
             <span v-if="scopeFill.style.value" class="aibd-fill absolute top-0 left-0 h-7 rounded-lg bg-(--as-chip)" :style="scopeFill.style.value" aria-hidden="true" />
             <button
               v-for="s in scopes"
@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
               <span class="text-xs text-(--as-faint) tabular-nums">{{ loading ? '' : counts[s.id] }}</span>
             </button>
           </span>
-          <span class="flex shrink-0 items-center gap-1">
+          <span class="aibd-tools flex shrink-0 items-center gap-1">
             <DropdownMenu click-focus="item" :items="agentMenu" align="end" title="Show agents" :width="197">
               <template #trigger="{ open: menuOpen, triggerProps }">
               <button type="button" class="aibd-tool flex h-7 items-center gap-1.5 rounded-lg px-2.5" :data-open="menuOpen || undefined" v-bind="triggerProps">
@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
         <!-- Board -->
         <div v-else-if="view === 'board'" class="aibd-board flex min-h-0 flex-1 items-start gap-2.5 overflow-auto px-3 pt-0.5 pb-4" @keydown="onCardsKey">
           <section v-for="(c, ci) in columns" :key="c.id" class="aibd-col aibd-rise flex min-w-0 flex-1 flex-col rounded-[14px] px-1 pt-1 pb-1.5" :aria-label="c.label" :style="{ animationDelay: `${ci * 35}ms` }">
-            <header class="aibd-head grid h-9 grid-cols-[24px_1fr_24px] items-center px-1.5">
+            <header class="aibd-head aibd-chead grid h-9 grid-cols-[24px_1fr_24px] items-center px-1.5">
               <span :class="`aibd-st-${c.id === 'needs' ? 'waiting' : c.id}`" class="flex" aria-hidden="true"><span class="aibd-glyph" /></span>
               <span class="truncate text-center text-[11px] font-medium tracking-[0.08em] text-(--as-muted) uppercase">{{ c.label }}</span>
               <span class="justify-self-end rounded-md bg-(--as-chip) px-[5px] text-[11.5px]/[18px] text-(--as-muted) tabular-nums">{{ loading ? '' : c.tasks.length }}</span>
@@ -338,12 +338,15 @@ onBeforeUnmount(() => {
                     <span class="grid size-4 shrink-0 place-items-center"><AgentMark :id="t.agent" :size="12" :color="agentOf(t.agent)?.color" :working="t.status === 'running'" /></span>
                     <span class="truncate">{{ t.title }}</span>
                   </b>
-                  <span v-if="t.description" class="ml-6 line-clamp-2 text-[12.5px]/[19px] text-(--as-muted)">{{ t.description }}</span>
-                  <span class="mt-0.5 ml-6 flex h-6 items-center justify-between gap-2.5 text-[12.5px]">
+                  <span v-if="t.description" class="aibd-in ml-6 line-clamp-2 h-[38px] text-[12.5px]/[19px] text-(--as-muted)">{{ t.description }}</span>
+                  <span class="aibd-in mt-0.5 ml-6 flex h-6 items-center justify-between gap-2.5 text-[12.5px]">
                     <span class="flex min-w-0 items-center gap-[7px]" :class="`aibd-st-${t.status}`">
                       <span class="aibd-glyph" aria-hidden="true" />
                       <span v-if="t.status === 'failed' || t.status === 'stopped'">{{ STATUS_WORD[t.status] }}</span>
-                      <span v-else class="text-(--as-text) tabular-nums">{{ clock(t) }}</span>
+                      <template v-else>
+                        <span class="aibd-wide text-(--as-text) tabular-nums">{{ clock(t) }}</span>
+                        <span class="aibd-stacked hidden truncate text-(--as-text) tabular-nums">{{ rowState(t) }}</span>
+                      </template>
                     </span>
                     <span class="flex items-center text-xs text-(--as-faint) tabular-nums">
                       <span class="flex items-center gap-1 px-2" :title="`Sources read: ${t.sources ?? 0}`"><UIcon name="i-hugeicons-search-01" class="size-3" />{{ t.sources ?? 0 }}</span>
@@ -553,8 +556,21 @@ onBeforeUnmount(() => {
   .aibd-rise, .aibd-st-running .aibd-glyph { animation: none; }
   .aibd-fill { transition: none; }
 }
+.aibd-bar { --aibd-pr: 12px; padding-right: var(--aibd-pr); }
+.as-root[data-narrow] .aibd-bar { --aibd-pr: calc(22px + var(--as-trail, 0px)); }
 @container (max-width: 760px) {
   .aibd-board { flex-direction: column; align-items: stretch; }
   .aibd-col { max-width: none; }
+  .aibd-chead { grid-template-columns: 24px auto 1fr; column-gap: 2px; }
+  .aibd-chead > :nth-child(2) { text-align: left; }
+  .aibd-wide { display: none; }
+  .aibd-stacked { display: block; }
+}
+/* Narrow: the tools stay on top, the tabs drop to a full-width row under them */
+@container (max-width: 560px) {
+  .aibd-bar { flex-wrap: wrap; height: auto; row-gap: 8px; }
+  .aibd-tabs { order: 2; flex: 0 0 calc(100% + var(--as-lead, 0px) + var(--aibd-pr) - 12px); margin: -2px calc(12px - var(--aibd-pr)) -2px calc(-1 * var(--as-lead, 0px)); padding: 2px 20px 2px 2px; }
+  .aibd-tools { margin-left: auto; }
+  .aibd-in { margin-left: 0; }
 }
 </style>

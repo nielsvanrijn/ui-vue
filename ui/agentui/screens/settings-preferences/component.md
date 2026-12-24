@@ -28,8 +28,11 @@ Checked at 1440 × 900 against the original's full-screen page in dark and light
 
 Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the Auto card puts its button under the text when the page is narrow.
+
 ## Open points
 
 - Language flags are emoji; the original draws them.
 - The empty-memories copy and the toasts after picking a model or language are our own.
 - What the appearance choice does to the app is up to the host; the screen only saves it.
+- Rows stack at a 600px content box (SettingsLayout) where the original stacks at a 600px page.

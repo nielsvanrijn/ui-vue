@@ -46,6 +46,8 @@ We compared at 1440 × 900 in dark and light with the original's full-screen pag
 - The flags are our own simple drawings.
 - The More menu and the filter choices follow the rendered page; the Platforms icon (`ai-chat-02`) is the closest in the installed set.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the card stacks the map over the list and the tabs and filters wrap as on the original, within about 4px.
+
 ## Open points
 
 - The period buttons and filters only emit; the screen does not refilter the sample data.

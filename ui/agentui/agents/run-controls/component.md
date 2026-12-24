@@ -35,6 +35,8 @@ In dark mode, Run Controls now looks frame-identical to the original. Before thi
   - The next queued message starts 1.1s after Done.
   - Context use starts at 34% for each turn and grows with the answer, ending at 55% and 46% like the original. Before, it kept climbing from 42%.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The Resume, Queue and steer icons were not seen on the original and keep their earlier glyphs.

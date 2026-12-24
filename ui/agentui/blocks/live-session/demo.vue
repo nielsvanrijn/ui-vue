@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import LiveSession, { type SessionContext } from './LiveSession.vue'
 import type { SessionStep } from './SessionPlan.vue'
 import type { StreamAgent, StreamMessage, StreamSend } from '../../agents/collaboration-stream/stream'
@@ -181,50 +182,33 @@ const context = computed<SessionContext>(() => ({
   ],
 }))
 
-// Laid out at 1016px and zoomed to the preview, like the original; narrow previews keep the stacked layout at full size
-const W = 1016
-const frame = ref<HTMLElement>()
-// Start at the desktop preview's zoom so the server render matches the first frame
-const zoom = ref(846 / W)
-const fixed = ref(true)
-let ro: ResizeObserver | undefined
-function fit() {
-  const w = frame.value?.clientWidth ?? W
-  fixed.value = w >= 640
-  zoom.value = fixed.value ? Math.min(1, w / W) : 1
-}
 
 onMounted(() => {
   begin()
-  ro = new ResizeObserver(fit)
-  if (frame.value) ro.observe(frame.value)
-  fit()
 })
 onBeforeUnmount(() => {
   timers.forEach(clearTimeout)
-  ro?.disconnect()
 })
 </script>
 
 <template>
   <div class="px-6 py-10">
-    <div ref="frame" class="w-full">
-      <div :style="fixed ? { width: `${W}px`, zoom } : undefined" class="pb-1.5">
-        <LiveSession
-          :key="loop"
-          class="lsd"
-          :agents="agents"
-          :messages="messages"
-          task="Launch the new pricing page"
-          :steps="steps"
-          :started-at="startedAt"
-          :context="context"
-          :logos="logos"
-          live
-          :on-send="onSend"
-        />
-      </div>
-    </div>
+    <!-- Laid out at 1016px and zoomed to the preview, like the original; narrow previews keep the stacked layout at full size -->
+    <ZoomFrame :width="1016" :stack-below="640" class="pb-1.5">
+      <LiveSession
+        :key="loop"
+        class="lsd"
+        :agents="agents"
+        :messages="messages"
+        task="Launch the new pricing page"
+        :steps="steps"
+        :started-at="startedAt"
+        :context="context"
+        :logos="logos"
+        live
+        :on-send="onSend"
+      />
+    </ZoomFrame>
   </div>
 </template>
 

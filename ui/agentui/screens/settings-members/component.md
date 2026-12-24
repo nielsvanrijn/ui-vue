@@ -32,8 +32,11 @@ Checked at 1440 × 900 against the original's full-screen page in dark and light
 
 Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original. The Members / Teams tabs use the Segmented Control's `motion="slide"` (one 340 ms slide, as measured), and the menus open by click with the checked item highlighted (`clickFocus="item"`).
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the stacked layout starts at the original's width.
+
 ## Open points
 
 - The row menus are our own; the docs only name them.
 - Team editing beyond create and delete is not built.
 - The role filter is a Dropdown Menu; the original opens a filter popover with chips.
+- Narrow pages keep 32px side padding where the original uses 24px (16px on phones); that is AppShell's page padding.

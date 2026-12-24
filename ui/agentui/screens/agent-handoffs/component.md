@@ -40,6 +40,8 @@ How the rows are built: a row is one edge into a task that has started. Its stat
 
 Checked against the original's full-screen page in dark and light, at the same step (Trace and Draft running). The diagram is Handoff Swimlanes with `bare` on `--hs-surface: var(--as-main)`. It has no CSS that reaches into its markup and is inset 11px on the right as in the original. The title row, Stop run and ⋯, the 7 lanes at 48px, the boxes, gate and end circle, and the table's columns, badges and times match closely. Motion was compared frame by frame in dark and light: step durations, rows growing in, the fold with its two steps and Show in diagram (which opens the task's box in the diagram), and the Needs you row with Reject and Approve.
 
+Narrow widths (390, 768, 1024) were compared too: the title row moves under the shell's buttons, State drops out in a narrow shell or under a 680px table, and with the shell at 600px or less the padding tightens, What changed hands goes and Stop run is icon-only.
+
 ## Open points
 
-None known.
+- The table starts about 12px higher than the original's at every width; the diagram's height comes from Handoff Swimlanes.

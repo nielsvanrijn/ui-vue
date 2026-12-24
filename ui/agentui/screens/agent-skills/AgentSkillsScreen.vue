@@ -105,8 +105,16 @@ function remove(s: Skill) {
 const installing = ref<Record<string, 'ring' | 'done'>>({})
 const landed = ref<string | null>(null)
 const timers: ReturnType<typeof setTimeout>[] = []
-onMounted(() => window.addEventListener('keydown', onGlobalKey))
+// The original compacts the header and page at 560px; the header sits outside any container
+const tight = ref(false)
+let ro: ResizeObserver | undefined
+onMounted(() => {
+  window.addEventListener('keydown', onGlobalKey)
+  ro = new ResizeObserver(() => { tight.value = !!body.value && body.value.offsetWidth <= 560 })
+  if (body.value) ro.observe(body.value)
+})
 onBeforeUnmount(() => {
+  ro?.disconnect()
   timers.forEach(clearTimeout)
   window.removeEventListener('keydown', onGlobalKey)
 })
@@ -230,7 +238,7 @@ function cardLabel(s: Skill) {
       </h1>
     </template>
     <template #header-actions>
-      <label class="agk-search mr-3 flex h-7 w-[220px] items-center gap-1.5 rounded-md bg-(--as-chip) px-2 text-(--as-faint)">
+      <label class="agk-search mr-2.5 flex h-7 w-[220px] items-center gap-1.5 rounded-md bg-(--as-chip) px-2 text-(--as-faint)" :class="tight && 'agk-search--tight'">
         <UIcon name="i-hugeicons-search-01" class="size-3.5 shrink-0" />
         <input
           ref="search"
@@ -245,13 +253,13 @@ function cardLabel(s: Skill) {
           @keydown="onSearchKey"
         >
       </label>
-      <button type="button" class="agk-ring as-card flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium text-(--as-ink)" aria-haspopup="dialog" @click="creating = true">
-        <UIcon name="i-hugeicons-plus-sign" class="size-3.5" />{{ L.newSkill }}
+      <button type="button" class="agk-ring agk-new as-card flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium text-(--as-ink)" :class="tight && 'agk-new--tight'" :aria-label="L.newSkill" aria-haspopup="dialog" @click="creating = true">
+        <UIcon name="i-hugeicons-plus-sign" class="size-3.5" /><span class="agk-new__label">{{ L.newSkill }}</span>
       </button>
     </template>
 
     <div class="agk">
-      <div id="agk-list" ref="body" class="mx-auto grid max-w-[752px] gap-7 px-4 pt-5 pb-10">
+      <div id="agk-list" ref="body" :class="tight && 'agk-tight'" class="mx-auto grid max-w-[752px] gap-7 px-4 pt-5 pb-10">
         <div ref="chips" class="-mx-4 -mt-1 -mb-3.5 flex gap-1 overflow-x-auto px-4 py-1 [scrollbar-width:none]" role="tablist" aria-label="Categories">
           <button
             v-for="c in categories"
@@ -582,4 +590,11 @@ function cardLabel(s: Skill) {
   .agk-pop, .agk-landed, .agk-landed::after, .agk-leaving, .agk-tick, .agk-bar { animation: none !important; }
   .agk-card, .agk-knob, .agk-switch { transition: none; }
 }
+.agk-search--tight { width: 28px; margin-right: 6px; padding: 0 7px; cursor: text; }
+.agk-search--tight input { width: 0; flex: none; }
+.agk-search--tight:focus-within { width: 180px; }
+.agk-new--tight { width: 28px; padding: 0; justify-content: center; }
+.agk-new--tight .agk-new__label { display: none; }
+.agk-tight { padding: 12px 12px 32px; }
+.agk-tight > [role="tablist"] { margin-inline: -12px; padding-inline: 12px; }
 </style>

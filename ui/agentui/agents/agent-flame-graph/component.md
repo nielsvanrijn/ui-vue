@@ -48,3 +48,5 @@ The worst single frames (1.8–2.2) are the frames caught mid-glide when the tim
 **Icons (Hugeicons):** the Run play icon is `i-hugeicons-play` and the search icon `i-hugeicons-search-01`, as in the original.
 
 **Icon strokes:** the Run play icon and search at 2, as measured on the original. The demo's shell tile keeps its own drawing (a Lucide terminal in a dark box, not the original's glyph).
+
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.

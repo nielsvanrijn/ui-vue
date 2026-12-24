@@ -26,6 +26,9 @@ Screenshots at 1440×900, mean grey diff (0–255):
 
 Motion was compared frame by frame against the original in dark and light (frame sequences plus the running animations): the cards rising in again on every tab, sort, view and search change, the sort arrow turning, the Type popover and count badge, the loading fade-in and the "No folders found" / "No templates found" states. The demo has the original's Data / Loading / Empty bar.
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; folders and files go from three to two to one column at the original's widths.
+
 ## Open points
 
 - The workspace name and logo come from the shell (deliberate).
+- The header sits about 4px off at phone widths.

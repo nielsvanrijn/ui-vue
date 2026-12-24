@@ -64,7 +64,7 @@ const period = computed(() => `${day(start.value)} – ${day(start.value + 20)}`
 </script>
 
 <template>
-  <div class="mtr-stage -m-6 grid min-h-[430px] place-items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="mtr-stage stage-bleed grid min-h-[430px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <div class="w-full max-w-[520px]">
       <MeteringChart title="API calls" live :period="period" :data="data" :totals="totals" />
     </div>

@@ -24,6 +24,8 @@ Breakdown Chart now looks frame-identical to the original. Average diff over the
 - **Palette and demo data:** segment colours copied from the page (priority, team, type and the default palette). The demo's 212 tasks were refitted so every task-count table and every Story points table by Status × Priority (the default points view), Priority × Team/Type and Team × Type match the original exactly.
 - **Status icons:** colours per status, a filled check tile for Done and a mirrored ban icon for Canceled, through the `slice-icon` slot.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - 13 Story points cells (Status × Team, Status × Type) are 1–3 points off: one set of 1/2/3/5/8/13-point tasks can't reproduce every table, so the default views are exact.

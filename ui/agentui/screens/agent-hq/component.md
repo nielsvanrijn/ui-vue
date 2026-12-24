@@ -20,6 +20,8 @@ Every agent on one live board inside the App Shell. It has four stat cards with 
 
 Compared at 1440×900 with the original's full page in dark and light. The layout, stat cards, board, feed, dialog, filter and live arrivals match. Motion was compared frame by frame in dark and light: updates every 2.6 s, feed rows blur in, and the header fades the content under it once the page scrolls. The board uses AgentBoard's `size="compact"`: 36 px rows, 147 px project cards, centred 232 px leads with "3 agents · N updates", and the same row positions as the original.
 
+Narrow widths (390, 768, 1024) were compared too: the title makes room for the shell's buttons, and with the shell at 600px or less New agent is icon-only, the stat cards stack their chart under the number without chips, and search takes the full width.
+
 ## Open points
 
-None known.
+- On phones the original's board drops its connectors and wraps the leads and agents as chips without counts; ours keeps AgentBoard's narrow grid (shared component).

@@ -47,6 +47,8 @@ Decision Table now looks frame-identical to the original in dark mode, apart fro
   - The name and the value chips slide in from 4px above, the chips 80ms later.
 - **Demo:** the original's four requests in the same order and with the same values: Lena, Noah, Sofia and Theo, sources Intercom, Gmail and Slack. Column weights match the original's measured widths. The width is 756px with no extra padding.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Photos are local portraits from `ui/agentui/portraits/` (deliberate), so the faces differ from the original's avatars.

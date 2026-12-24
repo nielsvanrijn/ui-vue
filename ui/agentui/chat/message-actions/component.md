@@ -22,6 +22,8 @@ The component itself already matched. All the differences were in the demo (`dem
   8. +13.0 s: reset.
 - **Reset:** the reset now remounts the bar, as the original's does, so the last round's feedback state is cleared before the next round starts.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Hover tooltips, Read aloud, thumbs up and the "Other" field are outside the demo loop and were checked against the source only.

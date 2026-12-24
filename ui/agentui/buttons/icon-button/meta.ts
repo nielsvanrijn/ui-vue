@@ -5,5 +5,5 @@ export default {
   description: 'A square button that is only an icon – ghost, outlined or solid, two sizes, a pressed state for toggles and its label as the tooltip.',
   category: 'Buttons',
   tier: 'free',
-  stage: { height: 480 },
+  stage: { height: 480, phone: { height: 480 } },
 } satisfies ComponentMeta

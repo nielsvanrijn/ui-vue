@@ -62,7 +62,7 @@ onBeforeUnmount(handsOff)
 </script>
 
 <template>
-  <div class="grid w-full place-items-center px-6 py-12">
+  <div class="grid w-full grid-cols-[minmax(0,1fr)] place-items-center px-6 py-12 max-[760px]:p-0">
     <div class="tvcd" @pointerdown="handsOff" @keydown="handsOff">
       <div class="tvcd__head">
         <span id="tvcd-title" class="tvcd__title">Workspace</span>

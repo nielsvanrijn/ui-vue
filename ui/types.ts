@@ -24,6 +24,15 @@ export interface StageMeta {
   clip?: boolean
   /** The original's block preview: no padding (unless set) and full width, growing from 520px with the demo */
   block?: boolean
+  /** Viewports 641–760px, as the original sets per item. Defaults to the desktop values */
+  tablet?: StageSize
+  /** Viewports up to 640px. Default 52px 16px padding and 400px (blocks: as tablet) */
+  phone?: StageSize
+}
+
+export interface StageSize {
+  height?: number
+  padding?: string
 }
 
 /** ui/<collection>/collection.ts: how the docs site presents a collection */

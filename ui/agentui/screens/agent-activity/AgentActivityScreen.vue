@@ -220,10 +220,10 @@ onBeforeUnmount(() => {
   >
     <div ref="root" class="aga @container flex h-full min-h-0 flex-col" @keydown="onRootKey">
       <header class="aga-head flex h-12 shrink-0 items-center gap-3 pr-3 pl-5">
-        <h1 class="m-0 shrink-0 text-[13px]/5 font-medium text-(--as-ink)">
+        <h1 class="aga-title m-0 shrink-0 text-[13px]/5 font-medium text-(--as-ink)">
           {{ L.activity }}
         </h1>
-        <div ref="tabs" class="relative flex min-w-0 gap-0.5" role="tablist" aria-label="Show" @keydown="onTabKey">
+        <div ref="tabs" class="aga-tabs relative flex min-w-0 gap-0.5" role="tablist" aria-label="Show" @keydown="onTabKey">
           <span v-if="fill" class="aga-fill absolute top-0 left-0 h-7 rounded-md bg-(--as-chip)" :style="{ transform: `translateX(${fill.x}px)`, width: `${fill.w}px` }" aria-hidden="true" />
           <button
             v-for="f in FILTERS"
@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
             @click="filter = f"
           >
             {{ filterName(f) }}
-            <span class="text-xs text-(--as-faint) tabular-nums">{{ loading ? '' : counts[f] }}</span>
+            <span class="aga-tab-count text-xs text-(--as-faint) tabular-nums">{{ loading ? '' : counts[f] }}</span>
           </button>
         </div>
         <label class="aga-search ml-auto flex h-7 w-[220px] shrink items-center gap-1.5 rounded-md px-2 text-(--as-faint)">
@@ -301,14 +301,14 @@ onBeforeUnmount(() => {
               <li
                 v-for="i in d.items"
                 :key="i.id"
-                class="aga-row relative flex h-14 items-center gap-2 rounded-lg pr-2.5"
+                class="aga-row relative flex min-h-14 items-center gap-2 rounded-lg pr-2.5"
                 :data-selected="selected === i.id || undefined"
                 :data-undone="i.undone || undefined"
                 :data-undoing="undoing.has(i.id) || undefined"
               >
                 <button
                   type="button"
-                  class="aga-main flex h-14 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pl-3 text-left"
+                  class="aga-main flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pl-3 text-left"
                   :data-id="i.id"
                   :aria-current="selected === i.id || undefined"
                   :aria-label="rowLabel(i)"
@@ -320,17 +320,17 @@ onBeforeUnmount(() => {
                     <UIcon :name="appOf(i.app)?.logo ?? appOf(i.app)?.icon ?? 'i-hugeicons-grid'" class="size-4" :class="appOf(i.app)?.tile && 'text-white'" />
                   </span>
                   <span class="grid min-w-0 flex-1">
-                    <span class="truncate text-[13px]/5 text-(--as-ink)" :title="i.text"><span class="aga-sentence relative">{{ i.text }}</span></span>
+                    <span class="aga-text truncate text-[13px]/5 text-(--as-ink)" :title="i.text"><span class="aga-sentence relative">{{ i.text }}</span></span>
                     <span class="flex min-w-0 items-center gap-[5px] text-xs/4 text-(--as-muted)">
                       <span class="flex shrink-0 items-center gap-1.5"><span class="aga-dot" :data-by="i.by" aria-hidden="true" />{{ i.by === 'auto' ? L.auto : L.approved }}</span>
                       <span v-if="i.task" class="truncate text-(--as-faint)">· {{ i.task }}</span>
                     </span>
                   </span>
                 </button>
-                <span class="flex w-[84px] shrink-0 justify-end">
+                <span class="aga-undo-cell flex w-[84px] shrink-0 justify-end">
                   <span v-if="i.undone" class="aga-undone rounded px-1.5 text-[11px]/[14px] text-(--as-muted)">{{ L.undone }}</span>
                   <button v-else-if="canUndo(i)" type="button" class="aga-btn flex h-[26px] items-center gap-1.5 rounded-[7px] pr-2.5 pl-2 text-[12.5px] font-medium text-(--as-ink)" aria-keyshortcuts="U" :aria-label="`${L.undo}: ${i.text}`" :title="i.undo!.how" @click="undo(i)">
-                    <UIcon name="i-hugeicons-arrow-turn-backward" class="size-3.5 text-(--as-muted)" />{{ L.undo }}
+                    <UIcon name="i-hugeicons-arrow-turn-backward" class="size-3.5 text-(--as-muted)" /><span class="aga-undo-label">{{ L.undo }}</span>
                   </button>
                   <span v-else class="flex items-center gap-1 text-xs text-(--as-faint)" :title="i.final">
                     <UIcon name="i-hugeicons-circle-lock-02" class="size-3" />{{ L.final }}
@@ -524,7 +524,22 @@ onBeforeUnmount(() => {
   .aga-row[data-undoing] .aga-sentence, .aga-row[data-undoing] .aga-undone { animation: none; }
   .aga-fill, .aga-tab, .aga-sentence { transition: none; }
 }
+/* Narrow shell: the header leaves room for the open buttons */
+.as-root[data-narrow] .aga-head { padding: 0 calc(22px + var(--as-trail, 0px)) 0 calc(14px + var(--as-lead, 0px)); }
+/* Narrow page: no time, wrapping rows, icon-only undo, the search folds to a button that opens over the filters */
 @container (max-width: 560px) {
   .aga-main > span:first-child { display: none; }
+  .aga-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .aga-tabs { overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .aga-tab-count { display: none; }
+  .aga-search { width: 28px; padding: 0 7px; cursor: pointer; }
+  .aga-search input { width: 0; flex: 0 0 0; }
+  .aga-head:has(.aga-search :is(input:focus, input:not(:placeholder-shown))) .aga-tabs { display: none; }
+  .aga-search:has(:is(input:focus, input:not(:placeholder-shown))) { flex: 1; width: auto; margin-left: 0; cursor: text; }
+  .aga-search:has(:is(input:focus, input:not(:placeholder-shown))) input { width: auto; flex: 1 1 0; }
+  .aga-text { white-space: normal; overflow: visible; }
+  .aga-undo-cell { width: auto; }
+  .aga-undo-label { display: none; }
+  .aga-undo-cell .aga-btn { width: 28px; justify-content: center; padding: 0; }
 }
 </style>

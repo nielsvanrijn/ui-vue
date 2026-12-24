@@ -338,9 +338,9 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
               <colgroup>
                 <col style="width: 30%">
                 <col style="width: 22%">
-                <col style="width: 31%">
-                <col style="width: 10%">
-                <col style="width: 7%">
+                <col>
+                <col style="width: 112px">
+                <col style="width: 80px">
               </colgroup>
               <thead>
                 <tr>
@@ -413,6 +413,7 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  container: evs / inline-size;
 }
 :where(.dark, [data-theme="dark"]) .evs {
   --evs-good: #5fc88a;
@@ -735,7 +736,7 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
 }
 .evs-table {
   width: 100%;
-  min-width: 860px;
+  min-width: 720px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -872,7 +873,37 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
   .evs-stat,
   .evs-pill { animation: none; }
 }
-@media (max-width: 1000px) {
+/* Clear the shell's sidebar button; the original drops the last-run note there */
+.as-root[data-narrow] .evs-head { padding-left: 52px; }
+.as-root[data-narrow] .evs-meta { display: none; }
+@container evs (max-width: 989px) {
   .evs-content { grid-template-columns: minmax(0, 1fr); }
+}
+@container evs (max-width: 814px) {
+  .evs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container evs (max-width: 586px) {
+  .evs-head {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    height: auto;
+    padding: 6px 8px 12px;
+  }
+  .as-root[data-narrow] .evs-head { padding-left: 8px; }
+  .evs-title { display: contents; }
+  .evs-path {
+    width: 100%;
+    height: 36px;
+    align-items: center;
+    padding-left: 44px;
+  }
+  .evs-path + * { margin-left: 44px; }
+  .evs-actions { margin-left: auto; }
+  .evs-mono {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: max-content;
+  }
+  .evs-content { padding: 6px 8px 8px; }
 }
 </style>

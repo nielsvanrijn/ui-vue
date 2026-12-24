@@ -124,6 +124,12 @@ const selectedEdge = ref<string | null>(null)
 const settingsOpen = ref(false)
 const settingsByKey = ref(false)
 
+// Phone widths: the palette starts closed and the toolbar slims down
+const compact = computed(() => vpSize.w < 640)
+watch(compact, (on) => { paletteOpen.value = !on })
+// Until someone pans or zooms, the view refits when the canvas resizes
+let viewTouched = false
+const ready = ref(false)
 const leftEdge = computed(() => (paletteOpen.value ? 226 : 0))
 const rightEdge = computed(() => vpSize.w - (settingsOpen.value && selected.value ? 330 : 0))
 const centerX = computed(() => (leftEdge.value + rightEdge.value) / 2)
@@ -140,23 +146,27 @@ function bbox(list = nodes.value) {
   const ys = list.map(n => n.y)
   return { x: Math.min(...xs), y: Math.min(...ys) - 26, w: Math.max(...xs) + NODE_W - Math.min(...xs), h: Math.max(...ys) + NODE_H + 30 - Math.min(...ys) + 26 }
 }
-/** Fits the flow in view; on open it never goes below 90% on a desktop canvas, and never past 100% */
+/** Fits the flow in view; on open it never goes below 90% on a desktop canvas (60% on a phone), and never past 100% */
 function fit(initial = false) {
   const b = props.loading ? bbox(props.nodes) : bbox()
+  // Phones keep a 40px margin each side; a flow that overflows starts near the left edge, not centred
+  const m = compact.value ? 40 : 0
   const left = leftEdge.value
-  const top = 64
-  const w = rightEdge.value - left
+  const top = compact.value ? 67 : 64
+  const w = rightEdge.value - left - 2 * m
   const h = vpSize.h - 82 - top
   if (!b) { Object.assign(view, { x: centerX.value - NODE_W / 2, y: vpSize.h / 2 - 60, z: 1 }); return }
   let z = Math.min(1, w / b.w, h / b.h)
-  if (initial && vpSize.w >= 640) z = Math.max(0.9, z)
+  if (initial) z = Math.max(compact.value ? 0.6 : 0.9, z)
   z = Math.max(0.25, z)
   glide.value = !initial
   view.z = z
-  view.x = left + (w - b.w * z) / 2 - b.x * z
+  const spare = w - b.w * z
+  view.x = left + (!compact.value ? Math.max(18, spare / 2) : spare >= 0 ? m + spare / 2 : 24) - b.x * z
   view.y = top + Math.max(0, (h - b.h * z) / 2) - b.y * z
 }
 function zoomTo(z: number, cx = centerX.value, cy = vpSize.h / 2) {
+  viewTouched = true
   z = Math.min(2, Math.max(0.25, z))
   view.x = cx - ((cx - view.x) / view.z) * z
   view.y = cy - ((cy - view.y) / view.z) * z
@@ -353,7 +363,7 @@ function pan(e: PointerEvent, onClick?: () => void) {
   const vx = view.x
   const vy = view.y
   glide.value = false
-  track(e, (dx, dy) => { panning.value = true; view.x = vx + dx; view.y = vy + dy }, (moved) => { panning.value = false; if (!moved) onClick?.() })
+  track(e, (dx, dy) => { panning.value = true; viewTouched = true; view.x = vx + dx; view.y = vy + dy }, (moved) => { panning.value = false; if (!moved) onClick?.() })
 }
 function onBackgroundDown(e: PointerEvent) {
   if (e.button !== 0 && e.button !== 1) return
@@ -737,8 +747,14 @@ onMounted(() => {
   const el = vp.value!
   vpSize.w = el.offsetWidth
   vpSize.h = el.offsetHeight
+  paletteOpen.value = !compact.value
+  ready.value = true
   reset()
-  ro = new ResizeObserver(() => { vpSize.w = el.offsetWidth; vpSize.h = el.offsetHeight })
+  ro = new ResizeObserver(() => {
+    vpSize.w = el.offsetWidth
+    vpSize.h = el.offsetHeight
+    if (!viewTouched) nextTick(() => fit(true))
+  })
   ro.observe(el)
   el.addEventListener('wheel', onWheel, { passive: false })
 })
@@ -759,6 +775,7 @@ const canRun = computed(() => !props.loading)
 <template>
   <div
     ref="root"
+    :data-ready="ready || undefined"
     class="wfb relative flex h-full w-full flex-col overflow-hidden bg-(--as-main) text-[13px] text-(--as-text)"
     :class="[panning && 'cursor-grabbing', space && !panning && 'cursor-grab']"
     @keydown="onRootKey"
@@ -933,28 +950,28 @@ const canRun = computed(() => !props.loading)
       </div>
 
       <!-- Path bar -->
-      <div class="absolute top-1.5 left-2.5 z-20 flex h-9 items-center gap-2" @pointerdown.stop>
+      <div class="wfb-path absolute top-1.5 left-2.5 z-20 flex h-9 items-center gap-2" @pointerdown.stop>
         <nav class="wfb-panel flex h-9 items-center gap-0.5 rounded-[10px]! px-1" aria-label="Workflow path">
-          <WfMenu :items="orgItems" label="Organisation" trigger-class="wfb-crumb" @select="emit('menu', $event)">
+          <WfMenu :items="orgItems" label="Organisation" trigger-class="wfb-crumb wfb-crumb--org" @select="emit('menu', $event)">
             <span class="grid size-[18px] place-items-center rounded-[5px] bg-(--as-ink) text-[10px] font-medium text-(--as-main)" aria-hidden="true">{{ workspace[0] }}</span>
             <span class="max-w-40 truncate" dir="auto">{{ workspace }}</span>
             <span class="wfb-pill" data-tone="accent">Team</span>
             <UIcon name="i-hugeicons-arrow-down-01" class="size-3.5 text-(--as-muted)" />
           </WfMenu>
-          <span class="px-1 text-(--as-faint)" aria-hidden="true">/</span>
-          <WfMenu :items="projectItems" label="Workflow" trigger-class="wfb-crumb" @select="emit('menu', $event)">
+          <span class="wfb-sep--org px-1 text-(--as-faint)" aria-hidden="true">/</span>
+          <WfMenu :items="projectItems" label="Workflow" trigger-class="wfb-crumb wfb-crumb--project" @select="emit('menu', $event)">
             <span class="max-w-48 truncate" dir="auto" :title="project">{{ project }}</span>
             <UIcon name="i-hugeicons-arrow-down-01" class="size-3.5 text-(--as-muted)" />
           </WfMenu>
-          <span class="px-1 text-(--as-faint)" aria-hidden="true">/</span>
+          <span class="wfb-sep--project px-1 text-(--as-faint)" aria-hidden="true">/</span>
           <WfMenu :items="branchItems" label="Branch" trigger-class="wfb-crumb" @select="emit('menu', $event)">
             <span class="max-w-32 truncate" dir="auto">{{ branch }}</span>
-            <span class="wfb-pill">{{ env }}</span>
+            <span class="wfb-pill wfb-env">{{ env }}</span>
             <UIcon name="i-hugeicons-arrow-down-01" class="size-3.5 text-(--as-muted)" />
           </WfMenu>
         </nav>
-        <button type="button" class="wfb-btn wfb-btn--primary" :title="labels.publish ?? 'Publish'" @click="emit('publish', nodes, edges)">
-          <UIcon name="i-hugeicons-rocket-01" class="size-3.5" />{{ labels.publish ?? 'Publish' }}
+        <button type="button" class="wfb-btn wfb-btn--primary wfb-publish" :title="labels.publish ?? 'Publish'" :aria-label="labels.publish ?? 'Publish'" @click="emit('publish', nodes, edges)">
+          <UIcon name="i-hugeicons-rocket-01" class="size-3.5" /><span class="wfb-publish__label">{{ labels.publish ?? 'Publish' }}</span>
         </button>
       </div>
 
@@ -1049,11 +1066,11 @@ const canRun = computed(() => !props.loading)
         <UTooltip text="Add node" :portal="false"><button type="button" class="wfb-tb__btn wfb-tb__add" aria-label="Add node" :aria-pressed="paletteOpen" @click="paletteOpen = !paletteOpen"><UIcon name="i-hugeicons-plus-sign" class="size-4" /></button></UTooltip>
         <span class="wfb-tb__sep" aria-hidden="true" />
         <UTooltip text="Select  V" :portal="false"><button type="button" class="wfb-tb__btn" aria-label="Select" aria-keyshortcuts="V" :aria-pressed="tool === 'select'" @click="tool = 'select'"><UIcon name="i-hugeicons-cursor-01" class="size-4" /></button></UTooltip>
-        <UTooltip text="Comment  C" :portal="false"><button type="button" class="wfb-tb__btn" aria-label="Comment" aria-keyshortcuts="C" :aria-pressed="tool === 'comment'" @click="tool = tool === 'comment' ? 'select' : 'comment'"><UIcon name="i-hugeicons-comment-01" class="size-4" /></button></UTooltip>
+        <UTooltip text="Comment  C" :portal="false"><button type="button" class="wfb-tb__btn wfb-tb__comment" aria-label="Comment" aria-keyshortcuts="C" :aria-pressed="tool === 'comment'" @click="tool = tool === 'comment' ? 'select' : 'comment'"><UIcon name="i-hugeicons-comment-01" class="size-4" /></button></UTooltip>
         <span class="wfb-tb__sep" aria-hidden="true" />
         <UTooltip text="Fit to view  ⇧1" :portal="false"><button type="button" class="wfb-tb__btn" aria-label="Fit to view" aria-keyshortcuts="Shift+1" @click="fit()"><UIcon name="i-hugeicons-fit-to-screen" class="size-4" /></button></UTooltip>
         <UTooltip text="Zoom out  −" :portal="false"><button type="button" class="wfb-tb__btn" aria-label="Zoom out" aria-keyshortcuts="-" @click="zoomStep(-0.1)"><UIcon name="i-hugeicons-minus-sign" class="size-4" /></button></UTooltip>
-        <UTooltip text="Reset to 100%" :portal="false"><button type="button" class="h-7 w-11 rounded-md text-xs text-(--as-muted) hover:bg-(--as-chip)" :aria-label="`Zoom ${Math.round(view.z * 100)}%, reset to 100%`" @click="glide = true; zoomTo(1)">{{ Math.round(view.z * 100) }}%</button></UTooltip>
+        <UTooltip text="Reset to 100%" :portal="false"><button type="button" class="wfb-tb__zoom h-7 w-11 rounded-md text-xs text-(--as-muted) hover:bg-(--as-chip)" :aria-label="`Zoom ${Math.round(view.z * 100)}%, reset to 100%`" @click="glide = true; zoomTo(1)">{{ Math.round(view.z * 100) }}%</button></UTooltip>
         <UTooltip text="Zoom in  +" :portal="false"><button type="button" class="wfb-tb__btn" aria-label="Zoom in" aria-keyshortcuts="+" @click="zoomStep(0.1)"><UIcon name="i-hugeicons-plus-sign" class="size-4" /></button></UTooltip>
         <span class="wfb-tb__sep" aria-hidden="true" />
         <UTooltip :text="running ? 'Running…' : 'Run test'" :portal="false">
@@ -1095,6 +1112,7 @@ const canRun = computed(() => !props.loading)
 
 <style>
 .wfb {
+  container: wfb / inline-size;
   --wfb-edge: rgba(0, 0, 0, 0.2);
   --wfb-port: rgba(0, 0, 0, 0.22);
   --wfb-dot: rgba(0, 0, 0, 0.16);
@@ -1305,5 +1323,17 @@ const canRun = computed(() => !props.loading)
   .wfb-trace__glow, .wfb-arrive { display: none; }
   .wfb-up-enter-active { transition: opacity 0.16s; }
   .wfb-up-enter-from { height: auto !important; }
+}
+.as-root[data-narrow] .wfb-path { left: 52px; }
+@container wfb (max-width: 703px) {
+  .wfb-crumb--org, .wfb-sep--org, .wfb-env { display: none; }
+}
+@container wfb (max-width: 639px) {
+  .wfb:not([data-ready]) .wfb-pal { display: none; }
+  .wfb-publish { width: 28px; padding: 0; }
+  .wfb-publish__label, .wfb-tb__comment, .wfb-tb__zoom { display: none; }
+}
+@container wfb (max-width: 467px) {
+  .wfb-crumb--project, .wfb-sep--project { display: none; }
 }
 </style>

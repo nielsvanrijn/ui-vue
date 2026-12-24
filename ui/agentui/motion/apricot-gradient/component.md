@@ -21,6 +21,8 @@ Each variant only adds its colours and a seed for its own shapes.
 
 Own build from the original's public docs and its rendered page. The colour sets, the 8 % canvas bleed, the blur (1.7 % of the width), the low-resolution buffer and the 0.4 s fade-in over the CSS fallback were measured there. The shader is our own. Compared as clock-driven frame sequences over two full loops, in dark and light: the 20 s loop closes on both, and the scale of the folds, the tonal bands, the pace (frame-to-frame change) and the steady amount of colour now match.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Own shader with a different noise field: fold shapes and the timing and size of the accent pockets differ from the original.

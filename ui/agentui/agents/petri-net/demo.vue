@@ -26,7 +26,7 @@ const transitions: PetriTransition[] = [
 </script>
 
 <template>
-  <div class="pnc-stage -m-6 flex min-h-[620px] items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="pnc-stage stage-bleed flex min-h-[620px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <PetriNet
       class="mx-auto w-full max-w-[756px]"
       name="Ship v2.4"

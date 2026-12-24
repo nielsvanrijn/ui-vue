@@ -56,6 +56,8 @@ I didn't record the loop reset of our version on video. The demo now rebuilds th
 
 **Icons (Hugeicons pass):** the branch chevron, chip and tooltip glyphs, the copy button and its ticks now use the original's Hugeicons (`arrow-down-01`, `file-01`, `git-branch`, `copy-01`, `tick-02`); the vertical flip on the chip icons is gone. The commit expand chevrons stay Lucide (the original shows none to compare).
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared with the original frame by frame: the loop reset.

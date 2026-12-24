@@ -208,6 +208,17 @@ onMounted(() => {
   if (inner) ro.observe(inner)
 })
 onBeforeUnmount(() => ro?.disconnect())
+
+// The original's phone layout follows the shell's width (600px and below)
+const phone = ref(false)
+let shellRo: ResizeObserver | undefined
+onMounted(() => {
+  const shell = panel.value?.closest('.as-root')
+  if (!shell) return
+  shellRo = new ResizeObserver(([e]) => (phone.value = !!e && e.contentRect.width <= 600))
+  shellRo.observe(shell)
+})
+onBeforeUnmount(() => shellRo?.disconnect())
 const maxExtra = computed(() => Math.max(0, natural.value - 96))
 const diagramH = computed(() => (natural.value ? `${Math.max(96, natural.value - extra.value)}px` : undefined))
 let drag: { y: number, start: number } | null = null
@@ -252,7 +263,7 @@ watch(() => props.steps, () => {
     :nav="NAV"
     @navigate="emit('navigate', $event)"
   >
-    <div ref="panel" class="arh flex h-full min-h-0 flex-col gap-2 px-7 pt-5">
+    <div ref="panel" class="arh flex h-full min-h-0 flex-col gap-2 px-7 pt-5" :data-phone="phone || undefined">
       <header class="mb-2.5 flex h-7 shrink-0 items-center gap-2.5">
         <template v-if="loading">
           <Skeleton :width="160" :height="12" />
@@ -265,8 +276,8 @@ watch(() => props.steps, () => {
           </h1>
           <span class="sr-only" role="status">{{ runState }}</span>
           <span class="flex-1" />
-          <button v-if="!stopped && runState !== 'Shipped'" type="button" class="arh-ring as-card flex h-7 items-center gap-1.5 rounded-md px-2.5 text-(--as-ink)" @click="stop">
-            <UIcon name="i-hugeicons-stop-circle" class="size-4 text-(--as-muted)" />Stop run
+          <button v-if="!stopped && runState !== 'Shipped'" type="button" class="arh-ring arh-stop-btn as-card flex h-7 items-center gap-1.5 rounded-md px-2.5 text-(--as-ink)" aria-label="Stop run" @click="stop">
+            <UIcon name="i-hugeicons-stop-circle" class="size-4 text-(--as-muted)" /><span class="arh-stop">Stop run</span>
           </button>
           <span v-else class="arh-badge flex h-6 items-center rounded-md px-2 text-xs font-medium" :data-state="stopped ? 'stopped' : 'shipped'">{{ runState }}</span>
           <UDropdownMenu :items="menu" :content="{ align: 'end' }" :ui="{ content: 'as-vars' }">
@@ -316,7 +327,7 @@ watch(() => props.steps, () => {
             @dblclick="extra = 0"
             @keydown="onGripKey"
           />
-          <div class="arh-table -mx-5 flex h-full flex-col overflow-y-auto px-5 pt-0.5 pb-2" :style="{ minHeight: `${MIN_TABLE}px` }" role="table" aria-label="Handoffs">
+          <div class="arh-table -mx-5 flex h-full flex-col overflow-y-auto px-3 pt-0.5 pb-2" :style="{ minHeight: `${MIN_TABLE}px` }" role="table" aria-label="Handoffs">
             <div class="arh-cols arh-head grid h-8 shrink-0 items-center gap-4 px-2 text-xs text-(--as-muted)" role="row">
               <span role="columnheader">From</span>
               <span role="columnheader">To</span>
@@ -370,7 +381,7 @@ watch(() => props.steps, () => {
                       <span class="arh-state" role="cell">
                         <span class="arh-badge inline-flex h-5 items-center px-[7px] text-xs font-medium" :data-state="r.status">{{ ROW_STATE[r.status] ?? r.status }}</span>
                       </span>
-                      <span class="flex items-center justify-end gap-1.5 text-(--as-muted) tabular-nums" role="cell">
+                      <span class="arh-at flex items-center justify-end gap-1.5 text-(--as-muted) tabular-nums" role="cell">
                         {{ r.to.at }}
                         <UIcon name="i-hugeicons-arrow-down-01" class="arh-chev size-3" />
                       </span>
@@ -423,6 +434,7 @@ watch(() => props.steps, () => {
 .arh-chev { transition: transform 0.24s cubic-bezier(0.32, 0.72, 0.24, 1); }
 .arh-item[data-open] .arh-chev { transform: rotate(180deg); }
 .arh-ask { grid-column: span 2; }
+.arh-at { justify-self: end; }
 .arh-btn { background: var(--as-card); color: var(--as-ink); box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 1px 2px rgba(0, 0, 0, 0.1); transition: opacity 0.14s; }
 .arh-btn[data-primary] { background: var(--as-ink); color: var(--as-card); box-shadow: none; }
 .arh-btn:hover { opacity: 0.88; }
@@ -455,8 +467,19 @@ watch(() => props.steps, () => {
 .arh-item[data-open] .arh-fold { grid-template-rows: 1fr; }
 .arh-ring:focus { outline: none; }
 .arh-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
-@media (max-width: 900px) { .arh-state { display: none; } .arh-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px; } }
-@media (max-width: 560px) { .arh-what { display: none; } .arh-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px; } .arh-detail { grid-template-columns: 1fr; } }
+/* The original drops State in a narrow shell or under a 680px table, and goes to three columns on phones */
+.arh-table { container-type: inline-size; }
+@container (max-width: 680px) { .arh-state { display: none; } .arh-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) 64px; } }
+.as-root[data-narrow] .arh { padding-top: 56px; }
+.as-root[data-narrow] .arh-state { display: none; }
+.as-root[data-narrow] .arh-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) 64px; }
+.as-root[data-narrow] .arh[data-phone] { gap: 12px; padding: 52px 12px 0; }
+.arh[data-phone] .arh-table { margin-inline: -12px; padding-inline: 4px; }
+.arh[data-phone] .arh-grip { left: -12px; right: -12px; }
+.arh[data-phone] .arh-what { display: none; }
+.arh[data-phone] .arh-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; column-gap: 10px; }
+.arh[data-phone] .arh-stop { display: none; }
+.arh[data-phone] .arh-stop-btn { width: 28px; padding: 0; justify-content: center; }
 @media (prefers-reduced-motion: reduce) {
   .arh-fold, .arh-more, .arh-item, .arh-chev { transition: none !important; animation: none; }
 }

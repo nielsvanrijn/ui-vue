@@ -4,7 +4,7 @@ import LagoonGradient from './LagoonGradient.vue'
 
 <template>
   <!-- Fills the whole stage, as on the original's page -->
-  <div class="-m-6 h-[400px] sm:-m-[45px] sm:h-[520px]">
+  <div class="stage-bleed h-[400px] sm:h-[520px]">
     <LagoonGradient class="h-full" />
   </div>
 </template>

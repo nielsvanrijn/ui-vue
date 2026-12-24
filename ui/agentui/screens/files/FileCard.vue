@@ -188,4 +188,22 @@ defineSlots<{ meta?: () => unknown }>()
   gap: 12px;
   margin-top: 16px;
 }
+/* On a narrow shell the cards fill the width in columns (container: the screen's `fls`) */
+.as-root[data-narrow] .fls-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.as-root[data-narrow] .fls-grid > * {
+  width: auto;
+}
+@container fls (max-width: 652px) {
+  .as-root[data-narrow] .fls-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container fls (max-width: 586px) {
+  .fls-file__preview {
+    height: 132px;
+  }
+}
 </style>

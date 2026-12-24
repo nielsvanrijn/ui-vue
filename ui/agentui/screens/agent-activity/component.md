@@ -23,6 +23,8 @@ What your agent did, inside the App Shell. Every step is a sentence with its app
 
 Compared at 1440×900 with the original in dark and light, including undo (strike-through, then Undone) and the detail panel. Motion was compared frame by frame (screenshot sequences and running animations, dark and light): the sliding tab fill, hover and focus states and the undo strike, fade and Undone pop now follow the original's timing.
 
+Narrow widths (390, 768, 1024) were compared too: under 560px of page the times and the title go, the tabs scroll sideways without counts, search folds to an icon that opens over the tabs, row text wraps and Undo is icon-only.
+
 ## Open points
 
 None known.

@@ -17,6 +17,8 @@ The chip itself (`Kbd.vue`, `keys.ts`) already matched: sizes, glyphs, gaps, tin
 - **Light card:** the toggle track is now exactly 4% black instead of a colour-mix that came out at 3.95%.
 - **Stage:** the demo pulled itself out to the docs stage edges with negative margins, made a 577px-high box and painted its own dark background. It is now a plain 400px-high grid that centres the card, like the original's stage, on the docs page background.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Hover and focus-visible styles of the OS toggle were not compared frame by frame.

@@ -67,6 +67,8 @@ Added for screens and blocks that reuse the chart; left out, it looks as before.
 - `selected`: the id of a company whose bar gets a ring in `--mus-accent` (the default is `--ui-primary`): 1.5px, 10px corners, 6px around the bar, as revenue-chat's picked bar.
 - `tooltip`: `false` hides the hover card, e.g. while a popover covers the chart.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The card slide is a measured approximation, so mid-transition frames match in shape but not exactly in time.

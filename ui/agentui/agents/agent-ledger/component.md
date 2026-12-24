@@ -31,3 +31,5 @@ Agent Ledger now looks frame-identical to the original in dark mode, and the lig
 **Icons (Hugeicons):** the "Can't undo" lock is `i-hugeicons-square-lock-01`. The original draws the same Hugeicons lock without the keyhole stroke, which Iconify does not have.
 
 **Icon strokes:** Undo and Redo at 1.8, as measured on the original. The "Can't undo" lock keeps the set's 1.5; it could not be measured on the original.
+
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.

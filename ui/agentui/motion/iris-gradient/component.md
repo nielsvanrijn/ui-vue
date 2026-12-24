@@ -14,6 +14,8 @@ The shader, renderer and regulator are shared with Apricot Gradient (`../apricot
 
 Own build from the original's public docs and its rendered page. The colour sets were measured there. Compared as clock-driven frame sequences over a full 20 s loop, in dark and light, together with Apricot Gradient: loop length, pace, fold size, softness and the faded top match.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Own shader with a different noise field: fold shapes differ, and in dark the colour is a little brighter with the pink accent less often.

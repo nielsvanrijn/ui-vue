@@ -263,16 +263,22 @@ defineSlots<{ default?: () => unknown, logo?: () => unknown }>()
   opacity: 0.45;
   cursor: not-allowed;
 }
-@container (max-width: 899px) {
+@container (max-width: 900px) {
+  .ob-top {
+    padding-inline: 16px;
+  }
   .ob-main {
     width: 100%;
+    padding-inline: 20px;
   }
   .ob-root .obd-preview {
-    left: 24px;
-    opacity: 0.18;
+    display: none;
   }
   .ob-account {
     display: none;
+  }
+  .ob-top > .ob-chip-btn:last-child {
+    margin-left: auto;
   }
 }
 </style>

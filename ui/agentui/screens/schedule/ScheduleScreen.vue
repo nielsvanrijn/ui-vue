@@ -227,7 +227,7 @@ const longDate = (k: string) => {
       <div class="sdl">
         <header class="sdl-head">
           <h1>Schedule</h1>
-          <Button icon="i-hugeicons-calendar-add-01" aria-label="New meeting" :disabled="loading" @click="emit('newMeeting')">New meeting</Button>
+          <Button icon="i-hugeicons-calendar-add-01" aria-label="New meeting" :disabled="loading" @click="emit('newMeeting')"><span class="sdl-new-label">New meeting</span></Button>
         </header>
 
         <div class="sdl-in">
@@ -425,6 +425,7 @@ const longDate = (k: string) => {
   display: flex;
   min-height: 100%;
   flex-direction: column;
+  container: sdl / inline-size;
 }
 .sdl-head {
   position: sticky;
@@ -665,6 +666,7 @@ const longDate = (k: string) => {
 
 .sdl-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -700,6 +702,7 @@ const longDate = (k: string) => {
 }
 .sdl-chip--date {
   color: var(--as-ink);
+  font-variant-numeric: tabular-nums;
 }
 .sdl-filter {
   display: flex;
@@ -920,6 +923,44 @@ const longDate = (k: string) => {
 }
 @keyframes sdl-head-fade {
   to { opacity: 1; }
+}
+@container sdl (max-width: 980px) {
+  .sdl-up {
+    flex-basis: calc((100% - 12px) / 2);
+  }
+}
+/* Phones: the rail runs edge to edge and the next card peeks in */
+@container sdl (max-width: 559px) {
+  .sdl-in {
+    gap: 24px;
+    padding: 8px 16px 40px;
+  }
+  .sdl-next {
+    gap: 10px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
+  }
+  .sdl-up {
+    flex-basis: 78%;
+  }
+  .sdl-search {
+    width: 100%;
+  }
+  .sdl-range {
+    display: contents;
+  }
+  .sdl-slide {
+    display: none;
+  }
+  .sdl-new-label {
+    font-size: 0;
+  }
+}
+/* Under the shell's sidebar button, which sits at z-index 20 */
+.as-root[data-narrow] .sdl-head {
+  z-index: 19;
+  padding-left: 52px;
 }
 @media (prefers-reduced-motion: reduce) {
   .sdl-up { transition: none; }

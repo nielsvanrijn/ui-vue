@@ -29,6 +29,8 @@ The layout, sizes, type, ring, avatars and the open/close motion already matched
   - Ours started closed and looped every 4.9 s. It now starts open, closes after 3.2 s, and loops with 3.45 s open and 3.35 s closed.
   - Pointing at the card still stops the loop.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The close may run about one frame (≈30 ms) faster than the original's; the screencast can't resolve it finer.

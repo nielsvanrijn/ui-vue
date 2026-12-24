@@ -6,5 +6,5 @@ export default {
   category: 'Illustrations',
   group: 'Product scenes',
   tier: 'pro',
-  stage: { height: 480 },
+  stage: { height: 480, phone: { height: 480 } },
 } satisfies ComponentMeta

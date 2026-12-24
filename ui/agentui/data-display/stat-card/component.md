@@ -30,6 +30,8 @@ Stat Card now looks frame-identical to the original in dark mode. With no clicks
   - dates running Feb 8 – Mar 9, with the 7D range covering Mar 3 – 9
   - headline values and changes for both ranges
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - On load the original shows the final value for a frame and then counts up from 0, a little behind the chart; ours counts up at once, in step with the chart (600ms, ease-out cubic, fitted). Copying the flash seemed wrong.

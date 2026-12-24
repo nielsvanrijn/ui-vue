@@ -46,7 +46,9 @@ Emits: `toggle(id, enabled)`, `remove(id)` (yours and community skills only), `c
 
 Checked against the original's full-screen page in dark and light. The header, filters, 3-column tiles (233 × 118), switches, Discover cards with their install button and the whole panel match closely. Motion was compared frame by frame (bars, install from click to landing, hover, switches, filters, the New skill dialog) in dark and light.
 
+Narrow widths (390, 768, 1024) were compared too: below 560px of page search folds to an icon, New skill is icon-only and the padding tightens.
+
 ## Open points
 
 - Describe it fills in a local stand-in draft; wire it to your agent for a real one.
-- Below 560px the original folds the search to its icon; ours keeps a 220px field (narrow-layout round).
+- The shell header's padding at narrow widths is 4px off the original (shell-owned).

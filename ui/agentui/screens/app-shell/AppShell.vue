@@ -220,7 +220,9 @@ const flat = computed(() => layout.value === 'flat')
 
 // Container width drives the drawers and the work area's growth past 1440px
 const width = ref(1440)
-const narrow = computed(() => width.value < NARROW)
+const narrow = computed(() => width.value <= NARROW)
+// Phone widths: the inset page sits 6px from the edges instead of 8px
+const tight = computed(() => width.value <= 600)
 const sideDrawer = ref(false)
 const panelDrawer = ref(false)
 
@@ -677,6 +679,11 @@ let observer: ResizeObserver | undefined
 function onKey(e: KeyboardEvent) {
   // An editor's own ⌘K (e.g. a link in a document) wins
   if (e.defaultPrevented || (e.target as HTMLElement | null)?.isContentEditable) return
+  if (e.key === 'Escape' && narrow.value && sideDrawer.value) {
+    e.preventDefault()
+    sideDrawer.value = false
+    return
+  }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && root.value?.offsetParent) {
     e.preventDefault()
     searchOpen.value = true
@@ -700,22 +707,24 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="as-root relative grid h-full min-h-0 w-full overflow-hidden bg-(--as-page) text-[13px]/[18.5px] text-(--as-text) antialiased"
+    class="as-root relative grid h-full min-h-0 w-full overflow-hidden bg-(--as-page) text-[13px]/[18.571px] text-(--as-text) antialiased"
     :data-layout="layout"
     :data-collapsed="collapsed || undefined"
     :data-narrow="narrow || undefined"
+    :data-tight="tight || undefined"
+    :data-work-area="wa ? true : undefined"
     :data-anim="animating || undefined"
     :style="rootStyle"
   >
     <!-- Sidebar -->
-    <div v-if="narrow && (sideDrawer || panelDrawer)" class="absolute inset-0 z-30 bg-black/30" aria-hidden="true" @click="sideDrawer = panelDrawer = false" />
+    <div v-if="narrow" class="as-scrim absolute inset-0 z-30" :data-open="sideDrawer || panelDrawer || undefined" aria-hidden="true" @click="sideDrawer = panelDrawer = false" />
     <aside
       class="as-side flex min-h-0 min-w-0 flex-col"
       :class="[
-        narrow ? 'absolute inset-y-0 left-0 z-40 w-(--as-side-w) max-w-[calc(100%-40px)] bg-(--as-page) shadow-xl transition-transform duration-300 ease-(--as-ease)' : ['relative', collapsed ? (rail === 'apps' ? 'w-[52px]' : 'w-12') : 'w-(--as-side-w)'],
-        narrow && !sideDrawer && '-translate-x-full',
-        collapsed && !narrow ? (rail === 'apps' ? 'items-center gap-0.5 px-0 pt-3 pb-2.5' : 'items-center px-0 pt-2.5 pb-2') : flat ? 'p-2.5' : 'pt-2.5 pr-2 pb-2 pl-2.5',
+        narrow ? 'as-drawer absolute inset-y-0 left-0 z-40 w-[264px] max-w-[calc(100%-40px)] bg-(--as-page)' : ['relative', collapsed ? (rail === 'apps' ? 'w-[52px]' : 'w-12') : 'w-(--as-side-w)'],
+        collapsed && !narrow ? (rail === 'apps' ? 'items-center gap-0.5 px-0 pt-3 pb-2.5' : 'items-center px-0 pt-2.5 pb-2') : narrow ? (flat ? 'px-2.5 pt-0.5 pb-2.5' : 'pt-2.5 pr-2.5 pb-2.5 pl-3') : flat ? 'p-2.5' : 'pt-2.5 pr-2 pb-2 pl-2.5',
       ]"
+      :data-open="narrow && sideDrawer || undefined"
       :inert="narrow && !sideDrawer ? true : undefined"
       aria-label="Sidebar"
     >
@@ -824,7 +833,7 @@ onBeforeUnmount(() => {
             <UIcon name="i-hugeicons-sidebar-left" class="size-4" />
           </button>
           <button v-else type="button" class="as-icon-btn" aria-label="Close sidebar" @click="sideDrawer = false">
-            <UIcon name="i-hugeicons-multiplication-sign" class="size-4" />
+            <UIcon name="i-hugeicons-sidebar-left" class="size-4" />
           </button>
         </header>
 
@@ -936,9 +945,9 @@ onBeforeUnmount(() => {
     <main
       class="as-main relative col-start-2 flex min-h-0 min-w-0 flex-col overflow-hidden bg-(--as-main)"
       :data-edge="flat && wa && !narrow && !panelOpen || undefined"
-      :class="flat ? 'border-x border-(--as-line)' : ['my-2 rounded-xl border border-(--as-line)', (!panelCol || narrow) && 'mr-2', narrow && 'ml-2']"
+      :class="flat ? 'border-x border-(--as-line)' : narrow ? (tight ? 'm-1.5 rounded-xl border border-(--as-line)' : 'm-2 rounded-xl border border-(--as-line)') : ['my-2 rounded-xl border border-(--as-line)', !panelCol && 'mr-2']"
     >
-      <div v-if="header" class="as-head flex h-12 shrink-0 items-center gap-3" :class="[headerBorder && 'border-b border-(--as-line)', wa && (narrow || !panelOpen) ? (flat ? 'pr-[50px]' : 'pr-12') : 'pr-3', narrow ? 'pl-12' : headerOpts.breadcrumb ? 'pl-5' : 'pl-[18px]']">
+      <div v-if="header" class="as-head flex h-12 shrink-0 items-center gap-3" :class="[headerBorder && 'border-b border-(--as-line)', wa && (narrow || !panelOpen) ? (flat ? 'pr-[50px]' : narrow ? 'pr-[52px]' : 'pr-12') : 'pr-3', narrow ? (flat ? 'pl-[49px]' : 'pl-[46px]') : headerOpts.breadcrumb ? 'pl-5' : 'pl-[18px]']">
         <div class="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-(--as-ink)">
           <slot name="header-title">
             <nav v-if="headerOpts.breadcrumb" aria-label="Breadcrumb" class="flex min-w-0 items-center gap-2 font-normal text-(--as-muted)">
@@ -972,11 +981,11 @@ onBeforeUnmount(() => {
     </main>
 
     <!-- Buttons that bring a folded sidebar (drawer) or work area back -->
-    <button v-if="narrow" type="button" class="as-icon-btn absolute z-20" :class="flat ? 'top-2.5 left-3' : 'top-[19px] left-[17px]'" aria-label="Open sidebar" @click="sideDrawer = true">
+    <button v-if="narrow" type="button" class="as-icon-btn absolute z-20" :class="flat ? 'top-2.5 left-3' : tight ? 'top-[17px] left-[15px]' : 'top-[19px] left-[17px]'" aria-label="Open sidebar" @click="sideDrawer = true">
       <UIcon name="i-hugeicons-sidebar-left" class="size-4" />
     </button>
     <UTooltip v-if="wa" :text="`Open ${panelTitle.toLowerCase()}`" :disabled="animating">
-      <button ref="openPanel" type="button" class="as-icon-btn as-panel-open absolute z-20" :data-hidden="(narrow ? panelDrawer : panelOpen) || undefined" :class="flat ? 'top-2.5 right-3' : 'top-[19px] right-[17px]'" :aria-label="`Open ${panelTitle.toLowerCase()}`" @click="togglePanel(true)">
+      <button ref="openPanel" type="button" class="as-icon-btn as-panel-open absolute z-20" :data-hidden="(narrow ? panelDrawer : panelOpen) || undefined" :class="flat ? 'top-2.5 right-3' : narrow && tight ? 'top-[17px] right-[15px]' : 'top-[19px] right-[17px]'" :aria-label="`Open ${panelTitle.toLowerCase()}`" @click="togglePanel(true)">
         <UIcon name="i-hugeicons-sidebar-right" class="size-4" />
       </button>
     </UTooltip>
@@ -1000,9 +1009,9 @@ onBeforeUnmount(() => {
       <aside
         class="as-panel z-40 flex min-h-0 min-w-0 flex-col overflow-hidden bg-(--as-main)"
         :data-closed="!narrow && !panelOpen || undefined"
+        :data-open="narrow && panelDrawer || undefined"
         :class="[
-          narrow ? 'absolute inset-y-0 right-0 w-(--as-panel-w) max-w-[calc(100%-40px)] shadow-xl transition-transform duration-300 ease-(--as-ease)' : ['col-start-3 row-start-1', flat ? 'w-(--as-panel-w)' : 'w-[calc(var(--as-panel-w)-12px)]'],
-          narrow && !panelDrawer && 'translate-x-full',
+          narrow ? ['as-drawer absolute inset-y-0 right-0 w-(--as-panel-w)', flat ? 'max-w-[calc(100%-30px)]' : 'max-w-[calc(100%-56px)]'] : ['col-start-3 row-start-1', flat ? 'w-(--as-panel-w)' : 'w-[calc(var(--as-panel-w)-12px)]'],
           !flat && !narrow && 'mt-2 mr-2 mb-2 ml-1 rounded-xl border border-(--as-line)',
         ]"
         :aria-label="panelTitle"
@@ -1254,6 +1263,55 @@ onBeforeUnmount(() => {
 .as-side:hover .as-rail-tools,
 .as-rail-logo:focus-visible .as-rail-tools {
   opacity: 1;
+}
+
+/* Narrow: a page's own header leaves room for the open buttons via these */
+.as-root[data-narrow] {
+  --as-lead: 32px;
+}
+.as-root[data-narrow][data-work-area] {
+  --as-trail: 30px;
+}
+
+/* Narrow: the sidebar and the work area slide in as drawers over a scrim */
+.as-scrim {
+  background: rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0s 0.3s;
+}
+:where(.dark, [data-theme="dark"]) .as-scrim {
+  background: rgba(0, 0, 0, 0.55);
+}
+.as-scrim[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s, visibility 0s;
+}
+.as-drawer {
+  box-shadow: 0 0 0 0.5px var(--as-line-strong), 0 24px 48px -12px rgba(0, 0, 0, 0.28);
+  visibility: hidden;
+  transition: translate 0.38s var(--as-ease), visibility 0s 0.38s;
+}
+.as-drawer[data-open] {
+  translate: 0;
+  visibility: visible;
+  transition: translate 0.42s var(--as-ease), visibility 0s;
+}
+.as-side.as-drawer:not([data-open]) {
+  translate: calc(-100% - 24px);
+}
+.as-panel.as-drawer:not([data-open]) {
+  translate: calc(100% + 24px);
+}
+.as-root[data-layout="inset"] > .as-side.as-drawer {
+  border-radius: 0 18px 18px 0;
+}
+.as-root[data-layout="inset"] > .as-panel.as-drawer {
+  border-radius: 18px 0 0 18px;
+}
+.as-side.as-drawer .as-news {
+  display: none;
 }
 
 /* Folding: the columns slide while the work area fades and drifts out */

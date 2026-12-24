@@ -87,7 +87,7 @@ function onAddFiles(files: File[]) {
 </script>
 
 <template>
-  <div class="mgr-stage -m-6 rounded-lg px-6 py-10 sm:-m-[45px] sm:px-[45px]" @pointerdown="stop" @keydown="stop">
+  <div class="mgr-stage stage-bleed rounded-lg px-6 py-10 sm:px-[45px]" @pointerdown="stop" @keydown="stop">
     <div class="mx-auto max-w-[760px] pb-4">
       <MemoryGraph
         :agent="{ id: 'assistant', name: 'Assistant', subtitle: 'Personal assistant' }"

@@ -59,9 +59,11 @@ Differences:
 - The org menu is in our words; the project menu and the select options (models, sources, tables) are made up, as the original's weren't captured.
 - Path-bar and settings menus are inline popovers, not the shell's dropdowns (they scale with the docs stage).
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the path bar clears the sidebar button, drops the organisation below 704px and the workflow below 468px, and below 640px the palette starts closed, Publish turns into an icon and the view fits with 40px margins.
+
 ## Open points
 
-- Below 640px (palette and settings as sheets, path bar past the sidebar button, 36px targets) is not built (narrow-layout round).
 - Pinch zoom and two-finger pan on touch are not handled (wheel and ⌘ + wheel are).
 - Connections dragged upwards draw an S-curve that can cross the source card.
 - Long names only truncate with a title tooltip.
+- Node settings and the palette stay side panels on phones.

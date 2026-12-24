@@ -29,6 +29,8 @@ Agent Metro Map now looks frame-identical to the original. The final average dif
 
 Chrome's screencast goes blank after about 20 s in both recordings, so the waiting phase and the finished state were checked with still screenshots instead of video frames.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

@@ -48,7 +48,7 @@ const queries: RerankQuery[] = [
 </script>
 
 <template>
-  <div class="rkl-stage -m-6 flex min-h-[600px] items-center justify-center rounded-lg px-6 py-16 sm:-m-[45px] sm:px-[45px]">
+  <div class="rkl-stage stage-bleed flex min-h-[600px] items-center justify-center rounded-lg px-6 py-16 sm:px-[45px]">
     <div class="w-full max-w-[528px]">
       <RerankList :queries="queries" :model="{ id: 'rerank', name: 'Reranker', subtitle: 'Cross-encoder' }" :top-k="3" />
     </div>

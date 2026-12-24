@@ -14,6 +14,8 @@ The component (`Rating.vue`) already matched: sizes, colours, star and thumb gly
 - **"Rate this run" row:** it has 14px vertical padding instead of 8px, so it is 52px tall, not 40px. The card is now 240px tall, the same as the original.
 - **Hint text:** once a thumb is chosen, the hint becomes "Thanks – this helps the agent learn". Clearing the thumb brings back "Was this helpful?". It is `aria-live="polite"`, like the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared (the demo doesn't show them): touch hit areas, RTL, the `lg` size and the disabled and read-only thumbs variants; the focus ring only in dark mode.

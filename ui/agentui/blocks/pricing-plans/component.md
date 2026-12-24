@@ -19,6 +19,8 @@ Computed styles of every part were read from the original preview in light and d
 
 The billing switch, price roll and details toggle were compared again through the browser's animation list in dark and light: thumb (380 ms), option colour (240 ms), digit roll (520 ms), chevron (320 ms) and details (460 ms / 280 ms) match the original. There is no entrance animation on either side.
 
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show the cards at full size without padding; heights match.
+
 ## Differences and open points
 
 - Icons are Lucide (`eye`, `users`, `folder`, `check`, `minus`, `chevron-up`); the original draws its own 1.6px-stroke glyphs, so ours are a touch heavier.

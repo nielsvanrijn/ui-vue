@@ -28,6 +28,8 @@ Threat Model now looks frame-identical to the original in dark mode. Final avera
 - **Reduced motion:** the original keeps stepping the highlight (wire, ports, square, live region), with no light, glow or twinkle. Ours did nothing, and now does the same as the original.
 - **Demo photo:** now a woman's portrait, closer to the original's. It is not the same image.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The customer avatar is our own portrait; the original uses its own photo.

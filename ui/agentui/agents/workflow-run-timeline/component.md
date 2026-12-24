@@ -36,6 +36,8 @@ In dark mode the Workflow Run Timeline now looks frame-identical to the original
   - Scheduled runs are titled "Upcoming run".
 - **Durations:** from 24h up they read "1d 4h" (was "28h 24m"), and under an hour they include seconds ("3m 38s so far").
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The hover card's agent pixel mark differs per finished step in the original; how it picks them isn't visible, so ours keeps the legend glyph.

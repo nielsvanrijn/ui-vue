@@ -26,8 +26,11 @@ In dark mode Running Now now looks frame-identical to the original. Average diff
   - The progress pie uses ease-in-out, so it fills after the text has started changing, as in the original.
 - **Light mode:** icons use 44.7% black.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width.
+
 ## Open points
 
 - The demo script's times are close to the original's but not measured to the frame, and the loop start depends on page load.
 - Hover, the keyboard flow, the popover's closed state and its open animation were not compared; the demo keeps the popover open.
 - Coarse-pointer sizes (36 px targets) and the narrow rules that hide the trigger words were not compared.
+- On a phone the open task panel pokes about 4px past the left edge of the preview.

@@ -982,11 +982,20 @@ function showFull(e: PointerEvent) {
 .tbd .tbd__delete:hover { background: var(--tbd-late-bg); }
 
 /* Phones: the tools move under the path */
-@container (max-width: 639px) {
-  .tbd__bar { flex-wrap: wrap; height: auto; padding: 12px; }
+/* Narrow boards keep fixed column widths and scroll sideways */
+@container (max-width: 759px) {
+  .tbd__column { flex: 0 0 264px; }
+}
+@container (max-width: 600px) {
+  .tbd__bar { flex-wrap: wrap; height: auto; padding: 10px 8px 8px 12px; gap: 8px 12px; }
   .tbd__tools { width: 100%; }
   .tbd__search { flex: 1; width: auto; }
   .tbd__count, .tbd__tool-text--fold { display: none; }
+  .tbd__columns { padding: 0 8px 8px; }
+  .tbd__column { flex-basis: 248px; }
+}
+@container (max-width: 420px) {
+  .tbd__crumb:first-child { display: none; }
 }
 @media (pointer: coarse) {
   .tbd .tbd__tool, .tbd__search, .tbd .tbd__icon, .tbd .tbd__star { height: 36px; }

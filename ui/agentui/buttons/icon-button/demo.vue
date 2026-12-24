@@ -7,7 +7,7 @@ const liked = ref(true)
 </script>
 
 <template>
-  <div class="aib-stage -m-6 grid min-h-[480px] place-items-center rounded-lg p-6 sm:-m-[45px] sm:p-10">
+  <div class="aib-stage stage-bleed grid min-h-[480px] place-items-center rounded-lg p-6 sm:p-10">
     <section class="aib-card w-full max-w-[400px]">
       <header class="flex h-[52px] items-center justify-between gap-3 pr-3 pl-4">
         <p class="aib-card-title">

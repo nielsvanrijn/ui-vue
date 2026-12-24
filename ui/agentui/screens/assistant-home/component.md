@@ -35,8 +35,11 @@ Motion was compared with getAnimations() and frame sequences in dark and light:
 
 The thinking steps fold as soon as they finish, like the original (Thinking State's `collapseDelay` 0).
 
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the title, chips (three then two per row) and composer follow it.
+
 ## Open points
 
 - Quick prompt icons are the closest Hugeicons; not compared glyph by glyph.
 - Stop while thinking or typing was not compared with the original.
 - Loading shows the quick prompts as plain pills; the original drew an icon square and a line per prompt (its page no longer offers a Loading switch to re-check).
+- At phone widths the start block sits about 9px off the original vertically.

@@ -174,6 +174,19 @@ watch(messages, () => nextTick(() => {
   const el = scroller.value
   if (el) el.scrollTop = el.scrollHeight
 }), { deep: true })
+// A thread longer than the page opens at its end and stays there as the page resizes, unless scrolled up
+let atEnd = true
+let endRo: ResizeObserver | undefined
+onMounted(() => {
+  const el = scroller.value
+  if (!el) return
+  el.addEventListener('scroll', () => (atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 8), { passive: true })
+  endRo = new ResizeObserver(() => {
+    if (atEnd) el.scrollTop = el.scrollHeight
+  })
+  endRo.observe(el)
+})
+onBeforeUnmount(() => endRo?.disconnect())
 function toggleTools(id: string) {
   const s = new Set(openTools.value)
   if (s.has(id)) s.delete(id)
@@ -304,11 +317,11 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
       </nav>
 
       <!-- Thread -->
-      <section class="flex min-w-0 flex-1 flex-col">
+      <section class="acr-chat flex min-w-0 flex-1 flex-col">
         <h1 class="sr-only">
           {{ empty ? 'New chat' : active }}
         </h1>
-        <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-6 pt-14 pb-8">
+        <div ref="scroller" class="acr-scroll min-h-0 flex-1 overflow-y-auto px-6 pt-14 pb-8">
           <div v-if="loading" class="mx-auto flex max-w-[680px] flex-col gap-6" aria-busy="true" aria-label="Loading the chat">
             <Skeleton width="72%" :height="38" :radius="16" class="self-end" />
             <div class="flex flex-col gap-3">
@@ -356,7 +369,7 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
             </template>
           </ChatThread>
         </div>
-        <div class="shrink-0 px-6 pt-1 pb-5">
+        <div class="acr-foot shrink-0 px-6 pt-1 pb-5">
           <div v-if="settling" class="mx-auto flex max-w-[680px] justify-end px-0.5 pb-2">
             <button type="button" class="acr-stop" @click="settle">
               <span class="size-[9px] rounded-[2px] bg-current" aria-hidden="true" />Stop
@@ -370,6 +383,13 @@ const times: Record<string, string> = { a1: '6:38 PM', a2: '6:42 PM' }
 </template>
 
 <style>
+/* A narrow chat column: tighter padding and spacing */
+.acr-chat { container-type: inline-size; }
+@container (max-width: 560px) {
+  .acr-scroll { padding: 64px 12px 24px; }
+  .acr-scroll .acr-thread { gap: 18px; }
+  .acr-foot { padding: 4px 12px 8px; }
+}
 .acr-pmenu [data-slot="label"] {
   height: 25px;
   padding: 0 10px;

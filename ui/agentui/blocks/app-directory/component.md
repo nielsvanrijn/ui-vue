@@ -25,6 +25,8 @@ Differences:
 - Category and menu icons are picked from Hugeicons by meaning.
 - The button width glide uses `interpolate-size`, so it snaps in browsers without it.
 
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show it at full size (chips, two then one column); on a phone ours is about 24px shorter.
+
 ## Open points
 
 - None known.

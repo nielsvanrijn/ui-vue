@@ -28,6 +28,8 @@ The highest frames are mid-run ones. There the bar width and the sweep's positio
   - **Hold:** it holds "Done · 14m 06s" for 3.6s, then restarts at 1%.
   - **Before:** it used to be linear, ticking every 300ms over 14s, with a 3.3s hold.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The paused (desaturated) and failed (pink gradient) states are not in the original's demo and were not compared.

@@ -22,7 +22,7 @@ const STEP_MS = 2600
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import AgentBoard from '../../agents/agent-board/AgentBoard.vue'
 import AgentMark from '../../agents/agent-board/AgentMark.vue'
@@ -218,6 +218,18 @@ function decide(p: HqProject, approved: boolean) {
   emit('decide', { project: p, agent, approved })
   opened.value = null
 }
+
+// The original's phone layout follows the shell's width (600px and below)
+const root = useTemplateRef<HTMLElement>('root')
+const phone = ref(false)
+let shellRo: ResizeObserver | undefined
+onMounted(() => {
+  const shell = root.value?.closest('.as-root')
+  if (!shell) return
+  shellRo = new ResizeObserver(([e]) => (phone.value = !!e && e.contentRect.width <= 600))
+  shellRo.observe(shell)
+})
+onBeforeUnmount(() => shellRo?.disconnect())
 </script>
 
 <template>
@@ -228,13 +240,13 @@ function decide(p: HqProject, approved: boolean) {
     :side-cards="false"
     @navigate="current = $event; emit('navigate', $event)"
   >
-    <div class="ahq @container relative flex h-full min-h-0 flex-col">
+    <div ref="root" class="ahq @container relative flex h-full min-h-0 flex-col" :data-phone="phone || undefined">
       <header class="ahq-head relative z-[3] flex h-12 shrink-0 items-center justify-between gap-3 pr-3 pl-5">
         <h1 class="m-0 truncate text-[13px]/5 font-medium text-(--as-ink)">
           Agent HQ
         </h1>
-        <Button icon="i-hugeicons-plus-sign" @click="emit('newAgent')">
-          New agent
+        <Button class="ahq-new" icon="i-hugeicons-plus-sign" :aria-label="phone ? 'New agent' : undefined" @click="emit('newAgent')">
+          <span class="ahq-new-label">New agent</span>
         </Button>
       </header>
       <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
@@ -250,16 +262,16 @@ function decide(p: HqProject, approved: boolean) {
           </EmptyState>
         </div>
 
-        <div v-else class="grid gap-7 px-6 pt-2 pb-12">
+        <div v-else class="ahq-body grid gap-7 px-6 pt-2 pb-12">
           <!-- Numbers -->
-          <div class="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+          <div class="ahq-stats grid grid-cols-2 gap-3 @3xl:grid-cols-4">
             <StatCard
               v-for="s in stats"
               :key="s.label"
               class="ahq-stat"
               :label="s.label"
               :value="s.value"
-              layout="inline"
+              :layout="phone ? 'stacked' : 'inline'"
               :format="whole"
               :loading="loading"
             >
@@ -274,8 +286,8 @@ function decide(p: HqProject, approved: boolean) {
 
           <!-- Board -->
           <section class="grid gap-2.5" aria-label="Board">
-            <div class="flex items-center gap-2">
-              <label class="as-field flex h-7 w-[220px] items-center gap-1.5 rounded-md px-2">
+            <div class="ahq-tools flex items-center gap-2">
+              <label class="ahq-search as-field flex h-7 w-[220px] items-center gap-1.5 rounded-md px-2">
                 <UIcon name="i-hugeicons-search-01" class="size-4 shrink-0 text-(--as-muted)" />
                 <input v-model="query" type="search" placeholder="Search updates" aria-label="Search updates" class="h-full min-w-0 flex-1 bg-transparent text-[13px] text-(--as-ink) outline-none placeholder:text-(--as-muted)">
               </label>
@@ -437,6 +449,15 @@ function decide(p: HqProject, approved: boolean) {
   animation-range: 0 24px;
 }
 @keyframes ahq-head-fade { from { opacity: 0; } to { opacity: 1; } }
+.as-root[data-narrow] .ahq-head { padding-left: calc(20px + var(--as-lead, 0px)); }
+.ahq[data-phone] .ahq-new-label, .ahq[data-phone] .ahq-chip { display: none; }
+.ahq[data-phone] .ahq-body { gap: 24px; padding: 8px 16px 40px; }
+.ahq[data-phone] .ahq-stats { gap: 8px; }
+.ahq[data-phone] .ahq-stat .stc-body { gap: 8px; padding: 12px 14px 15px 12px; }
+.ahq[data-phone] .ahq-stat .stc-body .text-2xl { margin-top: 6px; }
+.ahq[data-phone] .ahq-tools { flex-wrap: wrap; }
+.ahq[data-phone] .ahq-search { width: 100%; }
+.ahq[data-phone] .ahq-board { margin-inline: -4px; padding: 16px 12px; }
 @media (prefers-reduced-motion: reduce) {
   .ahq-in { animation: none; }
 }

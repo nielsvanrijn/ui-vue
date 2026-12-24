@@ -32,6 +32,8 @@ Feedback Memory now looks frame-identical to the original in dark mode. The ligh
 
 **Icons (Hugeicons pass):** the "Used" loop is now `i-hugeicons-repeat` instead of an inline imitation with a 1.2 stroke override.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Estimated from 10 fps frames: the blur and opacity of a new correction's 300 ms entry.

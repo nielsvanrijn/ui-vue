@@ -102,7 +102,7 @@ onBeforeUnmount(() => {
 <!-- The cards at the bottom of the sidebar: what's new (a stack) and Getting started -->
 <template>
   <div class="flex flex-col gap-2">
-    <div v-if="stack.length" class="relative" :class="stack.length > 1 ? 'pt-[30px]' : ''" :inert="guideOpen || undefined">
+    <div v-if="stack.length" class="as-news relative" :class="stack.length > 1 ? 'pt-[30px]' : ''" :inert="guideOpen || undefined">
       <div v-if="stack.length > 1" class="as-card absolute inset-x-2.5 top-0 flex h-12 justify-between rounded-xl px-[9px] pt-[9px] text-(--as-faint)" aria-hidden="true">
         <span class="truncate text-[11.5px]/[15px] font-medium text-(--as-accent)">{{ stack[1]!.kicker }}</span>
         <UIcon name="i-hugeicons-multiplication-sign" class="mt-px size-3" />

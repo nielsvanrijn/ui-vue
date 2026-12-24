@@ -23,6 +23,9 @@ The two versions are now frame-identical in dark mode; the icon shapes, the last
 - **Selected option and info icon:** the selected option's wash is 7% white in dark mode, and the info icon is 46% white.
 - **Info tip:** padding is now 10px 12px and line height 17px, which was 11/12/12px and 16px. In dark mode the info icon stays muted while its tip is open, as on the original (in light mode it darkens).
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; on phones the card sits at the top of the preview like the original's.
+
 ## Open points
 
 - The open and close animation was not compared frame by frame; the keyframes are ported 1:1 from the MIT source.
+- On a short phone screen the schedule popover can open above the card and be cut off by the preview.

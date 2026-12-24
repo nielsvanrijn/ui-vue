@@ -180,7 +180,7 @@ function edit() {
         </button>
       </div>
       <div class="flex shrink-0 items-center gap-2">
-        <button type="button" class="ivc-btn" @click="emit('pdf', sheet)">
+        <button type="button" class="ivc-btn ivc-pdf" @click="emit('pdf', sheet)">
           <UIcon name="i-lucide-download" class="size-3.5 text-(--ivc-soft)" />
           PDF
         </button>
@@ -203,7 +203,7 @@ function edit() {
         :inert="sheet !== 'invoice' || undefined"
       >
         <div class="ivc-body">
-          <header class="flex items-start justify-between gap-4">
+          <header class="ivc-head flex items-start justify-between gap-4">
             <div class="min-w-0">
               <p class="m-0 text-2xl leading-8 font-medium tracking-[-0.01em] text-(--ivc-strong) tabular-nums">{{ money(invoice.total) }}</p>
               <p class="m-0 mt-1 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-(--ivc-muted)">
@@ -275,7 +275,7 @@ function edit() {
         :inert="sheet !== 'credit' || undefined"
       >
         <div class="ivc-body">
-          <header class="flex items-start justify-between gap-4">
+          <header class="ivc-head flex items-start justify-between gap-4">
             <div class="min-w-0">
               <p class="m-0 text-2xl leading-8 font-medium tracking-[-0.01em] text-(--ivc-strong)">Credit note</p>
               <p class="m-0 mt-1 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-(--ivc-muted)">
@@ -563,7 +563,9 @@ function edit() {
   .ivc-parties { grid-template-columns: minmax(0, 1fr); }
   .ivc-table .ivc-wide { display: none; }
   .ivc-ctotal { display: none; }
-  .ivc-body { padding: 24px 20px 20px; }
+  .ivc-body { padding: 20px 16px 16px; }
+  .ivc-pdf { display: none; }
+  .ivc-head { flex-direction: column-reverse; gap: 12px; }
 }
 @media (pointer: coarse) {
   .ivc-btn, .ivc-primary, .ivc-amount { height: 36px; }

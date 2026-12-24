@@ -13,6 +13,8 @@ Checkbox is pixel-identical to the original in all eight states, in both dark an
 - **Text:** the card's base text is now 13px with line height 1.42857, like the original's. Before, it inherited 16px/24px from the page. The "Email me about" legend now uses the original's ink colour (88% black, 92% white in dark) instead of `text-highlighted`.
 - **Spacing:** the card row and the terms checkbox each sit 18px below the item above, up from 16px. The card height is now 358.6px, the same as the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared with screenshots: focus rings, the pressed (scale 0.9) state and touch (`pointer: coarse`) sizes; they come straight from the MIT source.

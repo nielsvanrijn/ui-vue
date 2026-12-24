@@ -103,7 +103,7 @@ export const dateTime = (t: number) => { const d = new Date(t); return `${MONTHS
 export function until(ms: number) {
   if (ms < 2 * MIN) return 'in a moment'
   if (ms < HOUR) return `in ${Math.round(ms / MIN)} min`
-  if (ms < 36 * HOUR) return `in ${Math.round(ms / HOUR)} h`
+  if (ms < 48 * HOUR) return `in ${Math.round(ms / HOUR)} h`
   return `in ${Math.round(ms / DAY)} days`
 }
 

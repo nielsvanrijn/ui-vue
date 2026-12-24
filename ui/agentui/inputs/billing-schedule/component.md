@@ -28,6 +28,8 @@ Billing Schedule now matches the original in layout, size, spacing and colour in
 - **Actions:** buttons are 28px tall with 6px corners, 0 10 0 8 padding, a 6px gap, the card surface and the hairline ring. The row is 10/14/12 and no longer has a bottom border. The footer draws the divider instead.
 - **Footer:** padding is 10/14, with 8px label gaps and baseline alignment on both sides.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The icons are Lucide at stroke 2; the original draws its own thinner (1.65) repeat, calendar and stacked-lines glyphs, and `list-filter` only approximates the last one.

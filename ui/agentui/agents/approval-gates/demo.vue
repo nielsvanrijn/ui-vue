@@ -94,7 +94,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="flex justify-center px-10 py-10">
+  <div class="flex justify-center px-10 py-10 max-[760px]:p-0">
     <ApprovalGates ref="view" :gates="gates" task="Launch the new pricing page" @decide="onDecide" />
   </div>
 </template>

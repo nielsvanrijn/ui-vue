@@ -43,6 +43,8 @@ Model Fit now looks frame-identical to the original in dark mode. The final aver
   - The footer uses `i-lucide-layers` and `i-lucide-memory-stick`.
   - The demo now changes quantization every 2.6s in the original's order: Q4 → Q8 → F16 → Q8.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Lucide icons replace the original's custom 16px footer glyphs; they are the largest remaining static diff.

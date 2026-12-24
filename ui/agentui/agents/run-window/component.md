@@ -28,6 +28,8 @@ Run Window now looks frame-identical to the original in dark mode. Final average
 - **Window content:** the end padding is 22px instead of 20px.
 - **Demo:** "now" runs from 08:40 to 10:19 at one minute per 200ms and then starts over, as the original does. Ours used to run to 10:20.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Hover and dragging were not compared; only their values (grip bar, curves, 260 ms label slide) were checked in the DOM.

@@ -18,7 +18,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="rwn-stage -m-6 grid min-h-[520px] place-items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="rwn-stage stage-bleed grid min-h-[520px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <div class="w-full max-w-[500px]">
       <RunWindow
         title="Nightly reindex"

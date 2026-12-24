@@ -49,8 +49,10 @@ A live multi-agent run as a tree on a pan/zoom canvas: an orchestrator hands wor
 
 The full-screen page at 1440 × 900 in dark and light, compared with probes of the DOM and computed styles and with screenshots. States checked: default, an agent open (Writer, needs you), Tasks and Context tabs, Tokens & cost, Events, approved, stopped with the run menu, fit, loading and empty. Card size, indent, row pitch, link and dot geometry, the initial view (70 %), chip and link colours, the trace axis and the panel layout match. Motion was compared frame by frame in dark and light: bar growth, the running sweep and glow, dimming, the panel's entrance, the sliding tab fills and the event rise.
 
+Narrow widths (390, 768, 1024) were compared too: the environment crumb goes below 710px, below 640px the canvas zooms to 0.6 and centres, buttons and tabs go icon-only and the trace tightens, and the project crumb goes below 480px.
+
 ## Open points
 
 - Figures update every 100 ms where the original ticks once a second with 1 s linear transitions; it reads the same.
 - The OpenAI and Gemini marks are the icon-set logos, not the original's own drawings (deliberate); some tool and event icons are picked by eye.
-- No pinch zoom and no phone (sheet) layout yet (narrow-layout round).
+- No pinch zoom.

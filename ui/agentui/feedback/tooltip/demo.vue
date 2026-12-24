@@ -22,7 +22,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="grid w-full place-items-center px-6 py-24">
+  <div class="grid w-full grid-cols-[minmax(0,1fr)] place-items-center px-6 py-24 max-[640px]:p-0">
     <section class="tipd" aria-label="Run">
       <div class="tipd__head">
         <Tooltip :content="title" side="bottom" align="start">

@@ -29,6 +29,8 @@ Inline Diff now looks frame-identical to the original in dark mode, and the ligh
 - **Demo timing:** each change is shown for 1.2s and the next comes 450ms after a decision. The finished state holds 3.26s, then the text resets and the first change returns 0.9s later. One loop takes about 10.3s, the same as the original.
 - **Numbers:** a number keeps its decimals and a leading currency sign as one word ("1.8", "$4.3M"), so a changed figure is marked whole.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The Lucide chevrons, check and x can be a hair heavier than the original's, and the left chevron sits about 1 px to the right.

@@ -35,8 +35,9 @@ The companies a research agent tracks, as an airy table: each with its mark, the
 
 Full-screen page at 1440 × 900 in dark and light: default table, an account open, sorting by Fit, loading and empty. Motion was compared as frame sequences in dark and light: the empty Account tab's three marks fan out with a spring (620 ms), and row hovers and sort heads fade in 140 ms. Row height (64), column widths, tags, the Found mark, the fit ring, the panel's sections and footer match.
 
+Narrow widths (390, 768, 1024) were compared too: the columns shrink in proportion as in the original, and with the shell at 640px or less the number and Found columns drop out, rows are 60px and the table keeps scrolling sideways from 600px.
+
 ## Open points
 
 - Company marks are our own tinted Hugeicons glyphs on a card tile, not the original's logos (deliberate).
-- On phones Found doesn't drop out yet; the table scrolls sideways (narrow-layout round).
 - Add to list only toggles a local state (no list behind the sample).

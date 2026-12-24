@@ -492,7 +492,7 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
                     <StreamMark :seed="msgById.get(m.replyTo!)!.from" :pattern="patternOf(msgById.get(m.replyTo!)!.from)" :full="msgById.get(m.replyTo!)!.from === 'you'" :color="colorOf(msgById.get(m.replyTo!)!.from)" small />
                     <span class="font-medium text-(--crsc-fg2)">{{ nameOf(msgById.get(m.replyTo!)!.from) }}</span>
                   </span>
-                  <span class="mt-px line-clamp-2 text-(--crsc-fg3)">{{ msgById.get(m.replyTo!)!.text }}</span>
+                  <span class="mt-px block truncate text-(--crsc-fg3)">{{ msgById.get(m.replyTo!)!.text }}</span>
                 </button>
                 <span v-else class="crsc-to inline-flex h-6 items-center gap-1.5 rounded-lg pr-2.5 pl-2 text-[11.5px] leading-4">
                   <span class="text-(--crsc-fg3)">to</span>

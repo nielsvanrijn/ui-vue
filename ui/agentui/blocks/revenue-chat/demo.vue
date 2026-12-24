@@ -1,23 +1,19 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import RevenueChat from './RevenueChat.vue'
 
-// Laid out at 880 × 760 and zoomed to the preview; asks one follow-up on its own unless someone takes over
+// Asks one follow-up on its own unless someone takes over
 const WIDTH = 880
 const frame = ref<HTMLElement>()
 const chat = ref<InstanceType<typeof RevenueChat>>()
-// Until measured, the same fit in CSS so the first frame is already scaled
-const zoom = ref<number>()
 let touched = false
 function touch() {
   touched = true
 }
 let timer: ReturnType<typeof setTimeout> | undefined
-let ro: ResizeObserver | undefined
 
 onMounted(() => {
-  ro = new ResizeObserver(() => (zoom.value = Math.min(1, (frame.value?.clientWidth ?? WIDTH) / WIDTH)))
-  if (frame.value) ro.observe(frame.value)
   // Count from the entrance, which starts at the server-rendered paint rather than at mount
   const rise = frame.value?.getAnimations({ subtree: true }).find(a => a.startTime != null)
   const paint = performance.getEntriesByName('first-contentful-paint')[0]?.startTime
@@ -30,14 +26,21 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   clearTimeout(timer)
-  ro?.disconnect()
 })
 </script>
 
 <template>
-  <div ref="frame" class="mx-auto w-full max-w-[846px] py-6 [container-type:inline-size]" @pointerdown="touch" @focusin="touch">
-    <div class="h-[760px] w-[880px]" :style="{ zoom: zoom ?? `min(1, tan(atan2(100cqw, ${WIDTH}px)))` }">
-      <RevenueChat ref="chat" />
-    </div>
+  <div ref="frame" class="py-3 min-[641px]:p-6" @pointerdown="touch" @focusin="touch">
+    <!-- Laid out at 880 × 760 and zoomed to the preview; narrow previews show the chat at full size -->
+    <ZoomFrame :width="WIDTH" :stack-below="560">
+      <div class="rcd">
+        <RevenueChat ref="chat" />
+      </div>
+    </ZoomFrame>
   </div>
 </template>
+
+<style>
+.rcd { height: 760px; }
+@container (width < 560px) { .rcd { height: 680px; } }
+</style>

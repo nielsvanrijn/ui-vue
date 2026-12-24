@@ -23,6 +23,8 @@ Differences:
 - The split chart is named by the answer's caption, or by its title without one (`ModelUsage`'s `ariaLabel`).
 - A bar is picked through `ModelUsage`'s `@select`; its ring is `ModelUsage`'s `selected` outline in the block's accent, and the hover card is off while the question field is open.
 
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 560px frame both show it at full size, 680px tall; heights match.
+
 ## Open points
 
 - Ours answers more questions and keeps a weekly forecast; the original answers only its samples with a monthly chart and a target (deliberate).

@@ -40,6 +40,8 @@ Compact Breakdown now looks frame-identical to the original in dark mode. Final 
   - The footer text and the hover label fade in from 4px lower with a 2px blur.
 - **Demo:** it starts on 7d instead of 30d and switches every 2.8s instead of 2.4s, like the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
+
 ## Open points
 
 - The switch and the first count-up are fitted from samples: the original's motion looks spring-driven, so mid-switch frames differ slightly.

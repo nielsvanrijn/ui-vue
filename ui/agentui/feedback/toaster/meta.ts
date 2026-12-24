@@ -5,5 +5,5 @@ export default {
   description: 'Calm toasts from anywhere – a stack that fans out on hover, promise toasts that morph from spinner to check, swipe to dismiss.',
   category: 'Feedback',
   tier: 'pro',
-  stage: { height: 560 },
+  stage: { height: 560, tablet: { height: 0 } },
 } satisfies ComponentMeta

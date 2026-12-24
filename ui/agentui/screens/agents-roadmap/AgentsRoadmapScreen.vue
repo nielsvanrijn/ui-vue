@@ -88,7 +88,7 @@ const filterLabel = computed(() => {
     @navigate="emit('navigate', $event)"
   >
     <div class="arp flex h-full min-h-0 flex-col gap-4 px-7 pt-5">
-      <header class="flex h-8 shrink-0 items-center justify-between gap-3">
+      <header class="arp-head flex h-8 shrink-0 items-center justify-between gap-3">
         <h1 class="text-[15px]/6 font-semibold text-(--as-strong)">
           Roadmap
         </h1>
@@ -151,4 +151,7 @@ const filterLabel = computed(() => {
 .arp-pop-in[data-state="closed"] { animation: none; }
 @keyframes arp-pop-open { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
 .arp-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
+/* Narrow shell: tighter page, the title clear of the sidebar button */
+.as-root[data-narrow] .arp { padding: 16px 16px 0; }
+.as-root[data-narrow] .arp-head { padding-left: 36px; }
 </style>

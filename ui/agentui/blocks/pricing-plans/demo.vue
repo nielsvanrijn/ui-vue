@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import ZoomFrame from '../_shared/ZoomFrame.vue'
 import PricingPlans, { type PlanApp, type PlanFeature, type PricingPlan } from './PricingPlans.vue'
 
 const apps: PlanApp[] = [
@@ -52,22 +52,11 @@ const plans: PricingPlan[] = [
   },
 ]
 
-// The original lays the block out at 1040px and scales it into the preview
-const WIDTH = 1040
-const box = ref<HTMLElement>()
-const zoom = ref(0.706)
-let ro: ResizeObserver | undefined
-onMounted(() => {
-  ro = new ResizeObserver(([e]) => (zoom.value = Math.min(0.706, (e?.contentRect.width ?? WIDTH) / WIDTH)))
-  if (box.value) ro.observe(box.value)
-})
-onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div ref="box" class="flex w-full justify-center pt-2 pb-6">
-    <div :style="{ width: `${WIDTH}px`, zoom }" class="shrink-0">
-      <PricingPlans :plans="plans" subtitle="Find the right plan for your team. Start with a 14-day free trial." />
-    </div>
-  </div>
+  <!-- The original lays the block out at 1040px and scales it into the preview; narrow previews show it at full size -->
+  <ZoomFrame :width="1040" :fit="734" :inset="80" pad="8px 0px 24px" :stack-below="760">
+    <PricingPlans :plans="plans" subtitle="Find the right plan for your team. Start with a 14-day free trial." />
+  </ZoomFrame>
 </template>

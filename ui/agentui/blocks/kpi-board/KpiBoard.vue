@@ -196,7 +196,7 @@ onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   roll()
   ro = new ResizeObserver(() => {
-    if (trendBox.value) trendH.value = Math.max(40, Math.floor(trendBox.value.clientHeight))
+    if (trendBox.value) trendH.value = Math.max(64, Math.floor(trendBox.value.clientHeight))
   })
   if (trendBox.value) ro.observe(trendBox.value)
 })
@@ -312,7 +312,7 @@ onBeforeUnmount(() => {
         </div>
         <span class="sr-only" role="status">{{ focusStatus }}</span>
 
-        <div ref="trendBox" class="relative mt-4 min-h-10 flex-1">
+        <div ref="trendBox" class="relative mt-4 min-h-16 flex-1">
           <div class="absolute inset-x-0 top-0">
             <TrendChart
               v-model:index="focusIndex"

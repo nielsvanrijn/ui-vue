@@ -266,8 +266,8 @@ defineExpose({ fit })
     <header v-if="!loading" class="caw-bar">
       <span class="caw-path">
         <UIcon name="i-hugeicons-workflow-square-10" class="size-3.5 shrink-0" />
-        <span>Personal</span>
-        <i aria-hidden="true">/</i>
+        <span class="caw-path__root">Personal</span>
+        <i class="caw-path__root" aria-hidden="true">/</i>
         <b dir="auto" :title="title">{{ title }}</b>
       </span>
       <span class="flex-1" />
@@ -909,6 +909,11 @@ g[data-state="skipped"] > .caw-line {
   }
   100% {
     box-shadow: var(--as-shadow-card), 0 0 0 0 rgba(79, 176, 254, 0);
+  }
+}
+@container caw-work (max-width: 620px) {
+  .caw-path__root {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

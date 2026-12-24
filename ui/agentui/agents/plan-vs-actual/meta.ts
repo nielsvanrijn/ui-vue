@@ -5,4 +5,5 @@ export default {
   description: 'An agent\'s plan against what really happens – every step\'s bar grows over its dashed planned ghost, overruns turn amber, and the expected finish moves away from the planned one.',
   category: 'Agents',
   tier: 'pro',
+  stage: { tablet: { height: 0 } },
 } satisfies ComponentMeta

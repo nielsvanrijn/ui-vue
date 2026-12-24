@@ -61,6 +61,8 @@ Tool Calls Network now looks frame-identical to the original in dark mode, and t
 
 **Icon strokes:** icons at 1.8 and the sort chevrons at 2.4, as measured on the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - The details panel keeps our own simpler layout and generated JSON; the original's has a start offset, size and tok/s in the Total row, hand-written bodies and retry waits.

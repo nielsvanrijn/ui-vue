@@ -61,7 +61,10 @@ const view = ref({ x: 82, y: 82, k: 0.7 })
 const gliding = ref(false)
 const size = ref({ w: 1160, h: 574 })
 let glideTimer: ReturnType<typeof setTimeout> | undefined
-function glide(next: { x: number, y: number, k: number }, animate = true) {
+// Until the view is moved by hand, it follows the stage's size (e.g. into full screen)
+let auto = true
+function glide(next: { x: number, y: number, k: number }, animate = true, fromPlace = false) {
+  if (!fromPlace) auto = false
   gliding.value = animate && !reduced
   view.value = next
   clearTimeout(glideTimer)
@@ -85,12 +88,14 @@ function place(fit: boolean, animate = false) {
   const usable = w - props.cover
   let k = Math.min(1, (usable - 160) / width)
   if (fit) k = Math.min(k, (h - 140) / (height + 26))
-  else k = Math.max(0.5, Math.floor(k * 10) / 10)
+  // Opens at 70% or more, 60% on a narrow stage, with the orchestrator in the middle
+  else k = usable <= 640 ? 0.6 : Math.max(0.7, Math.floor(k * 10) / 10)
   k = clampK(k)
-  const x = (usable - width * k) / 2
+  const root = tree.value.root
+  const x = !fit && root ? usable / 2 - (root.x + CARD_W / 2) * k : (usable - width * k) / 2
   const tall = height * k + 140 > h
-  const y = tall && !fit ? 82 : Math.max(48, (h - 40 - height * k) / 2 + 14)
-  glide({ x, y, k }, animate)
+  const y = tall && !fit ? Math.round(82 - (0.7 - k) * 20) : Math.max(48, (h - 40 - height * k) / 2 + 14)
+  glide({ x, y, k }, animate, !fit)
 }
 const fit = () => place(true, true)
 
@@ -335,8 +340,10 @@ onMounted(() => {
   const el = vp.value!
   el.addEventListener('wheel', onWheel, { passive: false })
   ro = new ResizeObserver(() => {
+    const was = size.value.w
     size.value = { w: el.offsetWidth, h: el.offsetHeight }
-    if (!placed && el.offsetWidth) {
+    if (!el.offsetWidth) return
+    if (!placed || (auto && was !== el.offsetWidth)) {
       placed = true
       place(false)
     }

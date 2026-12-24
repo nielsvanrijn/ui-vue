@@ -98,6 +98,7 @@ function onFiles(e: Event) {
     :projects="['Q3 Campaign', 'Brand assets', 'Hiring', 'Research']"
     @navigate="emit('navigate', $event)"
   >
+    <div class="fld">
     <nav class="fld-crumbs" aria-label="Breadcrumb">
       <button type="button" class="fld-crumbs__link" @click="emit('navigate', 'Folders')">
         Files
@@ -159,10 +160,14 @@ function onFiles(e: Event) {
         </FileCard>
       </div>
     </div>
+    </div>
   </AppShell>
 </template>
 
 <style>
+.fld {
+  container: fls / inline-size;
+}
 .fld-crumbs {
   position: sticky;
   top: 0;
@@ -213,5 +218,29 @@ function onFiles(e: Event) {
 .fls-grid.fld-grid,
 .fld-grid {
   margin-top: 20px;
+}
+/* Clear the shell's sidebar button */
+.as-root[data-narrow] .fld-crumbs {
+  padding-left: 50px;
+}
+.as-root[data-narrow] .fld-page {
+  padding-inline: 24px;
+}
+/* Phone widths: the actions get their own row under the title, More at the end */
+@container fls (max-width: 586px) {
+  .as-root[data-narrow] .fld-page {
+    padding-inline: 16px;
+  }
+  .fld-head {
+    flex-wrap: wrap;
+    row-gap: 16px;
+  }
+  .fld-head__actions {
+    width: 100%;
+  }
+  .fld-head__actions > :first-child {
+    order: 1;
+    margin-left: auto;
+  }
 }
 </style>

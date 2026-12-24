@@ -14,6 +14,8 @@ The button itself was already right. Its sizes, radii, colours, shadows, hover a
 - **Stage height:** it was 577px, and the original's stage is 480px. The demo is now 478px tall inside the stage's 1px border, so the card sits at the same height.
 - **Icons:** the original draws Hugeicons, and the demo now uses the same glyphs: `search-01`, `filter-horizontal`, `pin`, `plus-sign`, `copy-01`, `thumbs-up`, `refresh` and `more-horizontal`. The pin no longer needs a tilt class.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - Not compared frame by frame: the press scale, the focus ring and the touch hit-area ring.

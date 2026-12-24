@@ -79,15 +79,17 @@ defineExpose({ ask, reset, focus })
 </script>
 
 <template>
-  <section v-if="phase === 'start'" class="flex min-h-full flex-col items-center justify-center px-8 py-16">
-    <h1 class="ascst-title ascst-fade m-0 text-center" :data-leaving="leaving || undefined">
-      <slot name="title" />
-    </h1>
-    <div ref="composer" class="mt-[30px] w-full max-w-[672px]">
-      <ChatComposer class="max-w-none!" :placeholder="placeholder" :apps-loading="loading" plus-menu="full" @send="ask" />
-    </div>
-    <div class="ascst-fade ascst-below w-full" :class="wide ? 'mt-7 max-w-[880px]' : 'mt-[18px] flex justify-center'" :data-leaving="leaving || undefined">
-      <slot name="below" :ask="ask" />
+  <section v-if="phase === 'start'" class="ascst flex min-h-full flex-col justify-center py-16">
+    <div class="ascst-in flex w-full flex-col items-center px-6" :data-wide="wide || undefined">
+      <h1 class="ascst-title ascst-fade m-0 text-center" :data-leaving="leaving || undefined">
+        <slot name="title" />
+      </h1>
+      <div ref="composer" class="ascst-composer mt-[30px] w-full max-w-[672px]">
+        <ChatComposer class="max-w-none!" :placeholder="placeholder" :apps-loading="loading" plus-menu="full" @send="ask" />
+      </div>
+      <div class="ascst-fade ascst-below w-full" :class="wide ? 'mt-7 max-w-[880px]' : 'mt-[18px] flex justify-center'" :data-leaving="leaving || undefined">
+        <slot name="below" :ask="ask" />
+      </div>
     </div>
   </section>
 
@@ -119,6 +121,26 @@ defineExpose({ ask, reset, focus })
 .ascst-below[data-leaving] {
   opacity: 0;
   transform: translateY(8px);
+}
+/* Phone widths: smaller title, tighter gutters */
+.ascst {
+  container: ascst / inline-size;
+}
+@container ascst (max-width: 586px) {
+  .ascst-in:not([data-wide]) {
+    padding-inline: 12px;
+  }
+  .ascst-in[data-wide] {
+    margin-top: -8px;
+  }
+  .ascst-title {
+    font-size: 23px;
+    line-height: 29px;
+    letter-spacing: -0.575px;
+  }
+  .ascst-composer {
+    margin-top: 22px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ascst-fade {

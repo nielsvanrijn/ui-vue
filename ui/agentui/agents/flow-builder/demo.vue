@@ -73,7 +73,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="flb-stage -m-6 flex items-center rounded-lg px-6 py-12 sm:-m-[45px] sm:px-[45px]">
+  <div class="flb-stage stage-bleed flex items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <FlowBuilder
       v-model:steps="steps"
       class="mx-auto w-full max-w-[620px]"

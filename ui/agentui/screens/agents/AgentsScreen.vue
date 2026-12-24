@@ -222,8 +222,8 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
     @navigate="emit('navigate', $event)"
   >
     <div class="agn flex h-full min-h-0 flex-col">
-      <div class="flex h-12 shrink-0 items-center justify-between gap-3 py-2.5 pr-3 pl-3.5">
-        <span ref="scopesEl" class="relative -m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Agents">
+      <div class="agn-toolbar flex h-12 shrink-0 items-center justify-between gap-3 py-2.5 pr-3 pl-3.5">
+        <span ref="scopesEl" class="agn-scopes relative -m-0.5 flex min-w-0 gap-1 overflow-x-auto p-0.5" role="tablist" aria-label="Agents">
           <span v-if="mounted" class="agn-fill rounded-lg" aria-hidden="true" :style="{ transform: `translateX(${scopeFill.x}px)`, width: `${scopeFill.w}px` }" />
           <button
             v-for="s in SCOPES"
@@ -240,7 +240,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
             {{ s.label }}<span class="text-xs font-normal text-(--as-faint) tabular-nums">{{ count(s.id) }}</span>
           </button>
         </span>
-        <span class="flex shrink-0 items-center gap-1">
+        <span class="agn-tools flex shrink-0 items-center gap-1">
           <span ref="viewsEl" class="relative mr-1 flex gap-0.5" role="radiogroup" aria-label="View">
             <span v-if="mounted" class="agn-fill rounded-[7px]" aria-hidden="true" :style="{ transform: `translateX(${viewFill.x}px)`, width: `${viewFill.w}px` }" />
             <UTooltip v-for="v in (['grid', 'list'] as const)" :key="v" :text="v === 'grid' ? 'Grid' : 'List'">
@@ -259,16 +259,16 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
               </button>
             </UTooltip>
           </span>
-          <button type="button" class="agn-ring agn-primary flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 font-medium" aria-haspopup="dialog" @click="creating = true">
+          <button type="button" class="agn-ring agn-primary agn-new flex h-7 items-center gap-1.5 rounded-lg pr-3 pl-2.5 font-medium" aria-label="New agent" aria-haspopup="dialog" @click="creating = true">
             <UIcon name="i-hugeicons-plus-sign" class="size-3.5" />
-            <span>New agent</span>
+            <span class="agn-new__label">New agent</span>
           </button>
         </span>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-8">
+      <div class="agn-body min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-8">
         <!-- Loading -->
-        <ul v-if="loading" class="mx-auto grid max-w-[720px] grid-cols-2 gap-2.5" aria-busy="true" aria-label="Loading agents">
+        <ul v-if="loading" class="agn-grid mx-auto grid max-w-[720px] grid-cols-2 gap-2.5" aria-busy="true" aria-label="Loading agents">
           <li v-for="i in 6" :key="i" class="agn-card grid gap-3 rounded-xl p-3.5">
             <span class="flex items-center gap-2.5"><Skeleton :width="22" :height="22" :radius="6" /><span class="grid gap-1.5"><Skeleton :width="90" :height="10" /><Skeleton :width="140" :height="8" /></span></span>
             <Skeleton :width="150" :height="10" />
@@ -289,7 +289,7 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
         </p>
 
         <!-- Grid -->
-        <ul v-else-if="view === 'grid'" class="mx-auto grid max-w-[720px] grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <ul v-else-if="view === 'grid'" class="agn-grid mx-auto grid max-w-[720px] grid-cols-2 gap-2.5">
           <li
             v-for="(a, i) in visible"
             :key="a.id"
@@ -601,5 +601,20 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 @media (prefers-reduced-motion: reduce) {
   .agn-bar, .agn-rise, .agn-landed, .agn-landed::after, .agn-dot { animation: none !important; }
   .agn-fill { transition: none; }
+}
+/* Narrow page: one column at 640px, a wrapped toolbar and an icon-only New agent at 560px */
+.agn { container-type: inline-size; }
+.as-root[data-narrow] .agn-toolbar { padding-left: 46px; padding-right: 52px; }
+@container (max-width: 640px) {
+  .agn-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 560px) {
+  .agn-toolbar { height: auto; flex-wrap: wrap; row-gap: 8px; }
+  .agn-scopes { order: 2; flex-basis: 100%; padding-right: 20px; }
+  .as-root[data-narrow] .agn-scopes { flex-basis: calc(100% + 72px); margin-left: -32px; margin-right: -40px; }
+  .agn-tools { margin-left: auto; }
+  .agn-new { width: 28px; padding: 0; justify-content: center; }
+  .agn-new__label { display: none; }
+  .agn-body { padding: 4px 12px 24px; }
 }
 </style>

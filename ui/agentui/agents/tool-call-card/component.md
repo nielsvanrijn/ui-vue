@@ -29,6 +29,8 @@ Tool Call Card now looks frame-identical to the original in dark mode, and the l
 
 Everything else (card, header, status icons, code panels, error panel, group header, motion) already matched the clean source and needed no change.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 - `i-lucide-file-text` is slightly taller than the original's page glyph (15 vs 13 px).

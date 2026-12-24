@@ -43,6 +43,8 @@ Some still screenshots came out partly blank, and the original's did too in the 
 - AgentMonitor.vue
 - demo.vue
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None.

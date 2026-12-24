@@ -27,6 +27,8 @@ Dark and light screenshots of the stack, the done card and the open list (hoveri
 - Demo: the original's eight support jobs and texts, 7 done to start, every job 3.6 s long with its clock counting up to its own eta, a 0.9 s beat on the check before the job leaves, refills cycling through jobs 4–8, and the queue held while you look.
 - Frame sequences in dark and light (a job finishing and the stack moving up, opening and closing the list) and the browser's own animation timings, side by side with the original.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the demo still bleeds to the preview's edges at every width (`stage-bleed`), and a scan found no content running past the preview.
+
 ## Open points
 
 - The job, clock and wrench glyphs are outlined Lucide icons; the original draws its own filled glyphs (deliberate).

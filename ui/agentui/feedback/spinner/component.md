@@ -16,6 +16,8 @@ The `Spinner` component already matched the source exactly (same SVG, 800ms turn
 - **Tick:** a passed check now pops in (fade from 0 and scale from 0.6 over 240ms, ease-out), as in the original.
 - **Timing:** the Lint step takes 800ms (was 850ms). The rest already matched: 1100, 800, 1300 and 1100ms per check, then about 3.3s on "Re-run" before the loop restarts.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
 ## Open points
 
 None known.

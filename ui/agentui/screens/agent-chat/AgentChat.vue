@@ -36,7 +36,7 @@ export const AGENT_THREAD: ChatMessage[] = [
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea } from '../app-shell/shell'
 import ChatComposer from '../../chat/chat-composer/ChatComposer.vue'
@@ -111,6 +111,31 @@ watch(messages, () => nextTick(() => {
   const el = scroller.value
   if (el) el.scrollTop = el.scrollHeight
 }), { deep: true })
+// A thread longer than the page opens at its end and stays there as the page resizes, unless scrolled up
+let atEnd = true
+let endRo: ResizeObserver | undefined
+onMounted(() => {
+  const el = scroller.value
+  if (!el) return
+  el.addEventListener('scroll', () => (atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 8), { passive: true })
+  endRo = new ResizeObserver(() => {
+    if (atEnd) el.scrollTop = el.scrollHeight
+  })
+  endRo.observe(el)
+})
+onBeforeUnmount(() => endRo?.disconnect())
+
+// The original's phone layout follows the shell's width (600px and below)
+const root = useTemplateRef<HTMLElement>('root')
+const phone = ref(false)
+let shellRo: ResizeObserver | undefined
+onMounted(() => {
+  const shell = root.value?.closest('.as-root')
+  if (!shell) return
+  shellRo = new ResizeObserver(([e]) => (phone.value = !!e && e.contentRect.width <= 600))
+  shellRo.observe(shell)
+})
+onBeforeUnmount(() => shellRo?.disconnect())
 
 function go(label: string) {
   active.value = label
@@ -137,13 +162,13 @@ function go(label: string) {
       <BriefPanel :loading="loading" :empty="empty" />
     </template>
 
-    <div class="acs flex h-full flex-col">
-      <header class="flex h-12 shrink-0 items-center gap-3 pr-3 pl-5 text-(--as-muted)">
+    <div ref="root" class="acs flex h-full flex-col" :data-phone="phone || undefined">
+      <header class="acs-head flex h-12 shrink-0 items-center gap-3 pr-3 pl-5 text-(--as-muted)">
         <span class="flex min-w-0 items-center gap-2">
-          <button type="button" class="flex items-center gap-2 hover:text-(--as-ink)" @click="go('New chat')">
+          <button type="button" class="acs-home flex items-center gap-2 hover:text-(--as-ink)" @click="go('New chat')">
             <UIcon name="i-hugeicons-pencil-edit-02" class="size-4" />Home
           </button>
-          <i class="text-(--as-faint) not-italic" aria-hidden="true">/</i>
+          <i class="acs-home text-(--as-faint) not-italic" aria-hidden="true">/</i>
           <Skeleton v-if="loading" :width="160" :height="10" line />
           <b v-else class="truncate font-medium text-(--as-ink)" :title="empty ? 'New chat' : TITLE">{{ empty ? 'New chat' : TITLE }}</b>
           <UDropdownMenu
@@ -159,7 +184,7 @@ function go(label: string) {
         </span>
       </header>
 
-      <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto px-8 pt-10 pb-4">
+      <div ref="scroller" class="acs-scroll min-h-0 flex-1 overflow-y-auto px-8 pt-10 pb-4">
         <div v-if="loading" class="mx-auto flex max-w-[680px] flex-col gap-[22px]" aria-busy="true" aria-label="Loading the chat">
           <Skeleton :width="118" :height="35" :radius="12" class="self-end" />
           <div class="flex flex-col gap-3">
@@ -203,8 +228,8 @@ function go(label: string) {
         </ChatThread>
       </div>
 
-      <div class="mx-auto flex w-full max-w-[744px] shrink-0 flex-col gap-2 px-8 pt-2 pb-6">
-        <span class="flex items-center gap-2 text-(--as-muted)">
+      <div class="acs-foot mx-auto flex w-full max-w-[744px] shrink-0 flex-col gap-2 px-8 pt-2 pb-6">
+        <span class="acs-who flex items-center gap-2 text-(--as-muted)">
           <span class="grid size-[22px] place-items-center rounded-full bg-(--as-chip) text-(--as-ink)"><UIcon name="i-hugeicons-ai-brain-01" class="size-3.5" /></span>
           <b class="font-medium text-(--as-ink)">Orchestrator</b>
           Routes each request
@@ -216,6 +241,11 @@ function go(label: string) {
 </template>
 
 <style>
+.as-root[data-narrow] .acs-head { padding: 0 calc(22px + var(--as-trail, 0px)) 0 calc(20px + var(--as-lead, 0px)); }
+.acs[data-phone] .acs-home { display: none; }
+.acs[data-phone] .acs-scroll { padding: 24px 16px 12px; }
+.acs[data-phone] .acs-foot { padding: 6px 8px 8px; }
+.acs[data-phone] .acs-who { padding-left: 6px; }
 .acs-agent {
   display: flex;
   align-items: center;

@@ -17,6 +17,9 @@ Full-screen page at 1440 × 900 in dark and light. Bar, thread column (680px), b
 
 Motion compared as frame sequences on load, tab switches and Generate ads, in dark and light: the segmented control's thumb slides, each section rises in (8px, 380ms), activity rows and ads rise with a 35ms stagger, new messages rise like the original's (12px over 480ms, the answer 160ms later; the thread already there on load does not), its thinking folds as soon as it finishes, and Generate ads goes disabled ("Generating…") for 1.6s, then opens Assets with six ads and reads "Generate again".
 
+Narrow widths (390, 768, 1024) were compared too: the bar makes room for the shell's buttons, and with the shell at 600px or less the Home crumb goes and the thread and composer get the original's tighter padding.
+
 ## Open points
 
+- The composer keeps "Request approval" on phones; the original drops the label there (shared Chat Composer).
 - Generate ads is simulated; the ads are fixed samples.

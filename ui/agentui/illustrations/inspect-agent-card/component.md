@@ -20,6 +20,8 @@ The frame and labels are measured on the real rows, so other texts stay in line.
 
 Rendered DOM and computed styles in light and dark (card, rows, status pills, tool tiles, the 3D transform matrix and its origin, masks, frame, hatch, dashed inner box, handles, tag, badges, guide, size label), plus a frame sequence of the selection coming in and leaving, in dark and light. The cycle, the entrance delays, the hidden state and the exit match the original's.
 
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; up to 760px the demo zooms to 0.8, like the original (a handle runs past the preview on a phone there too).
+
 ## Open points
 
 - The cursor (white hand from the Lucide pointer) and the tool and avatar marks (Iconify; the Stripe tile differs) are our own glyphs.
