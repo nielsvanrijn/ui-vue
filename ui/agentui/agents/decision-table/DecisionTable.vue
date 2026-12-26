@@ -620,6 +620,9 @@ const outcome = computed(() => matched.value[0])
 .dmn-outcome { display: flex; min-width: 0; align-items: center; gap: 8px; }
 .dmn-arrow { color: var(--dmn-faint); font-size: 13px; }
 .dmn-recent { display: flex; flex-shrink: 0; align-items: center; gap: 6px; font-size: 12.5px; }
+.dmn-outcome > .dmn-muted { white-space: nowrap; }
+/* Narrow cards: the outcome gets its own row above the recent faces */
+@container (max-width: 480px) { .dmn-status { flex-basis: 100%; } }
 .dmn-face { display: block; width: 22px; height: 22px; padding: 0; border-radius: 50%; opacity: 0.55; transition: opacity 0.16s, transform 0.2s cubic-bezier(0.32, 0.72, 0.24, 1); }
 .dmn-face > span { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: var(--dmn-soft); box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08); }
 .dmn-face > span > * { font-size: 9px; }

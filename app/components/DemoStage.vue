@@ -19,7 +19,10 @@ const vars = computed(() => {
     : { height: props.phone?.height ?? 400, padding: props.phone?.padding ?? '52px 16px' }
   const out: Record<string, string> = { '--stage-h': `${h}px`, '--stage-h-t': `${tablet.height}px`, '--stage-h-p': `${phone.height}px` }
   for (const [tier, value] of [['d', pad], ['n', narrow], ['t', tablet.padding], ['p', phone.padding]] as const)
-    sides(value).forEach((v, i) => { out[`--dst-${tier}${'trbl'[i]}`] = v })
+    sides(value).forEach((v, i) => {
+      // On phones the sides stay at 16px at most, tighter than the original, so demos get the width
+      out[`--dst-${tier}${'trbl'[i]}`] = tier === 'p' && i % 2 ? `min(${v}, 16px)` : v
+    })
   return out
 })
 
