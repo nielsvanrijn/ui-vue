@@ -18,8 +18,9 @@ export interface SparksOrigin {
  * - `zap`: one or two short arcs on the outline, for small repeats
  * - `tick`: a fan of small sparks and a flash from the origin point itself, e.g. a caret
  * - `jolt`: a shake of the target with a stepped edge flicker, arcs and falling sparks
+ * - `fizzle`: a fading outline glow and a few dying sparks, e.g. a charge let go too early
  */
-export type SparksPreset = 'burst' | 'trace' | 'zap' | 'tick' | 'jolt'
+export type SparksPreset = 'burst' | 'trace' | 'zap' | 'tick' | 'jolt' | 'fizzle'
 
 export interface SparksBurst {
   preset?: SparksPreset
@@ -85,6 +86,28 @@ interface Edge {
   /** Shake amplitude in px, 0 for none */
   shake: number
   paint: Paint
+}
+
+interface Charge {
+  level: number
+  el: HTMLElement
+  g: Geometry
+  css: string
+  base: Paint
+  reduced: boolean
+  /** Fractional spawns carried to the next frame */
+  carryArcs: number
+  carrySparks: number
+}
+
+interface Line {
+  level: number
+  g: Geometry
+  css: string
+  el: HTMLElement
+  base: Paint
+  reduced: boolean
+  carry: number
 }
 
 interface Glow extends Pt {
@@ -195,6 +218,8 @@ export function useSparks(
   let arcs: Arc[] = []
   let edges: Edge[] = []
   let glows: Glow[] = []
+  let charge: Charge | undefined
+  let line: Line | undefined
   let dark = true
   let raf = 0
   let frame = 0
@@ -403,6 +428,65 @@ export function useSparks(
     ctx.stroke()
   }
 
+  /** Steady outline glow plus arcs and sparks whose rate, length and brightness follow the level */
+  function drawCharge(ctx: CanvasRenderingContext2D, c: Charge, dt: number) {
+    const { g, level: l } = c
+    const white = { r: 255, g: 255, b: 255 }
+    const paint = { color: c.base.color, core: dark ? mix(c.base.core, white, l) : c.base.core }
+    const shimmer = c.reduced ? 1 : rand(0.8, 1)
+    ctx.beginPath()
+    ctx.roundRect(g.ox, g.oy, g.w, g.h, g.radius)
+    ctx.strokeStyle = rgba(paint.color, (0.08 + 0.4 * l) * shimmer * (dark ? 1 : 0.7))
+    ctx.lineWidth = 3 + 7 * l
+    ctx.stroke()
+    ctx.strokeStyle = rgba(paint.core, (0.25 + 0.65 * l) * shimmer)
+    ctx.lineWidth = 1.2
+    ctx.stroke()
+    if (c.reduced) return
+    c.carryArcs += dt * (6 + 90 * l * l)
+    while (c.carryArcs >= 1) {
+      c.carryArcs--
+      arcs.push(arc(g, paint, rand(0, g.perimeter), rand(14, 24 + 50 * l), { crawl: 0.6, delay: 0, life: rand(0.07, 0.14), jitter: 2 + 3 * l, fork: Math.random() < 0.4 * l ? rand(6, 16) : 0 }))
+    }
+    c.carrySparks += dt * (12 + 220 * l * l)
+    while (c.carrySparks >= 1) {
+      c.carrySparks--
+      shard(g, rand(0, g.perimeter), paint, [80 + 160 * l, 180 + 320 * l], [0.18, 0.35 + 0.25 * l], [1, 1.3 + 0.9 * l], 0.6)
+    }
+  }
+
+  /** Outline from the top centre down both sides, `level` of the way round, with bright tips */
+  function drawLine(ctx: CanvasRenderingContext2D, c: Line, dt: number) {
+    const { g, level } = c
+    const top = g.w / 2 - g.radius
+    const half = (level * g.perimeter) / 2
+    const steps = Math.max(2, Math.ceil(half / 3))
+    const pts: Pt[] = []
+    for (let i = -steps; i <= steps; i++) pts.push(edgeAt(g, top + (half * i) / steps))
+    const white = { r: 255, g: 255, b: 255 }
+    const tip = dark ? mix(c.base.core, white, 0.6) : c.base.core
+    strokeBolt(ctx, c.base, 0.9, () => strokePoly(ctx, g.ox, g.oy, pts))
+    for (const end of [pts[0]!, pts[pts.length - 1]!]) {
+      const x = g.ox + end.x
+      const y = g.oy + end.y
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, 9)
+      grad.addColorStop(0, rgba(tip, 0.95))
+      grad.addColorStop(0.3, rgba(c.base.color, 0.5))
+      grad.addColorStop(1, rgba(c.base.color, 0))
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.arc(x, y, 9, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    if (c.reduced || level >= 1) return
+    c.carry += dt * 7
+    while (c.carry >= 1) {
+      c.carry--
+      const s = top + (Math.random() < 0.5 ? -half : half)
+      shard(g, s, { color: c.base.color, core: tip }, [50, 130], [0.1, 0.22], [0.8, 1.1], 0.4, 0.9)
+    }
+  }
+
   function draw(ctx: CanvasRenderingContext2D, dt: number) {
     const cv = ctx.canvas
     ctx.clearRect(0, 0, cv.width, cv.height)
@@ -428,6 +512,9 @@ export function useSparks(
       ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2)
       ctx.fill()
     }
+
+    if (charge) drawCharge(ctx, charge, dt)
+    if (line) drawLine(ctx, line, dt)
 
     for (const a of arcs) {
       a.age += dt
@@ -479,7 +566,7 @@ export function useSparks(
     arcs = arcs.filter(a => a.age <= a.delay + a.life)
     edges = edges.filter(e => e.age <= e.life)
     glows = glows.filter(p => p.age <= p.life)
-    return sparks.length + arcs.length + edges.length + glows.length > 0
+    return !!charge || !!line || sparks.length + arcs.length + edges.length + glows.length > 0
   }
 
   function tick(now: number) {
@@ -500,6 +587,8 @@ export function useSparks(
     arcs = []
     edges = []
     glows = []
+    charge = undefined
+    line = undefined
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -547,6 +636,11 @@ export function useSparks(
     else if (reduced) {
       edges.push({ g, el, kind: 'glow', age: 0, life: GLOW, shake: 0, paint })
     }
+    else if (preset === 'fizzle') {
+      edges.push({ g, el, kind: 'glow', age: 0, life: 0.3, shake: 0, paint })
+      arcs.push(arc(g, paint, rand(0, g.perimeter), rand(12, 24), { crawl: 0.5, delay: 0, life: 0.08, jitter: 2, fork: 0 }))
+      for (let i = 0; i < Math.round(10 * intensity); i++) shard(g, rand(0, g.perimeter), paint, [20, 90], [0.3, 0.6], [0.8, 1.3], 1.2, 1)
+    }
     else if (preset === 'jolt') {
       edges.push({ g, el, kind: 'flicker', age: 0, life: JOLT * 0.7, shake: 6, paint })
       for (let i = 0; i < 4; i++) arcs.push(arc(g, paint, rand(0, g.perimeter), rand(16, 40), { crawl: 1, delay: rand(0, 0.08), life: rand(0.08, 0.14) }))
@@ -568,7 +662,79 @@ export function useSparks(
     }
   }
 
+  /**
+   * Holds a continuous charge on the outline: 0 ends it, 1 is the most intense. Call it as the level changes,
+   * e.g. every frame of a hold. Reduced motion keeps only the outline glow.
+   */
+  function setCharge(level: number, opts: Pick<SparksBurst, 'color' | 'target'> = {}) {
+    const cv = canvas.value
+    const el = opts.target ?? target()
+    if (!cv || !el || typeof window === 'undefined') return
+    if (level <= 0) {
+      charge = undefined
+      return
+    }
+    const css = opts.color ?? toValue(options).color ?? 'var(--ui-primary)'
+    let base = charge?.base
+    // Resolving a colour paints a probe, so only do it when the colour or target changes
+    if (!charge || charge.css !== css || charge.el !== el) {
+      const host = cv.parentElement ?? el
+      dark = isDark(host)
+      base = paintOf(resolveColor(host, css) ?? { r: 96, g: 165, b: 250 })
+    }
+    charge = {
+      level: Math.min(1, level),
+      el,
+      g: measure(el, sizeCanvas(cv)),
+      css,
+      base: base!,
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      carryArcs: charge?.carryArcs ?? 0,
+      carrySparks: charge?.carrySparks ?? 0,
+    }
+    active.value = true
+    if (!raf) {
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
+  }
+
+  /**
+   * Draws a calm progress outline that grows from the top centre down both sides and closes at the
+   * bottom at 1; 0 removes it. Its tips throw an occasional tiny spark, except with reduced motion.
+   */
+  function setProgress(level: number, opts: Pick<SparksBurst, 'color' | 'target'> = {}) {
+    const cv = canvas.value
+    const el = opts.target ?? target()
+    if (!cv || !el || typeof window === 'undefined') return
+    if (level <= 0) {
+      line = undefined
+      return
+    }
+    const css = opts.color ?? toValue(options).color ?? 'var(--ui-primary)'
+    let base = line?.base
+    if (!line || line.css !== css || line.el !== el) {
+      const host = cv.parentElement ?? el
+      dark = isDark(host)
+      base = paintOf(resolveColor(host, css) ?? { r: 96, g: 165, b: 250 })
+    }
+    line = {
+      level: Math.min(1, level),
+      g: measure(el, sizeCanvas(cv)),
+      css,
+      el,
+      base: base!,
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      carry: line?.carry ?? 0,
+    }
+    active.value = true
+    if (!raf) {
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
+  }
+
   onBeforeUnmount(stop)
 
-  return { trigger, stop, active }
+  return { trigger, setCharge, setProgress, stop, active }
 }
