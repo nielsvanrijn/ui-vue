@@ -19,7 +19,7 @@ Slot `icon` (`{ model, index }`) replaces a mark. With `prefers-reduced-motion` 
 
 Rendered DOM and computed styles of the original preview (sizes, paddings, colours, band gradient and borders, mask, shadows, dark values) plus screenshots in dark and light at 1400px. Card, rows, band and fades match; the demo uses the same 1.25 zoom and left offset. Motion compared as a per-frame timeline of the band's position plus a screenshot sequence, dark and light: the band now moves every `hold` ms like the original (it used to wait `hold` plus the glide).
 
-Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; up to 760px the demo zooms to 0.9 without its offset, like the original.
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; up to 860px (the site's tablet edge; the original switches at 760px) the demo zooms to 0.9 without its offset, like the original; on phones (up to 640px) it stays at zoom 1 so the list is readable, its faded right edge running just past the preview.
 
 ## Open points
 

@@ -12,7 +12,7 @@ withDefaults(defineProps<{
   stackBelow?: 0 | 560 | 640 | 760
   /** Padding around the block at full size */
   stackPad?: string
-  /** Padding around the block at full size on viewports up to 760px */
+  /** Padding around the block at full size on viewports up to 860px */
   narrowStackPad?: string
 }>(), { fit: Infinity, inset: 0, pad: '0px', stackBelow: 0, stackPad: '0px' })
 </script>
@@ -43,7 +43,7 @@ withDefaults(defineProps<{
 @container (width < 760px) { .bzf--760 .bzf__pad { padding: var(--bzf-stack-pad); } .bzf--760 .bzf__in { width: auto; zoom: 1; } }
 @container (width < 640px) { .bzf--640 .bzf__pad { padding: var(--bzf-stack-pad); } .bzf--640 .bzf__in { width: auto; zoom: 1; } }
 @container (width < 560px) { .bzf--560 .bzf__pad { padding: var(--bzf-stack-pad); } .bzf--560 .bzf__in { width: auto; zoom: 1; } }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   @container (width < 760px) { .bzf--760 .bzf__pad { padding: var(--bzf-stack-pad-n); } }
 }
 </style>

@@ -154,6 +154,7 @@ function easeInOut(x: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 
 export interface AgentMetroMapProps {
   stations: MetroStation[]
@@ -472,6 +473,8 @@ function onKey(e: KeyboardEvent) {
     closeCard()
   }
 }
+
+useKeepInside(cardEl, [openCard, () => wrapW.value], { anchor: () => returnTo, gap: 2 })
 
 const cardStation = computed(() => (openCard.value?.kind === 'station' ? stationMap.value.get(openCard.value.id) : undefined))
 const cardLine = computed(() => (openCard.value?.kind === 'line' ? lineList.value.find(l => l.id === openCard.value!.id) : undefined))

@@ -19,6 +19,7 @@ const hourLabel = (l: string) => (/^\d{1,2}$/.test(l) ? `${l.padStart(2, '0')}:0
 
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 
 export interface LatencyRangeProps {
   /** Oldest first, the last one is now */
@@ -132,6 +133,8 @@ const tipStyle = computed(() => {
     transform: x > 50 ? 'translate(calc(-100% - 10px), -50%)' : 'translate(10px, -50%)',
   }
 })
+const tipEl = ref<HTMLElement>()
+useKeepInside(tipEl, tipStyle, { sideways: true })
 </script>
 
 <template>
@@ -187,7 +190,7 @@ const tipStyle = computed(() => {
               aria-hidden="true"
             />
           </div>
-          <div v-if="activePoint" class="ltrc-tip pointer-events-none absolute z-10 grid min-w-[116px] gap-0.5 rounded-[8px] px-2.5 py-2 text-xs leading-4" :style="tipStyle" aria-hidden="true">
+          <div v-if="activePoint" ref="tipEl" class="ltrc-tip pointer-events-none absolute z-10 grid min-w-[116px] gap-0.5 rounded-[8px] px-2.5 py-2 text-xs leading-4" :style="tipStyle" aria-hidden="true">
             <span class="ltrc-strong whitespace-nowrap font-medium">{{ hourLabel(activePoint.label) }}<span v-if="activePoint.runs !== undefined" class="ltrc-muted font-normal"> · {{ activePoint.runs }} runs</span></span>
             <span class="ltrc-muted flex justify-between gap-3"><span>p95</span><b class="font-medium" :class="above(activePoint) ? 'ltrc-pink' : 'ltrc-strong'">{{ formatMs(activePoint.hi) }}</b></span>
             <span class="ltrc-muted flex justify-between gap-3"><span>p50</span><b class="ltrc-strong font-medium">{{ formatMs(activePoint.lo) }}</b></span>

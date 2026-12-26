@@ -10,6 +10,8 @@ export interface TiltCardProps {
   scale?: number
   /** Perspective distance in px; smaller is more dramatic */
   perspective?: number
+  /** On touch devices, tilt with the phone's motion sensor (iOS asks permission on the first tap) */
+  gyro?: boolean
 }
 
 const props = withDefaults(defineProps<TiltCardProps>(), {
@@ -17,6 +19,7 @@ const props = withDefaults(defineProps<TiltCardProps>(), {
   glare: true,
   scale: 1.02,
   perspective: 900,
+  gyro: false,
 })
 defineSlots<{ default?: () => unknown }>()
 
@@ -27,10 +30,55 @@ let raf = 0
 let point: { x: number, y: number } | undefined
 let reduce: MediaQueryList | undefined
 
+// Degrees of phone tilt, away from the resting angle, for a full card tilt
+const GYRO_RANGE = 20
+let listening = false
+let rest: { b: number, g: number } | undefined
+
+type PermissionRequest = () => Promise<'granted' | 'denied'>
+const requestPermission = () =>
+  (globalThis.DeviceOrientationEvent as unknown as { requestPermission?: PermissionRequest } | undefined)?.requestPermission
+
+function gyroAllowed() {
+  return props.gyro && !reduce?.matches && 'DeviceOrientationEvent' in window && window.matchMedia('(hover: none)').matches
+}
+
+function listen() {
+  if (listening) return
+  listening = true
+  window.addEventListener('deviceorientation', onOrientation)
+}
+
+function onOrientation(e: DeviceOrientationEvent) {
+  if (e.beta == null || e.gamma == null) return
+  // Map the sensor's axes to the screen's when the phone is turned sideways
+  const angle = screen.orientation?.angle ?? 0
+  const [b, g] = angle === 90 ? [-e.gamma, e.beta] : angle === 270 ? [e.gamma, -e.beta] : angle === 180 ? [-e.beta, -e.gamma] : [e.beta, e.gamma]
+  if (!rest) rest = { b, g }
+  // The resting angle drifts along slowly, so the card settles flat however the phone is held
+  rest.b += (b - rest.b) * 0.02
+  rest.g += (g - rest.g) * 0.02
+  const clamp = (v: number) => Math.min(1, Math.max(0, v))
+  point = { x: clamp(0.5 + (g - rest.g) / (2 * GYRO_RANGE)), y: clamp(0.5 + (b - rest.b) / (2 * GYRO_RANGE)) }
+  active.value = true
+  if (!raf) raf = requestAnimationFrame(write)
+}
+
+// iOS only hands out motion data after a tap
+async function onTap() {
+  const ask = requestPermission()
+  if (listening || !ask || !gyroAllowed()) return
+  if (await ask().catch(() => 'denied') === 'granted') listen()
+}
+
 onMounted(() => {
   reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if (gyroAllowed() && !requestPermission()) listen()
 })
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf)
+  window.removeEventListener('deviceorientation', onOrientation)
+})
 
 // Pointer moves are batched to one write per frame
 function write() {
@@ -57,7 +105,8 @@ function onMove(e: PointerEvent) {
   if (!raf) raf = requestAnimationFrame(write)
 }
 
-function onLeave() {
+function onLeave(e?: PointerEvent) {
+  if (listening && e?.pointerType === 'touch') return
   cancelAnimationFrame(raf)
   raf = 0
   point = undefined
@@ -74,6 +123,7 @@ function onLeave() {
     :style="{ '--tc-perspective': `${perspective}px`, '--tc-scale': scale }"
     @pointermove="onMove"
     @pointerleave="onLeave"
+    @click="onTap"
   >
     <div ref="card" class="tc-card" :data-active="active || undefined">
       <slot />

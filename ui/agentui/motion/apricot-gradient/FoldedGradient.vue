@@ -58,7 +58,7 @@ onMounted(() => {
     speed: () => props.speed,
     fade: () => props.fade,
     intensity: () => props.intensity,
-    seed: props.seed,
+    seed: () => props.seed,
   }, () => (ready.value = false))
   if (!renderer) return
   ready.value = true
@@ -80,7 +80,7 @@ onMounted(() => {
 })
 
 watch(() => props.colors, refresh, { deep: true })
-watch(() => [props.fade, props.intensity], refresh)
+watch(() => [props.fade, props.intensity, props.seed], refresh)
 watch(() => props.speed, update)
 
 onBeforeUnmount(() => {

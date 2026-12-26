@@ -12,6 +12,7 @@ const KIND_LABEL = { agent: 'Agent', llm: 'LLM call', tool: 'Tool call' } as con
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import FlamePixelMark from './FlamePixelMark.vue'
 import { dollars, endOf, find, fmtTick, fmtTime, fmtTokens, isRunning, layout, niceCeil, sum, ticks, type FlameBlock, type FlameMetric, type FlameNode } from './flame'
 
@@ -204,6 +205,7 @@ const cardPos = computed(() => {
   const left = Math.max(0, Math.min(b.x0 * width.value, width.value - CARD_W))
   return { left: left + plot.value.offsetLeft, top: plot.value.offsetTop + (b.depth + off.value + 1) * ROW + 6 - scrollTop.value }
 })
+useKeepInside(cardEl, cardPos, { anchor: () => (cardId.value ? blockEls.get(cardId.value) : null) })
 let leaveTimer: ReturnType<typeof setTimeout> | undefined
 function enter(id: string) {
   clearTimeout(leaveTimer)

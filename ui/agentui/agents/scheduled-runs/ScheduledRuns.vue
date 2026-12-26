@@ -13,6 +13,7 @@ const sameSlot = (a?: Slot | null, b?: Slot | null) => !!a && !!b && a.day === b
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import ScheduledRunsCard from './ScheduledRunsCard.vue'
 import { normUsage, partsOf, Week, type Piece, type ScheduledPart, type ScheduledTask } from './scheduled-runs'
 
@@ -291,6 +292,8 @@ function toggleDetails(key: string, el: HTMLElement, task: ScheduledTask, item?:
   const x = Math.min(r.left - R.left, R.width - 264)
   open.value = { key, task, ...item, x: Math.max(0, x), y: r.bottom - R.top + 6 }
 }
+const detailsEl = ref<HTMLElement>()
+useKeepInside(detailsEl, open, { anchor: () => open.value && root.value?.querySelector(`[data-key="${CSS.escape(open.value.key)}"]`) })
 function onDocDown(e: PointerEvent) {
   if (!open.value) return
   const t = e.target as HTMLElement
@@ -660,6 +663,7 @@ const hint = (past: boolean) => (past ? `${uid}-help-past` : `${uid}-help`)
     <!-- Details -->
     <div
       v-if="open"
+      ref="detailsEl"
       data-details
       role="dialog"
       :aria-label="open.task.title"

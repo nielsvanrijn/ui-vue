@@ -30,6 +30,8 @@ Billing Schedule now matches the original in layout, size, spacing and colour in
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its minimum height at each width but keeps our padding, since the demo already carries the room the original's padding gives; a scan found no content running past the preview.
 
+The open calendar ran 15px past the 520px preview at 1440 (17px at 768), so the preview is 580px tall on desktop and tablet. Should the calendar still not fit, it opens above its field or is pulled inside the preview.
+
 ## Open points
 
 - The icons are Lucide at stroke 2; the original draws its own thinner (1.65) repeat, calendar and stacked-lines glyphs, and `list-filter` only approximates the last one.

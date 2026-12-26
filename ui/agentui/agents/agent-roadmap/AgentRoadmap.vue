@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import PixelMark from '../_shared/PixelMark.vue'
 import { indexPattern } from '../_shared/pixel-patterns'
 import { colorFor, dayOf, fmtDay, HEALTH, healthOf, todayDay, dateOf, type RoadmapLane } from './roadmap'
@@ -247,6 +248,8 @@ function onKey(e: KeyboardEvent) {
 const openRow = computed(() => rows.value.find(r => r.lane.id === openId.value))
 const CARD_W = 288
 const cardPos = ref({ left: 0, top: 0, above: false })
+const cardEl = ref<HTMLElement>()
+useKeepInside(cardEl, cardPos, { anchor: () => (openId.value ? laneEls.get(openId.value) : null), gap: 4 })
 watch([openRow, viewW], () => {
   const r = openRow.value
   const sc = scroller.value
@@ -419,6 +422,7 @@ function pace(r: Row) {
           <!-- Card -->
           <div
             v-if="openRow"
+            ref="cardEl"
             role="dialog"
             :aria-label="openRow.lane.name"
             class="rmp-card absolute z-10 rounded-xl bg-[var(--rmp-card)] p-3 shadow-lg ring ring-default"

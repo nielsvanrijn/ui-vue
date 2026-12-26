@@ -36,6 +36,7 @@ const linesText = (e: RadarEdit) => (e.lines[0] === e.lines[1] ? `Line ${e.lines
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 
 export interface ConflictRadarProps {
   agents: RadarAgent[]
@@ -139,6 +140,8 @@ function lineOf(r: Row) {
 // Pointer details: a bar's lines, or an agent's numbers
 interface Tip { x: number, y: number, title: string, tag?: string, tone?: string, sub: string }
 const tip = ref<Tip | null>(null)
+const tipEl = ref<HTMLElement>()
+useKeepInside(tipEl, tip, { sideways: true })
 const root = ref<HTMLElement>()
 function point(e: MouseEvent, t: Omit<Tip, 'x' | 'y'>) {
   const box = root.value!.getBoundingClientRect()
@@ -323,6 +326,7 @@ function rowTone(r: Row) {
     <Transition name="crc-tip">
       <span
         v-if="tip"
+        ref="tipEl"
         class="crc-tip pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full"
         :style="{ left: `${tip.x}px`, top: `${tip.y - 6}px` }"
         aria-hidden="true"

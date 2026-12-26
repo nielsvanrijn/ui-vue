@@ -37,6 +37,7 @@ const SCALE_TAU = 1
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import TokenFlowGlyph from './TokenFlowGlyph.vue'
 
 export interface TokenFlowProps {
@@ -414,6 +415,9 @@ const tipStyle = computed(() => {
     : { left: `${c.x + c.w + 8}px`, top: `${c.y + c.h / 2}px` }
 })
 
+const tipEl = ref<HTMLElement>()
+useKeepInside(tipEl, tipStyle)
+
 let ro: ResizeObserver | undefined
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -566,7 +570,7 @@ onBeforeUnmount(() => {
         </span>
       </button>
 
-      <div v-if="tip && !openId" class="tflc-tip pointer-events-none absolute z-10" :style="tipStyle" aria-hidden="true">
+      <div v-if="tip && !openId" ref="tipEl" class="tflc-tip pointer-events-none absolute z-10" :style="tipStyle" aria-hidden="true">
         <div class="tflc-ink text-[12px] leading-4 font-medium whitespace-nowrap">{{ labelOf(tip) }}</div>
         <div class="tflc-dim text-[11px] leading-4 whitespace-nowrap tabular-nums">
           {{ fmtTokens(nums.get(tip)!.tokens) }} tokens · {{ fmtCost(nums.get(tip)!.cost, '$0') }} · {{ fmtShare(nums.get(tip)!.tokens, total.tokens) }}

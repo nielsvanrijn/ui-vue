@@ -18,7 +18,9 @@ provide(portalTargetInjectionKey, computed(() => portal.value ?? 'body'))
 
 // A screen's ScreenStateBar shows the exit button in its own row, so it covers no screen content
 const hasBar = ref(false)
-provide('ui-vue:screen-full', { full, hasBar, exit: () => (full.value = false) })
+// An open shell drawer has its close button where the corner button sits
+const drawerOpen = ref(false)
+provide('ui-vue:screen-full', { full, hasBar, drawerOpen, exit: () => (full.value = false) })
 
 const canvasStyle = computed(() => full.value
   ? { width: '100%', height: '100%' }
@@ -77,7 +79,7 @@ watch(full, (v) => {
         <div ref="portal" class="pointer-events-none absolute inset-0 z-[100] *:pointer-events-auto" />
         <!-- Screens without a state bar: a small corner button -->
         <UButton
-          v-if="full && !hasBar"
+          v-if="full && !hasBar && !drawerOpen"
           icon="i-lucide-minimize-2"
           aria-label="Exit full screen"
           color="neutral"

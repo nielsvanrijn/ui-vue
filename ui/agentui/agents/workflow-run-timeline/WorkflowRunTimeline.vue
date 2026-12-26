@@ -27,6 +27,7 @@ const DOT: Record<PhaseKind, string> = {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import { HOUR, KINDS, KIND_LABELS, RUN_STATUS, dateLabel, dayLabel, duration, hhmm, ms, phaseStatus, runStatus } from './workflow-run-timeline'
 import type { PhaseStatus, WorkflowRun } from './workflow-run-timeline'
 
@@ -129,6 +130,9 @@ const cardLeft = computed(() => {
   return Math.max(0, Math.min(x(activeRow.value.start) - 10, W.value - 264))
 })
 
+// Sideways into the visible part of the scroller
+const fitCard = useKeepInside(cardEl, [cardTop, cardLeft], { sideways: true })
+
 function open(id: string) {
   props.onOpen?.(id)
 }
@@ -143,6 +147,7 @@ function onScroll() {
     r: !!s && s.scrollLeft + s.clientWidth < s.scrollWidth - 1,
     b: !!l && l.scrollTop + l.clientHeight < l.scrollHeight - 1,
   }
+  fitCard()
 }
 
 let ro: ResizeObserver | undefined

@@ -10,6 +10,7 @@ function ease(k: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import LaneMark from './LaneMark.vue'
 import {
   type CriticalLane, type CriticalSpan, type WhatIf,
@@ -386,6 +387,8 @@ const open = computed(() => {
     },
   }
 })
+const popEl = ref<HTMLElement>()
+useKeepInside(popEl, () => open.value?.style, { anchor: () => (openId.value ? barEls.get(openId.value) : null), gap: 4 })
 const delta = computed(() => now.value.end - base.value.end)
 
 defineExpose({ reset, setDuration: (spanId: string, ms: number) => {
@@ -512,6 +515,7 @@ defineExpose({ reset, setDuration: (spanId: string, ms: number) => {
           <Transition name="cpt-card">
             <div
               v-if="open"
+              ref="popEl"
               class="cpt-pop absolute z-10 w-60 rounded-[10px] p-3 text-[12px] leading-4"
               :style="open.style"
               role="dialog"

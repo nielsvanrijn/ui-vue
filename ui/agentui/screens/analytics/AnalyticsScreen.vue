@@ -616,10 +616,6 @@ onBeforeUnmount(() => {
 .as-root[data-tight] .anl-content {
   padding: 0 8px 8px;
 }
-/* Two cards a row leave no room for the figure beside its bars */
-.as-root[data-tight] .anl-stat .stc-body {
-  grid-template-columns: minmax(0, 1fr);
-}
 @container anl (max-width: 560px) {
   .anl-row--3 {
     grid-template-columns: minmax(0, 1fr);

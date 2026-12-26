@@ -55,6 +55,7 @@ const MAX_GAP = 84
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import PixelMark from '../_shared/PixelMark.vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import { defaultFormatTime, formatCount, type MachineAgent, type MachineSelection, type MachineState, type MachineTransition } from './machine'
 
 export interface AgentStateMachineProps {
@@ -285,6 +286,8 @@ let opener: HTMLElement | null = null
 const cardPos = ref({ left: 0, top: 0, above: false })
 const openState = computed(() => (open.value?.type === 'state' ? byId.value.get(open.value.id) : undefined))
 const openEdge = computed(() => (open.value?.type === 'edge' ? edges.value.find(e => e.key === open.value!.id) : undefined))
+const cardEl = ref<HTMLElement>()
+useKeepInside(cardEl, [open, cardPos], { anchor: () => opener, gap: 8 })
 function toggle(type: 'state' | 'edge', id: string, ev: MouseEvent) {
   const el = ev.currentTarget as HTMLElement
   if (open.value?.type === type && open.value.id === id) return close()
@@ -493,6 +496,7 @@ const leadsTo = (s: MachineState) => edges.value.filter(e => e.from === s.id)
     <div
       v-if="openState || openEdge"
       :id="`${uid}-card`"
+      ref="cardEl"
       role="dialog"
       :aria-label="openState ? openState.label : openEdge!.label"
       tabindex="-1"

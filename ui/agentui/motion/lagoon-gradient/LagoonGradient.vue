@@ -11,14 +11,16 @@ export interface LagoonGradientProps {
   fade?: number
   /** How strong the colour is, 0–1 */
   intensity?: number
+  /** Picks another part of the noise: other fold shapes */
+  seed?: number
 }
 
-withDefaults(defineProps<LagoonGradientProps>(), { colors: undefined, speed: 20, fade: 1, intensity: 0.75 })
+const props = withDefaults(defineProps<LagoonGradientProps>(), { colors: undefined, speed: 20, fade: 1, intensity: 0.75, seed: 2 })
 defineSlots<{ default?: () => unknown }>()
 </script>
 
 <template>
-  <FoldedGradient :seed="2" prefix="lgr" :colors="colors" :speed="speed" :fade="fade" :intensity="intensity">
+  <FoldedGradient :seed="props.seed" prefix="lgr" :colors="colors" :speed="speed" :fade="fade" :intensity="intensity">
     <slot />
   </FoldedGradient>
 </template>

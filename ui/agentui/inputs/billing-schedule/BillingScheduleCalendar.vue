@@ -30,14 +30,17 @@ const weekday = (d: Date) => (d.getUTCDay() + 6) % 7
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../../agents/_shared/keep-inside'
 
 const props = defineProps<{ modelValue: string, label: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const id = useId()
 const open = ref(false)
+const panel = ref<HTMLElement>()
 const root = ref<HTMLElement>()
 const button = ref<HTMLButtonElement>()
+useKeepInside(panel, open, { anchor: () => button.value })
 const grid = ref<HTMLElement>()
 
 const selected = computed(() => parseISO(props.modelValue))
@@ -131,6 +134,7 @@ onBeforeUnmount(() => typeof document !== 'undefined' && document.removeEventLis
     <Transition name="bsc-pop">
       <div
         v-if="open"
+        ref="panel"
         role="dialog"
         :aria-label="`Choose ${label.toLowerCase()}`"
         class="bsc-panel absolute start-0 top-full z-30 mt-1.5 w-[272px] origin-top p-2.5"

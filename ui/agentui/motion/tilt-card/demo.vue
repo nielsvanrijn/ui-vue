@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
 import TiltCard from './TiltCard.vue'
+
+const touch = ref(false)
+onMounted(() => {
+  touch.value = window.matchMedia('(hover: none)').matches
+})
 </script>
 
 <template>
   <div class="flex flex-col items-center gap-7">
-    <TiltCard>
+    <TiltCard gyro>
       <div class="tcd-card relative flex aspect-[1.586] w-[340px] max-w-full flex-col px-6 py-[22px] text-[13px]/[18.6px] text-white">
         <div class="flex h-5 items-center justify-between">
           <span class="text-[15px] font-medium tracking-[-0.01em]">Lumen <b class="font-semibold opacity-75">Pro</b></span>
@@ -27,7 +33,7 @@ import TiltCard from './TiltCard.vue'
       </div>
     </TiltCard>
     <p class="m-0 text-[13px]/[1.4] text-[#8f8f8f]">
-      Move your pointer over the card
+      {{ touch ? 'Tap the card, then tilt your phone' : 'Move your pointer over the card' }}
     </p>
   </div>
 </template>

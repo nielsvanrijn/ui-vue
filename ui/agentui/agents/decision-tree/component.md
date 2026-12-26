@@ -43,7 +43,7 @@ Decision Tree now looks frame-identical to the original in dark mode for the fir
 
 **Icons (Hugeicons pass):** the approved ticks and the agent's-note warning now use the original's Hugeicons (`tick-02`, `alert-02`). The empty state's `badge-check` stays Lucide (not seen on the original to compare).
 
-Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; in the narrow layout a follow-up folds to its question and "N options" until it is being answered, as on the original, and the demo grows with the tree.
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; in the narrow layout a follow-up folds to its question and "N options" until it is being answered, as on the original, and the demo grows with the tree. Where the preview leaves 640–756px (tablets around 768–820px), the demo lays the wide tree out at 756px and zooms it to fit instead of letting it run past the preview.
 
 ## Open points
 

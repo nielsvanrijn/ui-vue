@@ -35,6 +35,7 @@ function clock24(t: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import BlockedOnYouMark from './BlockedOnYouMark.vue'
 
 export interface BlockedOnYouProps {
@@ -177,6 +178,7 @@ const openedAgent = computed(() => agentList.value.find(a => a.id === opened.val
 const card = ref<HTMLElement>()
 const lanesEl = ref<HTMLElement>()
 const cardLeft = ref(0)
+useKeepInside(card, [openId, cardLeft], { anchor: () => (openId.value ? waitButton(openId.value) : null) })
 
 function waitButton(id: string) {
   return root.value?.querySelector<HTMLElement>(`[data-wait="${id}"]`)

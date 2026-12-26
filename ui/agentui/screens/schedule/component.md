@@ -37,7 +37,7 @@ Motion was compared as frame sequences in dark and light: the meeting window, th
 
 The week uses Calendar's `detailed` option: full join labels ("Join on Google Meet"), 13px titles, the time next to short meetings and a 30px day header with plain ‹ ›, as on the original. Re-checked at 1440 × 900 in dark and light; the week matches within a pixel or two.
 
-Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the Up next rail shows four, two or one-and-a-bit cards, short meetings drop their time when it doesn't fit, cards under 156px say only "Join", and the toolbar wraps at the original's widths.
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the Up next rail shows four, two or one-and-a-bit cards, short meetings drop their time when it doesn't fit, cards under 156px say only "Join", and the toolbar wraps at the original's widths. Deviation: cards under 160px also drop their time row, since a two-line title would otherwise push the join link out of an hour-long card (768px full screen).
 
 ## Open points
 

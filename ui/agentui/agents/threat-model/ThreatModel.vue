@@ -59,6 +59,7 @@ const SQUARE = 28
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 
 export interface ThreatModelProps {
   /** What's modelled – names the diagram for screen readers */
@@ -249,6 +250,7 @@ const dialogPos = computed(() => {
   const left = Math.max(0, Math.min(box.value.w - DIALOG_W, cx - DIALOG_W / 2))
   return { left: `${left}px`, top: `${top}px`, width: `${DIALOG_W}px` }
 })
+useKeepInside(dialogEl, [open, dialogPos], { anchor: () => opener, gap: 10 })
 const nodeFlows = computed(() => {
   const n = openNode.value
   return n ? drawn.value.filter(d => d.from.id === n.id || d.to.id === n.id) : []

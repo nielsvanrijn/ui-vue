@@ -26,6 +26,8 @@ Agent Org Chart now looks frame-identical to the original in dark mode. The aver
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
 
+The detail card opens below its node, as in the original; when a clipping ancestor (the preview) would cut it off, it opens above the node instead, or is pulled up inside when neither side fits. At 1440 this only applies to the bottom row (Test runner, Docs writer), whose card ran 16px past the preview.
+
 ## Open points
 
 - The avatars are local portraits from `ui/agentui/portraits/`, not the original's pictures (deliberate).

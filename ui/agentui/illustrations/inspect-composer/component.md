@@ -21,7 +21,7 @@ Frames are measured on the real rows: the frame spans the card that holds the ro
 
 Rendered DOM and computed styles in light and dark (composer body and write area, sizes, colours, mirrored tilt matrix and its right-top origin, mask, mark positions for the mirrored layout), plus a frame sequence of the selection on every row, coming in and leaving, in dark and light. The cycle, entrance delays, hidden state, the frame, guide, size label and cursor on each row match the original's.
 
-Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; up to 760px the demo zooms to 0.8, like the original.
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; up to 860px (the site's tablet edge; the original switches at 760px) the demo zooms to 0.8, like the original.
 
 ## Open points
 

@@ -960,6 +960,12 @@ const longDate = (k: string) => {
 .as-root[data-narrow] .sdl-head {
   padding-left: 52px;
 }
+/* Narrow cards wrap the title, which pushes the join link out of an hour-long card; the grid still shows the time */
+@container (max-width: 159px) {
+  .sdl-cal .cal-card .line-clamp-2 + p {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sdl-up { transition: none; }
   .sdl-badge[data-live] {

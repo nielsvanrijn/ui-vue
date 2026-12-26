@@ -227,6 +227,7 @@ const interactive = computed(() => !!props.href || !!props.onClick)
   color: var(--stc-text);
   box-shadow: var(--stc-sh);
   transition: box-shadow 160ms ease;
+  container: stc / inline-size;
 }
 .dark .stc, [data-theme="dark"] .stc {
   --stc-bg: #1c1c1e;
@@ -243,6 +244,10 @@ const interactive = computed(() => !!props.href || !!props.onClick)
   --stc-sheen: rgba(255, 255, 255, 0.06);
   --stc-sh: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4);
   --stc-sh-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 4px 12px -4px rgba(0, 0, 0, 0.6);
+}
+/* Too narrow for the figure beside its chart: the chart moves below */
+@container stc (max-width: 239px) {
+  .stc-inline > .stc-body { grid-template-columns: minmax(0, 1fr); }
 }
 .stc-hit:hover { box-shadow: var(--stc-sh-hover); }
 .stc-target:focus-visible { box-shadow: 0 0 0 2px var(--ui-primary); }

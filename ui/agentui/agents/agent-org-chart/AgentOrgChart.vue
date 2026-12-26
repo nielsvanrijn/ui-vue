@@ -52,6 +52,7 @@ const CORNER = 1.6232
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import PixelMark from '../_shared/PixelMark.vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import { rolledPattern } from '../_shared/pixel-patterns'
 
 export interface AgentOrgChartProps {
@@ -491,6 +492,7 @@ const detailStyle = computed(() => {
   const left = Math.max(0, Math.min(offsetX + b.x + CARD_W / 2 - 140, boxW.value - 280))
   return { left: `${left}px`, top: `${b.y + CARD_H + 10}px` }
 })
+useKeepInside(detailEl, detailStyle, { anchor: () => (detailId.value ? itemEls.value[detailId.value] : null), gap: 10 })
 </script>
 
 <template>

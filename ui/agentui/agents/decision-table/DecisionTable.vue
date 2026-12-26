@@ -20,6 +20,7 @@ const IDLE_DOTS = [1, 1, 1, 0, 1, 0, 1, 1, 1]
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import { cellText, describe, evaluate, HIT_POLICY, type DecisionCell, type DecisionInput, type DecisionRule, type HitPolicy } from './decision-table'
 import type { DecisionOutput, DecisionRequest } from './decision-table'
 
@@ -244,6 +245,7 @@ function onOutside(e: PointerEvent) {
   openRule.value = null
 }
 const cardEl = ref<HTMLElement>()
+useKeepInside(cardEl, [openRule, cardTop], { anchor: () => (openRule.value !== null ? rowEls.value[openRule.value] : null) })
 watch(openRule, v => v !== null && nextTick(() => cardEl.value?.scrollIntoView?.({ block: 'nearest' })))
 
 function rowLabel(i: number) {

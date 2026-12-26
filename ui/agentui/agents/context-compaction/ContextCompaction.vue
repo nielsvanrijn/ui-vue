@@ -69,6 +69,7 @@ const fileExt = (label: string) => (/\.([a-z0-9]{1,4})$/i.exec(label)?.[1] ?? 't
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 
 export interface ContextCompactionProps {
   entries: ContextEntry[]
@@ -246,6 +247,8 @@ const cardTop = computed(() => {
   const i = shown.value.findIndex(r => r.entry.id === cardEntry.value?.id)
   return (i + 1) * ROW - (list.value?.scrollTop ?? 0)
 })
+const cardEl = ref<HTMLElement>()
+useKeepInside(cardEl, [cardEntry, cardTop], { anchor: () => cardEntry.value && document.getElementById(`${uid}-e-${cardEntry.value.id}`), gap: 4 })
 </script>
 
 <template>
@@ -368,6 +371,7 @@ const cardTop = computed(() => {
         <div
           v-if="cardEntry"
           :key="cardEntry.id"
+          ref="cardEl"
           class="cpxc-card absolute start-4 z-20 w-[300px] max-w-[calc(100%-2rem)] rounded-[10px] p-3"
           :style="{ top: `${cardTop + 12}px` }"
           role="dialog"

@@ -9,7 +9,7 @@ export interface FoldedOptions {
   fade: () => number
   intensity: () => number
   /** Picks another part of the noise, so each theme has its own shapes */
-  seed: number
+  seed: () => number
 }
 
 const VERT = `
@@ -174,7 +174,7 @@ export function createFolded(canvas: HTMLCanvasElement, opts: FoldedOptions, onL
     colors: ['u_paper', 'u_light', 'u_mid', 'u_deep', 'u_accent'].map(u),
   }
 
-  const seed = opts.seed
+  let seed = opts.seed()
   let colors: [number, number, number][] = []
   let raf = 0
   let playing = false
@@ -243,6 +243,11 @@ export function createFolded(canvas: HTMLCanvasElement, opts: FoldedOptions, onL
     g.uniform1f(U.int, Math.min(1, Math.max(0, opts.intensity())))
     g.uniform1f(U.gain, gain)
     g.uniform1f(U.tilt, tilt)
+    // Another seed has its own amount of colour, so the regulator starts over
+    if (opts.seed() !== seed) {
+      seed = opts.seed()
+      target = -1
+    }
     g.uniform2f(U.seed, seed * 3.7, seed * -2.3)
     U.colors.forEach((l, i) => g.uniform3fv(l, colors[i]!))
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4)

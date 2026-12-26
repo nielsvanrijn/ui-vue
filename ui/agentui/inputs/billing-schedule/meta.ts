@@ -5,5 +5,5 @@ export default {
   description: 'Build a billing phase – start date, duration, products with repeats and timing, discount, minimum and live totals.',
   category: 'Inputs',
   tier: 'pro',
-  stage: { phone: { height: 520 } },
+  stage: { height: 580, phone: { height: 520 } },
 } satisfies ComponentMeta

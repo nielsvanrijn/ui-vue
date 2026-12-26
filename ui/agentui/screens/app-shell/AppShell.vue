@@ -56,7 +56,7 @@ function workspaceMenu(workspace: string, pick: (label: string) => void): Dropdo
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, toValue, useSlots, useTemplateRef, watch, type Component } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, toValue, useSlots, useTemplateRef, watch, type Component, type Ref } from 'vue'
 import ArtifactView from './ArtifactView.vue'
 import ShellChatList from './ShellChatList.vue'
 import SideCards from './SideCards.vue'
@@ -225,6 +225,14 @@ const narrow = computed(() => width.value <= NARROW)
 const tight = computed(() => width.value <= 600)
 const sideDrawer = ref(false)
 const panelDrawer = ref(false)
+// The docs site hides its Full screen exit button while a drawer is open
+const screen = inject<{ drawerOpen: Ref<boolean> } | undefined>('ui-vue:screen-full', undefined)
+watch(() => narrow.value && (sideDrawer.value || panelDrawer.value), (open) => {
+  if (screen) screen.drawerOpen.value = open
+})
+onBeforeUnmount(() => {
+  if (screen) screen.drawerOpen.value = false
+})
 
 const side = computed(() => ({ ...SIDE, ...props.sidebarWidth }))
 const panel = computed(() => {
@@ -679,16 +687,32 @@ let observer: ResizeObserver | undefined
 function onKey(e: KeyboardEvent) {
   // An editor's own ⌘K (e.g. a link in a document) wins
   if (e.defaultPrevented || (e.target as HTMLElement | null)?.isContentEditable) return
-  if (e.key === 'Escape' && narrow.value && sideDrawer.value) {
-    e.preventDefault()
-    sideDrawer.value = false
-    return
-  }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && root.value?.offsetParent) {
     e.preventDefault()
     searchOpen.value = true
   }
 }
+// Capture phase: the drawer takes Escape before a full-screen preview or the page does
+function onEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || !narrow.value || !(sideDrawer.value || panelDrawer.value)) return
+  // An open menu, popover or dialog closes first
+  if (document.querySelector('[data-reka-popper-content-wrapper], [role="dialog"]')) return
+  e.preventDefault()
+  sideDrawer.value = panelDrawer.value = false
+}
+// Focus moves into an opened drawer and back to its open button when it closes
+const openSideButton = useTemplateRef<HTMLButtonElement>('openSide')
+const sideEl = useTemplateRef<HTMLElement>('sideEl')
+const panelEl = useTemplateRef<HTMLElement>('panelEl')
+function drawerFocus(open: boolean, drawer: HTMLElement | null, opener: HTMLElement | null) {
+  nextTick(() => {
+    const active = document.activeElement
+    if (open) drawer?.querySelector<HTMLElement>('[data-drawer-close]')?.focus()
+    else if (!active || active === document.body || drawer?.contains(active)) opener?.focus()
+  })
+}
+watch(sideDrawer, v => narrow.value && drawerFocus(v, sideEl.value, openSideButton.value))
+watch(panelDrawer, v => narrow.value && drawerFocus(v, panelEl.value, openButton.value))
 onMounted(() => {
   flatAncestor.value = !!root.value?.parentElement?.closest('[data-shell="flat"]')
   observer = new ResizeObserver(([entry]) => {
@@ -696,10 +720,12 @@ onMounted(() => {
   })
   if (root.value) observer.observe(root.value)
   window.addEventListener('keydown', onKey)
+  window.addEventListener('keydown', onEscape, true)
 })
 onBeforeUnmount(() => {
   observer?.disconnect()
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keydown', onEscape, true)
   clearTimeout(animTimer)
 })
 </script>
@@ -719,6 +745,7 @@ onBeforeUnmount(() => {
     <!-- Sidebar -->
     <div v-if="narrow" class="as-scrim absolute inset-0 z-30" :data-open="sideDrawer || panelDrawer || undefined" aria-hidden="true" @click="sideDrawer = panelDrawer = false" />
     <aside
+      ref="sideEl"
       class="as-side flex min-h-0 min-w-0 flex-col"
       :class="[
         narrow ? 'as-drawer absolute inset-y-0 left-0 z-40 w-[264px] max-w-[calc(100%-40px)] bg-(--as-page)' : ['relative', collapsed ? (rail === 'apps' ? 'w-[52px]' : 'w-12') : 'w-(--as-side-w)'],
@@ -832,7 +859,7 @@ onBeforeUnmount(() => {
           <button v-if="!narrow" type="button" class="as-icon-btn" aria-label="Collapse sidebar" @click="setCollapsed(true)">
             <UIcon name="i-hugeicons-sidebar-left" class="size-4" />
           </button>
-          <button v-else type="button" class="as-icon-btn" aria-label="Close sidebar" @click="sideDrawer = false">
+          <button v-else type="button" class="as-icon-btn" aria-label="Close sidebar" data-drawer-close @click="sideDrawer = false">
             <UIcon name="i-hugeicons-sidebar-left" class="size-4" />
           </button>
         </header>
@@ -981,7 +1008,7 @@ onBeforeUnmount(() => {
     </main>
 
     <!-- Buttons that bring a folded sidebar (drawer) or work area back -->
-    <button v-if="narrow" type="button" class="as-icon-btn absolute z-20" :class="flat ? 'top-2.5 left-3' : tight ? 'top-[17px] left-[15px]' : 'top-[19px] left-[17px]'" aria-label="Open sidebar" @click="sideDrawer = true">
+    <button v-if="narrow" ref="openSide" type="button" class="as-icon-btn absolute z-20" :class="flat ? 'top-2.5 left-3' : tight ? 'top-[17px] left-[15px]' : 'top-[19px] left-[17px]'" aria-label="Open sidebar" @click="sideDrawer = true">
       <UIcon name="i-hugeicons-sidebar-left" class="size-4" />
     </button>
     <UTooltip v-if="wa" :text="`Open ${panelTitle.toLowerCase()}`" :disabled="animating">
@@ -1007,6 +1034,7 @@ onBeforeUnmount(() => {
       />
 
       <aside
+        ref="panelEl"
         class="as-panel z-40 flex min-h-0 min-w-0 flex-col overflow-hidden bg-(--as-main)"
         :data-closed="!narrow && !panelOpen || undefined"
         :data-open="narrow && panelDrawer || undefined"
@@ -1062,7 +1090,7 @@ onBeforeUnmount(() => {
               <UIcon name="i-hugeicons-plus-sign" class="size-4" />
             </button>
           </div>
-          <button type="button" class="as-icon-btn shrink-0" :aria-label="`Close ${panelTitle.toLowerCase()}`" @click="togglePanel(false)">
+          <button type="button" class="as-icon-btn shrink-0" :aria-label="`Close ${panelTitle.toLowerCase()}`" data-drawer-close @click="togglePanel(false)">
             <UIcon name="i-hugeicons-sidebar-right" class="size-4" />
           </button>
         </header>

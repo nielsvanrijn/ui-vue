@@ -2,7 +2,7 @@
 
 A warm, glowing backdrop of folded colour drawn live in WebGL, with its own dark-mode colours.
 
-- **Props:** `colors` (`[paper, light, mid, deep, accent]`; paper should match the background), `speed` (20 s per loop, 0 = still frame), `fade` (1: how strongly the colour fades into the paper towards the top), `intensity` (0.75)
+- **Props:** `colors` (`[paper, light, mid, deep, accent]`; paper should match the background), `speed` (20 s per loop, 0 = still frame), `fade` (1: how strongly the colour fades into the paper towards the top), `intensity` (0.75), `seed` (0; picks other fold shapes)
 - **Slots:** default, content above the gradient. Give the root a height.
 - **Colours:** `--apg-paper`, `--apg-light`, `--apg-mid`, `--apg-deep`, `--apg-accent`, with a dark set under `.dark`
 - **Accessibility:** the canvas and the fallback are `aria-hidden`
@@ -16,6 +16,10 @@ Iris Gradient and Lagoon Gradient use the same renderer:
 - `FoldedGradient.vue`: canvas, fallback, observers and cleanup; the WebGL context is released on unmount
 
 Each variant only adds its colours and a seed for its own shapes.
+
+## Demo settings
+
+Own addition: the demo has a small settings panel (shared with the other gradients, `../_demo/GradientSettings.vue`) to try a colour (presets or a colour picker; one colour becomes a light and a dark palette in the demo), the speed, the intensity and the seed. The component itself only takes the props above.
 
 ## Check against the original
 

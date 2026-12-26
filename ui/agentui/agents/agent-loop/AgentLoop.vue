@@ -79,6 +79,7 @@ function defaultTime(ms: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useKeepInside } from '../_shared/keep-inside'
 import PixelMark from '../_shared/PixelMark.vue'
 import { sparsePattern } from '../_shared/pixel-patterns'
 
@@ -242,6 +243,8 @@ function close() {
   anchor.focus({ preventScroll: true })
 }
 const cardPos = ref({ left: 0, top: 0 })
+const cardEl = ref<HTMLElement>()
+useKeepInside(cardEl, cardPos, { anchor: () => open.value?.anchor, gap: 8 })
 watch(open, async (o) => {
   if (!o || !root.value) return
   await nextTick()
@@ -600,6 +603,7 @@ function stepAria(s: LoopStep, i: number) {
     <!-- The card of whatever is open -->
     <div
       v-if="open"
+      ref="cardEl"
       data-loop-card
       tabindex="-1"
       role="dialog"

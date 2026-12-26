@@ -188,7 +188,17 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="mx-auto flex h-[550px] w-full max-w-[804px] items-center px-6 max-[760px]:h-auto max-[760px]:px-0 max-[760px]:pt-[26px]" @pointerdown="touched = true" @keydown="touched = true">
-    <DecisionTree ref="tree" :decisions="decisions" :on-choose="onChoose" />
+  <div class="dtd mx-auto flex h-[550px] w-full max-w-[804px] items-center px-6 max-[861px]:h-auto max-[861px]:px-0 max-[861px]:pt-[26px]" @pointerdown="touched = true" @keydown="touched = true">
+    <div class="dtd__in w-full">
+      <DecisionTree ref="tree" :decisions="decisions" :on-choose="onChoose" />
+    </div>
   </div>
 </template>
+
+<style>
+/* The wide tree needs 756px; from 640px (where the rail layout ends) up to that, zoom it to fit */
+.dtd { container-type: inline-size; }
+@container (640px <= width < 756px) {
+  .dtd__in { width: 756px; flex: none; zoom: tan(atan2(100cqw, 756px)); }
+}
+</style>
