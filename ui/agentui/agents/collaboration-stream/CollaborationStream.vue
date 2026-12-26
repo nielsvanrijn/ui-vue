@@ -381,7 +381,7 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
 <template>
   <div class="ui-crsc @container relative w-full text-[13px] leading-5 text-(--crsc-fg)" :class="[reduce && 'crsc-reduce', fill && 'flex h-full min-h-0 flex-col']">
     <!-- Tabs -->
-    <div class="box-content flex h-7 items-center gap-3 pb-1">
+    <div class="crsc-top box-content flex h-7 items-center gap-3 pb-1">
       <div
         ref="tabsEl"
         role="toolbar"
@@ -428,7 +428,7 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
       @scroll.passive="onScroll"
       @keydown="onStreamKey"
     >
-      <div class="flex flex-col pt-[18px] pb-5">
+      <div class="crsc-list flex flex-col pt-[18px] pb-5">
         <div
           v-for="(m, i) in messages"
           :key="m.id"

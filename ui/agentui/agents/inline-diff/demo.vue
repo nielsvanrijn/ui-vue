@@ -41,7 +41,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="idf-stage flex h-[350px] items-start justify-center pt-24" @pointerdown.capture="takeOver" @keydown.capture="takeOver">
+  <div class="idf-stage flex h-[350px] items-start justify-center pt-24 max-[761px]:h-[410px] max-[761px]:pt-[70px] max-[641px]:h-[396px]" @pointerdown.capture="takeOver" @keydown.capture="takeOver">
     <!-- Shown at 115%, so the 452px card fills 520px -->
     <InlineDiff
       ref="diff"

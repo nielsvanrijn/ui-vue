@@ -120,7 +120,8 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="mx-auto max-w-[718px]">
+  <!-- On desktop the original centres a 560px box in the stage and lets the board run past it -->
+  <div class="mx-auto w-full max-w-[718px] min-[761px]:mt-6">
     <AgentInbox :key="run" v-model:open="open" class="ainb-demo-in" :tasks="tasks" @open="() => {}" />
   </div>
 </template>

@@ -27,11 +27,13 @@ Inline Diff now looks frame-identical to the original in dark mode, and the ligh
   - The popover's check is 12.75px and its x is 14px, both centred in a 16px slot.
   - The sparkle's large star is redrawn larger (8.5px) and moved down to match.
 - **Demo timing:** each change is shown for 1.2s and the next comes 450ms after a decision. The finished state holds 3.26s, then the text resets and the first change returns 0.9s later. One loop takes about 10.3s, the same as the original.
-- **Numbers:** a number keeps its decimals and a leading currency sign as one word ("1.8", "$4.3M"), so a changed figure is marked whole.
+- **Numbers and tokens:** words split at punctuation as the original does, so "$4.2M" → "$4.3M" marks only "2M" → "3M", and "stayed flat at 2.1%" → "fell to 1.8%" marks "stayed flat at 2." → "fell to ", keeps the "1" and inserts ".8". The diff is walked back from the end and a tie takes the insertion; spaces move out of a change only when both sides share them. Checked against the original's Agent Run draft (all nine changes, same text in each mark) and the stand-alone preview (same four changes).
+- **Narrow cards:** below a 400px card the count's word is visually hidden; below 360px the chevrons go and the body and bar padding drop to 14px (bottom 16px), as on the original.
+- **Focus ring:** a change shows a 2px ring 2px out in the original's blue (#4d8dff at 80% in dark, #0060e2 at 70% in light).
 
-Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+Narrow widths (390, 600, 640, 700, 768 and 1024px viewports) compared with the original: up to 760px the preview is 500px tall with the card 70px below its padding, as on the original; a scan found no content running past the preview.
 
-Screens can set `--idf-text-size`, `--idf-text-leading` and `--idf-action-size` (13px, 22px, 13px) on the component: Agent Run uses 12.5px / 21px / 12.5px, as the original's run panel does. The stand-alone original is 13px, checked at 390 and 1440.
+Screens can set `--idf-text-size`, `--idf-text-leading`, `--idf-action-size` and `--idf-button-height` (13px, 22px, 13px, 28px) on the component: Agent Run uses 12.5px / 21px / 12.5px / 26px, as the original's run panel does. Decisions in the Agent Run draft were compared with paused frames (0–800 ms after Y, dark and light): the collapse and reflow match; while the text reflows, the popover can sit one frame ahead of the original's. The stand-alone original is 13px, checked at 390 and 1440.
 
 ## Open points
 

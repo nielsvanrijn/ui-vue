@@ -2,9 +2,18 @@ export type DiffSegment =
   | { type: 'equal', text: string }
   | { type: 'change', remove: string, insert: string }
 
-/** Words, numbers with their decimals and currency ("$4.3M", "1.8"), single punctuation marks and runs of whitespace */
+/** Words, single punctuation marks and runs of whitespace; numbers split at the dot ("$4.2M" is $ 4 . 2M) */
 function tokens(text: string) {
-  return text.match(/\s+|[$€£¥]?\p{N}+(?:[.,]\p{N}+)*[\p{L}\p{N}'’_-]*|[\p{L}\p{N}'’_-]+|[^\s\p{L}\p{N}]/gu) ?? []
+  return text.match(/\s+|[\p{L}\p{N}'’_-]+|[^\s\p{L}\p{N}]/gu) ?? []
+}
+
+/** The whitespace a change's sides have in common at one edge */
+function shared(s: { remove: string, insert: string }, edge: RegExp) {
+  const r = s.remove.match(edge)![0]
+  const n = s.insert.match(edge)![0]
+  if (!s.remove) return n
+  if (!s.insert) return r
+  return r.length < n.length ? r : n
 }
 
 const isSpace = (t: string) => /^\s+$/.test(t)
@@ -18,11 +27,24 @@ export function diffWords(original: string, suggested: string): DiffSegment[] {
   const a = tokens(original)
   const b = tokens(suggested)
   const dp = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1))
-  for (let i = a.length - 1; i >= 0; i--) {
-    for (let j = b.length - 1; j >= 0; j--) {
-      dp[i]![j] = a[i] === b[j] ? dp[i + 1]![j + 1]! + 1 : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!)
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i]![j] = a[i - 1] === b[j - 1] ? dp[i - 1]![j - 1]! + 1 : Math.max(dp[i - 1]![j]!, dp[i]![j - 1]!)
     }
   }
+  // Walked back from the end; a tie takes the insertion, as the original does ("2.1" → "1.8" keeps the 1)
+  const ops: [-1 | 0 | 1, string][] = []
+  let i = a.length
+  let j = b.length
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
+      ops.push([0, a[--i]!])
+      j--
+    }
+    else if (j > 0 && (i === 0 || dp[i]![j - 1]! >= dp[i - 1]![j]!)) ops.push([1, b[--j]!])
+    else ops.push([-1, a[--i]!])
+  }
+  ops.reverse()
   const out: DiffSegment[] = []
   const pushEqual = (t: string) => {
     const last = out[out.length - 1]
@@ -45,25 +67,19 @@ export function diffWords(original: string, suggested: string): DiffSegment[] {
     }
     else out.push({ type: 'change', remove, insert })
   }
-  let i = 0
-  let j = 0
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
-      pushEqual(b[j]!)
-      i++
-      j++
-    }
-    else if (j < b.length && (i >= a.length || dp[i]![j + 1]! >= dp[i + 1]![j]!)) pushChange('', b[j++]!)
-    else pushChange(a[i++]!, '')
+  for (const [op, t] of ops) {
+    if (op === 0) pushEqual(t)
+    else if (op === 1) pushChange('', t)
+    else pushChange(t, '')
   }
   for (let k = 0; k < out.length; k++) {
     const s = out[k]!
     if (s.type !== 'change') continue
-    // Spaces at a change's edges belong to the text around it
-    const lead = (s.remove || s.insert).match(/^\s*/)![0]
-    const trail = (s.remove || s.insert).match(/\s*$/)![0]
-    s.remove = s.remove.trim()
-    s.insert = s.insert.trim()
+    // Spaces both sides share at an edge belong to the text around it
+    const lead = shared(s, /^\s*/)
+    const trail = shared(s, /\s*$/)
+    if (s.remove) s.remove = s.remove.slice(lead.length, s.remove.length - trail.length)
+    if (s.insert) s.insert = s.insert.slice(lead.length, s.insert.length - trail.length)
     if (lead) {
       const prev = out[k - 1]
       if (prev?.type === 'equal') prev.text += lead

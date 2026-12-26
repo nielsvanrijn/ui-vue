@@ -506,7 +506,10 @@ function go(label: string) {
   --idf-text-size: 12.5px;
   --idf-text-leading: 21px;
   --idf-action-size: 12.5px;
+  --idf-button-height: 26px;
 }
+/* The original's side panel draws focus rings inside */
+.arn-diff .idf-change:focus-visible { outline-offset: -2px; }
 .arn {
   --arn-block: rgba(0, 0, 0, 0.022);
   --arn-info: #0070d6;

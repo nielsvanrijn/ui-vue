@@ -35,8 +35,8 @@ Screenshots of the live page and ours in dark and light at 1400px, the Researche
 Differences:
 - The plan is our own compact card (styled like Agent Steering's plan), because Agent Steering always shows its steering composer.
 
-Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 640px frame both show it at full size, and the server render already does (zoom in CSS). Stacked, the plan keeps 460px and context 360px; a context card under 360px draws 20 columns.
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 640px frame both show it at full size, and the server render already does (zoom in CSS). Stacked, the plan keeps 460px and context 360px; a context card under 360px draws 20 columns. As on the original, the stream's tabs row has 10px below it and its messages 26px above them at every width, and a context card of 310px or less tightens its padding to 12px 14px 6px; the stage now matches to the pixel at 390 and 768 (and within a subpixel at 1440), dark and light.
 
 ## Open points
 
-- On a phone the block is about 3px shorter than the original's: the stream is 560px as on the original, but Collaboration Stream's tabs row sits 6px higher.
+- The context card's 310px padding is set from here; it belongs in Context Window itself (the original has it there).

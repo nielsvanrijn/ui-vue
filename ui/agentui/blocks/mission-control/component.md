@@ -40,8 +40,8 @@ Motion: frame sequences and the browser's animation list compared in dark and li
 
 Size: the demo lays the block out at 1100px and zooms it into the preview like the original; header, summary, fleet and inbox use the original's line heights and paddings, so the stage is 584px at 1440 in dark and light (also with another lead open). Previews under 640px show it at full size.
 
-Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 640px frame both show it at full size, and the server render already does (zoom in CSS). On a phone ours is about 24px shorter.
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 640px frame both show it at full size, and the server render already does (zoom in CSS). On narrow widths the open lead's sub-agents hang under it as on the original: indented 32px, 10px apart, with one line from the lead's avatar (a dot at its bottom edge) curving into each card at 21px (radius 5.5). The stage now matches at 390 and 768, dark and light.
 
 ## Open points
 
-- The sub-agent tree lines at narrow widths differ slightly from the original's, and on a phone the block is about 4px shorter (two of the narrow sub-agent rows are 2px shorter); the header's 8px row gap and the two-line error in the inbox already match.
+- Nested sub-agents at narrow widths (none in the demo) hang 24px further in with the same lines; not compared with the original.

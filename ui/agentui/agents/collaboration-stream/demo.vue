@@ -116,7 +116,8 @@ onBeforeUnmount(clearTimeouts)
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[804px] px-6">
+  <!-- The original's preview leaves 84px above the stream below 761px -->
+  <div class="mx-auto w-full max-w-[804px] px-6 max-[760px]:mt-[84px]">
     <CollaborationStream
       :agents="agents"
       :messages="messages"

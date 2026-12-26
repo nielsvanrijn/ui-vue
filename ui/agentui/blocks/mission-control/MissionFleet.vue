@@ -11,6 +11,10 @@ const ROW_Y = 21
 const AVATAR_X = 21
 const R = 8
 const R_NESTED = 5
+// Narrow: sub-agents hang under the open lead
+const N_INDENT = 32
+const N_GAP = 10
+const N_R = 5.5
 </script>
 
 <script setup lang="ts">
@@ -107,6 +111,19 @@ const links = computed(() => {
   })
 })
 
+// Narrow lines, relative to the open lead's list item
+const narrowLinks = computed(() => {
+  const top = (i: number) => MAIN_H + MAIN_GAP + i * (SUB_H + N_GAP)
+  const left = (depth: number) => N_INDENT + depth * INDENT
+  return rows.value.map((row, i) => {
+    const px = (row.depth ? left(row.depth - 1) : 0) + AVATAR_X
+    const py = row.depth ? top(row.parent) + SUB_H : MAIN_H
+    const y = top(i) + ROW_Y
+    const muted = row.agent.status === 'queued' || row.agent.status === 'stopped'
+    return { id: row.agent.id, d: `M${px} ${py}V${y - N_R}Q${px} ${y} ${px + N_R} ${y}H${left(row.depth)}`, muted, dot: { x: px, y: py } }
+  })
+})
+
 // Totals in the bar
 const all = computed(() => props.agents.flatMap(a => [a, ...descendants(a)]))
 const subCount = computed(() => all.value.length - props.agents.length)
@@ -187,7 +204,11 @@ watch(() => props.open, () => (answerFor.value = null))
         aria-label="Leads"
         @keydown="onColumnKey"
       >
-        <li v-for="(agent, i) in agents" :key="agent.id">
+        <li v-for="(agent, i) in agents" :key="agent.id" class="relative min-w-0">
+          <svg v-if="!wide && open === agent.id && rows.length" class="pointer-events-none absolute inset-0 z-0 size-full overflow-visible" aria-hidden="true">
+            <path v-for="(link, k) in narrowLinks" :key="link.id" class="mcf-link" :d="link.d" pathLength="1" fill="none" stroke-width="1.5" stroke-linecap="round" :data-muted="link.muted || undefined" :style="{ '--i': k }" />
+            <circle v-for="dot in new Set(narrowLinks.map(l => `${l.dot.x} ${l.dot.y}`))" :key="dot" class="mcf-dot" :cx="dot.split(' ')[0]" :cy="dot.split(' ')[1]" r="3.25" />
+          </svg>
           <button
             :ref="el => { if (el) mainCards[i] = el as HTMLElement }"
             type="button"
@@ -230,8 +251,8 @@ watch(() => props.open, () => (answerFor.value = null))
           </button>
 
           <!-- Narrow: the open lead's sub-agents under it -->
-          <ul v-if="!wide && open === agent.id && rows.length" :id="`${uid}-tree`" role="tree" :aria-label="`Sub-agents of ${agent.name}`" class="m-0 grid list-none gap-2 p-0 pt-2 pl-5">
-            <li v-for="row in rows" :key="row.agent.id" class="mcf-elbow relative" :style="{ height: `${SUB_H}px`, marginLeft: `${row.depth * INDENT}px` }" data-mcf-sub>
+          <ul v-if="!wide && open === agent.id && rows.length" :id="`${uid}-tree`" role="tree" :aria-label="`Sub-agents of ${agent.name}`" class="m-0 grid list-none gap-2.5 p-0 pt-2" :style="{ paddingLeft: `${N_INDENT}px` }">
+            <li v-for="row in rows" :key="row.agent.id" class="relative min-w-0" :style="{ height: `${SUB_H}px`, marginLeft: `${row.depth * INDENT}px` }" data-mcf-sub>
               <MissionSubCard
                 :agent="row.agent"
                 :now="now"
@@ -357,18 +378,6 @@ watch(() => props.open, () => (answerFor.value = null))
 .mcf-rise { transition: top 500ms var(--mcf-ease); animation: mcf-rise 360ms var(--mcf-ease) backwards; animation-delay: calc(90ms + var(--i, 0) * 50ms); }
 .mcf-window { animation: mcf-drop 240ms var(--mcf-ease) backwards; }
 
-.mcf-elbow::before {
-  content: "";
-  position: absolute;
-  left: -13px;
-  top: -8px;
-  width: 13px;
-  height: 29px;
-  border-left: 1.5px solid var(--mcf-link);
-  border-bottom: 1.5px solid var(--mcf-link);
-  border-bottom-left-radius: 8px;
-}
-
 .mcf .mcf-shine {
   color: transparent;
   --mcf-ink: color-mix(in srgb, var(--ui-text-highlighted) var(--mcf-strong-mix), transparent);
@@ -386,7 +395,7 @@ watch(() => props.open, () => (answerFor.value = null))
 @keyframes mcf-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @keyframes mcf-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .mcf *, .mcf *::before { animation: none !important; transition-duration: 1ms !important; }
+  .mcf * { animation: none !important; transition-duration: 1ms !important; }
   .mcf .mcf-shine { color: inherit; background: none; }
 }
 </style>

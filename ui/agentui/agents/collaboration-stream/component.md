@@ -28,7 +28,7 @@ The light-mode screenshot of theirs comes from an earlier run; I re-shot ours af
 
 - `fill`: the stream takes its parent's height when the parent has one. The root becomes a flex column, the messages scroll and the tabs and composer keep their size. It is plain CSS (the stream's flex basis is `maxHeight`), so without a set height it stays `maxHeight` tall and the server render is right at any width. Live Session uses it beside its side column and under it.
 
-Narrow widths compared with the original inside Live Session: a reply's quote stays on one line with an ellipsis, as on the original.
+Narrow widths compared with the original inside Live Session: a reply's quote stays on one line with an ellipsis, as on the original. The tabs row and the message list carry `crsc-top` and `crsc-list` so Live Session can space them like the original. On its own page the demo sits 84px lower below 761px viewports, as the original's preview does (stage 808px at 390 and 700, 764px from 768).
 
 ## Open points
 

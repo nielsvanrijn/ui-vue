@@ -24,9 +24,9 @@ The Agent Inbox now matches the original frame for frame in dark mode, and the l
 The only remaining visible difference is the wrench glyph: `i-lucide-wrench` is slightly different in shape from the original's.
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; cards now shrink to a narrow preview instead of overflowing it.
-Under 620px, as on the original: the layout switch goes and the board stacks its columns (heading left with its count), with "Running · 3m 43s" and "Done in 4m 12s"; under 360px only the time shows.
+Under 620px, as on the original: the layout switch goes and the board stacks its columns (heading left with its count), with "Running · 3m 43s" and "Done in 4m 12s"; under 360px only the time shows. This is a container query, so the server-rendered first frame is already stacked; script only keeps a chosen List view from showing there. The preview uses the original's 56px 88px padding from 761px up and clips the board at 720px (a 560px box centred, the board running past it), and is 900px tall below that; so at 768–1100px the board stacks as on the original. Checked at 390, 600, 640, 768 and 1440 in dark and light, first frame (scripts held back) included.
 
 ## Open points
 
 - The wrench glyph is `i-lucide-wrench`, slightly different in shape from the original's (deliberate).
-- Below 620px the first server-rendered frame still shows three columns until the width is measured.
+- Running cards show no time on the server-rendered frame (the clock starts on mount), so "Running · " appears a moment later.

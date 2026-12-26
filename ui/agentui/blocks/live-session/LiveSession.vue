@@ -113,6 +113,8 @@ const agentCount = computed(() => {
 </template>
 
 <style>
+.lss .crsc-top { padding-bottom: 10px; }
+.lss .crsc-list { padding-top: 26px; }
 @container (min-width: 860px) {
   .lss-grid { grid-template-columns: minmax(0, 1fr) 360px; }
   /* Side by side the stream is exactly as tall as the plan and the context; its messages scroll */
@@ -127,5 +129,9 @@ const agentCount = computed(() => {
 /* A context card narrower than 360px draws its cells in 20 columns */
 @container (max-width: 359.98px) {
   .lss-context { --cw-columns: 20; }
+}
+/* The original's context card tightens its padding at 310px and below */
+@container (max-width: 310px) {
+  .lss-context > :first-child { padding: 12px 14px 6px; }
 }
 </style>

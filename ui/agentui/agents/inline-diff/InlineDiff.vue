@@ -254,7 +254,7 @@ defineExpose<InlineDiffHandle>({
     class="idf @container relative min-w-0 rounded-[10px] bg-default text-[13px] leading-5 text-default"
     @keydown="onCardKey"
   >
-    <div class="px-4 pt-4 pb-[18px]">
+    <div class="px-4 pt-4 pb-[18px] @max-[360px]:px-3.5 @max-[360px]:pt-3.5 @max-[360px]:pb-4">
       <div v-if="label" class="mb-2 flex h-4 min-w-0 items-center gap-1.5 text-xs leading-4 text-muted">
         <svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
           <path class="idf-spark" d="M8.61 1.74c.33 2.8 1.46 3.94 4.26 4.26-2.8.33-3.94 1.46-4.26 4.26-.33-2.8-1.46-3.94-4.26-4.26 2.8-.33 3.94-1.46 4.26-4.26Z" />
@@ -262,7 +262,7 @@ defineExpose<InlineDiffHandle>({
         </svg>
         <span class="truncate" :title="label">{{ label }}</span>
       </div>
-      <p ref="body" class="m-0 text-(length:--idf-text-size,13px) leading-(--idf-text-leading,22px) break-words">
+      <p ref="body" class="m-0 text-(length:--idf-text-size,13px) leading-(--idf-text-leading,22px) break-words whitespace-pre-line">
         <template v-for="(s, si) in segments" :key="si">
           <span v-if="s.type === 'equal'">{{ s.text }}</span>
           <template v-else>
@@ -295,11 +295,11 @@ defineExpose<InlineDiffHandle>({
       </p>
     </div>
 
-    <div class="idf-bar relative py-2 pr-2 pl-4">
+    <div class="idf-bar relative py-2 pr-2 pl-4 @max-[360px]:pl-3.5">
       <div class="idf-tools flex h-7 items-center gap-2" :data-hidden="allDone || undefined" :inert="allDone || undefined">
         <span class="flex min-w-0 items-center gap-2 text-muted">
           <span class="idf-count flex h-5 min-w-5 items-center justify-center rounded-[5px] px-1.5 text-xs/5 font-medium text-default tabular-nums">{{ left }}</span>
-          <span class="truncate">{{ left === 1 ? 'suggestion' : 'suggestions' }}</span>
+          <span class="truncate @max-[400px]:sr-only">{{ left === 1 ? 'suggestion' : 'suggestions' }}</span>
         </span>
         <span class="ml-auto flex shrink-0 items-center gap-2">
           <span class="flex items-center gap-0.5 @max-[360px]:hidden">
@@ -310,20 +310,20 @@ defineExpose<InlineDiffHandle>({
               <UIcon name="i-lucide-chevron-right" class="size-[18px]" />
             </button>
           </span>
-          <button type="button" class="idf-btn idf-focus h-7 shrink-0 rounded-md px-2.5 text-(length:--idf-action-size,13px) font-medium" :disabled="allDone" @click="all('rejected')">
+          <button type="button" class="idf-btn idf-focus h-(--idf-button-height,28px) shrink-0 rounded-md px-2.5 text-(length:--idf-action-size,13px) font-medium" :disabled="allDone" @click="all('rejected')">
             Reject all
           </button>
-          <button type="button" class="idf-primary idf-focus h-7 shrink-0 rounded-md px-2.5 text-(length:--idf-action-size,13px) font-medium" :disabled="allDone" @click="all('accepted')">
+          <button type="button" class="idf-primary idf-focus h-(--idf-button-height,28px) shrink-0 rounded-md px-2.5 text-(length:--idf-action-size,13px) font-medium" :disabled="allDone" @click="all('accepted')">
             Accept all
           </button>
         </span>
       </div>
-      <div class="idf-done absolute top-2 right-2 left-4 flex h-7 items-center gap-2" :data-shown="allDone || undefined" :aria-hidden="!allDone || undefined" :inert="!allDone || undefined">
+      <div class="idf-done absolute top-2 right-2 left-4 flex @max-[360px]:left-3.5 h-7 items-center gap-2" :data-shown="allDone || undefined" :aria-hidden="!allDone || undefined" :inert="!allDone || undefined">
         <span class="flex flex-1 items-center gap-1.5 font-medium">
           <svg class="size-4" viewBox="0 0 16 16" aria-hidden="true"><path class="idf-check" d="M4.35 8.1 6.9 10.45 12.85 4.35" pathLength="1" /></svg>
           All changes reviewed
         </span>
-        <button ref="undoBtn" type="button" class="idf-btn idf-focus flex h-7 items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" :disabled="!history.length" @click="undo">
+        <button ref="undoBtn" type="button" class="idf-btn idf-focus flex h-(--idf-button-height,28px) items-center gap-1.5 rounded-md pr-2.5 pl-2 font-medium" :disabled="!history.length" @click="undo">
           <UIcon name="i-lucide-undo-2" class="idf-dim size-4" />
           Undo
         </button>
@@ -362,6 +362,7 @@ defineExpose<InlineDiffHandle>({
   --ui-idf-ins: rgb(95 200 138);
   --ui-idf-spark: rgb(0 96 226 / 0.765);
   --ui-idf-check: #1e8a4f;
+  --ui-idf-focus: rgb(0 96 226 / 0.7);
   --ui-text-highlighted: #000;
   --ui-text: rgb(0 0 0 / 0.88);
   --ui-text-muted: rgb(0 0 0 / 0.61);
@@ -376,6 +377,7 @@ defineExpose<InlineDiffHandle>({
   --ui-idf-ins: rgb(125 207 159);
   --ui-idf-spark: #4fb0fe;
   --ui-idf-check: #5fd08f;
+  --ui-idf-focus: rgb(77 141 255 / 0.8);
   --ui-text-highlighted: #fff;
   --ui-text: rgb(255 255 255 / 0.9);
   --ui-text-muted: rgb(255 255 255 / 0.62);
@@ -386,7 +388,8 @@ defineExpose<InlineDiffHandle>({
 }
 .idf-spark { fill: var(--ui-idf-spark); }
 .idf-focus:focus { outline: none; }
-.idf-focus:focus-visible, .idf-change:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.idf-focus:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.idf-change:focus-visible { outline: 2px solid var(--ui-idf-focus); outline-offset: 2px; }
 .idf-change { outline: none; cursor: pointer; }
 .idf-change[data-state="accepted"], .idf-change[data-state="rejected"] { cursor: auto; }
 

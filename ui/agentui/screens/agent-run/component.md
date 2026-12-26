@@ -33,7 +33,7 @@ Differences:
 
 Motion compared as frame sequences of the whole run and the approval, in dark and light: the step pacing (tool calls about 0.2s apart, 0.25s to finish a step, 0.3s to the next) now matches within a few tens of ms, new activity entries rise in, the thinking label swaps per step, and a finished run shows Run again. After Approve or Deny the card stays with its details and a line in place of the buttons, swapped at once as on the original: "You approved this step" (#1e8a4f) or "You denied this step – the run stopped" (#c4320a) (Approval Card's `resolved="note"`). The orange 3px ring (12%) shows only while it waits.
 
-The draft's diff marks whole figures ("$4.2M" → "$4.3M", "stayed flat at 2.1" → "fell to 1.8"). The original's live page splits them at the dot ("$4.[2M]", "[stayed flat at 2.] 1[.8]"); ours keeps them whole on purpose, since a half-marked number reads as a typo.
+The draft's diff splits figures at the dot as the original does ("$4.[2M → 3M]", "[stayed flat at 2. → fell to] 1[.8]"); its padding (14px), 26px bar buttons, hidden count word and inset focus ring match the original's run panel.
 
 Narrow widths (390, 768, 1024) were compared too: the bar makes room for the shell's buttons, and with the shell at 590px or less the Runs crumb goes, the status shows as a dot, the padding tightens and the figures take two columns.
 
