@@ -401,6 +401,7 @@ onBeforeUnmount(() => {
           :span="span"
           :highlight="focusAgent"
           show-zero-running
+          :name-width="196"
           :on-approve="(t: LaneTask) => { const a = byLane(t); if (a) approve(a) }"
           :on-reject="(t: LaneTask) => { const a = byLane(t); if (a) reject(a) }"
         />
@@ -438,7 +439,7 @@ onBeforeUnmount(() => {
                 </span>
                 <span class="mtl-fg2 truncate text-[13px] leading-[18px] font-medium" dir="auto">{{ x.agent.task }}</span>
               </span>
-              <span v-if="x.status === 'waiting' ? x.agent.ask : x.agent.error" class="mtl-muted truncate text-xs leading-4" dir="auto">
+              <span v-if="x.status === 'waiting' ? x.agent.ask : x.agent.error" class="mtl-muted line-clamp-2 text-xs leading-4" dir="auto">
                 {{ x.status === 'waiting' ? x.agent.ask : x.agent.error }}
               </span>
               <span class="mtl-muted mt-0.5 flex items-center gap-2 text-[12.5px] leading-4 tabular-nums">

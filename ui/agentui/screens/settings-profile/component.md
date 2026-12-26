@@ -38,7 +38,7 @@ Behaviour: Upload reads a PNG, JPEG or GIF under 10 MB, and a remove button appe
 </SettingsLayout>
 ```
 
-- `SettingsLayout`: props `active`, `title`, `description` (slot `description`), `user`, `groups` (default `SETTINGS_GROUPS`), `backLabel` (`"Back to app"`, emitted as `navigate` by the "‹ Settings" button), `width` (the page column's max width, default 760). Slot `actions`: links or buttons at the end of the title row. Events `navigate(label)` and `menu(label)` (account menu). The page sits in `.as-page`.
+- `SettingsLayout`: props `active`, `title`, `description` (slot `description`), `user`, `groups` (default `SETTINGS_GROUPS`), `backLabel` (`"Back to app"`, emitted as `navigate` by the "‹ Settings" button), `width` (the page column's max width, default 760). Slot `actions`: links or buttons beside the title and its description. Events `navigate(label)` and `menu(label)` (account menu). The page sits in `.as-page`.
 - `SettingsRow`: props `title`, `description`, `as` (`label` for fields, so clicking the text focuses them), `size` (`lg` 60px, `md` 56px table rows, `sm` 52px list rows), `inline` (keeps the control beside the text on narrow pages, for switches and list actions). Slots: default (control), `title`, `description`, `lead` (a tile before the text).
 - `SettingsHeading`: props `title`, `description`. Slots `description` and `actions`.
 - `SettingsDanger`: props `title`, `description`, `label`, `icon`, `confirmLabel` (`"Delete for good"`), `confirmText` (type this to unlock), `disabled`. Emits `confirm`. Escape cancels.
@@ -47,7 +47,7 @@ Behaviour: Upload reads a PNG, JPEG or GIF under 10 MB, and a remove button appe
 
 ## Comparison with the original
 
-Checked against the original's full-screen page (1440 × 900) in dark and light, scrolled to the end, plus the Loading state. Mean grey difference over the first 760px: 0.10 (dark) and 0.08 (light) on a 0–255 scale. What remains is icon shapes (the sidebar icons and the field icons are the closest Hugeicons) and 1px text offsets. Like the original, the demo has a Data / Loading and Light / Dark bar below the screen (`../_demo/ScreenStateBar.vue`), so the screen is 848px tall in full screen.
+Checked against the original's full-screen page (1440 × 900) in dark and light, scrolled to the end, plus the Loading state. Mean grey difference over the first 760px: 0.10 (dark) and 0.08 (light) on a 0–255 scale. What remains is icon shapes (the sidebar icons and the field icons are the closest Hugeicons) and 1px text offsets. Like the original, the demo has a Data / Loading and Light / Dark bar below the screen (`../_demo/ScreenStateBar.vue`), so the screen is 848px tall in full screen. Narrow widths (390, 768, 1024, 1440) were compared for all settings screens: container queries measure the page's outer width (as the original's), and stacked rows use 12/14px padding with a 10px gap.
 
 Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
 

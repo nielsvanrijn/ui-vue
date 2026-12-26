@@ -51,7 +51,12 @@ Compared with `getAnimations()` timings on the original's component page and its
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
 
+Week view, compared with the original's schedule screen at 390–1440: day columns are at least 124px, the hour gutter is 64px with 11px labels when the calendar is 520px or narrower (80px and 12px above), a short meeting's time wraps out of sight when it doesn't fit next to the title, and a card under 156px shortens its join label to "Join" (the full label stays in its accessible name).
+
+The demo shows the calendar at 85% above a 640px viewport and at full size below, as the original's preview does (checked at 1440, 1024, 768, 641, 640 and 390).
+
 ## Open points
+
 
 - The avatars are our own portraits from `ui/agentui/portraits/`; most of the remaining diff is there.
 - The Zoom tile is a small hand-drawn SVG in the demo, because no installed icon set has it.

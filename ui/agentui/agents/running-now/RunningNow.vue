@@ -211,6 +211,22 @@ function onDocDown(e: PointerEvent) {
 onMounted(() => document.addEventListener('pointerdown', onDocDown))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocDown))
 
+// The open panel keeps 16px from the window's edges, shifting sideways when the trigger sits close to one
+const shift = ref(0)
+function fit() {
+  const el = dialog.value
+  const box = root.value?.getBoundingClientRect()
+  if (!el || !box) return
+  // From the anchor, not the panel's own box, which its entrance scales
+  const vw = document.documentElement.clientWidth
+  const left = props.align === 'start' ? box.left : box.right - el.offsetWidth
+  const right = left + el.offsetWidth
+  shift.value = left < 16 ? 16 - left : right > vw - 16 ? Math.max(16 - left, vw - 16 - right) : 0
+}
+watch(dialog, el => el && fit(), { flush: 'post' })
+onMounted(() => window.addEventListener('resize', fit))
+onBeforeUnmount(() => window.removeEventListener('resize', fit))
+
 // When a focused task finishes or leaves, focus moves to its row or the nearest one
 watch(() => props.tasks.map(t => `${t.id}:${t.state}`).join('|'), async () => {
   if (!isOpen.value || lastIndex < 0) return
@@ -249,7 +265,7 @@ function toggle(t: RunningTask) {
     <button
       ref="trigger"
       type="button"
-      class="rnw-trigger rnw-raised inline-flex h-7 max-w-full items-center gap-2 rounded-md ps-2.5 pe-2 text-[12px] leading-4"
+      class="rnw-trigger rnw-raised inline-flex h-7 max-w-full items-center gap-2 rounded-md whitespace-nowrap ps-2.5 pe-2 text-[12px] leading-4"
       :data-both="both || undefined"
       :data-big="big || undefined"
       :aria-label="`${L.title}: ${summary}`"
@@ -279,6 +295,7 @@ function toggle(t: RunningTask) {
       :id="`${uid}-pop`"
       ref="dialog"
       class="rnw-pop absolute top-[calc(100%+6px)] z-50 rounded-[10px] p-1"
+      :style="shift ? { translate: `${shift}px 0` } : undefined"
       role="dialog"
       :aria-label="L.title"
       tabindex="-1"

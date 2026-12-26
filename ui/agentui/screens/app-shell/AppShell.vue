@@ -941,9 +941,9 @@ onBeforeUnmount(() => {
       @keydown="resizeKey('left', $event)"
     />
 
-    <!-- Page -->
+    <!-- Page: isolated, so sticky screen headers stay under the shell's open buttons -->
     <main
-      class="as-main relative col-start-2 flex min-h-0 min-w-0 flex-col overflow-hidden bg-(--as-main)"
+      class="as-main relative isolate col-start-2 flex min-h-0 min-w-0 flex-col overflow-hidden bg-(--as-main)"
       :data-edge="flat && wa && !narrow && !panelOpen || undefined"
       :class="flat ? 'border-x border-(--as-line)' : narrow ? (tight ? 'm-1.5 rounded-xl border border-(--as-line)' : 'm-2 rounded-xl border border-(--as-line)') : ['my-2 rounded-xl border border-(--as-line)', !panelCol && 'mr-2']"
     >
@@ -1716,6 +1716,9 @@ onBeforeUnmount(() => {
   line-height: 32px;
   letter-spacing: -0.01em;
 }
+.as-root[data-narrow] .as-page { padding: 46px 24px 48px; }
+.as-root[data-tight] .as-page { padding: 52px 16px 40px; }
+.as-root[data-tight] .as-page-title { font-size: 20px; line-height: 26px; }
 .as-page-sub {
   margin: 4px 0 0;
   color: var(--as-text);

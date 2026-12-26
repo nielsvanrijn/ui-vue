@@ -167,7 +167,7 @@ watch(() => props.open, () => (answerFor.value = null))
 
 <template>
   <div class="mcf min-w-0 text-[13px] leading-5">
-    <header class="mcf-head flex min-h-[49px] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3.5" role="status" aria-live="polite">
+    <header class="mcf-head flex min-h-[49px] flex-wrap items-center gap-x-2 gap-y-2 px-4 py-3.5" role="status" aria-live="polite">
       <span class="mcf-mark flex h-3.5 w-4 shrink-0 justify-center" aria-hidden="true">
         <svg viewBox="0 0 14 14" class="size-3.5"><path d="M7 1.2C7.4 4.1 8.9 5.6 11.8 6 8.9 6.4 7.4 7.9 7 10.8 6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" fill="currentColor" /><circle cx="11.6" cy="11.4" r="1.1" fill="currentColor" opacity=".55" /></svg>
       </span>

@@ -1127,7 +1127,7 @@ function initial(name: string) {
   .cxt__name { font-size: 20px; line-height: 28px; }
   .cxt__actions { flex-basis: 100%; justify-content: space-between; }
   .cxt__card { padding: 12px; }
-  .cxt__line { flex-wrap: wrap; row-gap: 2px; }
+  .cxt__line { flex-wrap: wrap; row-gap: 0; }
   .cxt__line > span:not(.cxt__when, .cxt__avatar) { flex: 1 1 0; min-width: 0; }
   .cxt__when { flex-basis: 100%; padding-left: 28px; }
   .cxt__file { white-space: normal; }
@@ -1135,7 +1135,8 @@ function initial(name: string) {
   .cxt .cxt__kpi { align-content: space-between; }
   .cxt__kpi-row { flex-wrap: wrap; }
   .cxt__kpi-row > :last-child { flex: none; }
-  .cxt__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cxt__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .cxt__panel { padding-top: 20px; }
   .cxt__toolbar { flex-direction: column; align-items: stretch; }
   .cxt__seg { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
   .cxt__tools { width: 100%; }

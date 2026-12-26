@@ -172,7 +172,7 @@ onBeforeUnmount(() => ro?.disconnect())
 }
 .aqp-user {
   align-self: flex-end;
-  max-width: 296px;
+  max-width: 85%;
   margin: 0;
   padding: 8px 12px;
   border-radius: 12px 12px 4px;

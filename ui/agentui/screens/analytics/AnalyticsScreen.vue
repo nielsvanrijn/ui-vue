@@ -592,30 +592,29 @@ onBeforeUnmount(() => {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container anl (max-width: 586px) {
-  .anl-head {
-    flex-wrap: wrap;
-    row-gap: 2px;
-    height: auto;
-    padding: 6px 8px 12px;
-  }
-  .as-root[data-narrow] .anl-head {
-    padding-left: 8px;
-  }
-  .anl-path {
-    width: 100%;
-    height: 36px;
-    padding-left: 44px;
-  }
-  .anl-head > div {
-    flex: 1;
-  }
-  .anl-head > div > :last-child {
-    margin-left: auto;
-  }
-  .anl-content {
-    padding: 0 8px 8px;
-  }
+/* Phone widths: the shell sets data-tight at 600px and below */
+.as-root[data-tight] .anl-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  height: auto;
+  padding: 6px 8px 12px;
+}
+.as-root[data-tight] .anl-head {
+  padding-left: 8px;
+}
+.as-root[data-tight] .anl-path {
+  width: 100%;
+  height: 36px;
+  padding-left: 44px;
+}
+.as-root[data-tight] .anl-head > div {
+  flex: 1;
+}
+.as-root[data-tight] .anl-head > div > :last-child {
+  margin-left: auto;
+}
+.as-root[data-tight] .anl-content {
+  padding: 0 8px 8px;
 }
 @container anl (max-width: 560px) {
   .anl-row--3 {

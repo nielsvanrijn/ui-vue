@@ -27,10 +27,9 @@ Reuses DataTable, DropdownMenu, Button, EmptyState and Skeleton. The DataTable r
 - Motion was compared as frame sequences in dark and light: the tab pill slides (380 ms) and each view's table rises in (380 ms); the star shows "Added to favorites" / "Removed from favorites" as a 2.2 s toast.
 - The demo has the Data / Loading / Empty switch under the shell, as on the original's page.
 
-Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; tabs clip instead of wrapping and the header clears the sidebar button.
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; tabs clip instead of wrapping and the header clears the sidebar button. The table scrolls sideways below 880px while the shell is narrow and lets its columns shrink to 600px when it is wide (DataTable `min-width`), as the original does.
 
 ## Open points
 
 - The empty-state icons for Deals (dollar) and Renewals (refresh) are a guess; only Company CRM and Contacts were checked.
 - The workspace name and logo come from the shell (deliberate).
-- The table keeps its 880px minimum width on wide panels too, where the original lets the columns shrink; that needs an option in DataTable.

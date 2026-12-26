@@ -50,6 +50,8 @@ All are off by default, so the demo is unchanged.
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
 
+Agent Roadmap keeps today at 55% through resizes (in the docs' full-screen view too) until you scroll the calendar yourself; it matches the original's full page at 390, 768 and 1024.
+
 ## Open points
 
 - The badge icons are Lucide `activity`, `pause` and `check`, not the original's own glyphs; "Pause" is outlined rather than two solid bars (deliberate).

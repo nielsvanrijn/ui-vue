@@ -30,9 +30,10 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the Auto card puts its button under the text when the page is narrow.
 
+Round 2 at 390: rows stack at a 600px page, and the Auto card has 14px side margins and a 14px row gap when narrow, as on the original.
+
 ## Open points
 
 - Language flags are emoji; the original draws them.
 - The empty-memories copy and the toasts after picking a model or language are our own.
 - What the appearance choice does to the app is up to the host; the screen only saves it.
-- Rows stack at a 600px content box (SettingsLayout) where the original stacks at a 600px page.

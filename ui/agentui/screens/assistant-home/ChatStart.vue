@@ -126,21 +126,20 @@ defineExpose({ ask, reset, focus })
 .ascst {
   container: ascst / inline-size;
 }
-@container ascst (max-width: 586px) {
-  .ascst-in:not([data-wide]) {
-    padding-inline: 12px;
-  }
-  .ascst-in[data-wide] {
-    margin-top: -8px;
-  }
-  .ascst-title {
-    font-size: 23px;
-    line-height: 29px;
-    letter-spacing: -0.575px;
-  }
-  .ascst-composer {
-    margin-top: 22px;
-  }
+/* Phone widths: the shell sets data-tight at 600px and below */
+.as-root[data-tight] .ascst-in:not([data-wide]) {
+  padding-inline: 12px;
+}
+.as-root[data-tight] .ascst-in[data-wide] {
+  margin-top: -8px;
+}
+.as-root[data-tight] .ascst-title {
+  font-size: 23px;
+  line-height: 29px;
+  letter-spacing: -0.575px;
+}
+.as-root[data-tight] .ascst-composer {
+  margin-top: 22px;
 }
 @media (prefers-reduced-motion: reduce) {
   .ascst-fade {

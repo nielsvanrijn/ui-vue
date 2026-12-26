@@ -299,19 +299,19 @@ watch(() => props.steps, () => {
       </div>
 
       <div v-else class="flex min-h-0 flex-1 flex-col">
-        <div ref="diagram" class="shrink-0 overflow-y-auto pr-[11px] [--hs-surface:var(--as-main)]" :style="{ height: diagramH }">
+        <div ref="diagram" class="shrink-0 overflow-y-auto [--hs-surface:var(--as-main)]" :class="phone ? 'ml-3 pr-6' : '-ml-0.5 pr-2.5'" :style="{ height: diagramH }">
           <HandoffSwimlanes
             bare
             :title="title"
             :lanes="lanes"
             :tasks="tasks"
-            :lane-height="48"
+            :lane-height="50"
             :on-approve="approve"
             :on-reject="reject"
           />
         </div>
 
-        <div class="relative mt-1 min-h-0 flex-1">
+        <div class="relative min-h-0 flex-1" :class="phone ? 'mt-5' : 'mt-3'">
           <div
             class="arh-grip absolute inset-x-[-28px] -top-1 z-[2] h-[9px] cursor-row-resize"
             role="separator"

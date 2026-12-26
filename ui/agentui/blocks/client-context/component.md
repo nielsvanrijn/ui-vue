@@ -24,6 +24,7 @@ Load, tabs, KPI pick and menus compared as frame sequences and `getAnimations()`
 Computed styles of all parts and states (tabs, reports open, financials, settings, switcher, filter, mention list, picked KPI) were read from the original preview in light and dark and copied. Screenshots at the original's 900px layout scaled to 0.82 match closely in both modes; the demo scales the block the same way.
 
 Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show it at full size; below 680px the header, activity rows and KPI cards wrap like the original's. On a phone ours is about 20px taller.
+Below 680px the KPI cards are 8px apart, the panel starts 20px under the tabs and a context entry's time follows its line with no gap, so the block is the original's height at 390 and 768.
 
 ## Differences and open points
 

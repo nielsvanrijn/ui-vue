@@ -957,9 +957,7 @@ const longDate = (k: string) => {
     font-size: 0;
   }
 }
-/* Under the shell's sidebar button, which sits at z-index 20 */
 .as-root[data-narrow] .sdl-head {
-  z-index: 19;
   padding-left: 52px;
 }
 @media (prefers-reduced-motion: reduce) {

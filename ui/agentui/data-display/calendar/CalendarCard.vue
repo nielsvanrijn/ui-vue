@@ -27,7 +27,7 @@ const label = computed(() => `${ev.value.title}, ${time.value}${people.value.len
 
 <template>
   <div
-    class="cal-card group/card absolute flex overflow-hidden"
+    class="cal-card group/card absolute @container flex overflow-hidden"
     :class="[`cal-t-${ev.tone ?? 'blue'}`, compact ? 'cal-compact items-center' : 'flex-col', selected && 'cal-selected', pickable && 'cursor-pointer']"
     :role="pickable ? 'button' : undefined"
     :tabindex="pickable ? 0 : undefined"
@@ -38,7 +38,8 @@ const label = computed(() => `${ev.value.title}, ${time.value}${people.value.len
   >
     <span class="cal-bar" aria-hidden="true" />
     <template v-if="compact">
-      <span class="flex min-w-0 items-baseline gap-1.5 pl-[15px]">
+      <!-- The time wraps out of sight when the card is too narrow for both -->
+      <span class="flex h-5 min-w-0 flex-wrap items-baseline gap-x-1.5 overflow-hidden pr-2 pl-[15px] leading-5">
         <button v-if="titleButton" type="button" class="cal-title-btn truncate text-[13px]" :class="!wide && 'font-medium'" @click.stop="emit('title')">{{ ev.title }}</button>
         <span v-else class="truncate text-[13px]" :class="!wide && 'font-medium'" dir="auto">{{ ev.title }}</span>
         <span v-if="wide" class="shrink-0 text-[11px] opacity-80">{{ time }}</span>
@@ -68,7 +69,11 @@ const label = computed(() => `${ev.value.title}, ${time.value}${people.value.len
       >
         <UIcon v-if="!ev.link.icon || typeof ev.link.icon === 'string'" :name="(ev.link.icon as string) || 'i-lucide-video'" class="size-3.5 shrink-0" />
         <component :is="ev.link.icon" v-else class="size-3.5 shrink-0" />
-        <span class="truncate">{{ joinLabel }}</span>
+        <template v-if="wide && joinLabel !== 'Join'">
+          <span class="hidden truncate @[156px]:inline">{{ joinLabel }}</span>
+          <span class="@[156px]:hidden">Join</span>
+        </template>
+        <span v-else class="truncate">{{ joinLabel }}</span>
       </a>
     </template>
   </div>

@@ -300,6 +300,8 @@ function select(id: string) {
 
 const work = ref<HTMLElement>()
 const logsH = ref<number>()
+/** The default height as last measured, for the separator's value */
+const logsSeen = ref(252)
 const LOGS_MIN = 120
 function clampLogs(v: number) {
   const max = (work.value?.offsetHeight ?? 830) - 180
@@ -323,7 +325,7 @@ function dragLogs(e: PointerEvent) {
   el.addEventListener('pointerup', up)
 }
 function keyLogs(e: KeyboardEvent) {
-  const now = logsH.value ?? 252
+  const now = logsH.value ?? (work.value?.querySelector('.caw-logs') as HTMLElement | null)?.offsetHeight ?? 252
   const n = e.shiftKey ? 40 : 10
   const next = e.key === 'ArrowUp' ? now + n : e.key === 'ArrowDown' ? now - n : e.key === 'Home' ? LOGS_MIN : e.key === 'End' ? clampLogs(9999) : undefined
   if (next === undefined) return
@@ -331,7 +333,8 @@ function keyLogs(e: KeyboardEvent) {
   logsFolded.value = false
   logsH.value = clampLogs(next)
 }
-const workStyle = computed(() => ({ gridTemplateRows: `minmax(0, 1fr) ${logsFolded.value ? 40 : logsH.value ?? 252}px` }))
+// Unset, the logs take their default height from CSS (252px, or 44% when the chat and workflow are tabs)
+const workStyle = computed(() => (logsFolded.value || logsH.value ? { '--caw-logs': `${logsFolded.value ? 40 : logsH.value}px` } : undefined))
 
 const sheetOpen = ref(false)
 let opener: HTMLElement | undefined
@@ -452,10 +455,10 @@ function isBlock(m: PaneMessage, b: string) {
             tabindex="0"
             aria-orientation="horizontal"
             aria-label="Resize the logs"
-            :aria-valuenow="logsFolded ? 40 : logsH ?? 252"
+            :aria-valuenow="logsFolded ? 40 : logsH ?? logsSeen"
             :aria-valuemin="LOGS_MIN"
             aria-keyshortcuts="ArrowUp ArrowDown Home End"
-            :style="{ bottom: `${(logsFolded ? 40 : logsH ?? 252) - 6}px` }"
+            @focus="logsSeen = ($event.currentTarget as HTMLElement).nextElementSibling?.clientHeight ?? 252"
             @pointerdown="dragLogs"
             @dblclick="logsH = undefined"
             @keydown="keyLogs"
@@ -485,14 +488,22 @@ function isBlock(m: PaneMessage, b: string) {
   box-shadow: inset -0.5px 0 0 var(--as-line-strong);
 }
 .caw-work {
+  --caw-logs-h: var(--caw-logs, 252px);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--caw-logs-h);
   height: 100%;
   container: caw-work / inline-size;
 }
+@container aqs (max-width: 749px) {
+  .caw-work {
+    --caw-logs-h: var(--caw-logs, 44%);
+  }
+}
 .caw-split--logs {
   right: 0;
+  bottom: calc(var(--caw-logs-h) - 6px);
   left: 0;
   height: 12px;
   cursor: row-resize;

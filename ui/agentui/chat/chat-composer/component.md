@@ -57,6 +57,8 @@ Added for the screens that reuse the composer; left out, the composer looks and 
 - Without the tray, the folder and apps menus opened from the plus menu hang off the plus button (left-aligned, touching it), as the original's Connect apps menu does.
 - Menu room is measured up to the nearest fixed ancestor, so a screen in the docs' full-screen view isn't cut down by the stage it left.
 
+The approval button drops its label at a composer width of 400px or less, as the original's does (checked by resizing both).
+
 ## Open points
 
 - AI Chat / Connection and Workflow share the agents pane, so they also get the full plus menu; not compared with their originals.

@@ -22,7 +22,7 @@ Full-screen page at 1440 × 900 in dark at 8 s (nearly identical), light, the wh
 - The field glow and the badge pop.
 - The follow-up prompts after Not now, Not yet and Save.
 
-Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+Narrow widths (390, 768 and 1024) were also compared with the original's full page. Rechecked at 390 and 768 after the shared ChatSplit and AssistantPane changes: the amber dot now shows only on the tab that isn't open, as on the original.
 
 ## Open points
 

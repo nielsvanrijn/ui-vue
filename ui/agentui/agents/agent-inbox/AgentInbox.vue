@@ -74,7 +74,9 @@ const emit = defineEmits<{
 const uid = useId()
 const viewState = ref<AgentInboxView>(props.defaultView)
 const narrow = ref(false)
-const currentView = computed<AgentInboxView>(() => (narrow.value ? 'list' : (props.view ?? viewState.value)))
+// Narrow: the board stacks its columns and the layout switch goes
+const tiny = ref(false)
+const currentView = computed<AgentInboxView>(() => (narrow.value ? 'board' : (props.view ?? viewState.value)))
 function setView(v: AgentInboxView) {
   if (props.view === undefined) viewState.value = v
   emit('update:view', v)
@@ -191,7 +193,11 @@ onMounted(() => {
   tick = setInterval(() => (now.value = Date.now()), 250)
   reduced.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (root.value && typeof ResizeObserver !== 'undefined') {
-    ro = new ResizeObserver(([e]) => (narrow.value = (e?.contentRect.width ?? 999) < 620))
+    ro = new ResizeObserver(([e]) => {
+      const w = e?.contentRect.width ?? 999
+      narrow.value = w < 620
+      tiny.value = w < 360
+    })
     ro.observe(root.value)
   }
 })
@@ -205,6 +211,13 @@ function time(t: AgentTask) {
   if (t.status === 'failed') return 'Failed'
   if ((t.status === 'running' || t.status === 'waiting') && t.startedAt != null) return now.value ? clock(now.value - t.startedAt) : ''
   return t.elapsed != null ? clock(t.elapsed) : ''
+}
+// Stacked columns have room to say what the clock means
+function boardStatus(t: AgentTask) {
+  const at = time(t)
+  if (t.status === 'waiting') return `Waiting for you · ${at}`
+  if (!narrow.value || tiny.value || !at) return at
+  return t.status === 'running' ? `Running · ${at}` : t.status === 'done' ? `Done in ${at}` : at
 }
 </script>
 
@@ -239,19 +252,19 @@ function time(t: AgentTask) {
       </div>
     </header>
 
-    <div v-if="currentView === 'board'" class="grid grid-cols-3 items-start gap-2">
+    <div v-if="currentView === 'board'" class="grid items-start gap-2" :class="narrow ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-3'">
       <section
         v-for="col in columns"
         :key="col.id"
         :aria-labelledby="`${uid}-${col.id}`"
         class="ainb-col rounded-[14px] p-1"
       >
-        <header class="grid h-[34px] grid-cols-[20px_1fr_auto] items-center ps-2.5 pe-2">
+        <header class="grid h-[34px] items-center ps-2.5 pe-2" :class="narrow ? 'grid-cols-[20px_auto_1fr] gap-x-1' : 'grid-cols-[20px_1fr_auto]'">
           <svg class="ainb-info size-3.5 opacity-70" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M7 1.2c.4 2.9 1.9 4.4 4.8 4.8-2.9.4-4.4 1.9-4.8 4.8C6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" /><circle cx="11.6" cy="11.4" r="1.1" opacity="0.55" /></svg>
-          <h4 :id="`${uid}-${col.id}`" class="ainb-dim m-0 truncate text-center text-[11px] leading-5 font-medium tracking-[0.08em] uppercase">
+          <h4 :id="`${uid}-${col.id}`" class="ainb-dim m-0 truncate text-[11px] leading-5 font-medium tracking-[0.08em] uppercase" :class="narrow ? 'text-left' : 'text-center'">
             {{ col.label }}
           </h4>
-          <span class="ainb-badge ainb-muted grid h-[18px] min-w-5 place-items-center rounded-md px-[5px] text-[11px] leading-5 font-medium tabular-nums">{{ col.tasks.length }}</span>
+          <span class="ainb-badge ainb-muted grid h-[18px] min-w-5 place-items-center rounded-md px-[5px] text-[11px] leading-5 font-medium tabular-nums" :class="narrow && 'justify-self-start'">{{ col.tasks.length }}</span>
         </header>
         <ul class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-1.5 p-0">
           <li
@@ -278,7 +291,7 @@ function time(t: AgentTask) {
               </span>
               <span v-if="t.description" class="ainb-muted text-[13px] leading-[19px]" :class="openId !== t.id && 'line-clamp-2'">{{ t.description }}</span>
               <span class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pt-1 text-[12.5px] leading-5 tabular-nums">
-                <span :key="t.status" class="ainb-pop ainb-muted flex min-w-0 items-center gap-2" :class="[`ainb-s-${t.status}`, t.status === 'waiting' && 'basis-full']">
+                <span :key="t.status" class="ainb-pop ainb-muted flex min-w-0 items-center gap-2" :class="[`ainb-s-${t.status}`, t.status === 'waiting' && !narrow && 'basis-full']">
                   <span class="ainb-tone grid size-3 shrink-0 place-items-center" aria-hidden="true">
                     <svg v-if="t.status === 'running'" class="ainb-ring size-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
                       <circle cx="6" cy="6" r="4.6" stroke-opacity="0.25" />
@@ -288,9 +301,9 @@ function time(t: AgentTask) {
                     <svg v-else-if="t.status === 'waiting'" class="size-3" viewBox="0 0 12 12" fill="currentColor"><path d="M6 1.6 11 10.2H1Z" /></svg>
                     <svg v-else class="size-3" viewBox="0 0 12 12" fill="currentColor"><circle cx="6" cy="6" r="3.4" /></svg>
                   </span>
-                  <span class="min-w-0 truncate">{{ t.status === 'waiting' ? `Waiting for you · ${time(t)}` : time(t) }}</span>
+                  <span class="min-w-0 truncate">{{ boardStatus(t) }}</span>
                 </span>
-                <span class="ainb-dim flex shrink-0 items-center text-[12px] leading-5" :class="t.status !== 'waiting' && 'ms-auto'">
+                <span class="ainb-dim flex shrink-0 items-center text-[12px] leading-5" :class="(t.status !== 'waiting' || narrow) && 'ms-auto'">
                   <span v-if="t.sources != null" class="inline-flex items-center gap-[5px] px-[9px]" :title="`${t.sources} sources`">
                     <svg class="size-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.3" /><path d="m7.7 7.7 2.6 2.6" /></svg>{{ t.sources }}
                   </span>

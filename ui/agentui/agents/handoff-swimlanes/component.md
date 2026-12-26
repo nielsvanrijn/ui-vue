@@ -38,6 +38,8 @@ Handoff Swimlanes now looks frame-identical to the original in dark mode, and th
 
 - `bare` (default `false`): just the lanes. There is no heading row (title, "N of M", run status), card, padding or line above the first lane. The name fades and arrow knock-outs use `--hs-surface` (set it on a parent), else the card colour. The host announces the run state itself.
 
+Narrow widths: the label column is 44px under a 520px diagram, as on the original at 390. The end circle keeps at least 58.5px after the last column, which gives the original's 1150px canvas on Agent / Handoffs.
+
 ## Open points
 
 - Frames right after a step change differ a little: draw-in and comet start a frame or two apart.

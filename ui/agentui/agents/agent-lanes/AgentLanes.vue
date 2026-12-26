@@ -67,12 +67,15 @@ export interface AgentLanesProps {
   highlight?: string | null
   /** Keeps "0 running" in the header instead of hiding it */
   showZeroRunning?: boolean
+  /** Width of the names column in px */
+  nameWidth?: number
 }
 
 const props = withDefaults(defineProps<AgentLanesProps>(), {
   span: 30 * MIN,
   title: 'Agents',
   highlight: null,
+  nameWidth: 168,
 })
 const faded = (id: string) => (props.highlight != null && props.highlight !== id) || undefined
 
@@ -213,7 +216,7 @@ function label(a: LaneAgent, t: LaneTask) {
       <span class="aln-pill shrink-0 rounded-md px-2 py-0.5 text-xs leading-4 font-medium">Last {{ Math.round(span / MIN) }}m</span>
     </header>
 
-    <div class="aln-body grid grid-cols-[168px_1fr] pt-[26px] pr-4 pb-3 @max-[520px]:grid-cols-[56px_1fr]">
+    <div class="aln-body grid grid-cols-[var(--aln-names)_1fr] pt-[26px] pr-4 pb-3 @max-[520px]:grid-cols-[48px_1fr]" :style="{ '--aln-names': `${nameWidth}px` }">
       <!-- Names -->
       <ul class="m-0 list-none p-0">
         <li v-for="lane in lanes" :key="lane.agent.id" class="aln-fade flex items-center gap-2.5 ps-4" :data-faded="faded(lane.agent.id)" :style="{ height: `${LANE_H}px` }">

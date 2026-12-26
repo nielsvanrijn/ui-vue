@@ -6,6 +6,8 @@ const EVENT = 18
 const GAP = 29
 // A start circle carries no dot, so it sits a little closer
 const EVENT_GAP = 26.5
+// The end circle keeps at least this much room after the last column
+const END_GAP = 58.5
 // Columns get this much room on average before the diagram may shrink
 const MIN_COL = 94
 const LEAD = 8
@@ -73,7 +75,7 @@ let ro: ResizeObserver | undefined
 const measure = ref<(t: string) => number>()
 
 const narrow = computed(() => width.value < 520)
-const laneW = computed(() => (narrow.value ? 30 : 112))
+const laneW = computed(() => (narrow.value ? 44 : 112))
 const cols = computed(() => Math.max(1, ...placed.value.map(p => p.col + 1)))
 
 function nodeW(p: Placed) {
@@ -94,11 +96,13 @@ const layout = computed(() => {
     const gap = Math.max(events ? EVENT_GAP : GAP, reach(c - 1), reach(c))
     lefts.push(lefts[c - 1]! + ws[c - 1]! + gap)
   }
+  const last = inCol(C - 1)
+  const endOnly = C > 1 && last.length > 0 && last.every(p => p.kind === 'end')
+  if (endOnly) lefts[C - 1] = Math.max(lefts[C - 1]!, lefts[C - 2]! + ws[C - 2]! + END_GAP)
   const content = lefts[C - 1]! + ws[C - 1]! + END_PAD
   const natural = Math.max(content, laneW.value + LEAD + C * MIN_COL, inner)
   // The end circle sits at the far right
-  const last = inCol(C - 1)
-  if (C > 1 && last.length && last.every(p => p.kind === 'end')) lefts[C - 1] = natural - END_PAD - ws[C - 1]!
+  if (endOnly) lefts[C - 1] = natural - END_PAD - ws[C - 1]!
   const height = props.lanes.length * LH.value
   let zoom = Math.min(1, inner / natural)
   let scroll = false

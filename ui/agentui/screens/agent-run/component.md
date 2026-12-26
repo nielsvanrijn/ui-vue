@@ -40,4 +40,3 @@ Narrow widths (390, 768, 1024) were compared too: the bar makes room for the she
 ## Open points
 
 - The Workflows group icon is the closest Hugeicons (`flow`), not compared glyph by glyph.
-- The shared InlineDiff in the panel uses 13px where the original uses 12.5px (all widths).

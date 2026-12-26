@@ -6,7 +6,7 @@ import { computed, ref } from 'vue'
 const props = withDefaults(defineProps<{
   /** Name of the work pane in the switch, e.g. "Agents" */
   label: string
-  /** Amber dot on a tab: the pane or the chat has something waiting */
+  /** Amber dot on the other tab: the pane or the chat has something waiting */
   dot?: 'chat' | 'work'
   resizable?: boolean
   min?: number
@@ -54,15 +54,15 @@ function key(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="aqs @container h-full min-h-0">
+  <div class="aqs @container/aqs h-full min-h-0">
     <div class="aqs-grid" :data-pane="pane" :style="style">
       <div class="aqs-switch" role="tablist" aria-label="View">
         <span class="aqs-switch__fill" aria-hidden="true" />
         <button type="button" role="tab" :aria-selected="pane === 'chat'" @click="pane = 'chat'">
-          Chat<i v-if="dot === 'chat'" aria-label="needs you" />
+          Chat<i v-if="dot === 'chat' && pane !== 'chat'" aria-label="needs you" />
         </button>
         <button type="button" role="tab" :aria-selected="pane === 'work'" @click="pane = 'work'">
-          {{ label }}<i v-if="dot === 'work'" aria-label="needs you" />
+          {{ label }}<i v-if="dot === 'work' && pane !== 'work'" aria-label="needs you" />
         </button>
       </div>
       <div class="aqs-chat">

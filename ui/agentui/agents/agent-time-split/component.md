@@ -19,6 +19,8 @@ agent-time-split now looks frame-identical to the original in dark mode, and the
 
 **Icons (Hugeicons):** the Open button arrow is `i-hugeicons-arrow-right-02` (it was an inline redraw). The header stopwatch stays a small custom SVG, as the original's is not a Hugeicons glyph.
 
+Narrow widths (Agent overview at 390 and 768): under 420px the legend goes, each part reads "54% · Working" under its time, and the padding and gaps tighten, as on the original.
+
 ## Open points
 
 - The default header icon is our own stopwatch drawing, because no Lucide icon matched; the `icon` prop overrides it (deliberate).

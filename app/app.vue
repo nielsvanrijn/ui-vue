@@ -6,7 +6,20 @@ const credited = collections.filter(c => c.notice)
 
 <template>
   <UApp>
-    <UHeader title="ui-vue" to="/" :ui="{ root: 'bg-(--aui-page)/75' }">
+    <!-- The original's breakpoints: sidebar from 861px, page margins 28px above 640px and 16px below -->
+    <UHeader
+      title="ui-vue"
+      to="/"
+      :ui="{
+        root: 'bg-(--aui-page)/75',
+        container: 'max-w-[1736px] px-4 sm:px-4 min-[641px]:px-7 lg:px-7',
+        toggle: 'min-[861px]:hidden',
+        content: 'min-[861px]:hidden',
+        overlay: 'min-[861px]:hidden',
+        header: 'px-4 sm:px-4 min-[641px]:px-7',
+        body: 'p-4 sm:p-4 min-[641px]:px-7',
+      }"
+    >
       <template #right>
         <UColorModeButton />
         <UButton
@@ -25,17 +38,15 @@ const credited = collections.filter(c => c.notice)
     </UHeader>
 
     <UMain>
-      <UContainer>
-        <UPage>
-          <template #left>
-            <UPageAside>
-              <SiteTree class="-mx-2.5" />
-            </UPageAside>
-          </template>
-
+      <!-- Sidebar 256px plus a 1px rule; the content column keeps 28px left and 37px right like the original -->
+      <div class="mx-auto max-w-[1736px] min-[861px]:grid min-[861px]:grid-cols-[257px_minmax(0,1fr)]">
+        <aside class="sticky top-(--ui-header-height) hidden self-start h-[calc(100vh-var(--ui-header-height))] overflow-y-auto border-e border-default px-4 py-8 min-[861px]:block">
+          <SiteTree class="-mx-2.5" />
+        </aside>
+        <div class="min-w-0 px-4 min-[641px]:px-7 min-[861px]:pe-[37px]">
           <NuxtPage />
-        </UPage>
-      </UContainer>
+        </div>
+      </div>
     </UMain>
 
     <USeparator />

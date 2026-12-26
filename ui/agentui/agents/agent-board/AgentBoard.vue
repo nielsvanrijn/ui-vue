@@ -415,27 +415,27 @@ const K = computed(() => compact.value
         </g>
       </svg>
 
-      <div class="relative grid @max-[639px]:gap-6" :class="K.rows">
+      <div class="relative grid @max-[639px]:gap-4" :class="K.rows">
         <!-- Leads -->
-        <ul v-if="leads.length" class="abd-row abd-fixed m-0 grid list-none p-0" :class="K.row" :style="{ '--n': leads.length }" aria-label="Leads">
-          <li v-for="l in leads" :key="l.id" class="abd-card flex min-w-0 items-center transition-opacity duration-200" :class="[K.small, dim(l.id) && 'opacity-35']">
+        <ul v-if="leads.length" class="abd-row abd-fixed abd-chips m-0 grid list-none p-0" :class="K.row" :style="{ '--n': leads.length }" aria-label="Leads">
+          <li v-for="l in leads" :key="l.id" class="abd-card abd-chip flex min-w-0 items-center transition-opacity duration-200" :class="[K.small, dim(l.id) && 'opacity-35']">
             <UIcon v-if="l.logo" :name="l.logo" class="shrink-0 text-highlighted" :class="K.icon" />
             <AgentMark v-else :id="l.id" :size="14" :color="toneOf.get(l.id)" />
             <span v-if="compact" :class="K.who">
               <span :class="K.name" :title="l.name">{{ l.name }}</span>
-              <span :class="K.count"><Transition name="abd-swap"><span :key="perLead(l)" class="block truncate">{{ leadCount(l) }}</span></Transition></span>
+              <span class="abd-count" :class="K.count"><Transition name="abd-swap"><span :key="perLead(l)" class="block truncate">{{ leadCount(l) }}</span></Transition></span>
             </span>
             <span v-else class="truncate font-medium text-highlighted" :title="l.name">{{ l.name }}</span>
           </li>
         </ul>
 
         <!-- Agents -->
-        <ul class="abd-row abd-wrap m-0 grid list-none p-0" :class="K.row" :style="{ '--n': agents.length }" aria-label="Agents">
+        <ul class="abd-row abd-wrap abd-chips m-0 grid list-none p-0" :class="K.row" :style="{ '--n': agents.length }" aria-label="Agents">
           <li v-for="a in agents" :key="a.id" class="min-w-0">
             <component
               :is="cardTag"
               :type="onOpen ? 'button' : undefined"
-              class="abd-card flex w-full min-w-0 items-center text-left transition-opacity duration-200"
+              class="abd-card abd-chip flex w-full min-w-0 items-center text-left transition-opacity duration-200"
               :class="[K.small, dim(a.id) && 'opacity-35', onOpen && 'cursor-pointer']"
               :aria-label="agentLabel(a)"
               :tabindex="onOpen ? undefined : 0"
@@ -445,7 +445,7 @@ const K = computed(() => compact.value
               @blur="point(null)"
               @click="open('agent', a.id)"
             >
-              <span class="grid shrink-0 place-items-center" :class="K.icon" aria-hidden="true">
+              <span class="abd-chip-icon grid shrink-0 place-items-center" :class="K.icon" aria-hidden="true">
                 <slot name="agent-icon" :agent="a" :size="compact ? 16 : 20">
                   <UIcon v-if="a.logo" :name="a.logo" class="text-highlighted" :class="K.icon" />
                   <AgentMark v-else :id="a.id" :size="14" :color="toneOf.get(a.id)" :working="a.status === 'working'" />
@@ -453,7 +453,7 @@ const K = computed(() => compact.value
               </span>
               <span :class="K.who" aria-hidden="true">
                 <span :class="K.name" :title="a.name">{{ a.name }}</span>
-                <span :class="K.count">
+                <span class="abd-count" :class="K.count">
                   <Transition name="abd-swap">
                     <span :key="perAgent.get(a.id)" class="block truncate">{{ plural(perAgent.get(a.id) ?? 0, 'update') }}</span>
                   </Transition>
@@ -643,9 +643,15 @@ const K = computed(() => compact.value
   --abd-face-ring: 16%;
 }
 .abd-row { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+/* Narrow: leads and agents wrap as chips without counts, projects stack */
 @container (max-width: 639px) {
   .abd-wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .abd[data-size] .abd-row.abd-chips, .abd .abd-chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
   .abd-stack { grid-template-columns: minmax(0, 1fr); }
+  .abd-count { display: none; }
+  .abd-chip [title] { overflow: visible; }
+  .abd:not([data-size="compact"]) .abd-chip { height: 34px; gap: 7px; padding: 0 10px 0 8px; border-radius: 999px; }
+  .abd:not([data-size="compact"]) .abd-chip-icon, .abd:not([data-size="compact"]) .abd-chip-icon > * { width: 16px !important; height: 16px !important; }
 }
 .abd-card {
   border-radius: 12px;

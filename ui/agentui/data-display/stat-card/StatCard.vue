@@ -156,8 +156,8 @@ const interactive = computed(() => !!props.href || !!props.onClick)
       @click="onClick?.($event)"
     />
 
-    <div class="stc-body pointer-events-none relative flex flex-col gap-3 px-4 pt-3.5 pb-4" :class="layout === 'inline' && 'sm:flex-row sm:items-end sm:gap-4'">
-      <div class="stc-fade min-w-0 shrink-0" :class="layout === 'inline' && 'sm:max-w-[55%]'">
+    <div class="stc-body pointer-events-none relative px-4 pt-3.5 pb-4" :class="layout === 'inline' ? 'grid grid-cols-[minmax(0,1fr)_44%] items-end gap-x-4 gap-y-3' : 'flex flex-col gap-3'">
+      <div class="stc-fade min-w-0 shrink-0">
         <p :id="`${uid}-label`" class="m-0 flex min-w-0 items-center gap-1.5 text-[var(--stc-muted)]" :class="$slots.action && 'pe-8'">
           <slot name="icon">
             <UIcon v-if="icon" :name="icon" class="size-4 shrink-0" />
@@ -174,7 +174,7 @@ const interactive = computed(() => !!props.href || !!props.onClick)
           </p>
         </template>
         <template v-else>
-          <p class="mt-0.5 mb-0 text-2xl leading-8 font-medium tracking-[-0.01em] break-words text-[var(--stc-strong)]">
+          <p class="mt-0.5 mb-0 text-2xl leading-8 font-medium tracking-[-0.01em] wrap-anywhere text-[var(--stc-strong)]">
             <span aria-hidden="true">{{ visibleText }}</span>
             <span class="sr-only">{{ finalText }}</span>
           </p>
@@ -196,7 +196,7 @@ const interactive = computed(() => !!props.href || !!props.onClick)
         </div>
       </div>
 
-      <div v-if="$slots.footer" class="stc-fade min-w-0 text-xs text-[var(--stc-dim)]">
+      <div v-if="$slots.footer" class="stc-fade col-span-full min-w-0 text-xs text-[var(--stc-dim)]">
         <slot name="footer" />
       </div>
     </div>

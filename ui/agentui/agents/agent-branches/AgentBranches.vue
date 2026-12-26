@@ -267,7 +267,7 @@ const scene = computed(() => {
 })
 
 const ticks = computed(() => {
-  const step = win.value > 90 ? 30 : 15
+  const step = win.value > 90 ? 30 : win.value > 30 ? 15 : 5
   const out: { key: number, x: number, label: string }[] = []
   for (let s = step; s < win.value; s += step) out.push({ key: s, x: width.value - s * scale.value, label: `−${s}s` })
   return out
@@ -348,7 +348,7 @@ function labelFor(l: Label) {
         <h3 v-if="title" class="abr-strong m-0 shrink-0 truncate text-[13px] leading-5 font-medium">
           {{ title }}
         </h3>
-        <span class="abr-muted flex min-w-0 flex-1 items-center gap-1.5 text-xs leading-4">
+        <span class="abr-muted flex min-w-0 flex-1 items-center gap-1.5 text-xs leading-4 @max-[559px]:hidden">
           <span v-if="!done" class="abr-spin size-[9px] shrink-0 rounded-full" :data-paused="!playing || undefined" aria-hidden="true" />
           <span class="truncate">{{ status }}</span>
         </span>

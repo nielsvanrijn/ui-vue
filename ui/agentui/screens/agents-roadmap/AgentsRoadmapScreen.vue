@@ -153,5 +153,6 @@ const filterLabel = computed(() => {
 .arp-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 /* Narrow shell: tighter page, the title clear of the sidebar button */
 .as-root[data-narrow] .arp { padding: 16px 16px 0; }
+.as-root[data-narrow] .arp > section { margin-inline: -16px; }
 .as-root[data-narrow] .arp-head { padding-left: 36px; }
 </style>

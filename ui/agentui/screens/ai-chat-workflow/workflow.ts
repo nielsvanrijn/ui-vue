@@ -127,6 +127,38 @@ export function edgePath(from: FlowStep, to: FlowStep) {
   }
 }
 
+/* ---------- Stacked layout (a canvas under 560px): one column, branches on rails to the left ---------- */
+export const STACK_X = 30
+/** Top of each card, in the stacked order; a new group leaves room for its tag */
+const STACK_Y: Record<string, number> = { trigger: 26, read: 170, write: 356, check: 500, save: 686, review: 872, ask: 1058 }
+/** x of the rail a branch runs down; the longer branch sits further out */
+const RAIL_X: Record<string, number> = { ask: 9, review: 18 }
+export const STACK_W = STACK_X + CARD_W
+export const STACK_H = STACK_Y.ask! + CARD_H
+
+export function stackPos(s: FlowStep) {
+  return { x: STACK_X, y: STACK_Y[s.id]! }
+}
+
+/** Straight down the spine, or out of the card's left side along a rail; rails carry no label */
+export function stackPath(from: FlowStep, to: FlowStep) {
+  const a = stackPos(from)
+  const b = stackPos(to)
+  const rail = RAIL_X[to.id]
+  if (rail === undefined) {
+    const x = a.x + CARD_W / 2
+    const y0 = a.y + CARD_H
+    return { d: `M${x} ${y0}V${b.y}`, label: { x, y: (y0 + b.y) / 2 } as { x: number, y: number } | undefined, ports: [[x, y0], [x, b.y]] }
+  }
+  const y0 = a.y + CARD_H / 2
+  const y1 = b.y + CARD_H / 2
+  return {
+    d: `M${a.x} ${y0}H${rail + R}Q${rail} ${y0} ${rail} ${y0 + R}V${y1 - R}Q${rail} ${y1} ${rail + R} ${y1}H${b.x}`,
+    label: undefined,
+    ports: [[a.x, y0], [b.x, y1]],
+  }
+}
+
 /* ---------- Sample rows ---------- */
 const TICK: FlowTable = { cols: ['timestamp', 'day', 'timezone'], rows: [['2026-12-07T09:00:00', 'Monday', 'Europe/Vienna']] }
 const IDEAS: FlowTable = {
@@ -139,7 +171,7 @@ const IDEAS: FlowTable = {
 }
 const POST_1 = 'Your French press deserves better. 3 mistakes we see every week: water too hot, grind too fine, pressing too soon. Which one are you guilty of? #HomeBrewing #CoffeeTips'
 const POST_2 = 'Meet Mara – 12 years at the roaster and still excited about every batch. Her favourite right now: Ethiopia Guji. Her tip: rest your beans 5 days. #MeetTheRoaster #SpecialtyCoffee'
-const PLACEHOLDER = 'Please provide the idea, platform and notes you\'d like this post to cover, and I\'ll write it for you.'
+export const PLACEHOLDER = 'Please provide the idea, platform and notes you\'d like this post to cover, and I\'ll write it for you.'
 const BRIEFED: FlowTable = { cols: IDEAS.cols, rows: IDEAS.rows.slice(0, 2) }
 const POSTS = (a: string, b: string): FlowTable => ({
   cols: ['row_number', 'topic', 'post'],

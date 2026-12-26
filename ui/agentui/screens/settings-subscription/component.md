@@ -29,6 +29,8 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the Plans head stacks and the member count goes away with the rest of the narrow layout.
 
+Round 2 (390/768/1024/1440): the narrow layout starts at a 760px page, "Open docs" sits beside the title and its line, and the plans tray has 12px padding when narrow, as on the original.
+
 ## Open points
 
 - The plan data, run-tier prices, compare table and the cancel and address-edit flows are our own; the docs only name them.

@@ -50,6 +50,8 @@ Blocks sit at percentages of the track, so they render on the server and are the
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
 
+The names column is 48px under a 520px card, as on the original; `nameWidth` sets the wide one (168px by default).
+
 ## Open points
 
 None known.

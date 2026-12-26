@@ -882,28 +882,27 @@ const BARS = [38, 45, 53, 50, 58, 66, 62, 72, 76, 70, 82, 90]
 @container evs (max-width: 814px) {
   .evs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@container evs (max-width: 586px) {
-  .evs-head {
-    flex-wrap: wrap;
-    row-gap: 2px;
-    height: auto;
-    padding: 6px 8px 12px;
-  }
-  .as-root[data-narrow] .evs-head { padding-left: 8px; }
-  .evs-title { display: contents; }
-  .evs-path {
-    width: 100%;
-    height: 36px;
-    align-items: center;
-    padding-left: 44px;
-  }
-  .evs-path + * { margin-left: 44px; }
-  .evs-actions { margin-left: auto; }
-  .evs-mono {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: max-content;
-  }
-  .evs-content { padding: 6px 8px 8px; }
+/* Phone widths: the shell sets data-tight at 600px and below */
+.as-root[data-tight] .evs-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  height: auto;
+  padding: 6px 8px 12px;
 }
+.as-root[data-tight] .evs-head { padding-left: 8px; }
+.as-root[data-tight] .evs-title { display: contents; }
+.as-root[data-tight] .evs-path {
+  width: 100%;
+  height: 36px;
+  align-items: center;
+  padding-left: 44px;
+}
+.as-root[data-tight] .evs-path + * { margin-left: 44px; }
+.as-root[data-tight] .evs-actions { margin-left: auto; }
+.as-root[data-tight] .evs-mono {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+}
+.as-root[data-tight] .evs-content { padding: 6px 8px 8px; }
 </style>

@@ -20,6 +20,8 @@ Reuses `SectionTabs` from `../files`, plus Button, TextField, EmptyState and Ske
 
 Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the grid drops to one column and the toolbar wraps at the original's widths.
 
+Round 2 (390/768/1440): on phones the page has 52/48 vertical padding, as on the original.
+
 ## Open points
 
 - The brand logos are Iconify `logos` / `simple-icons` glyphs; a few differ slightly from the original's marks, and HubSpot is the one-colour glyph.

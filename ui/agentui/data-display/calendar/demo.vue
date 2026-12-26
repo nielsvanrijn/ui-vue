@@ -77,8 +77,8 @@ const view = ref<'day' | 'week' | 'month' | 'year'>('week')
 
 <template>
   <div class="w-full py-4">
-    <!-- The original demo shows the calendar at 85% -->
-    <div class="[zoom:0.85]">
+    <!-- The original demo shows the calendar at 85%, and at full size on viewports of 640px and less -->
+    <div class="min-[641px]:[zoom:0.85]">
       <Calendar v-model:date="date" v-model:view="view" :events="events" today="2026-02-04T11:20" />
     </div>
   </div>

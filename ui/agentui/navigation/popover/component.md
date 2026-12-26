@@ -28,4 +28,4 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 ## Open points
 
 - The open and close animation was not compared frame by frame; the keyframes are ported 1:1 from the MIT source.
-- On a short phone screen the schedule popover can open above the card and be cut off by the preview.
+- On a short phone screen the schedule popover opens above the card, over the page heading; the original's placement code (ported 1:1) does the same.

@@ -43,10 +43,11 @@ Added for screens that reuse the table; left out, it looks as before.
 
 - `header`: `false` hides the title row (heading, undo and redo). The title still names the grid, and the keyboard shortcuts for undo and redo still work.
 - `columnIconSize`: the size of the column-head icons in px. The default is 12.
+- `minWidth`: below it the table scrolls sideways; px or any CSS length. Defaults to the column widths added up. A `var()` lets the page switch it with its layout (CRM: 600px on a wide shell, 880px on a narrow one).
 - `align` on a column: `start`, `center` or `end`. Numbers default to `end`, everything else to `start`.
 - The tag picker teleports to Nuxt UI's portal target (`UApp`'s `portal`, or the docs ScreenStage's overlay layer). Inside a scaled layer it is placed in that layer's coordinates, so it scales with the screen. Without a target it goes to `body` with fixed positioning, as before.
 
 ## Open points
 
 - Lucide icons replace the original's custom 16px glyphs (1.1px strokes; the title tile's are 1.4px), most visibly "Tool" and the calendar. Most of the remaining diff is there.
-- Not compared: keyboard range selection, copy/paste, Delete, multi-step undo/redo, the third click on a sort header (ours clears the sort), adding rows, narrow widths.
+- Not compared: keyboard range selection, copy/paste, Delete, multi-step undo/redo, the third click on a sort header (ours clears the sort), adding rows.

@@ -476,7 +476,7 @@ const origin = computed(() => {
           <button
             :ref="setButton('approval')"
             type="button"
-            class="chc-btn chc-label min-w-0 gap-1.5 pr-2.5 pl-2 @max-[400px]:px-1.5"
+            class="chc-btn chc-label min-w-0 gap-1.5 pr-2.5 pl-2 @max-[401px]:px-1.5"
             :class="[menu === 'approval' && 'chc-open', mode === 'full' && 'chc-danger']"
             :aria-label="`Approval: ${MODES[mode].label}`"
             aria-haspopup="listbox"
@@ -488,7 +488,7 @@ const origin = computed(() => {
             <Transition name="chc-blur" mode="out-in">
               <span :key="mode" class="flex min-w-0 items-center gap-1.5">
                 <UIcon :name="MODES[mode].icon" class="chc-icon size-4 shrink-0" />
-                <span class="truncate @max-[400px]:hidden">{{ MODES[mode].label }}</span>
+                <span class="truncate @max-[401px]:hidden">{{ MODES[mode].label }}</span>
               </span>
             </Transition>
           </button>

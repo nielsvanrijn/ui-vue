@@ -31,4 +31,3 @@ Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared
 ## Open points
 
 None known.
-- Below 640px the stat cards stack their value and bars, while the original keeps them side by side; StatCard switches on the viewport, not its own width.

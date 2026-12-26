@@ -18,9 +18,9 @@ Screenshots of the original's 1100px canvas (scaled to fit, as our demo does) co
 
 Frame sequences from the first frame and the browser's animation list compared in dark and light: the demo now runs on a fixed clock passed as `now`, so the curve, chips and inbox are there in the server render (no draw-in, no dots flying in after hydration), and it zooms instead of scaling so the frame's height is right from the start. The filter has the original's sliding fill (380 ms), curve dots pop in (360 ms), and the tray fades in from 40% with its status icons popping.
 
-Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 640px frame both show it at full size, curve and tray stacked; on a phone ours is about 16px shorter.
+Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 640px frame both show it at full size, curve and tray stacked, and the same height at 390 and 1440 (a failed card's error wraps to two lines, as on the original).
 
 ## Differences and open points
 
-- `AgentLanes` truncates a name next to its "Needs you" tag ("Rele…") and draws its own lane separators.
+- `AgentLanes` draws its own lane separators. Its names column is 196px here, as in the original, so names next to "Needs you" no longer truncate.
 - The curve's shape is an approximation (a smooth max of per-event peaks).

@@ -32,6 +32,8 @@ Agent Branches now matches the original frame for frame in dark mode, and the li
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
 
+Ticks are every 5s when the window is 30s or less (−15s, −10s, −5s on Agent / Investigation), and the status next to the title hides under a 560px card, both as on the original.
+
 ## Open points
 
 None known.

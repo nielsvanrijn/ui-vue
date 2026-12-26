@@ -476,24 +476,22 @@ onBeforeUnmount(() => {
   }
 }
 .as-root[data-narrow] .fls-page {
-  padding-inline: 24px;
+  padding: 46px 24px 48px;
 }
 /* Phone widths: tools on their own row with the action at the end, search below */
-@container fls (max-width: 586px) {
-  .as-root[data-narrow] .fls-page {
-    padding-inline: 16px;
-  }
-  .fls-toolbar__right {
-    flex-wrap: wrap;
-    width: 100%;
-  }
-  .fls-toolbar__right > :has(input) {
-    order: 1;
-    width: 100%;
-  }
-  .fls-toolbar__right > :last-child {
-    margin-left: auto;
-  }
+.as-root[data-tight] .fls-page {
+  padding: 52px 16px 40px;
+}
+.as-root[data-tight] .fls-toolbar__right {
+  flex-wrap: wrap;
+  width: 100%;
+}
+.as-root[data-tight] .fls-toolbar__right > :has(input) {
+  order: 1;
+  width: 100%;
+}
+.as-root[data-tight] .fls-toolbar__right > :last-child {
+  margin-left: auto;
 }
 @container fls (max-width: 480px) {
   .fls-folders:not([data-view="list"]) {

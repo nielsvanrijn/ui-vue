@@ -13,7 +13,7 @@ A sales dashboard: period switch, four metric tabs, one chart with compare and c
 | `products` / `channels` | `MetricsShare[]` | Share lists |
 | `currency` | `string` | ISO code, `USD` by default |
 
-Emits `export(range, metric)`; the Export button confirms with "Exported". The period switch is a radiogroup (arrow keys, sliding thumb), the metric cards are tabs (reusing `StatCard`), the chart is `TrendChart` (area or bar; Quarter is bucketed into 3-day points). Container queries at 640px and 460px.
+Emits `export(range, metric)`; the Export button confirms with "Exported". The period switch is a radiogroup (arrow keys, sliding thumb), the metric cards are tabs (reusing `StatCard`), the chart is `TrendChart` (area or bar; Quarter is bucketed into 3-day points). Container queries at 640px (two cards a row, 8px gaps) and 460px (12px chart padding).
 
 ## Checked against the original
 
@@ -27,4 +27,3 @@ Narrow widths (390, 768 and 1024px viewports) compared with the original in dark
 
 ## Open points
 
-- On a phone the metric cards (`StatCard`) are about 4px taller than the original's, so the block is about 20px taller.

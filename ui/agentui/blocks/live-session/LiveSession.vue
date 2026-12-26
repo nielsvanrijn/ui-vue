@@ -51,7 +51,7 @@ const props = withDefaults(defineProps<LiveSessionProps>(), {
   onSend: undefined,
   onPause: undefined,
   onResume: undefined,
-  maxHeight: 560,
+  maxHeight: 580,
 })
 
 const emit = defineEmits<{ 'update:focusAgent': [id: string | null] }>()

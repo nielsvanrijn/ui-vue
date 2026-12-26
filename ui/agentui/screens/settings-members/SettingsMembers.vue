@@ -912,7 +912,7 @@ const teamItems = (t: Team): DropdownMenuItem[] => [
 }
 
 /* Narrow panels: numbers stack, search on its own line, plan and usage give way */
-@container (max-width: 696px) {
+@container (max-width: 760px) {
   .smb-stats {
     grid-template-columns: 1fr;
   }

@@ -338,6 +338,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
             :tag-tones="TONES"
             :header="false"
             :column-icon-size="15"
+            min-width="var(--crm-table-min)"
           >
             <template #logo="{ row }">
               <span v-if="tab === 'Contacts'" class="crm-avatar">{{ row.initials }}</span>
@@ -368,6 +369,7 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
   min-height: 100%;
   padding-bottom: 12px;
   container: crm / inline-size;
+  --crm-table-min: 600px;
 }
 .crm-top {
   display: flex;
@@ -573,16 +575,19 @@ const logoOf = (row: DataRow) => LOGOS[String(row.id).replace(/-\d+$/, '')]
 .crm-skel td:first-child {
   padding: 0;
 }
+/* Columns shrink to 600px on a wide shell; a narrow one scrolls sideways sooner */
+.as-root[data-narrow] .crm {
+  --crm-table-min: 880px;
+}
 /* Clear the shell's sidebar button */
 .as-root[data-narrow] .crm-top {
   padding-left: 52px;
 }
-@container crm (max-width: 586px) {
-  .crm-tabs {
-    padding-inline: 8px;
-  }
-  .crm-panel {
-    margin-inline: 6px;
-  }
+/* Phone widths: the shell sets data-tight at 600px and below */
+.as-root[data-tight] .crm-tabs {
+  padding-inline: 8px;
+}
+.as-root[data-tight] .crm-panel {
+  margin-inline: 6px;
 }
 </style>

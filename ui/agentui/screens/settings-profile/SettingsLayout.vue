@@ -54,22 +54,35 @@ defineSlots<{
       @navigate="emit('navigate', $event)"
       @menu="emit('menu', $event)"
     >
-      <div class="as-page sl-page" :style="{ maxWidth: `${width}px` }">
-        <div v-if="$slots.actions" class="sl-title-row">
-          <h1 class="as-page-title">
-            {{ title }}
-          </h1>
-          <slot name="actions" />
+      <!-- Container queries measure the page's outer width, as the original's do -->
+      <div class="sl-box">
+        <div class="as-page sl-page" :style="{ maxWidth: `${width}px` }">
+          <!-- Actions sit beside the heading and its line, as on the original -->
+          <div v-if="$slots.actions" class="sl-title-row">
+            <div class="min-w-0">
+              <h1 class="as-page-title">
+                {{ title }}
+              </h1>
+              <p v-if="$slots.description || description" class="as-page-sub">
+                <slot name="description">
+                  {{ description }}
+                </slot>
+              </p>
+            </div>
+            <slot name="actions" />
+          </div>
+          <template v-else>
+            <h1 class="as-page-title">
+              {{ title }}
+            </h1>
+            <p v-if="$slots.description || description" class="as-page-sub sl-intro">
+              <slot name="description">
+                {{ description }}
+              </slot>
+            </p>
+          </template>
+          <slot />
         </div>
-        <h1 v-else class="as-page-title">
-          {{ title }}
-        </h1>
-        <p v-if="$slots.description || description" class="as-page-sub sl-intro">
-          <slot name="description">
-            {{ description }}
-          </slot>
-        </p>
-        <slot />
       </div>
       <template #overlay>
         <ShellToast v-if="settingsToast" :key="settingsToast.id" :icon="settingsToast.type === 'error' ? 'i-hugeicons-alert-circle' : undefined">{{ settingsToast.title }}</ShellToast>
@@ -103,13 +116,13 @@ defineSlots<{
   --sl-code: rgba(255, 255, 255, 0.06);
 }
 
-.sl-page {
+.sl-box {
   container-type: inline-size;
 }
 /* Title with actions at its end */
 .sl-title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
@@ -144,7 +157,9 @@ defineSlots<{
   box-shadow: var(--as-shadow-card);
 }
 .sl-intro + .sl-card,
-.sl-intro + .sl-note {
+.sl-intro + .sl-note,
+.sl-title-row + .sl-card,
+.sl-title-row + .sl-note {
   margin-top: 24px;
 }
 .sl-card + .sl-card {
@@ -368,8 +383,12 @@ defineSlots<{
   }
 }
 
-/* Narrow pages: each control moves under its label */
+/* Narrow pages: tighter rows, each control moves under its label */
 @container (max-width: 600px) {
+  .sl-row {
+    gap: 10px;
+    padding: 12px 14px;
+  }
   .sl-row:not([data-inline]) {
     flex-direction: column;
     align-items: stretch;

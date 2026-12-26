@@ -44,4 +44,4 @@ Narrow widths (390, 768 and 1024px viewports) compared with the original in dark
 
 ## Open points
 
-- The sub-agent tree lines at narrow widths differ slightly from the original's.
+- The sub-agent tree lines at narrow widths differ slightly from the original's, and on a phone the block is about 4px shorter (two of the narrow sub-agent rows are 2px shorter); the header's 8px row gap and the two-line error in the inbox already match.

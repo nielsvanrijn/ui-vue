@@ -1498,40 +1498,38 @@ const SK = [[3, 2, 3, 2], [118, 98, 118]]
   flex-basis: 264px;
 }
 /* Phone widths: tools on a second row, scopes and New task on a third */
-@container kbn (max-width: 586px) {
-  .as-root[data-narrow] .kbn-bar {
-    flex-wrap: wrap;
-    row-gap: 4px;
-    height: auto;
-    padding: 6px 8px 0;
-  }
-  .kbn-bar > .kbn-path {
-    width: 100%;
-    height: 36px;
-    padding-left: 44px;
-  }
-  .kbn-bar > .kbn-tools {
-    flex: 1;
-    margin-left: 44px;
-  }
-  .kbn-tools > * {
-    flex: none;
-  }
-  .kbn-tools > .kbn-seg {
-    margin-left: auto;
-  }
-  .kbn-toolbar {
-    align-items: center;
-    padding: 7px 8px 8px;
-  }
-  .kbn-scopes span {
-    display: none;
-  }
-  .kbn-board {
-    padding: 0 8px 8px;
-  }
-  .as-root[data-narrow] .kbn-col {
-    flex-basis: 248px;
-  }
+.as-root[data-tight] .kbn-bar {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  height: auto;
+  padding: 6px 8px 0;
+}
+.as-root[data-tight] .kbn-bar > .kbn-path {
+  width: 100%;
+  height: 36px;
+  padding-left: 44px;
+}
+.as-root[data-tight] .kbn-bar > .kbn-tools {
+  flex: 1;
+  margin-left: 44px;
+}
+.as-root[data-tight] .kbn-tools > * {
+  flex: none;
+}
+.as-root[data-tight] .kbn-tools > .kbn-seg {
+  margin-left: auto;
+}
+.as-root[data-tight] .kbn-toolbar {
+  align-items: center;
+  padding: 7px 8px 8px;
+}
+.as-root[data-tight] .kbn-scopes span {
+  display: none;
+}
+.as-root[data-tight] .kbn-board {
+  padding: 0 8px 8px;
+}
+.as-root[data-tight] .kbn-col {
+  flex-basis: 248px;
 }
 </style>

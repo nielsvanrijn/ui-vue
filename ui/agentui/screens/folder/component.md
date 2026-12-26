@@ -20,6 +20,8 @@ Full-frame mean grey diff: 1.78 in dark and 0.6 in light, mostly the workspace l
 
 Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the header wraps and the files follow the Files grid.
 
+Round 2 (390/768/1440): the page padding matches the original, 8/24/48 at 900px and below and 8/16/40 at 600px and below; on phones the head sits 18px below Back with a 14px row gap.
+
 ## Open points
 
 - The workspace name and logo come from the shell (deliberate).

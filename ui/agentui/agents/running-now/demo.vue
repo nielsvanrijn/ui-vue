@@ -58,7 +58,7 @@ function open(id: string) {
 </script>
 
 <template>
-  <div class="rnw-stage stage-bleed flex min-h-[558px] justify-center rounded-lg px-6 pt-[71px] pb-12 sm:px-[45px]">
+  <div class="rnw-stage stage-bleed flex min-h-[558px] justify-center rounded-lg px-4 pt-[71px] pb-12 sm:px-[45px]">
     <header class="rnw-bar flex h-12 w-full max-w-[720px] items-center justify-between gap-3 rounded-[10px] ps-3.5 pe-2.5">
       <span class="flex min-w-0 items-center gap-2 text-[13px] leading-5">
         <svg class="size-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true">

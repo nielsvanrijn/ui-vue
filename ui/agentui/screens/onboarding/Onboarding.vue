@@ -479,18 +479,16 @@ onBeforeUnmount(() => {
     display: none;
   }
 }
-/* The shell's tight layout (600px viewport) */
-@container (max-width: 586px) {
-  .onb {
-    padding: 8px 16px 48px;
-  }
-  .onb .onb-title {
-    font-size: 20px;
-    line-height: 26px;
-  }
-  .onb-steps {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* The shell's tight layout (data-tight, 600px and below) */
+.as-root[data-tight] .onb {
+  padding: 8px 16px 48px;
+}
+.as-root[data-tight] .onb .onb-title {
+  font-size: 20px;
+  line-height: 26px;
+}
+.as-root[data-tight] .onb-steps {
+  grid-template-columns: minmax(0, 1fr);
 }
 .onb-kicker {
   display: block;

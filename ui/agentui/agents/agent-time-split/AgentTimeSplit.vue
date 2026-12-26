@@ -136,7 +136,7 @@ const focus = ref<number | null>(null)
         </button>
       </header>
 
-      <div class="ats-raise rounded-[10px] px-4.5 py-6">
+      <div class="ats-raise ats-body rounded-[10px] px-4.5 py-6">
         <div class="flex items-center gap-3">
           <p class="m-0 shrink-0 text-[18px] leading-6 font-medium tracking-[-0.2px] text-highlighted tabular-nums">
             <span class="sr-only">Total: </span>{{ formatDuration(total) }}
@@ -167,11 +167,11 @@ const focus = ref<number | null>(null)
           />
         </div>
 
-        <ul class="m-0 mt-3 grid list-none gap-3 p-0" :style="{ gridTemplateColumns: `repeat(${Math.max(parts.length, 1)}, minmax(0, 1fr))` }">
+        <ul class="ats-parts m-0 mt-3 grid list-none gap-3 p-0" :style="{ gridTemplateColumns: `repeat(${Math.max(parts.length, 1)}, minmax(0, 1fr))` }">
           <li
             v-for="(p, i) in parts"
             :key="p.id"
-            class="ats-fade relative min-w-0 rounded-sm pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            class="ats-fade ats-part relative min-w-0 rounded-sm pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-primary"
             tabindex="0"
             :aria-label="`${p.label}: ${formatDuration(p.ms)}, ${p.share}`"
             :data-dim="focus !== null && focus !== i || undefined"
@@ -183,7 +183,7 @@ const focus = ref<number | null>(null)
             <span class="absolute top-0.5 bottom-0.5 left-0 w-[1.5px] rounded-[1px]" :style="{ background: p.color }" aria-hidden="true" />
             <span class="ats-name ats-mute block truncate text-[12px] leading-4" :title="p.label">{{ p.label }}</span>
             <span class="ats-value block truncate text-[13px] leading-5 font-medium tabular-nums">{{ formatDuration(p.ms) }}</span>
-            <span class="ats-mute block text-[11px] leading-3.5 tabular-nums">{{ p.share }}</span>
+            <span class="ats-mute block truncate text-[11px] leading-3.5 tabular-nums">{{ p.share }}<span class="ats-tail"> · {{ p.label }}</span></span>
           </li>
         </ul>
       </div>
@@ -226,9 +226,14 @@ const focus = ref<number | null>(null)
 .ats-name { display: none; }
 .ats[data-crowded] .ats-legend { display: none; }
 .ats[data-crowded] .ats-name { display: block; }
+.ats-tail { display: none; }
+/* Narrow: tighter padding, and each part's name follows its share */
 @container (max-width: 420px) {
-  .ats-legend { display: none; }
-  .ats-name { display: block; }
+  .ats-legend, .ats .ats-name { display: none; }
+  .ats-tail { display: inline; }
+  .ats-body { padding-inline: 14px; }
+  .ats-parts { column-gap: 6px; }
+  .ats-part { padding-left: 8px; }
 }
 .ats-fade, .ats-tick { transition: opacity 200ms ease; }
 .ats-fade[data-dim], .ats-tick[data-dim] { opacity: .25; }

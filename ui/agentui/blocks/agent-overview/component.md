@@ -31,4 +31,3 @@ Narrow widths (390, 768 and 1024px viewports) compared with the original in dark
 
 ## Open points
 
-- At narrow widths the Time this week legend (AgentTimeSplit) wraps a little differently from the original.

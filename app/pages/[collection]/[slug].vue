@@ -23,8 +23,8 @@ useHead({ title: () => entry.value?.name })
 </script>
 
 <template>
-  <!-- The original's doc column: 894px, or the viewport minus its 256px sidebar and gutters -->
-  <UPageBody v-if="entry" class="lg:mx-auto lg:w-full lg:max-w-[min(894px,calc(100vw-322px))]">
+  <!-- The original's doc column: at most 894px, centred in the content column -->
+  <UPageBody v-if="entry" class="mx-auto w-full max-w-[894px]">
     <UPageHeader :title="entry.name" :description="entry.description" :headline="entry.category">
       <template #links>
         <UBadge v-if="entry.tier === 'pro'" label="Own build from the public docs" color="neutral" variant="subtle" />

@@ -31,6 +31,8 @@ Inline Diff now looks frame-identical to the original in dark mode, and the ligh
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
 
+Screens can set `--idf-text-size`, `--idf-text-leading` and `--idf-action-size` (13px, 22px, 13px) on the component: Agent Run uses 12.5px / 21px / 12.5px, as the original's run panel does. The stand-alone original is 13px, checked at 390 and 1440.
+
 ## Open points
 
 - The Lucide chevrons, check and x can be a hair heavier than the original's, and the left chevron sits about 1 px to the right.

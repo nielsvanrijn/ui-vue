@@ -44,7 +44,7 @@ Filtering no longer remounts the roadmap: the lanes glide to their new rows. The
 Motion was compared as frame sequences in dark and light (entrance, the filter opening): the filter popover opens in 220 ms (scale 0.96, 4px up) and closes at once, as on the original.
 
 Narrow widths (390, 768 and 1024) were also compared with the original's full page.
+In a narrow shell the roadmap bleeds 16px each side, as the page padding is, so its scroll position matches the original at 390, 768 and 1024.
 
 ## Open points
 
-- In the docs' full-screen view the roadmap stays scrolled to the start instead of putting today at 55%: Agent Roadmap only scrolls to today when it mounts, and the stage mounts at 1440 before it grows.

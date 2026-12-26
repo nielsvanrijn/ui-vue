@@ -540,8 +540,7 @@ function clearAll() {
   margin-top: 12px;
 }
 
-/* Matches a 600px page; the container is the page's content box */
-@container (max-width: 536px) {
+@container (max-width: 600px) {
   .sp-tools {
     grid-template-columns: 1fr;
   }
@@ -549,7 +548,8 @@ function clearAll() {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
-    row-gap: 12px;
+    row-gap: 14px;
+    margin: 0 14px 12px;
   }
   .sp-promo > :last-child {
     grid-column: 2;

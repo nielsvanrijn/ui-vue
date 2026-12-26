@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
 import PixelMark from '../../agents/_shared/PixelMark.vue'
-import { FLOW_SHEET, GROUPS, SHEETS_ICON, STEPS, type FlowTable, type RunMode, type StepRun, type StepState } from './workflow'
+import { FLOW_SHEET, GROUPS, PLACEHOLDER, SHEETS_ICON, STEPS, type FlowTable, type RunMode, type StepRun, type StepState } from './workflow'
 
 // The docked logs: the steps of the last run in the order they started, grouped by their tag, and
 // the selected step's input or output as a table.
@@ -26,6 +26,8 @@ const emit = defineEmits<{
 }>()
 
 const tab = ref<'input' | 'output'>('output')
+const CHIP_COLS = ['status', 'result']
+const CHIP_STATUS: Record<string, string> = { Scheduled: 'done', Ready: 'done', Placeholder: 'warn' }
 
 const rows = computed(() => {
   const out: ({ kind: 'group', id: string, label: string, tone: string } | { kind: 'step', id: string })[] = []
@@ -60,15 +62,32 @@ const count = computed(() => {
 
 // Keep the selected step in view as the run goes on
 const list = useTemplateRef<HTMLElement>('list')
-watch(() => [props.selected, props.entries.length], () => nextTick(() => {
+function keepInView(behavior: ScrollBehavior) {
   const ul = list.value
   const li = ul?.querySelector<HTMLElement>('[aria-pressed="true"]')?.parentElement
   if (!ul || !li) return
+  if (ul.scrollWidth > ul.clientWidth) {
+    const right = li.offsetLeft + li.offsetWidth + 6 - (ul.scrollLeft + ul.clientWidth)
+    const left = ul.scrollLeft - li.offsetLeft + 6
+    if (right > 0) ul.scrollTo({ left: ul.scrollLeft + right, behavior })
+    else if (left > 0) ul.scrollTo({ left: ul.scrollLeft - left, behavior })
+    return
+  }
   const below = li.offsetTop + li.offsetHeight + 10 - (ul.scrollTop + ul.clientHeight)
   const above = ul.scrollTop - li.offsetTop + 44
-  if (below > 0) ul.scrollTo({ top: ul.scrollTop + below, behavior: 'smooth' })
-  else if (above > 0) ul.scrollTo({ top: ul.scrollTop - above, behavior: 'smooth' })
-}))
+  if (below > 0) ul.scrollTo({ top: ul.scrollTop + below, behavior })
+  else if (above > 0) ul.scrollTo({ top: ul.scrollTop - above, behavior })
+}
+watch(() => [props.selected, props.entries.length], () => nextTick(() => keepInView('smooth')))
+// A list that was hidden (the chat tab on phones) or changed shape catches up at once
+let ro: ResizeObserver | undefined
+watch(list, (el) => {
+  ro?.disconnect()
+  if (!el) return
+  ro ??= new ResizeObserver(() => keepInView('instant'))
+  ro.observe(el)
+})
+onBeforeUnmount(() => ro?.disconnect())
 
 /* ---------- The steps list's edge ---------- */
 const listW = ref<number>()
@@ -192,7 +211,8 @@ function key(e: KeyboardEvent) {
           <tbody>
             <tr v-for="(row, i) in data.rows" :key="i">
               <td v-for="(cell, j) in row" :key="j" :data-col="data.cols[j]" :title="cell" dir="auto">
-                <span v-if="data.cols[j] === 'status' && cell === 'Scheduled'" class="caw-chip" data-status="done">{{ cell }}</span>
+                <span v-if="CHIP_COLS.includes(data.cols[j]!)" class="caw-chip" :data-status="CHIP_STATUS[cell]">{{ cell }}</span>
+                <span v-else-if="cell === PLACEHOLDER" class="caw-placeholder">{{ cell }}</span>
                 <template v-else>
                   {{ cell }}
                 </template>
@@ -413,6 +433,10 @@ function key(e: KeyboardEvent) {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.caw-placeholder {
+  color: var(--caw-warn);
+  font-style: italic;
+}
 .caw-table th:first-child,
 .caw-table td:first-child {
   padding-left: 14px;
@@ -446,6 +470,37 @@ function key(e: KeyboardEvent) {
 }
 .caw-split:focus-visible {
   outline: none;
+}
+/* A narrow work area: the steps become a row of chips above the step's data */
+@container caw-work (max-width: 620px) {
+  .caw-logs {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .caw-logs__list {
+    box-shadow: none;
+  }
+  .caw-split--list,
+  .caw-logs__status,
+  .caw-logs__group {
+    display: none;
+  }
+  .caw-logs__steps {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    padding: 0 6px 6px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .caw-logs__steps > li {
+    flex: none;
+    width: 180px;
+  }
+  /* The time or warning follows the name instead of sitting at the far end */
+  .caw-logs__steps button > .truncate {
+    flex: 0 1 auto;
+  }
 }
 @keyframes cwl-rise {
   from {

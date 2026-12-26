@@ -171,6 +171,7 @@ const everyRow = computed<DropdownMenuItem[]>(() => CHANNELS.map(c => ({
   height: 40px;
   padding: 0 12px 0 16px;
   color: var(--as-muted);
+  font-size: 12px;
 }
 .sn-every {
   display: flex;
@@ -194,6 +195,10 @@ const everyRow = computed<DropdownMenuItem[]>(() => CHANNELS.map(c => ({
   }
   .sn-head {
     justify-content: flex-end;
+    padding: 0 14px;
+  }
+  .sn-every {
+    width: auto;
   }
 }
 </style>

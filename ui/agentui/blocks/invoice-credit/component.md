@@ -24,7 +24,8 @@ Screenshots of the live page and ours: invoice in dark, credit note and issued s
 Size: the column headers (32px), the group row (40px) and the due line (20px) follow the original, the line table sizes its columns automatically and the credit rows share their width 5:4 between name and amount, so both sheets and the stage (725px at 1440, zoom 0.82) match in dark and light.
 
 Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show it at full size; below 560px the PDF button hides, the header stacks and the body padding narrows like the original's.
+Under a 560px card the brand loses its top padding and the gaps above From, To, Terms and the lines are 16–24px, so the block is the original's height at 390 and 768.
 
 ## Open points
 
-- On a phone the block is about 30px taller than the original's.
+- None known.

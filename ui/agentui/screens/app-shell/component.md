@@ -105,7 +105,7 @@ Read-only (default): `=SUM/AVERAGE/MIN/MAX/COUNT(A1:B2)` cells are worked out. E
 
 - CSS variables on `.as-root` (light and dark): `--as-page`, `--as-main`, `--as-card`, `--as-tray`, `--as-line`, `--as-line-soft`, `--as-line-strong`, `--as-strong`, `--as-ink`, `--as-text`, `--as-muted`, `--as-faint`, `--as-chip`, `--as-chip-hover`, `--as-hover`, `--as-select`, `--as-accent`, `--as-accent-soft`, `--as-focus`, `--as-shadow-card`, `--as-shadow-field`, `--as-file-*`. They are the original's measured colours, so screens inside match the shell. Add the class `as-vars` to teleported content (menus, popovers) that should use them.
 - Menus, popovers, tooltips and modals teleport to Nuxt UI's portal target: on the docs site that is the screen stage's scaled canvas, elsewhere `body`.
-- Classes: `.as-page` (centred 760px column, 46/32/56 padding), `.as-page-title` (24/32, 500), `.as-page-sub`, `.as-card` (card surface + hairline shadow), `.as-field` (input-like surface), `.as-icon-btn` (28px icon button), `.as-item` (sidebar row).
+- Classes: `.as-page` (centred 760px column, 46/32/56 padding; 46/24/48 with `data-narrow`, 52/16/40 with `data-tight`), `.as-page-title` (24/32, 500; 20/26 with `data-tight`), `.as-page-sub`, `.as-card` (card surface + hairline shadow), `.as-field` (input-like surface), `.as-icon-btn` (28px icon button), `.as-item` (sidebar row).
 - The work area body has 16/14/14 padding; use negative margins for full-bleed tab content. Each tab pane is a flex column at least the body's height: give a child `flex-1` to fill it (e.g. a centred empty state).
 - The shell draws a `--as-focus` outline on `:focus-visible`, except on text inputs, textareas and selects, which draw their own ring.
 
@@ -126,7 +126,7 @@ Motion was compared frame by frame against the original in dark and light (recor
 
 The chat sidebar (order, folder icons, hover tools, ⋯ menus with submenus and their placement – they flip above the row when the shell has no room below), the apps rail (agent-chat-rail), the breadcrumb header (onboarding), the 16px app tile in a tab (agent-permissions) and the small chips (agent-tasks) were compared against the original's pages in dark and light at 1440 × 900 (the chat menus' rows centre their icon and text, and a row stays lit while its menu is open); the editable document, sheet and folder against the original's App Shell and AI Chat / Agents pages (static and their main interactions).
 
-Narrow widths (390, 768 and 1024px) were compared against the original's full-screen page: the 900px and 600px breakpoints, the drawers' size, rounding, ring and shadow, the scrim (55% black in dark, 28% in light) and the slide timings (420ms in, 380ms out) match.
+Narrow widths (390, 768 and 1024px) were compared against the original's full-screen page: the 900px and 600px breakpoints, the drawers' size, rounding, ring and shadow, the scrim (55% black in dark, 28% in light) and the slide timings (420ms in, 380ms out) match. Round 2 matched the page padding and phone title size (390, 600, 601, 768, 900, 901, 1024, 1440) and isolated the page panel, so sticky screen headers no longer cover the open buttons. `ScreenStateBar` matches the original's bar (26px options, fixed light colours in both modes, centred under the page panel).
 
 ## Open points
 

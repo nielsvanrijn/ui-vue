@@ -33,6 +33,8 @@ Checked at 1440 × 900 against the original's full-screen page in dark and light
 
 Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
 
+Round 2 at 390: the Auto card on narrow pages has 14px side margins, a 16px gap and a full-width wheel, as on the original.
+
 ## Open points
 
 - The EU flag is the 🇪🇺 emoji; the original draws its own flag.

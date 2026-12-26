@@ -224,23 +224,22 @@ function onFiles(e: Event) {
   padding-left: 50px;
 }
 .as-root[data-narrow] .fld-page {
-  padding-inline: 24px;
+  padding: 8px 24px 48px;
 }
 /* Phone widths: the actions get their own row under the title, More at the end */
-@container fls (max-width: 586px) {
-  .as-root[data-narrow] .fld-page {
-    padding-inline: 16px;
-  }
-  .fld-head {
-    flex-wrap: wrap;
-    row-gap: 16px;
-  }
-  .fld-head__actions {
-    width: 100%;
-  }
-  .fld-head__actions > :first-child {
-    order: 1;
-    margin-left: auto;
-  }
+.as-root[data-tight] .fld-page {
+  padding: 8px 16px 40px;
+}
+.as-root[data-tight] .fld-head {
+  flex-wrap: wrap;
+  row-gap: 14px;
+  margin-top: 18px;
+}
+.as-root[data-tight] .fld-head__actions {
+  width: 100%;
+}
+.as-root[data-tight] .fld-head__actions > :first-child {
+  order: 1;
+  margin-left: auto;
 }
 </style>

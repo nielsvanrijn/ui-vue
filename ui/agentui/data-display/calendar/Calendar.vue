@@ -242,9 +242,9 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
       <!-- Week and day -->
       <div v-if="view === 'week' || view === 'day'" :key="rangeKey" class="absolute inset-0 flex" :class="slideClass">
         <div ref="scroller" class="cal-scroll relative min-w-0 flex-1 overflow-auto overscroll-contain">
-          <div class="relative" :style="{ minWidth: view === 'week' ? `${80 + gridDays.length * 113}px` : undefined }">
+          <div class="relative" :style="{ minWidth: view === 'week' ? `calc(var(--cal-gutter) + ${gridDays.length * 124}px)` : undefined }">
             <div v-if="view === 'week'" class="sticky top-0 z-20 flex border-b border-default bg-default" :class="detailed ? 'h-[30px]' : 'h-9'">
-              <div class="sticky left-0 z-10 w-20 shrink-0 bg-default">
+              <div class="sticky left-0 z-10 w-(--cal-gutter) shrink-0 bg-default">
                 <div v-if="!bar" class="flex h-full items-center gap-0.5" :class="detailed ? 'pl-[15px]' : 'pl-2'">
                   <button type="button" :class="detailed ? 'cal-icon cal-corner' : 'cal-nav w-7'" aria-label="Previous week" @click="step(-1)">
                     <UIcon name="i-lucide-chevron-left" :class="detailed ? 'size-4' : 'size-[18px]'" />
@@ -267,11 +267,11 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
               </button>
             </div>
 
-            <div class="grid" :style="{ height: `${gridH}px`, gridTemplateColumns: `80px repeat(${gridDays.length}, minmax(0, 1fr))` }">
-              <div class="sticky left-0 z-10 w-20 shrink-0 border-r border-default bg-default" aria-hidden="true">
+            <div class="grid" :style="{ height: `${gridH}px`, gridTemplateColumns: `var(--cal-gutter) repeat(${gridDays.length}, minmax(0, 1fr))` }">
+              <div class="sticky left-0 z-10 w-(--cal-gutter) shrink-0 border-r border-default bg-default" aria-hidden="true">
                 <div class="relative h-full">
                   <template v-for="(h, i) in hours" :key="h">
-                    <span v-if="i" class="absolute left-4 -translate-y-1/2 text-xs whitespace-nowrap text-dimmed tabular-nums" :style="{ top: `${i * HOUR}px` }">{{ hourLabel(h) }}</span>
+                    <span v-if="i" class="cal-hour absolute -translate-y-1/2 whitespace-nowrap text-dimmed tabular-nums" :style="{ top: `${i * HOUR}px` }">{{ hourLabel(h) }}</span>
                   </template>
                 </div>
               </div>
@@ -407,6 +407,12 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
 </template>
 
 <style>
+.cal-scroll { --cal-gutter: 80px; }
+.cal-hour { left: 16px; font-size: 12px; line-height: 16px; }
+@container (max-width: 520px) {
+  .cal-scroll { --cal-gutter: 64px; }
+  .cal-hour { left: 10px; font-size: 11px; }
+}
 /* Neutrals as white or black alpha over the card, scoped to the calendar */
 .cal {
   --ui-bg: #fff;

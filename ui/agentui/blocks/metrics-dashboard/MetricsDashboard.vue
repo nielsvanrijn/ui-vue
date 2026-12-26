@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
           <i class="size-2 shrink-0 rounded-full border-[1.5px] border-(--md-accent)" aria-hidden="true" />
           <span class="truncate">{{ metricLabel }}</span>
         </span>
-        <div class="flex min-w-0 flex-wrap items-center gap-4">
+        <div class="md-tools flex min-w-0 flex-wrap items-center gap-4">
           <div class="md-seg" role="radiogroup" aria-label="Chart type" @keydown="onKindKey">
             <span class="md-thumb" aria-hidden="true" :style="{ width: 'calc((100% - 4px) / 2)', transform: `translateX(${kind === 'bar' ? 100 : 0}%)` }" />
             <button type="button" role="radio" :aria-checked="kind === 'line'" :tabindex="kind === 'line' ? 0 : -1" aria-label="Line chart" class="w-7" @click="kind = 'line'">
@@ -340,7 +340,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="mt-5">
+      <div class="md-plot mt-5">
         <TrendChart
           :key="`${kind}-${metric}`"
           :variant="kind === 'line' ? 'area' : 'bar'"
@@ -460,12 +460,16 @@ onBeforeUnmount(() => {
   .md-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .md-compare-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .md-lists { grid-template-columns: minmax(0, 1fr); }
+  .md-kpis, .md-lists { gap: 8px; }
 }
 @container (max-width: 459px) {
   .md-bar { flex-wrap: wrap; }
   .md-actions { width: 100%; }
   .md-range { flex: 1; }
   .md-range button { flex: 1; width: auto; }
+  .md-card { padding: 12px; }
+  .md-tools { gap: 12px; }
+  .md-plot { margin-top: 16px; }
 }
 @media (pointer: coarse) {
   .md-seg { height: 36px; }

@@ -34,9 +34,10 @@ Motion and interactions were compared as frame and animation-timing sequences (e
 
 Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the stacked layout starts at the original's width.
 
+Round 2 (390/768/1024/1440): the narrow layout now starts at a 760px page, as on the original; only text-node splits differ.
+
 ## Open points
 
 - The row menus are our own; the docs only name them.
 - Team editing beyond create and delete is not built.
 - The role filter is a Dropdown Menu; the original opens a filter popover with chips.
-- Narrow pages keep 32px side padding where the original uses 24px (16px on phones); that is AppShell's page padding.

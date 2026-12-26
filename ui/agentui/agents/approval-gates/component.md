@@ -25,9 +25,9 @@ The decided list keeps its expandable rows, now in the original's layout (reason
 **Icon strokes:** chevrons, pager arrows and the Edit pencil at 1.8 and the decided row's cross at 3, as measured on the original.
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; the card now fills a narrow preview instead of overflowing it.
+Under a 560px card, as on the original: the summary has two columns with Run on its own row below, and the header drops the task name.
 
 ## Open points
 
 - The lock and pencil are close Lucide stand-ins; the free Hugeicons set has no exact match.
 - Not compared with the original: the pager chevrons and the empty-state tick (the original's demo never shows them).
-- On a phone the summary keeps three columns where the original moves Run to its own row, and the header keeps the task name.

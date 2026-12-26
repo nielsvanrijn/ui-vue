@@ -115,9 +115,12 @@ const models = computed(() => wheelModels(props.providers))
   .sm-auto {
     flex-direction: column;
     align-items: stretch;
+    gap: 16px;
+    margin: 0 14px 12px;
   }
   .sm-auto-wheel {
-    margin: -14px auto;
+    width: auto;
+    margin: 0;
   }
 }
 </style>

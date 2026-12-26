@@ -501,6 +501,12 @@ function go(label: string) {
 </template>
 
 <style>
+/* The run panel sets its draft a half step smaller than the stand-alone component */
+.arn-diff {
+  --idf-text-size: 12.5px;
+  --idf-text-leading: 21px;
+  --idf-action-size: 12.5px;
+}
 .arn {
   --arn-block: rgba(0, 0, 0, 0.022);
   --arn-info: #0070d6;

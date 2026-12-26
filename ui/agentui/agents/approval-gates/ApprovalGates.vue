@@ -172,7 +172,7 @@ defineExpose({ decide })
 </script>
 
 <template>
-  <div class="gates grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)] text-[13px] leading-5 text-(--g-text)">
+  <div class="gates @container grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)] text-[13px] leading-5 text-(--g-text)">
     <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
 
     <!-- Summary -->
@@ -185,14 +185,14 @@ defineExpose({ decide })
         </svg>
         <h2 :id="`${id}-title`" class="m-0 flex min-w-0 flex-1 items-baseline gap-2 text-[13px] leading-5 font-medium text-(--g-hi)">
           <span class="shrink-0">{{ title }}</span>
-          <span v-if="task" class="min-w-0 truncate font-normal text-(--g-dim)">{{ task }}</span>
+          <span v-if="task" class="min-w-0 truncate font-normal text-(--g-dim) @max-[559px]:hidden">{{ task }}</span>
         </h2>
         <span class="inline-flex h-5 shrink-0 items-center gap-[5px] rounded-[5px] px-[7px] text-[11.5px] leading-4 font-medium" :class="badge.class">
           <span v-if="badge.dot" class="gate-pulse size-1.5 rounded-full bg-current" aria-hidden="true" />
           {{ badge.text }}
         </span>
       </header>
-      <dl class="m-0 grid grid-cols-[minmax(131.8px,auto)_minmax(98.8px,auto)_minmax(0,1fr)] pt-[9px] pb-2.5">
+      <dl class="m-0 grid grid-cols-[minmax(131.8px,auto)_minmax(98.8px,auto)_minmax(0,1fr)] pt-[9px] pb-2.5 @max-[559px]:grid-cols-2 @max-[559px]:gap-y-2">
         <div class="px-3">
           <dt class="gate-label">
             Waiting on you
@@ -209,7 +209,7 @@ defineExpose({ decide })
             {{ decided.length }}/{{ gates.length }}
           </dd>
         </div>
-        <div class="min-w-0 border-l border-(--g-line) px-3">
+        <div class="min-w-0 border-l border-(--g-line) px-3 @max-[559px]:col-span-2 @max-[559px]:border-l-0">
           <dt class="gate-label">
             Run
           </dt>

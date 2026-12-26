@@ -87,10 +87,14 @@ Motion was compared as frame sequences and text timelines in dark and light:
 Differences:
 - The Not yet answer and the reply to it are our own. The original's text for that path wasn't checked.
 
-Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the path drops Personal when the work area is 620px or narrower.
+Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; the path drops Personal when the work area is 620px or narrower. Measured against the original's boxes and its follow track over a whole run:
+- A canvas under 560px stacks the steps in one column at full size (Ingest, Generate, Schedule, Review, Follow-up), with the two branches on rails down the left. The view follows the topmost running step, centred and clamped to the flow.
+- A work area of 620px or less shows the logs as a row of 180px step chips above the step's data; the status line and group tags go.
+- With chat and workflow as tabs the logs take 44% of the height and Test workflow moves to the right.
+- After a resize, or when the Workflow tab comes back, the canvas returns to the step it followed last and the chip row scrolls to the selected step.
+- The user's bubble is at most 85% of the thread (shared AssistantPane), so the chat lines up with the original's at 768 and 1024.
+- Placeholder posts in the data are amber italics, and `status` / `result` cells are chips, as in the original.
 
 ## Open points
 
 - Any prompt replays the same sample build, as in the sibling AI Chat screens (deliberate).
-- At a 620px work area and below the original stacks the steps top to bottom and shows the logs as a row of chips above the detail; ours keeps the wide canvas and logs.
-- On phones the original puts the Chat and Workflow tabs in the top bar without the Assistant header (ChatSplit).

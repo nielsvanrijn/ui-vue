@@ -201,9 +201,8 @@ defineSlots<{ meta?: () => unknown }>()
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container fls (max-width: 586px) {
-  .fls-file__preview {
-    height: 132px;
-  }
+/* Phone widths: the shell sets data-tight at 600px and below */
+.as-root[data-tight] .fls-file__preview {
+  height: 132px;
 }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { CARD_W, COL_X, EDGES, GROUPS, STEPS, WORLD_H, WORLD_W, edgePath, stepPos, type FlowStep, type StepState } from './workflow'
+import { CARD_H, CARD_W, COL_X, EDGES, GROUPS, STACK_H, STACK_W, STEPS, WORLD_H, WORLD_W, edgePath, stackPath, stackPos, stepPos, type FlowStep, type StepState } from './workflow'
 
 const STATUS: Partial<Record<StepState, { icon?: string, label: string }>> = {
   running: { label: 'Running' },
@@ -8,6 +8,9 @@ const STATUS: Partial<Record<StepState, { icon?: string, label: string }>> = {
 }
 
 const PAD = 24
+/** Stacked layout: room for the bar above the first card and the toolbar below the last */
+const STACK_TOP = 56
+const STACK_BOTTOM = 64
 </script>
 
 <script setup lang="ts">
@@ -46,9 +49,14 @@ const emit = defineEmits<{
 
 const steps = computed(() => STEPS.filter(s => props.loading || props.shown.includes(s.id)))
 const byId = (id: string) => STEPS.find(s => s.id === id)!
+// A canvas under 560px stacks the steps top to bottom (set from its width once mounted)
+const stacked = ref(false)
+const pos = (s: FlowStep) => (stacked.value ? stackPos(s) : stepPos(s))
+const worldW = computed(() => (stacked.value ? STACK_W : WORLD_W))
+const worldH = computed(() => (stacked.value ? STACK_H : WORLD_H))
 const groups = computed(() => GROUPS.map((g) => {
   const first = steps.value.find(s => s.group === g.id)
-  return first ? { ...g, ...stepPos(first) } : undefined
+  return first ? { ...g, ...pos(first) } : undefined
 }).filter(g => !!g))
 
 const edges = computed(() => EDGES.filter(e => steps.value.some(s => s.id === e.to) && steps.value.some(s => s.id === e.from)).map((e) => {
@@ -58,7 +66,9 @@ const edges = computed(() => EDGES.filter(e => steps.value.some(s => s.id === e.
   const dst = props.states[e.to] ?? 'idle'
   const state = props.loading || dst === 'idle' ? 'idle' : dst === 'skipped' ? 'skipped' : 'done'
   const ran = (src === 'done' || src === 'warn') && state === 'done'
-  return { ...e, ...edgePath(from, to), state, light: dst === 'running', text: props.loading ? '' : ran ? e.count : e.branch ?? '', branchLabel: !ran }
+  const path = stacked.value ? stackPath(from, to) : edgePath(from, to)
+  const text = props.loading || !path.label ? '' : ran ? e.count : e.branch ?? ''
+  return { ...e, ...path, label: path.label ?? { x: 0, y: 0 }, state, light: dst === 'running', text, branchLabel: !ran }
 }))
 
 function label(s: FlowStep) {
@@ -93,6 +103,13 @@ function centerY(s: number) {
 }
 function fit() {
   const { w, h } = size()
+  if (stacked.value) {
+    view.s = Math.min(1, (w - 2 * PAD) / STACK_W, (h - 120) / STACK_H)
+    view.x = (w - STACK_W * view.s) / 2
+    view.y = (h - STACK_H * view.s) / 2
+    zoomed.value = false
+    return
+  }
   const s = Math.min(1, (w - 2 * PAD) / WORLD_W, (h - 120) / WORLD_H)
   view.s = s
   view.x = (w - WORLD_W * s) / 2
@@ -100,6 +117,13 @@ function fit() {
   zoomed.value = false
 }
 function home() {
+  if (stacked.value) {
+    const s = zoomed.value ? view.s : 1
+    view.s = s
+    view.x = (size().w - STACK_W * s) / 2
+    view.y = STACK_TOP
+    return
+  }
   const s = zoomed.value ? view.s : baseScale()
   view.s = s
   view.y = centerY(s)
@@ -108,7 +132,12 @@ function home() {
 }
 /** Glides so a step sits in the middle, without scrolling past either end of the flow */
 function reveal(id: string) {
-  const { w } = size()
+  const { w, h } = size()
+  if (stacked.value) {
+    const y = h / 2 - 4 - (stackPos(byId(id)).y + CARD_H / 2) * view.s
+    view.y = Math.min(STACK_TOP, Math.max(h - STACK_BOTTOM - STACK_H * view.s, y))
+    return
+  }
   const p = stepPos(byId(id))
   const x = w / 2 - (p.x + CARD_W / 2) * view.s
   const min = w - PAD - WORLD_W * view.s
@@ -145,16 +174,24 @@ function up() {
   dragging.value = false
 }
 
+// The running step to follow: the last one, or the topmost one when the steps are stacked
+const runningStep = computed(() => {
+  const run = STEPS.filter(s => props.states[s.id] === 'running')
+  return (stacked.value ? run[0] : run[run.length - 1])?.id
+})
 // The step to follow: the one running, else the last to drop in
 const active = computed(() => {
-  const run = STEPS.filter(s => props.states[s.id] === 'running')
-  if (run.length) return run[run.length - 1]!.id
+  const run = runningStep.value
+  if (run) return run
   return props.shown[props.shown.length - 1]
 })
-// Glide to a step when it starts running or drops in; a run ending leaves the view where it is
-const runningStep = computed(() => STEPS.filter(s => props.states[s.id] === 'running').pop()?.id)
+// Glide to a step when it starts running or drops in; a run ending leaves the view where it is.
+// A resize (or a hidden tab coming back) returns to the step followed last.
+let followed: string | undefined
 watch([runningStep, () => props.shown.length], ([run], [ranBefore, shownBefore]) => {
   const id = run && run !== ranBefore ? run : props.shown.length !== shownBefore ? props.shown[props.shown.length - 1] : undefined
+  if (id) followed = id
+  else if (!props.shown.length) followed = undefined
   if (id && follow.value) nextTick(() => reveal(id))
 })
 watch(() => props.ghost || props.loading, () => nextTick(home))
@@ -180,11 +217,19 @@ function runLight(el: unknown) {
 }
 
 let ro: ResizeObserver | undefined
+function measure() {
+  const was = stacked.value
+  stacked.value = size().w < 560
+  if (was !== stacked.value) zoomed.value = false
+}
 onMounted(() => {
+  measure()
   home()
   ro = new ResizeObserver(() => {
+    measure()
     home()
-    if (active.value && follow.value) reveal(active.value)
+    const id = runningStep.value ?? followed ?? active.value
+    if (id && follow.value) reveal(id)
   })
   if (stage.value) ro.observe(stage.value)
 })
@@ -209,12 +254,12 @@ function go(id: string) {
   nextTick(() => cards.get(id)?.focus({ preventScroll: true }))
 }
 function nearest(from: FlowStep, dx: number, dy: number) {
-  const a = stepPos(from)
+  const a = pos(from)
   let best: FlowStep | undefined
   let score = Infinity
   for (const s of steps.value) {
     if (s.id === from.id) continue
-    const b = stepPos(s)
+    const b = pos(s)
     const along = (b.x - a.x) * dx + (b.y - a.y) * dy
     if (along <= 0) continue
     const across = Math.abs((b.x - a.x) * dy) + Math.abs((b.y - a.y) * dx)
@@ -294,13 +339,13 @@ defineExpose({ fit })
       </template>
     </div>
 
-    <div v-else class="caw-world" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, width: `${WORLD_W}px`, height: `${WORLD_H}px` }">
+    <div v-else class="caw-world" :data-stacked="stacked || undefined" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, width: `${worldW}px`, height: `${worldH}px` }">
       <span v-for="g in groups" :key="g.id" class="caw-group" :style="{ left: `${g.x}px`, top: `${g.y - 26}px` }">
         <Skeleton v-if="loading" :width="56" :height="8" :radius="4" />
         <span v-else class="caw-tag" :data-tone="g.tone" dir="auto" :title="g.label">{{ g.label }}</span>
       </span>
 
-      <svg class="caw-lines" :width="WORLD_W" :height="WORLD_H" aria-hidden="true">
+      <svg class="caw-lines" :width="worldW" :height="worldH" aria-hidden="true">
         <g v-for="e in edges" :key="`${e.from}-${e.to}`" :data-state="e.state">
           <path class="caw-line" :d="e.d" :pathLength="e.state === 'skipped' ? undefined : 1" />
           <g v-if="e.light && !loading" :ref="runLight" class="caw-light">
@@ -330,7 +375,7 @@ defineExpose({ fit })
           :data-loading="loading || undefined"
           :aria-label="loading ? undefined : label(s)"
           aria-keyshortcuts="Enter ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
-          :style="{ left: `${stepPos(s).x}px`, top: `${stepPos(s).y}px` }"
+          :style="{ left: `${pos(s).x}px`, top: `${pos(s).y}px` }"
           @click="!loading && emit('select', s.id)"
           @focus="focusId = s.id"
           @keydown="key($event, s)"
@@ -371,7 +416,7 @@ defineExpose({ fit })
         </div>
       </div>
 
-      <svg class="caw-lines caw-ports" :width="WORLD_W" :height="WORLD_H" aria-hidden="true">
+      <svg class="caw-lines caw-ports" :width="worldW" :height="worldH" aria-hidden="true">
         <template v-for="e in edges" :key="`p-${e.from}-${e.to}`">
           <circle v-for="(pt, i) in e.ports" :key="i" class="caw-port" :cx="pt[0]" :cy="pt[1]" r="3.5" :data-state="e.state === 'done' ? 'done' : 'idle'" />
         </template>
@@ -843,9 +888,9 @@ g[data-state="skipped"] > .caw-line {
   outline-offset: 1px;
 }
 .caw-tb__sep {
-  width: 1px;
+  width: 0.5px;
   height: 12px;
-  margin: 0 1px;
+  margin: 0 2px;
   background: var(--as-line-strong);
 }
 .caw-test {
@@ -909,6 +954,14 @@ g[data-state="skipped"] > .caw-line {
   }
   100% {
     box-shadow: var(--as-shadow-card), 0 0 0 0 rgba(79, 176, 254, 0);
+  }
+}
+/* Chat and workflow as tabs: Test workflow moves to the right, clear of the toolbar */
+@container aqs (max-width: 749px) {
+  .caw-test {
+    right: 12px;
+    left: auto;
+    transform: none;
   }
 }
 @container caw-work (max-width: 620px) {

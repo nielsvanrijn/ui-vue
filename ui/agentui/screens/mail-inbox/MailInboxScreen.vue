@@ -803,9 +803,8 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
   .mbx-row:focus-visible { box-shadow: inset 0 0 0 2px var(--as-focus); border-radius: 10px; }
   .mbx-empty { display: block; }
 }
-@container mbx (max-width: 586px) {
-  .mbx-path { font-size: 14px; }
-}
+/* Phone widths: the shell sets data-tight at 600px and below */
+.as-root[data-tight] .mbx-path { font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
   .mbx-chev, .mbx-row > td:first-child::before, .mbx-cb { transition: none; }

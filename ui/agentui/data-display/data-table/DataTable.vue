@@ -79,6 +79,11 @@ const props = withDefaults(defineProps<{
   header?: boolean
   /** Size of the column-head icons in px */
   columnIconSize?: number
+  /**
+   * Below this width the table scrolls sideways; px or any CSS length, so a var() can switch it with the layout.
+   * Defaults to the sum of the column widths.
+   */
+  minWidth?: number | string
 }>(), { editable: true, header: true, columnIconSize: 12 })
 
 const emit = defineEmits<{
@@ -510,7 +515,10 @@ function deleteChecked() {
 
 const cellId = (r: number, c: number) => `${uid}-c${r}-${c}`
 const activeId = computed(() => (focus.value ? cellId(focus.value.r, focus.value.c) : undefined))
-const minWidth = computed(() => 40 + props.columns.reduce((s, c) => s + (typeof c.width === 'number' ? c.width : 120), 0))
+const minWidth = computed(() => {
+  if (props.minWidth != null) return typeof props.minWidth === 'number' ? `${props.minWidth}px` : props.minWidth
+  return `${40 + props.columns.reduce((s, c) => s + (typeof c.width === 'number' ? c.width : 120), 0)}px`
+})
 const colWidth = (w: DataColumn['width']) => (w == null ? undefined : typeof w === 'number' ? `${w}px` : w)
 const tone = (v: DataValue) => props.tagTones?.[String(v)] ?? 'gray'
 const sortLabel = (key: string) => (sort.value?.key === key ? (sort.value.dir === 'asc' ? 'ascending' : 'descending') : 'none')
@@ -555,7 +563,7 @@ const headIcon = computed(() => (props.columnIconSize === 12 ? undefined : { wid
         role="grid"
         tabindex="0"
         class="w-full table-fixed border-collapse outline-none"
-        :style="{ minWidth: `${minWidth}px` }"
+        :style="{ minWidth }"
         :aria-labelledby="header ? `${uid}-title` : undefined"
         :aria-label="header ? undefined : title"
         aria-multiselectable="true"

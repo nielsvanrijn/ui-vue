@@ -214,7 +214,7 @@ function edit() {
             <span class="ivc-brand"><i class="ivc-logo" aria-hidden="true" /><span class="truncate">{{ seller.name }}</span></span>
           </header>
 
-          <div class="ivc-parties mt-8">
+          <div class="ivc-parties mt-8 @max-[559px]:mt-6">
             <div v-for="(p, i) in [seller, buyer]" :key="i" class="min-w-0">
               <p class="ivc-label m-0">{{ i === 0 ? 'From' : 'To' }}</p>
               <p class="m-0 mt-2 font-medium">{{ p.name }}</p>
@@ -222,7 +222,7 @@ function edit() {
             </div>
           </div>
 
-          <div class="mt-7">
+          <div class="mt-7 @max-[559px]:mt-6">
             <p class="ivc-label m-0">Terms</p>
             <dl class="ivc-terms m-0 mt-2">
               <div><dt>Invoice no</dt><dd><span class="ivc-ref">{{ invoiceNo }}</span></dd></div>
@@ -232,7 +232,7 @@ function edit() {
             </dl>
           </div>
 
-          <table class="ivc-table mt-7">
+          <table class="ivc-table mt-7 @max-[559px]:mt-6">
             <thead>
               <tr>
                 <th>Name</th>
@@ -286,7 +286,7 @@ function edit() {
             <span class="ivc-brand"><i class="ivc-logo" aria-hidden="true" /><span class="truncate">{{ seller.name }}</span></span>
           </header>
 
-          <div class="mt-8">
+          <div class="mt-8 @max-[559px]:mt-6">
             <p class="ivc-label m-0">Terms</p>
             <dl class="ivc-terms m-0 mt-2">
               <div><dt>Credit note no</dt><dd><span class="ivc-ref">{{ creditNo }}</span></dd></div>
@@ -296,7 +296,7 @@ function edit() {
             </dl>
           </div>
 
-          <div class="mt-7">
+          <div class="mt-7 @max-[559px]:mt-6">
             <p class="ivc-label m-0">Lines to credit</p>
             <div class="ivc-crow ivc-crow-head my-1" aria-hidden="true">
               <span class="ivc-cspace" />
@@ -566,6 +566,8 @@ function edit() {
   .ivc-body { padding: 20px 16px 16px; }
   .ivc-pdf { display: none; }
   .ivc-head { flex-direction: column-reverse; gap: 12px; }
+  .ivc-brand { padding-top: 0; }
+  .ivc-parties { gap: 16px; }
 }
 @media (pointer: coarse) {
   .ivc-btn, .ivc-primary, .ivc-amount { height: 36px; }

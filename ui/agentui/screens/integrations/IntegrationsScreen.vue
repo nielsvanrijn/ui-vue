@@ -499,23 +499,22 @@ onBeforeUnmount(() => {
   }
 }
 /* Phone widths: search gets its own row under the tabs */
-@container int (max-width: 586px) {
-  .as-root[data-narrow] .int-page {
-    width: calc(100% - 32px);
-  }
-  .int-bar {
-    flex-wrap: wrap;
-    row-gap: 10px;
-  }
-  .int-bar__end {
-    display: contents;
-  }
-  .int-bar__end > :first-child {
-    order: 1;
-    width: 100%;
-  }
-  .int-section[data-first] {
-    margin-top: 28px;
-  }
+.as-root[data-tight] .int-page {
+  width: calc(100% - 32px);
+  padding: 52px 0 48px;
+}
+.as-root[data-tight] .int-bar {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.as-root[data-tight] .int-bar__end {
+  display: contents;
+}
+.as-root[data-tight] .int-bar__end > :first-child {
+  order: 1;
+  width: 100%;
+}
+.as-root[data-tight] .int-section[data-first] {
+  margin-top: 28px;
 }
 </style>

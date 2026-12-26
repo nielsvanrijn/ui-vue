@@ -37,4 +37,3 @@ Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared
 - The stop-sharing glyph is `unlink-03`; the original's only shows on hover and was never captured.
 - The empty state's line and the cookie-choice toast are our own.
 - The cookie rows' 8px vertical padding was not measured against the original.
-- Rows stack at a 600px content box (SettingsLayout) where the original stacks at a 600px page.

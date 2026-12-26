@@ -157,24 +157,35 @@ function laneLabel(r: Row) {
 // --- Scrolling, opening on today
 const scroller = ref<HTMLElement>()
 const fade = ref({ left: false, right: false })
+// Today stays at 55% through resizes until the user scrolls away
+let auto: { left: number, w: number } | null = null
 function onScroll() {
   const el = scroller.value
   if (!el) return
+  if (auto && el.clientWidth === auto.w && Math.abs(el.scrollLeft - auto.left) > 2) auto = null
   fade.value = { left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 }
+}
+function centre() {
+  const el = scroller.value
+  if (!el || !auto) return
+  el.scrollLeft = Math.max(0, x(today.value) - el.clientWidth * 0.55)
+  auto = { left: el.scrollLeft, w: el.clientWidth }
+  onScroll()
 }
 let ro: ResizeObserver | undefined
 const entered = ref(false)
 onMounted(() => {
   const el = scroller.value!
   viewW.value = el.clientWidth
+  auto = { left: 0, w: el.clientWidth }
   ro = new ResizeObserver(() => {
     viewW.value = el.clientWidth
-    onScroll()
+    if (auto) nextTick(centre)
+    else onScroll()
   })
   ro.observe(el)
   nextTick(() => {
-    el.scrollLeft = Math.max(0, x(today.value) - el.clientWidth * 0.55)
-    onScroll()
+    centre()
     requestAnimationFrame(() => (entered.value = true))
   })
 })

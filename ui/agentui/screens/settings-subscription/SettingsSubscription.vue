@@ -543,8 +543,10 @@ function resume() {
 .sb-docs {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 4px;
   height: 28px;
+  margin-top: 2px;
   color: var(--as-text);
 }
 .sb-docs:hover {
@@ -1258,9 +1260,12 @@ function resume() {
 }
 
 /* Narrow panels: plan, cards and details stack, usage goes two by two */
-@container (max-width: 696px) {
+@container (max-width: 760px) {
   .sb-summary {
     grid-template-columns: 1fr;
+  }
+  .sb-tray {
+    padding: 12px;
   }
   .sb-plan {
     border-radius: 11px 11px 0 0;
@@ -1274,10 +1279,6 @@ function resume() {
   .sb-cards,
   .sb-details-grid {
     grid-template-columns: 1fr;
-  }
-  .sb-docs {
-    position: static;
-    margin-top: 8px;
   }
   .sb-tr {
     grid-template-columns: minmax(0, 1fr) auto 104px;

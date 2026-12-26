@@ -28,4 +28,3 @@ Narrow widths (390, 768, 1024) were compared too: the bar makes room for the she
 
 ## Open points
 
-- The shared AgentBranches differs at every width: no −10s/−5s tick labels, a slightly different time window, and "1 sub-agent at work" stays at 390.

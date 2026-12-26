@@ -35,4 +35,6 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 ## Open points
 
 - On load the original shows the final value for a frame and then counts up from 0, a little behind the chart; ours counts up at once, in step with the chart (600ms, ease-out cubic, fitted). Copying the flash seemed wrong.
-- Not compared: focus styling, the `inline` layout, the `href` variant, and the footer and action slots.
+- Not compared: focus styling, the `href` variant, and the footer and action slots.
+
+The `inline` layout was compared in Analytics at 390–1440: a grid of `1fr` and 44% with the chart at the bottom, side by side at every width (no viewport breakpoint, so it also holds in the scaled screen preview). The value wraps anywhere, as the original's does when the card is narrow.

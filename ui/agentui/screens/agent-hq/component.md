@@ -24,4 +24,3 @@ Narrow widths (390, 768, 1024) were compared too: the title makes room for the s
 
 ## Open points
 
-- On phones the original's board drops its connectors and wraps the leads and agents as chips without counts; ours keeps AgentBoard's narrow grid (shared component).

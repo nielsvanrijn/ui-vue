@@ -28,6 +28,8 @@ Checked against the original's full-screen page (1440 × 900) in dark and light,
 
 Motion and interactions were compared as frame and animation-timing sequences (entrance, every button, switch, menu and toast) in dark and light against the original.
 
+Round 2 (390/768/1024/1440): the table head is 12px, and on narrow pages it has 14px padding with a content-wide Notify on button, as on the original.
+
 ## Open points
 
 - The quiet-hours From / to row, the time lists and all toast copy are our own; the original was only seen with quiet hours off.

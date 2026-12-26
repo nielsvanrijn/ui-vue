@@ -28,6 +28,8 @@ Motion was compared frame by frame against the original in dark and light (frame
 
 Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared with the original's full-screen view; folders and files go from three to two to one column at the original's widths.
 
+Round 2 (390/768/1440): the page padding matches the original, 46/24/48 at 900px and below and 52/16/40 at 600px and below.
+
 ## Open points
 
 - The workspace name and logo come from the shell (deliberate).

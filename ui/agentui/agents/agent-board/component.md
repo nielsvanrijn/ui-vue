@@ -46,6 +46,8 @@ One small difference remains: the Intercom bars are a little thicker than theirs
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
 
+Under a 640px board, as on the original (component page and Agent HQ at 390 and 768): no connectors, leads and agents wrap as chips without counts (6px apart, 16px between rows); in `default` size the chips are 34px pills with a 16px icon.
+
 ## Open points
 
 - The Intercom bars are slightly thicker than the original's, because we use the Simple Icons logo (deliberate).

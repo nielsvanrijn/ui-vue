@@ -529,6 +529,8 @@ onBeforeUnmount(() => {
 }
 @container (max-width: 559px) {
   .adc__grid { grid-template-columns: minmax(0, 1fr); }
+  .adc__intro { flex-direction: column; gap: 0; }
+  .adc__meta { padding-top: 4px; }
 }
 @media (pointer: coarse) {
   .adc__nav-item, .adc__menu-item, .adc__connect { min-height: 36px; }

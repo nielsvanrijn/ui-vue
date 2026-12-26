@@ -26,6 +26,7 @@ Differences:
 - The button width glide uses `interpolate-size`, so it snaps in browsers without it.
 
 Narrow widths (390, 768 and 1024px viewports) compared with the original in dark and light at the same preview width: below a 760px preview both show it at full size (chips, two then one column); on a phone ours is about 24px shorter.
+Under a 560px card the "connected" count goes under the subtitle, as on the original, which gives the same height at 390 and 768.
 
 ## Open points
 

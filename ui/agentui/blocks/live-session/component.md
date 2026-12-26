@@ -39,4 +39,4 @@ Narrow widths (390, 768 and 1024px viewports) compared with the original in dark
 
 ## Open points
 
-- On a phone the stream is about 25px shorter than the original's.
+- On a phone the block is about 3px shorter than the original's: the stream is 560px as on the original, but Collaboration Stream's tabs row sits 6px higher.

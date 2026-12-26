@@ -262,7 +262,7 @@ defineExpose<InlineDiffHandle>({
         </svg>
         <span class="truncate" :title="label">{{ label }}</span>
       </div>
-      <p ref="body" class="m-0 leading-[22px] break-words">
+      <p ref="body" class="m-0 text-(length:--idf-text-size,13px) leading-(--idf-text-leading,22px) break-words">
         <template v-for="(s, si) in segments" :key="si">
           <span v-if="s.type === 'equal'">{{ s.text }}</span>
           <template v-else>
@@ -310,10 +310,10 @@ defineExpose<InlineDiffHandle>({
               <UIcon name="i-lucide-chevron-right" class="size-[18px]" />
             </button>
           </span>
-          <button type="button" class="idf-btn idf-focus h-7 shrink-0 rounded-md px-2.5 font-medium" :disabled="allDone" @click="all('rejected')">
+          <button type="button" class="idf-btn idf-focus h-7 shrink-0 rounded-md px-2.5 text-(length:--idf-action-size,13px) font-medium" :disabled="allDone" @click="all('rejected')">
             Reject all
           </button>
-          <button type="button" class="idf-primary idf-focus h-7 shrink-0 rounded-md px-2.5 font-medium" :disabled="allDone" @click="all('accepted')">
+          <button type="button" class="idf-primary idf-focus h-7 shrink-0 rounded-md px-2.5 text-(length:--idf-action-size,13px) font-medium" :disabled="allDone" @click="all('accepted')">
             Accept all
           </button>
         </span>

@@ -21,5 +21,4 @@ Narrow widths (390, 768, 1024) were compared too: the bar makes room for the she
 
 ## Open points
 
-- The composer keeps "Request approval" on phones; the original drops the label there (shared Chat Composer).
 - Generate ads is simulated; the ads are fixed samples.
