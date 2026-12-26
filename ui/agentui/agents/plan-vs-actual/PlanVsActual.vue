@@ -159,6 +159,8 @@ const ticks = computed(() => {
   for (let t = AXIS_STEP; t < range.value; t += AXIS_STEP) list.push(t)
   return list
 })
+// Narrow: label every n-th tick so the labels keep about 44px apart
+const labelEvery = computed(() => Math.max(2, Math.ceil(44 / (((chartW.value || 522) * AXIS_STEP) / range.value))))
 
 const hasCost = computed(() => props.budget != null || props.steps.some(s => s.cost != null))
 const cost = computed(() => props.steps.reduce((s, x) => s + (x.cost ?? 0), 0))
@@ -248,7 +250,7 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 
     <div class="pvac-body">
       <div ref="chart" class="pvac-chart" aria-hidden="true">
-        <span v-for="(t, i) in ticks" :key="t" class="pvac-tick" :data-odd="i % 2 === 0 || undefined" :style="{ left: at(t) }">
+        <span v-for="(t, i) in ticks" :key="t" class="pvac-tick" :data-odd="i % labelEvery === 0 || undefined" :style="{ left: at(t) }">
           <span>{{ formatTime(t) }}</span>
         </span>
         <span

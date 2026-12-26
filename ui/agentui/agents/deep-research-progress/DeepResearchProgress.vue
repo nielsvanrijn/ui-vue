@@ -293,7 +293,7 @@ onBeforeUnmount(() => {
         <span class="grid size-4 shrink-0 place-items-center">
           <AgentMark :id="agent.id" :size="12" :full="running" :working="running" color="var(--drp-blue)" />
         </span>
-        <span class="truncate font-medium text-highlighted">{{ agent.name }}</span>
+        <span class="max-w-full shrink-0 truncate font-medium text-highlighted">{{ agent.name }}</span>
         <span v-if="agent.model" class="drp-model">
           <UIcon v-if="typeof agent.logo === 'string'" :name="agent.logo" class="size-3 shrink-0" />
           <component :is="agent.logo" v-else-if="agent.logo" class="size-3 shrink-0" />
@@ -741,7 +741,7 @@ onBeforeUnmount(() => {
 @container (max-width: 560px) {
   .drp-body { grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
   .drp-dig { opacity: 1; }
-  .drp-sec .drp-dig { position: static; pointer-events: auto; }
+  .drp-sec .drp-dig, .drp-sec:not(:hover):not(:focus-within) .drp-dig { position: static; pointer-events: auto; }
   .drp-words { display: none; }
   .drp-card { left: 22px; }
 }

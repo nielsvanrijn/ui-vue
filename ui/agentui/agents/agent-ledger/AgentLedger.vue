@@ -187,7 +187,7 @@ defineExpose({
 
         <div class="ldg-text relative min-w-0 flex-1">
           <span class="ldg-title relative flex w-fit max-w-full min-w-0 gap-1.5">
-            <span class="ldg-hi ldg-fade truncate font-medium">{{ e.action }}</span>
+            <span class="ldg-hi ldg-fade max-w-full shrink-0 truncate font-medium">{{ e.action }}</span>
             <span v-if="e.target" class="ldg-mid ldg-fade truncate">{{ e.target }}</span>
             <span class="ldg-strike" aria-hidden="true" />
           </span>
@@ -203,7 +203,7 @@ defineExpose({
         </div>
 
         <!-- Time, Undo, Redo and the flags share one slot, so the row never changes height -->
-        <div class="ldg-slot relative flex h-6 w-[108px] shrink-0 items-center justify-end">
+        <div class="ldg-slot relative flex h-6 w-[108px] shrink-0 items-center justify-end @max-[480px]:w-auto @max-[480px]:min-w-14">
           <span v-if="flag(e) === 'also'" class="ldg-flag ldg-flag-also">Also undone</span>
           <span v-else-if="flag(e) === 'kept'" class="ldg-flag ldg-flag-kept">
             <UIcon name="i-hugeicons-square-lock-01" class="size-3" />Can't undo

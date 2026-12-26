@@ -14,6 +14,10 @@ Comment Thread looks frame-identical to the original in dark mode, and the light
 - **Assistant answer:** the original answers an @atlas mention (any case) after about 1.4 s with a plain text reply. The replies cycle through three lines: "Done – I also updated the meta description.", "Good catch. I'll leave a note for the copy review." and "On it. You'll see the change in a minute.". Ours waited 1.8 s and answered with another "Edit completed" status and details. It now matches the original: 1.4 s, same three lines in the same order.
 - **Timestamps:** the demo floored its times to whole minutes, so after half a minute the labels read "4min ago" and "2min ago" instead of "3min ago" and "1min ago". The times are now exact offsets from page load.
 
+## Server render
+
+Relative times ("3min ago") and the `datetime` attribute render after mount, from the client's clock. Before that, the time slot is empty, so server and client agree even when the messages' times come from `Date.now()`, as they do in the demo.
+
 ## Open points
 
 - The avatars are look-alike portraits, not the original's photos (deliberate).

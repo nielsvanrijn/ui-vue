@@ -359,7 +359,7 @@ onMounted(() => {
   if (!el) return
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const layout = () => {
-    stacked.value = el.clientWidth < 560
+    stacked.value = el.clientWidth < 800
     nextTick(measure)
   }
   layout()
@@ -416,13 +416,13 @@ function stepAria(s: LoopStep, i: number) {
           <span class="truncate leading-5">{{ subtitle }}</span>
         </span>
       </span>
-      <span class="flex items-center gap-3">
-        <span class="alp-muted flex items-center gap-2.5 leading-4 tabular-nums">
+      <span class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span class="alp-muted flex items-center gap-2.5 leading-4 whitespace-nowrap tabular-nums">
           <span>Iteration {{ iterationShown }}</span>
           <span v-if="totalTime">{{ fmt(totalTime) }}</span>
           <span v-if="totalTokens">{{ tokensShort(totalTokens) }} tokens</span>
         </span>
-        <span class="alp-pill inline-flex h-5 items-center gap-[5px] rounded-[5px] px-[7px] leading-4 font-medium" :data-tone="runState.tone">
+        <span class="alp-pill inline-flex h-5 items-center gap-[5px] rounded-[5px] px-[7px] leading-4 font-medium whitespace-nowrap" :data-tone="runState.tone">
           <span v-if="runState.tone !== 'done'" class="alp-dot size-1.5 shrink-0 rounded-full bg-current" />{{ runState.text }}
         </span>
       </span>

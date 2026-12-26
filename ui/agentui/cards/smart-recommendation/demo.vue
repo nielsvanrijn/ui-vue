@@ -26,7 +26,7 @@ const options: Recommendation[] = [
 </script>
 
 <template>
-  <div class="flex justify-center px-4 py-8">
+  <div class="flex justify-center px-[clamp(0px,(100%-440px)/2,16px)] py-8">
     <SmartRecommendation :options="options" />
   </div>
 </template>

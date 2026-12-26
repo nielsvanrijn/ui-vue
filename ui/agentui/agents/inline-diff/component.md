@@ -31,7 +31,7 @@ Inline Diff now looks frame-identical to the original in dark mode, and the ligh
 - **Narrow cards:** below a 400px card the count's word is visually hidden; below 360px the chevrons go and the body and bar padding drop to 14px (bottom 16px), as on the original.
 - **Focus ring:** a change shows a 2px ring 2px out in the original's blue (#4d8dff at 80% in dark, #0060e2 at 70% in light).
 
-Narrow widths (390, 600, 640, 700, 768 and 1024px viewports) compared with the original: up to 760px the preview is 500px tall with the card 70px below its padding, as on the original; a scan found no content running past the preview.
+Narrow widths (390, 600, 640, 700, 768 and 1024px viewports) compared with the original: up to 860px (the stage's tablet tier; the original's ends at 760px) the preview is 500px tall with the card 70px below its padding; a scan found no content running past the preview.
 
 Screens can set `--idf-text-size`, `--idf-text-leading`, `--idf-action-size` and `--idf-button-height` (13px, 22px, 13px, 28px) on the component: Agent Run uses 12.5px / 21px / 12.5px / 26px, as the original's run panel does. Decisions in the Agent Run draft were compared with paused frames (0–800 ms after Y, dark and light): the collapse and reflow match; while the text reflows, the popover can sit one frame ahead of the original's. The stand-alone original is 13px, checked at 390 and 1440.
 

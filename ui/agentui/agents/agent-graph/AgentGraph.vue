@@ -45,7 +45,7 @@ const box = ref<HTMLElement>()
 const width = ref(756)
 let ro: ResizeObserver | undefined
 const narrow = computed(() => width.value < 520)
-const graphH = computed(() => props.height ?? (narrow.value ? Math.round(width.value * 1.2) : Math.round(Math.min(540, Math.max(380, width.value * 0.643)))))
+const graphH = computed(() => props.height ?? (narrow.value ? Math.round(width.value * 1.35) : Math.round(Math.min(540, Math.max(380, width.value * 0.643)))))
 
 // Clock – starts on mount so nothing ticks during SSR
 const ownClock = ref<number | null>(null)

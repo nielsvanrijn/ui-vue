@@ -45,3 +45,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 
 - At the loop seam the original's calls/min drops by a few calls; ours keeps counting.
 - The You glyph is our own drawing (two overlapping squares), not the original's (pro item).
+
+Responsive review (Dec 2026): below 520px the graph is taller, the agents sit closer to the lead, and pinned tools step clear of an agent's name. This may deviate from the original on tablets and phones.

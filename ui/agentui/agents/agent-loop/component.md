@@ -29,3 +29,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 ## Open points
 
 None known.
+
+Responsive review (Dec 2026): the steps stack below 800px instead of 560px (so the 860px tablet tier no longer cuts step names), and the header stats wrap as a group instead of word by word. This may deviate from the original on tablets and phones.

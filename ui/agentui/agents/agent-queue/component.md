@@ -46,3 +46,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 
 - Not frame-identical: the original plays a fixed script that our demo only imitates, so the depth chart and the jobs on screen differ at a given moment (too big for this pass).
 - The original's retry badge is a refresh icon plus the attempt number on a red tint; ours shows "retry N" in amber, and our demo never retries, so it can't be compared yet (do it with the scripted demo).
+
+Responsive review (Dec 2026): the header controls wrap to a second line before the title truncates. This may deviate from the original on tablets and phones.

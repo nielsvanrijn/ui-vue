@@ -30,7 +30,7 @@ onBeforeUnmount(stopDemo)
 </script>
 
 <template>
-  <div class="grid w-full place-items-center px-6 py-[55px]">
+  <div class="grid w-full grid-cols-[minmax(0,1fr)] place-items-center px-[clamp(0px,(100%-440px)/2,24px)] py-[55px]">
     <div class="tgld" @pointerdown="stopDemo" @keydown="stopDemo">
       <div class="tgld__row">
         <span :id="`${id}-status`" class="tgld__label">Show runs</span>

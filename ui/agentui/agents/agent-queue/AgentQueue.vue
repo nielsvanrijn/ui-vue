@@ -418,9 +418,9 @@ function setChip(id: string, el: unknown) {
 
     <!-- Header -->
     <header class="agq-head agq-rule flex flex-wrap items-center gap-2 py-3 pr-3 pl-4">
-      <div class="flex min-w-0 flex-1 items-center gap-2">
+      <div class="flex min-w-0 flex-1 basis-[200px] items-center gap-2">
         <UIcon name="i-hugeicons-queue-02" class="size-4 shrink-0 text-(--agq-accent-icon)" />
-        <h3 :id="`${uid}-title`" class="m-0 truncate text-[13px] font-medium text-highlighted">
+        <h3 :id="`${uid}-title`" class="m-0 max-w-full shrink-0 truncate text-[13px] font-medium text-highlighted">
           {{ title }}
         </h3>
         <span v-if="name" class="truncate text-(--agq-muted)">{{ name }}</span>

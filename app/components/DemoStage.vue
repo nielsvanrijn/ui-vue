@@ -3,8 +3,8 @@ import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import type { StageMeta } from '../../ui/types'
 
 const props = defineProps<StageMeta>()
-// The original's preview has four widths: desktop, up to 860px (blocks get a 28px top band), 641–760px
-// (per item) and up to 640px (per item, 52px 16px and 400px tall by default)
+// Three widths: desktop, tablet 641–860px (per item; blocks get a 28px top band) and up to 640px
+// (per item, 52px 16px and 400px tall by default). The original's tablet tier stops at 760px.
 function sides(pad: string) {
   const [t = '0px', r = t, b = t, l = r] = pad.trim().split(/\s+/)
   return [t, r, b, l]
@@ -18,7 +18,7 @@ const vars = computed(() => {
     ? { height: props.phone?.height ?? tablet.height, padding: props.phone?.padding ?? tablet.padding }
     : { height: props.phone?.height ?? 400, padding: props.phone?.padding ?? '52px 16px' }
   const out: Record<string, string> = { '--stage-h': `${h}px`, '--stage-h-t': `${tablet.height}px`, '--stage-h-p': `${phone.height}px` }
-  for (const [tier, value] of [['d', pad], ['n', narrow], ['t', tablet.padding], ['p', phone.padding]] as const)
+  for (const [tier, value] of [['d', pad], ['t', tablet.padding], ['p', phone.padding]] as const)
     sides(value).forEach((v, i) => {
       // On phones the sides stay at 16px at most, tighter than the original, so demos get the width
       out[`--dst-${tier}${'trbl'[i]}`] = tier === 'p' && i % 2 ? `min(${v}, 16px)` : v
@@ -64,8 +64,8 @@ onBeforeUnmount(() => observer?.disconnect())
        Demos that bleed to the edge put `stage-bleed` on their root. -->
   <div
     ref="stage"
-    class="dst relative isolate grid min-h-(--stage-h-p) overflow-hidden rounded-[var(--stage-radius,18px)] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] min-[641px]:min-h-(--stage-h-t) min-[761px]:min-h-(--stage-h)"
-    :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'min-[641px]:h-(--stage-h-t) min-[761px]:h-(--stage-h)']"
+    class="dst relative isolate grid min-h-(--stage-h-p) overflow-hidden rounded-[var(--stage-radius,18px)] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] min-[641px]:min-h-(--stage-h-t) min-[861px]:min-h-(--stage-h)"
+    :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'min-[641px]:h-(--stage-h-t) min-[861px]:h-(--stage-h)']"
     :style="vars"
   >
     <div ref="content" class="relative w-[round(down,100%,2px)] min-w-0">
@@ -77,7 +77,6 @@ onBeforeUnmount(() => observer?.disconnect())
 <style>
 .dst { --dst-t: var(--dst-pt); --dst-r: var(--dst-pr); --dst-b: var(--dst-pb); --dst-l: var(--dst-pl); padding: var(--dst-t) var(--dst-r) var(--dst-b) var(--dst-l); }
 @media (min-width: 641px) { .dst { --dst-t: var(--dst-tt); --dst-r: var(--dst-tr); --dst-b: var(--dst-tb); --dst-l: var(--dst-tl); } }
-@media (min-width: 761px) { .dst { --dst-t: var(--dst-nt); --dst-r: var(--dst-nr); --dst-b: var(--dst-nb); --dst-l: var(--dst-nl); } }
 @media (min-width: 861px) { .dst { --dst-t: var(--dst-dt); --dst-r: var(--dst-dr); --dst-b: var(--dst-db); --dst-l: var(--dst-dl); } }
 .dst .stage-bleed { margin: calc(-1 * var(--dst-t)) calc(-1 * var(--dst-r)) calc(-1 * var(--dst-b)) calc(-1 * var(--dst-l)); }
 </style>

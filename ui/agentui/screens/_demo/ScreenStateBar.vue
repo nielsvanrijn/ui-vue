@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string">
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, type Ref } from 'vue'
 import type { SegmentOption } from '../../navigation/segmented-control/SegmentedControl.vue'
 
 // Demo chrome for screens: the screen above, a 52px strip below with the demo's states and,
@@ -41,6 +41,9 @@ function onKey(e: KeyboardEvent, options: SegmentOption<string>[], current: stri
   nextTick(() => group.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
 }
 
+// Set by the docs site's screen stage: in full screen the exit button joins this row
+const screen = inject<{ full: Ref<boolean>, hasBar: Ref<boolean>, exit: () => void } | undefined>('ui-vue:screen-full', undefined)
+
 const root = useTemplateRef<HTMLElement>('root')
 const bar = useTemplateRef<HTMLElement>('bar')
 const shift = ref(0)
@@ -59,6 +62,7 @@ function measure() {
 }
 
 onMounted(() => {
+  if (screen) screen.hasBar.value = true
   theme.value = read()
   // Follows the page when its own colour toggle changes the mode
   classObserver = new MutationObserver(() => (theme.value = read()))
@@ -70,6 +74,7 @@ onMounted(() => {
   measure()
 })
 onBeforeUnmount(() => {
+  if (screen) screen.hasBar.value = false
   classObserver?.disconnect()
   sizeObserver?.disconnect()
 })
@@ -110,6 +115,11 @@ onBeforeUnmount(() => {
             @click="setTheme(o.value)"
           >
             {{ o.label }}
+          </button>
+        </div>
+        <div v-if="screen?.full.value" class="ssb-group">
+          <button type="button" class="ssb-opt inline-flex items-center" aria-label="Exit full screen" title="Exit full screen" @click="screen.exit()">
+            <UIcon name="i-lucide-minimize-2" class="size-3.5" />
           </button>
         </div>
       </div>

@@ -162,7 +162,7 @@ defineExpose({ ask })
   <div class="ac flex h-full min-h-0 flex-col">
     <h1 class="sr-only">{{ title }}</h1>
     <div ref="thread" class="ac-thread min-h-0 flex-1 overflow-y-auto">
-      <div class="mx-auto w-full max-w-[760px] pt-8 pb-6">
+      <div class="mx-auto w-full max-w-[792px] px-4 pt-8 pb-6">
         <!-- Loading -->
         <div v-if="loading" class="flex flex-col" aria-busy="true" aria-label="Loading the conversation">
           <div class="flex justify-end">
@@ -262,7 +262,7 @@ defineExpose({ ask })
       </div>
     </div>
 
-    <div class="mx-auto w-full max-w-[760px] shrink-0 pb-5">
+    <div class="mx-auto w-full max-w-[792px] shrink-0 px-4 pb-5">
       <ChatComposer plus-menu="full" class="max-w-none!" :tray="false" :placeholder="placeholder" @send="(m: string) => ask(m)" />
     </div>
     <span class="sr-only" aria-live="polite">{{ announce }}</span>

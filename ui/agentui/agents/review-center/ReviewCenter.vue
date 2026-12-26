@@ -918,7 +918,8 @@ function rowLeave(el: Element, done: () => void) {
   .rvc-bar .rvc-act { flex: 1 1 0; min-width: 0; justify-content: center; }
 }
 @container (max-width: 420px) {
-  .rvc-bar .rvc-icon { display: none; }
+  .rvc-bar .rvc-icon, .rvc-bar .rvc-act > .rvc-kbd { display: none; }
+  .rvc-bar .rvc-act { flex-basis: auto; }
 }
 
 .rvc-progress { background: var(--rvc-bar); box-shadow: inset 0 0 0 0.5px var(--rvc-bar-edge); transition: width 500ms var(--rvc-ease); }

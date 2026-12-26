@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="px-6 py-10">
     <!-- Laid out at 1100px and zoomed to the stage, like the original preview; narrow previews stack at full size -->
-    <ZoomFrame :width="1100" :stack-below="640" class="pb-1.5">
+    <ZoomFrame :width="1100" :stack-below="760" class="pb-1.5">
       <MissionTimeline :agents="agents" :events="events" :since="ago(45)" :now="now" />
     </ZoomFrame>
   </div>

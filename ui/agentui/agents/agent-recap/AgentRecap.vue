@@ -279,7 +279,7 @@ const activeEvent = computed(() => valid.value.find(x => x.e.id === active.value
           </span>
           <span class="grid h-[18px] min-w-5 place-items-center rounded-md bg-[var(--rca-count)] px-[5px] text-[11px] font-medium text-[var(--rca-text)] tabular-nums">{{ lane.all.length }}</span>
         </h4>
-        <ul class="m-0 grid list-none content-start gap-1 p-0" :style="{ minHeight: `${limit * 90 + (limit - 1) * 4}px` }">
+        <ul class="m-0 grid list-none content-start gap-1 p-0 @min-[640px]:min-h-(--rca-lane-h)" :style="{ '--rca-lane-h': `${limit * 90 + (limit - 1) * 4}px` }">
           <li
             v-for="{ e, t } in lane.cards"
             :key="e.id"

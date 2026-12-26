@@ -26,3 +26,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 - Only 0:06–2:35 of the run was compared frame by frame; the overrun and finished states (3:00 on) were checked on screenshot pairs, and whether the original moves bars in steps was not checked.
 - The dependency lines (`deps`) are our own; the original demo doesn't show them.
 - The narrow layout (< 560 px) and hover dimming of related steps were not compared.
+
+Responsive review (Dec 2026): narrow axes label every n-th tick so the labels stay about 44px apart. This may deviate from the original on tablets and phones.

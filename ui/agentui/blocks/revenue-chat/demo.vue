@@ -30,7 +30,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="frame" class="py-3 min-[641px]:p-6" @pointerdown="touch" @focusin="touch">
+  <div ref="frame" class="p-3 min-[641px]:p-6" @pointerdown="touch" @focusin="touch">
     <!-- Laid out at 880 × 760 and zoomed to the preview; narrow previews show the chat at full size -->
     <ZoomFrame :width="WIDTH" :stack-below="560">
       <div class="rcd">

@@ -233,7 +233,7 @@ const list = computed(() => slots(page.value, count.value, sib.value))
 .pgnc *, .pgnc *::before, .pgnc *::after { box-sizing: border-box; }
 .pgnc .iconify { display: block; flex: none; }
 
-.pgnc__info { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.pgnc__info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; }
 .pgnc__range { color: var(--pgnc-text); }
 .pgnc__of { color: var(--pgnc-muted); }
 

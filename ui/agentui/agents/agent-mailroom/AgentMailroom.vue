@@ -403,7 +403,7 @@ const openStatus = computed(() => {
       </div>
 
       <!-- The board -->
-      <div class="grid gap-4 max-sm:grid-cols-1" :style="{ gridTemplateColumns: `repeat(${teamList.length}, minmax(0, 1fr))` }">
+      <div class="grid grid-cols-(--amr-cols) gap-4 max-sm:grid-cols-1" :style="{ '--amr-cols': `repeat(${teamList.length}, minmax(0, 1fr))` }">
         <section
           v-for="(team, i) in teamList"
           :key="team.id"

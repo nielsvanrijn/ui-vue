@@ -38,3 +38,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 ## Open points
 
 None known.
+
+Responsive review (Dec 2026): the cards stack below 780px instead of 620px, so tablet widths (up to the 860px tablet tier) no longer truncate the agent names. This may deviate from the original on tablets and phones.

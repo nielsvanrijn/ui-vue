@@ -30,4 +30,4 @@ Narrow widths (390, 768 and 1024, stepping around each breakpoint) were compared
 
 ## Open points
 
-None known.
+- Deviates from the original on phones: at 600px and below each key figure's bars move under the figure, since two cards a row left no room for it and the values broke across lines.

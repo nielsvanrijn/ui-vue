@@ -59,7 +59,7 @@ export function place(nodes: GraphNode[], links: [string, string][], w: number, 
 
   // The other agents round the lead, clockwise from the top right
   const agents = nodes.filter(n => n.kind === 'agent' && n !== lead)
-  const rx = (narrow ? 0.27 : 0.127) * w * Math.SQRT2
+  const rx = (narrow ? 0.2 : 0.127) * w * Math.SQRT2
   const ry = (narrow ? 0.2 : 0.1463) * h * Math.SQRT2
   agents.forEach((a, i) => {
     const angle = -Math.PI / 4 + (i * Math.PI * 2) / agents.length
@@ -105,6 +105,19 @@ export function place(nodes: GraphNode[], links: [string, string][], w: number, 
   }
   for (const n of outer) {
     if (n.at) out.set(n.id, { node: n, x: r1(n.at.x * w), y: r1(n.at.y * h), size: 34 * s, ring: 'outer' })
+  }
+  // Narrow: pinned spots can land on an agent's name, so such nodes step above or below it
+  if (narrow) {
+    const agentsPlaced = [...out.values()].filter(p => p.ring !== 'outer')
+    for (const p of out.values()) {
+      if (p.ring !== 'outer') continue
+      for (const q of agentsPlaced) {
+        const top = q.y - q.size / 2
+        const bottom = q.y + q.size / 2 + 20
+        if (Math.abs(p.x - q.x) < 62 && p.y + 30 > top && p.y - 14 < bottom)
+          p.y = Math.min(Math.max(p.y < q.y ? top - 40 : bottom + 26, 24), h - 34)
+      }
+    }
   }
   return out
 }

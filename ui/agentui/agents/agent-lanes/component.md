@@ -52,6 +52,14 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 
 The names column is 48px under a 520px card, as on the original; `nameWidth` sets the wide one (168px by default).
 
+## Narrow tracks
+
+Deviates from the original on phones and tablets. Below a 500px track (the 1440 previews stay above it and are unchanged):
+- Titles that don't fit end in "…", and the block gets the full title as a native tooltip.
+- A title that doesn't fit its block moves next to it, in the dim text colour, when the gap before the next block (or the track end) fits the whole title. Waiting blocks keep theirs inside.
+- The "Needs you" flag on a waiting block shrinks to its warning icon, and the label stays for screen readers. The block reserves room for the icon, so the title no longer runs under it.
+- Under a 360px card the "Last 30m" pill hides, so the header counts don't get clipped.
+
 ## Open points
 
 None known.

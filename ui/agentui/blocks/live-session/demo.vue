@@ -194,7 +194,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="px-6 py-10">
     <!-- Laid out at 1016px and zoomed to the preview, like the original; narrow previews keep the stacked layout at full size -->
-    <ZoomFrame :width="1016" :stack-below="640" class="pb-1.5">
+    <ZoomFrame :width="1016" :stack-below="760" class="pb-1.5">
       <LiveSession
         :key="loop"
         class="lsd"

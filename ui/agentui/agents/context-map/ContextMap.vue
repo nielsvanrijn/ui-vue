@@ -539,7 +539,7 @@ const afterTotal = computed(() => props.blocks.reduce((n, b) => n + b.tokens, 0)
       </Transition>
     </div>
 
-    <div class="relative h-[26px] overflow-hidden text-[12px] leading-4" aria-live="polite">
+    <div class="cmpc-foot relative h-[26px] overflow-hidden text-[12px] leading-4" aria-live="polite">
       <Transition name="cmpc-line">
         <p v-if="summary" key="s" class="cmpc-line text-(--ui-cmpc-dim) tabular-nums">
           <b class="font-medium text-(--ui-cmpc-strong)">{{ kTokens(summary.from) }} → {{ kTokens(afterTotal) }}</b>
@@ -846,6 +846,10 @@ const afterTotal = computed(() => props.blocks.reduce((n, b) => n + b.tokens, 0)
 @keyframes cmpc-fade { from { opacity: 0; transform: scale(0.96); } }
 @container (max-width: 480px) {
   .cmpc-area { height: 200px; }
+  /* The footer line wraps instead of running out of the card */
+  .cmpc-foot { height: auto; min-height: 26px; }
+  .cmpc-line { position: relative; inset: auto; padding-top: 10px; flex-wrap: wrap; white-space: normal; }
+  .cmpc-line-leave-active { position: absolute; inset: 0 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cmpc *, .cmpc-roll-enter-active, .cmpc-roll-leave-active, .cmpc-line-enter-active, .cmpc-line-leave-active { transition: none !important; animation: none !important; }

@@ -15,4 +15,5 @@ The default preview (brand, `modern`, leading, `md` and `lg`) matches: mean diff
 
 - The arrow is `i-lucide-arrow-right` instead of Untitled's ArrowRight (their icon package is not MIT); the glyphs are near identical.
 - Only the default preview was compared; `light`, trailing and the other colours follow the same class rules but were not shot.
+- Deviates from the original on phones: the group is capped at its container's width, so a long message wraps inside the pill instead of running out of the preview; the badge stays on one line.
 - As in the original the group is a `div` with a pointer cursor; wrap it in a link or button for navigation.

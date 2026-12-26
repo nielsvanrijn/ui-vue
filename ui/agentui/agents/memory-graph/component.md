@@ -63,3 +63,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 - The glow is a blurred linear band; the original's is lumpier and organic (own drawing).
 - Whether memories removed at the end of the loop fade out was not measured; ours drops them at once.
 - Hover styling, the details popover, the Add panel, the "+N more" spots and the stacked layout below 640 px were not compared.
+
+Responsive review (Dec 2026): tablet and phone previews size to the content instead of a fixed 1200px. This may deviate from the original on tablets and phones.

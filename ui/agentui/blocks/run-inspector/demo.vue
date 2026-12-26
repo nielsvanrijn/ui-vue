@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
 .rid { container-type: inline-size; }
 .rid__box { height: var(--rid-h); }
 .rid__canvas { width: var(--rid-w); min-height: 720px; transform-origin: top left; transform: scale(var(--rid-s)); }
-@container (width < 640px) {
+@container (width < 760px) {
   .rid__box { height: auto; }
   .rid__canvas { width: auto; min-height: 0; transform: none; }
 }

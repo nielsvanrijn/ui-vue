@@ -58,3 +58,5 @@ Two limits:
 ## Open points
 
 - The check and "column store" icons are the closest Lucide icons, with a slightly thinner stroke than the original's own glyphs (deliberate).
+
+Responsive review (Dec 2026): below 540px the question gets its own line instead of shrinking to "Which …". This may deviate from the original on tablets and phones.

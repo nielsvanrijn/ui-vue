@@ -16,6 +16,10 @@ let observer: ResizeObserver | undefined
 // Menus, popovers, tooltips and modals of the screen teleport into the canvas, so they scale with it
 provide(portalTargetInjectionKey, computed(() => portal.value ?? 'body'))
 
+// A screen's ScreenStateBar shows the exit button in its own row, so it covers no screen content
+const hasBar = ref(false)
+provide('ui-vue:screen-full', { full, hasBar, exit: () => (full.value = false) })
+
 const canvasStyle = computed(() => full.value
   ? { width: '100%', height: '100%' }
   : { width: `${W}px`, height: `${H}px`, transform: `scale(${scale.value})` })
@@ -71,15 +75,15 @@ watch(full, (v) => {
         <slot />
         <!-- Above the screen's own z-indexed layers; only its teleported children take pointer events -->
         <div ref="portal" class="pointer-events-none absolute inset-0 z-[100] *:pointer-events-auto" />
-        <!-- Top centre: demos keep their state switches in a bar at the bottom -->
+        <!-- Screens without a state bar: a small corner button -->
         <UButton
-          v-if="full"
+          v-if="full && !hasBar"
           icon="i-lucide-minimize-2"
           aria-label="Exit full screen"
           color="neutral"
           variant="soft"
           size="xs"
-          class="fixed top-2.5 left-1/2 z-[61] -translate-x-1/2"
+          class="fixed top-2.5 right-2.5 z-[61]"
           @click="full = false"
         />
       </div>

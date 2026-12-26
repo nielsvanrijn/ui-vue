@@ -665,6 +665,7 @@ defineExpose({ send, discard, undo })
 }
 @container (max-width: 380px) {
   .edc__record { padding: 12px 14px; }
+  .edc__meta { flex-wrap: wrap; row-gap: 6px; }
   .edc__meta, .edc__tune, .edc__receipt, .edc__foot { padding-left: 14px; }
   .edc__body { padding-left: 14px; padding-right: 14px; }
   .edc[data-phase="draft"] .edc__agent, .edc[data-phase="sending"] .edc__agent { display: none; }

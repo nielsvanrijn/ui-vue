@@ -137,7 +137,7 @@ onBeforeUnmount(() => clearTimeout(timer))
           </li>
         </ul>
       </ContextMenu>
-      <p class="cmd-foot m-0 px-4 text-xs/10 text-(--cmd-dim)">
+      <p class="cmd-foot m-0 px-4 py-2.5 text-xs/5 text-(--cmd-dim)">
         Right-click a file or the space below – or Shift F10 on a file
       </p>
     </section>

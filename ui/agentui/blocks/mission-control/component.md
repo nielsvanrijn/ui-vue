@@ -45,3 +45,4 @@ Narrow widths (390, 768 and 1024px viewports) compared with the original in dark
 ## Open points
 
 - Nested sub-agents at narrow widths (none in the demo) hang 24px further in with the same lines; not compared with the original.
+- Deviates from the original on tablets: below a 760px preview the block stacks at full size instead of zooming the desktop layout down to unreadable 6–7px text.

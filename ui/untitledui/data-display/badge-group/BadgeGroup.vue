@@ -57,7 +57,7 @@ const rootClass = computed(() => {
   const look = modern.value
     ? 'rounded-[10px] bg-default text-toned shadow-xs ring-accented hover:bg-muted'
     : ['rounded-full', light[props.color].root]
-  return ['inline-flex w-max cursor-pointer items-center font-medium ring-1 ring-inset transition duration-100 ease-linear', text, pad, look]
+  return ['inline-flex w-max max-w-full cursor-pointer items-center font-medium ring-1 ring-inset transition duration-100 ease-linear', text, pad, look]
 })
 
 const addonClass = computed(() => {
@@ -74,7 +74,7 @@ const addonClass = computed(() => {
   const look = modern.value
     ? 'rounded-md bg-default shadow-xs ring-accented'
     : ['rounded-full bg-default text-current', light[props.color].addon]
-  return ['inline-flex items-center py-0.5 ring-1 ring-inset', pad, look]
+  return ['inline-flex shrink-0 items-center py-0.5 whitespace-nowrap ring-1 ring-inset', pad, look]
 })
 
 const dotClass = computed(() => [

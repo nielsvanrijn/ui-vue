@@ -56,7 +56,8 @@ const firstIds = new Set(props.messages.filter(m => m.author.assistant).map(m =>
 const open = ref(new Set<string>())
 const draft = ref('')
 const thinking = ref(false)
-const now = ref(Date.now())
+// Relative times need the client's clock, so they render after mount (server and client agree)
+const now = ref<number | null>(null)
 const scroller = ref<HTMLElement>()
 const morph = ref<HTMLElement>()
 
@@ -141,7 +142,7 @@ const isCommand = (t: string) => /^\/edit\b/i.test(t.trim())
           <div class="ctc__meta">
             <ThreadAvatar :author="m.author" />
             <span class="ctc__name" :title="m.author.name" dir="auto">{{ m.author.name }}</span>
-            <time class="ctc__time" :datetime="new Date(m.createdAt).toISOString()">{{ ago(+m.createdAt, now) }}</time>
+            <time class="ctc__time" :datetime="now == null ? undefined : new Date(m.createdAt).toISOString()">{{ now == null ? '' : ago(+m.createdAt, now) }}</time>
           </div>
           <p v-if="m.text" class="ctc__text" dir="auto">
             <template v-if="isCommand(m.text)">

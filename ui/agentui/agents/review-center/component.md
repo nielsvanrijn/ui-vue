@@ -41,3 +41,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 - The queue row leaving after a decision (dim, check badge, collapse) runs slightly faster than the original.
 - The editor's focused-textarea style can't be seen on the original (its demo never focuses it).
 - Light mode was checked on one static frame (Redline); the edit and code states were not.
+
+Responsive review (Dec 2026): below 420px the action buttons drop their key hints so Approve fits its button. This may deviate from the original on tablets and phones.

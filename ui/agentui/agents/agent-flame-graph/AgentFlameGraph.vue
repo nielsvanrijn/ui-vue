@@ -360,7 +360,7 @@ const searchId = useId()
             </button>
           </li>
         </ol>
-        <span class="afg-hint truncate text-xs leading-4" role="status">
+        <span class="afg-hint truncate text-xs leading-4" :class="!share && '@max-[520px]:hidden'" role="status">
           <template v-if="share">{{ share.count }} {{ share.count === 1 ? 'match' : 'matches' }} · {{ share.pct }}% of {{ zoom === root ? 'the run' : zoom.name }}</template>
           <template v-else-if="path.length === 1">Click a block to zoom in</template>
         </span>

@@ -102,11 +102,11 @@ onBeforeUnmount(clear)
 </script>
 
 <template>
-  <div class="flex justify-center">
-    <!-- The original's preview shows the card at 110% -->
+  <div class="@container flex justify-center">
+    <!-- The original's preview shows the card at 110%; where that no longer fits, at 100% -->
     <div class="w-full max-w-115">
       <AgentSteering
-        class="[zoom:1.1]"
+        class="@min-[506px]:[zoom:1.1]"
         title="Migrate users table"
         agent="Opus 5.5"
         :steps="steps"

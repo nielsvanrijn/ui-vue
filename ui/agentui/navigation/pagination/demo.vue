@@ -40,7 +40,7 @@ watch([page, pageSize], () => list.value?.scrollTo({ top: 0 }))
 </script>
 
 <template>
-  <div class="grid w-full place-content-center px-6 py-10" style="grid-template-columns: minmax(0, 640px)">
+  <div class="grid w-full place-content-center px-[clamp(0px,(100%-640px)/2,24px)] py-10" style="grid-template-columns: minmax(0, 640px)">
     <section class="pgnd" aria-label="Runs">
       <header class="pgnd__head">
         <span class="pgnd__title">Runs</span>

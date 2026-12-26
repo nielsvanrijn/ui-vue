@@ -23,3 +23,4 @@ Narrow widths (390, 768 and 1024px viewports) compared with the original in dark
 - The demo's totals differ from the original's (51k vs 100k tokens, 7 vs 5 model calls, 15 vs 14 tool calls); the cost matches.
 - With a call open on a card of more than five calls, ours keeps "+N more" where the original shows the next row.
 - `AgentTree` could not be reused (fixed card height, no per-node slot, no supervisor); see the report.
+- Deviates from the original on tablets: below a 760px preview the block stacks at full size instead of zooming the desktop layout down to unreadable 6–7px text.

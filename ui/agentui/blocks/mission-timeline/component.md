@@ -24,3 +24,4 @@ Narrow widths (390, 768 and 1024px viewports) compared with the original in dark
 
 - `AgentLanes` draws its own lane separators. Its names column is 196px here, as in the original, so names next to "Needs you" no longer truncate.
 - The curve's shape is an approximation (a smooth max of per-event peaks).
+- Deviates from the original on tablets: below a 760px preview the block stacks at full size instead of zooming the desktop layout down to unreadable 6–7px text.

@@ -217,7 +217,8 @@ onMounted(() => {
   const el = root.value
   if (!el) return
   const layout = () => {
-    stacked.value = el.clientWidth < 620
+    // Narrower than this the three agent headers truncate their names
+    stacked.value = el.clientWidth < 780
     nextTick(measure)
   }
   layout()

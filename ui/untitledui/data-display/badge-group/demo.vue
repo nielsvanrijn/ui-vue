@@ -3,7 +3,7 @@ import BadgeGroup from './BadgeGroup.vue'
 </script>
 
 <template>
-  <div class="mx-auto flex w-max flex-col items-start gap-4">
+  <div class="mx-auto flex w-max max-w-full flex-col items-start gap-4">
     <BadgeGroup addon-text="New feature" color="brand" theme="modern" size="md">
       We've just released a new feature
     </BadgeGroup>

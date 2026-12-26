@@ -478,8 +478,8 @@ const ids = { gray: `${uid}-gray`, sel: `${uid}-sel`, hatch: `${uid}-hatch`, ove
     class="rlp relative w-full overflow-visible rounded-[10px] text-[13px]"
     :data-glide="glide ? '' : undefined"
   >
-    <header class="flex items-start justify-between gap-3 px-4 pt-4">
-      <div class="min-w-0">
+    <header class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 pt-4">
+      <div class="min-w-0 grow basis-[200px]">
         <h3 class="m-0 text-[15px] font-medium leading-6 rlp-text">
           {{ title }}
         </h3>
@@ -551,7 +551,7 @@ const ids = { gray: `${uid}-gray`, sel: `${uid}-sel`, hatch: `${uid}-hatch`, ove
       <div class="rlp-cols h-[26px]" aria-hidden="true">
         <span />
         <div class="relative">
-          <span v-for="(h, i) in hours" :key="i" class="rlp-hour" :style="{ left: `${h.left}%`, transform: i ? 'translateX(-50%)' : undefined }">{{ h.text }}</span>
+          <span v-for="(h, i) in hours" :key="i" class="rlp-hour" :class="{ 'rlp-hour--odd': i % 2 === 1 }" :style="{ left: `${h.left}%`, transform: i ? 'translateX(-50%)' : undefined }">{{ h.text }}</span>
         </div>
       </div>
 
@@ -967,6 +967,7 @@ const ids = { gray: `${uid}-gray`, sel: `${uid}-sel`, hatch: `${uid}-hatch`, ove
   .rlp-track { height: 30px; }
   .rlp-bar { top: 7px; }
   .rlp-actions { top: -22px; }
+  .rlp-hour--odd { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

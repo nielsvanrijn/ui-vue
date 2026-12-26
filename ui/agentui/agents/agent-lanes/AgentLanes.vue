@@ -91,6 +91,9 @@ watch(() => props.tasks, () => (local.value = {}))
 const LANE_H = 48
 const MIN_W = 16
 const FADE = 40
+// Below this track width (also the container query in the styles) titles end in "…" and the flag shrinks to its icon
+const NARROW = 500
+const CHAR_W = 7
 
 const track = ref<HTMLElement>()
 const width = ref(0)
@@ -123,6 +126,27 @@ const lanes = computed(() => props.agents.map((a) => {
   const waiting = mine.some(t => t.status === 'waiting')
   return { agent: a, tasks: mine.filter(t => !place(t).gone), tag: waiting ? 'needs' : busy ? null : 'idle' }
 }))
+const compact = computed(() => width.value > 0 && width.value < NARROW)
+// On narrow tracks a title that doesn't fit its block moves next to it when there is room before the next block
+const outside = computed(() => {
+  const room = new Map<string, number>()
+  if (!compact.value || !placed.value) return room
+  const px = (p: number) => (p * width.value) / 100
+  for (const lane of lanes.value) {
+    const list = [...lane.tasks].sort((a, b) => a.start - b.start)
+    list.forEach((t, i) => {
+      if (t.status === 'waiting') return
+      const p = place(t)
+      const need = t.title.length * CHAR_W
+      const inner = Math.max(MIN_W, px(p.width)) - 16 - (t.tools?.length ? Math.min(3, t.tools.length) * 16 + 2 : 0)
+      if (inner >= need) return
+      const next = list[i + 1]
+      const free = px((next ? place(next).left : 100) - (p.left + p.width)) - 12
+      if (free >= need) room.set(t.id, Math.min(free, need + 16))
+    })
+  }
+  return room
+})
 const running = computed(() => all.value.filter(t => t.status === 'running' && !t.end).length)
 const needs = computed(() => all.value.filter(t => t.status === 'waiting').length)
 
@@ -213,7 +237,7 @@ function label(a: LaneAgent, t: LaneTask) {
         <span v-if="running || showZeroRunning" class="aln-dim aln-dot inline-flex items-center gap-1.5 whitespace-nowrap">{{ running }} running</span>
         <span v-if="needs" class="aln-warn aln-dot aln-dot-pulse inline-flex items-center gap-1.5 whitespace-nowrap">{{ needs }} {{ needs === 1 ? 'needs' : 'need' }} you</span>
       </span>
-      <span class="aln-pill shrink-0 rounded-md px-2 py-0.5 text-xs leading-4 font-medium">Last {{ Math.round(span / MIN) }}m</span>
+      <span class="aln-pill shrink-0 rounded-md px-2 py-0.5 text-xs leading-4 font-medium @max-[360px]:hidden">Last {{ Math.round(span / MIN) }}m</span>
     </header>
 
     <div class="aln-body grid grid-cols-[var(--aln-names)_1fr] pt-[26px] pr-4 pb-3 @max-[520px]:grid-cols-[48px_1fr]" :style="{ '--aln-names': `${nameWidth}px` }">
@@ -279,6 +303,7 @@ function label(a: LaneAgent, t: LaneTask) {
                 :data-live="!t.end && t.status === 'running' ? '' : undefined"
                 :style="fade(t)"
                 :aria-label="label(lane.agent, t)"
+                :title="compact ? t.title : undefined"
                 :aria-expanded="openId === t.id"
                 :aria-haspopup="t.status === 'waiting' ? 'dialog' : undefined"
                 @click="toggle(t)"
@@ -286,10 +311,16 @@ function label(a: LaneAgent, t: LaneTask) {
                 <span v-if="t.tools?.length" class="aln-tools flex shrink-0 gap-1">
                   <UIcon v-for="(tool, i) in t.tools.slice(0, 3)" :key="i" :name="toolOf(tool).icon" class="size-3 shrink-0" :style="toolOf(tool).color ? { color: toolOf(tool).color } : undefined" />
                 </span>
-                <span class="min-w-0 overflow-hidden">{{ t.title }}</span>
+                <span v-if="!outside.has(t.id)" class="aln-title min-w-0 overflow-hidden">{{ t.title }}</span>
               </button>
+              <span
+                v-if="outside.has(t.id)"
+                class="aln-dim pointer-events-none absolute top-1/2 left-full ms-1.5 -translate-y-1/2 truncate text-xs leading-4 font-medium whitespace-nowrap"
+                :style="{ maxWidth: `${outside.get(t.id)}px` }"
+                aria-hidden="true"
+              >{{ t.title }}</span>
               <span v-if="t.status === 'waiting'" class="aln-flag aln-warn pointer-events-none absolute top-1/2 right-1 flex h-[18px] -translate-y-1/2 items-center gap-1 rounded px-1.5 text-[11px] leading-[18px] font-medium">
-                <svg viewBox="0 0 12 12" class="size-3" fill="currentColor" aria-hidden="true"><path d="M6 1.8 10.8 10H1.2Z" /></svg>Needs you
+                <svg viewBox="0 0 12 12" class="size-3" fill="currentColor" aria-hidden="true"><path d="M6 1.8 10.8 10H1.2Z" /></svg><span class="aln-flag-text">Needs you</span>
               </span>
 
               <div
@@ -424,6 +455,19 @@ function label(a: LaneAgent, t: LaneTask) {
 }
 .aln-tick { border-left: 1px dashed var(--aln-line); }
 .aln-clip { overflow-x: clip; container-type: inline-size; }
+@container (max-width: 499px) {
+  .aln-title { text-overflow: ellipsis; }
+  .aln-block[data-status="waiting"] { padding-right: 28px; }
+  .aln-flag { width: 20px; padding: 0; justify-content: center; }
+  .aln-flag-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 /* The card's width, fixed here before the track becomes the nearest container */
 @property --aln-cw { syntax: "<length>"; inherits: true; initial-value: 0px; }
 .aln-body { --aln-cw: 100cqw; }

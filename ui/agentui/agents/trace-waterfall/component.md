@@ -43,3 +43,5 @@ Trace Waterfall now looks frame-identical to the original in dark mode, and the 
 **Icon strokes:** the row chevron at 1.8 and the demo's search icon at 2.2, as measured on the original.
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
+
+Responsive review (Dec 2026): the stacked row layout starts at 640px instead of 560px, so the chips after each bar are no longer clipped at tablet widths. This may deviate from the original on tablets and phones.

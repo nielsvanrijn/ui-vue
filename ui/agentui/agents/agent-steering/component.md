@@ -40,3 +40,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 ## Open points
 
 None known.
+
+Responsive review (Dec 2026): the 110% zoom applies only where it fits (506px and wider), so the card no longer runs out of the preview on phones. This may deviate from the original on tablets and phones.

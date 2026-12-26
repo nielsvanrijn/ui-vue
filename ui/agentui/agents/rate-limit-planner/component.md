@@ -41,3 +41,5 @@ Narrow widths (390 and 700px viewports, as well as 768px) compared with the orig
 - The "Spread out" icon is a custom wave in the original; ours is `i-lucide-chart-spline`.
 - Keyboard drag and the "Spread out" result were not frame-compared.
 - Only the 804 px stage width was checked; narrow container layouts were not compared.
+
+Responsive review (Dec 2026): the header badge and button wrap below the title, and below 560px only every other hour is labelled. This may deviate from the original on tablets and phones.

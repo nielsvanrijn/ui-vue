@@ -40,3 +40,4 @@ Narrow widths (390, 768 and 1024px viewports) compared with the original in dark
 ## Open points
 
 - The context card's 310px padding is set from here; it belongs in Context Window itself (the original has it there).
+- Deviates from the original on tablets: below a 760px preview the block stacks at full size instead of zooming the desktop layout down to unreadable 6–7px text.

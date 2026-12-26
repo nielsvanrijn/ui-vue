@@ -233,15 +233,16 @@ function votesLabel(n: number) {
     :data-state="state"
     :aria-labelledby="titleId"
   >
-    <header class="flex items-center gap-2 px-4 pt-3 leading-6">
+    <header class="flex flex-wrap items-center gap-x-2 px-4 pt-3 leading-6">
       <h3 :id="titleId" class="acn-fg m-0 shrink-0 text-[13px] leading-6 font-medium">
         {{ title }}
       </h3>
-      <span v-if="question" class="acn-dim min-w-0 flex-1 truncate" :title="question">{{ question }}</span>
+      <!-- Narrow: the question gets its own line instead of shrinking to its first word -->
+      <span v-if="question" class="acn-dim min-w-0 flex-1 truncate @max-[540px]:order-last @max-[540px]:basis-full @max-[540px]:whitespace-normal" :title="question">{{ question }}</span>
       <span v-else class="flex-1" />
       <span class="sr-only" role="status" aria-live="polite">{{ announce }}</span>
       <span
-        class="acn-pill flex h-5 shrink-0 overflow-hidden text-xs leading-5"
+        class="acn-pill flex h-5 shrink-0 overflow-hidden text-xs leading-5 @max-[540px]:ms-auto"
         :style="pillW ? { width: `${pillW}px` } : undefined"
         aria-hidden="true"
       >

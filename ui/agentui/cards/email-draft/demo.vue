@@ -3,8 +3,8 @@ import EmailDraft from './EmailDraft.vue'
 </script>
 
 <template>
-  <div class="flex w-full justify-center px-4 py-20">
+  <div class="@container flex w-full justify-center px-[clamp(0px,(100%-520px)/2,16px)] py-20">
     <!-- The original preview shows the card slightly enlarged (480px → 520px) -->
-    <EmailDraft style="zoom: 1.0834" />
+    <EmailDraft class="[zoom:1.0834] @max-[440px]:[zoom:1]" />
   </div>
 </template>

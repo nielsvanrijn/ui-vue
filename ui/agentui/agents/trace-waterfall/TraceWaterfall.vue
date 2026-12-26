@@ -832,7 +832,8 @@ onBeforeUnmount(() => {
 @keyframes trwc-sweep { to { background-position: calc(100% + 60px) 0; } }
 @keyframes trwc-glow { from { opacity: 0.45; } to { opacity: 1; } }
 
-@container (max-width: 560px) {
+/* Also tablet widths, where the chips after each bar no longer fit the lane */
+@container (max-width: 640px) {
   .trwc-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
   .trwc-stat:nth-child(4) { padding-left: 22px; border-left: 0; }
   .trwc-axis { left: 10px; }
