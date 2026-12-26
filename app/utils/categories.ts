@@ -15,6 +15,7 @@ const ICONS: Record<string, string> = {
   'Navigation': 'i-lucide-compass',
   'Screens': 'i-lucide-monitor',
   'Text': 'i-lucide-type',
+  'Variants': 'i-lucide-git-compare-arrows',
 }
 
 export function categoryIcon(name: string) {
