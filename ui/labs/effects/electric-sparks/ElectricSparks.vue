@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useSparks, type SparksOrigin } from './useSparks'
+import { useSparks, type SparksBurst, type SparksOrigin } from './useSparks'
 
 const props = withDefaults(defineProps<{
   /** Fires a burst whenever this value changes, e.g. the value bound to the child's v-model */
@@ -13,8 +13,6 @@ const props = withDefaults(defineProps<{
   spread?: number
   /** Selector inside the slot whose outline carries the effect; defaults to the first element */
   target?: string
-  /** Play a short crackle (only after the user has interacted with the page) */
-  sound?: boolean
   disabled?: boolean
 }>(), {
   triggerOn: undefined,
@@ -22,7 +20,6 @@ const props = withDefaults(defineProps<{
   intensity: 1,
   spread: 56,
   target: undefined,
-  sound: false,
   disabled: false,
 })
 
@@ -41,7 +38,6 @@ function targetEl() {
 const { trigger: fire, active } = useSparks(canvas, targetEl, computed(() => ({
   color: props.color,
   intensity: props.intensity,
-  sound: props.sound,
 })))
 
 // Where the last press landed, so a v-model change bursts from under the pointer
@@ -50,10 +46,10 @@ function onPointerDown(e: PointerEvent) {
   press = { x: e.clientX, y: e.clientY, at: performance.now() }
 }
 
-function trigger(origin?: SparksOrigin) {
+function trigger(origin?: SparksOrigin, burst?: SparksBurst) {
   if (props.disabled) return
   const recent = press && performance.now() - press.at < 800 ? press : undefined
-  fire(origin ?? recent)
+  fire(origin ?? recent, burst)
 }
 
 watch(() => props.triggerOn, () => trigger())
