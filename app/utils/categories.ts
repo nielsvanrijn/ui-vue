@@ -6,6 +6,7 @@ const ICONS: Record<string, string> = {
   'Charts': 'i-lucide-chart-pie',
   'Chat': 'i-lucide-messages-square',
   'Data display': 'i-lucide-chart-column',
+  'Effects': 'i-lucide-zap',
   'Feedback': 'i-lucide-bell',
   'Foundations': 'i-lucide-layers',
   'Illustrations': 'i-lucide-shapes',
