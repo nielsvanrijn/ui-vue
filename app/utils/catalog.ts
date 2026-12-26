@@ -103,3 +103,10 @@ export function treeOf(collection: string): CategoryTree[] {
       }
     })
 }
+
+/** The collection's items in sidebar order, for previous and next links */
+export function orderOf(collection: string): CatalogEntry[] {
+  return treeOf(collection).flatMap(cat => [...cat.groups.flatMap(g => g.entries), ...cat.entries])
+}
+
+export const categoryAnchor = (name: string) => name.toLowerCase().replace(/\W+/g, '-')

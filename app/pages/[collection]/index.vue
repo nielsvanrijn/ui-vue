@@ -8,7 +8,7 @@ if (!collection.value) {
 
 const categories = computed(() => (collection.value ? treeOf(collection.value.id) : []))
 const progress = computed(() => collection.value && progressOf(collection.value.id))
-const anchor = (name: string) => name.toLowerCase().replace(/\W+/g, '-')
+const anchor = categoryAnchor
 
 useHead({ title: () => collection.value?.name })
 </script>
