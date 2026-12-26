@@ -48,8 +48,12 @@ export interface CollectionMeta {
   notice?: string
   /** Iconify name for the collection */
   icon?: string
-  /** CSS colour that tints the collection card */
+  /** CSS colour of the folder on the collection card; without it the folder keeps its own blue */
   accent?: string
   /** Category order in the nav; categories left out follow alphabetically */
   categoryOrder?: string[]
+  /** Class that scopes the collection's own theme (its CSS imported in the app) on its pages and stages */
+  theme?: string
+  /** Stage defaults for the collection's items; an item's own `stage` wins */
+  stage?: StageMeta
 }

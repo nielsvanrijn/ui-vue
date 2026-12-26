@@ -13,7 +13,7 @@ A collection of Vue components on Nuxt UI v4, with a Nuxt docs site in `app/`. S
 - Controlled state follows Vue: `defaultOpen` plus `v-model:open` (`open` defaults to `undefined`).
 - Every folder has a `meta.ts` and a `demo.vue`; demos import components relatively.
 
-## Porting
+## Porting agentui
 
 - The `ui/agentui/` collection is an unofficial remake of affectUI (https://www.affectui.com) by Florian Höller; free items are MIT ports, pro items are rebuilt from the public docs and rendered pages. Naming and linking affectUI for credit is fine; never imply it is official or endorsed, never use its logo. Source details: `CLAUDE.local.md`.
 - Use the **clean** style everywhere: port from the clean variant of each item and compare with the original's default (Clean) preview.
@@ -24,5 +24,14 @@ A collection of Vue components on Nuxt UI v4, with a Nuxt docs site in `app/`. S
 - Icons: use `i-hugeicons-*` where the original draws Hugeicons, otherwise `i-lucide-*`.
 - Pro items: build from the public `.md` docs only, never from scraped or replica code. Set `tier: 'pro'`.
 - Collection code lives in `ui/agentui/`; keep `ui/agentui/LICENSE` as it is.
+
+## Porting untitledui
+
+- `ui/untitledui/` is an unofficial remake of the open-source Untitled UI React repo (https://github.com/untitleduico/react, MIT, © 2025 Untitled UI). Port from that repo only, never from Untitled UI PRO or the paid site's code; compare with the free previews at https://www.untitledui.com/react/components/<name> in dark and light. Credit by name and link is fine; never imply it is official, never use Untitled UI's logo. Keep `ui/untitledui/LICENSE` as it is.
+- Scope: only items without a close Nuxt UI component; the plan and status are in `ui/untitledui/TODO.md` (update the row when an item is done). Each item gets `meta.ts`, `demo.vue` and `component.md` (comparison report), like agentui.
+- Theme: `ui/untitledui/theme.css`, scoped by the class `uui-theme` (set through `theme` in `collection.ts` on the collection's pages and stages). Never copy Untitled's classes verbatim: `text-primary`, `bg-primary`, `border-primary`, `bg-secondary` mean neutral greys there but brand colour in Nuxt UI. Map them with the table in `ui/untitledui/README.md`; their brand solid is `primary-600`. Utility hues for badges and avatars are `var(--uui-<hue>-<shade>)`.
+- Type scale: `text-md` and `text-display-*` exist; where Untitled's `text-xs`/`text-xl` line heights differ from Tailwind's, write them out (`text-xs/4.5`, `text-xl/7.5`).
+- Icons: `@untitledui/icons` is not MIT (its LICENSE forbids redistribution), so use the closest `i-lucide-*` icon; stroke widths through `--icon-stroke` as elsewhere (Untitled's are 2, `sm` featured icons 2.25). Brand marks only as `i-logos-*` / `i-simple-icons-*`.
+- Use the original's markup sizes as they are; pseudo-elements and masks go in the component's `<style>` block with a short prefix.
 
 Run `pnpm typecheck` after changes.

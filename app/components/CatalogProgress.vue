@@ -10,6 +10,8 @@ const all = computed(() => props.progress.all)
 
 const LOOK: Record<string, { icon: string, color: string }> = {
   Components: { icon: 'i-lucide-component', color: 'bg-blue-500' },
+  Foundations: { icon: 'i-lucide-layers', color: 'bg-violet-500' },
+  Assets: { icon: 'i-lucide-image', color: 'bg-amber-500' },
   Blocks: { icon: 'i-lucide-layout-template', color: 'bg-violet-500' },
   Illustrations: { icon: 'i-lucide-shapes', color: 'bg-pink-500' },
   Motion: { icon: 'i-lucide-sparkles', color: 'bg-amber-500' },

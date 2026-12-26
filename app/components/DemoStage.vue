@@ -61,7 +61,7 @@ onBeforeUnmount(() => observer?.disconnect())
        Demos that bleed to the edge put `stage-bleed` on their root. -->
   <div
     ref="stage"
-    class="dst relative isolate grid min-h-(--stage-h-p) overflow-hidden rounded-[18px] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] min-[641px]:min-h-(--stage-h-t) min-[761px]:min-h-(--stage-h)"
+    class="dst relative isolate grid min-h-(--stage-h-p) overflow-hidden rounded-[var(--stage-radius,18px)] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)] min-[641px]:min-h-(--stage-h-t) min-[761px]:min-h-(--stage-h)"
     :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'min-[641px]:h-(--stage-h-t) min-[761px]:h-(--stage-h)']"
     :style="vars"
   >

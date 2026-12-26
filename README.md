@@ -35,6 +35,7 @@ Import [`ui/icons.css`](./ui/icons.css) once after Nuxt UI's CSS: components set
 | Collection | Contents |
 | --- | --- |
 | [`agentui`](./ui/agentui) | Components for agent and AI interfaces, plus general inputs, cards and navigation. An unofficial remake of [affectUI](https://www.affectui.com) by Florian Höller, see the notice below |
+| [`untitledui`](./ui/untitledui) | The distinctive pieces of [Untitled UI React](https://github.com/untitleduico/react) that Nuxt UI lacks: featured icons, patterns, illustrations, badge groups, charts, mockups. Unofficial remake, see the notice below |
 
 The home page lists the collections; `/<collection>` shows one collection's categories and items, and `/<collection>/<slug>` one item.
 
@@ -42,9 +43,11 @@ The home page lists the collections; `/<collection>` shows one collection's cate
 
 `agentui` is an unofficial, AI-made remake ("AI slop remake") of components from [affectUI](https://www.affectui.com) by Florian Höller, rebuilt for Vue and Nuxt UI. It is not affiliated with or endorsed by affectUI. The free components are ported under affectUI's MIT license (© 2026 Florian Höller). If you like these designs, please support the official affectUI.
 
+`untitledui` is an unofficial, AI-made remake of components from the open-source [Untitled UI React](https://github.com/untitleduico/react) repository, rebuilt for Vue and Nuxt UI. It is not affiliated with or endorsed by Untitled UI. It is ported under that repository's MIT license (© 2025 Untitled UI); Untitled UI PRO is not used.
+
 ## License
 
-My own code is MIT, see [`LICENSE`](./LICENSE). `ui/agentui/` also contains ports of MIT-licensed code by Florian Höller; that code stays under its own MIT license, see [`ui/agentui/LICENSE`](./ui/agentui/LICENSE).
+My own code is MIT, see [`LICENSE`](./LICENSE). `ui/agentui/` also contains ports of MIT-licensed code by Florian Höller; that code stays under its own MIT license, see [`ui/agentui/LICENSE`](./ui/agentui/LICENSE). `ui/untitledui/` likewise contains MIT-licensed code by Untitled UI, see [`ui/untitledui/LICENSE`](./ui/untitledui/LICENSE).
 
 ## Demo site
 

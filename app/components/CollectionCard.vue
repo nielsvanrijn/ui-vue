@@ -15,8 +15,9 @@ const percent = (share: number) => `${Math.round(share * 100)}%`
 
 <template>
   <Card as="article" interactive class="clc">
-    <div class="clc-stage" :style="collection.accent ? { '--gfd-folder': collection.accent } : undefined">
-      <GlassFolder :label="`${collection.name} collection`" />
+    <div class="clc-stage">
+      <!-- On the folder itself: its own root sets the default colour -->
+      <GlassFolder :label="`${collection.name} collection`" :style="collection.accent ? { '--gfd-folder': collection.accent } : undefined" />
       <Badge class="absolute start-3 top-3" size="md" :icon="collection.icon">
         {{ total }} items
       </Badge>

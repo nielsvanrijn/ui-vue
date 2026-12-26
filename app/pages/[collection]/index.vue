@@ -14,7 +14,7 @@ useHead({ title: () => collection.value?.name })
 </script>
 
 <template>
-  <UPageBody v-if="collection">
+  <UPageBody v-if="collection" :class="collection.theme">
     <UPageHeader :title="collection.name" :description="collection.description" headline="Collection">
       <template #links>
         <UButton

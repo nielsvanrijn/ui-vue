@@ -6,6 +6,8 @@ if (!entry.value) {
   throw createError({ statusCode: 404, statusMessage: 'Component not found', fatal: true })
 }
 
+const collection = computed(() => entry.value && findCollection(entry.value.collection))
+const stage = computed(() => ({ ...collection.value?.stage, ...entry.value?.stage }))
 const demo = computed(() => entry.value && demoFor(entry.value))
 const { data: files } = await useAsyncData(
   () => `sources:${entry.value?.dir}`,
@@ -24,7 +26,7 @@ useHead({ title: () => entry.value?.name })
 
 <template>
   <!-- The original's doc column: at most 894px, centred in the content column -->
-  <UPageBody v-if="entry" class="mx-auto w-full max-w-[894px]">
+  <UPageBody v-if="entry" class="mx-auto w-full max-w-[894px]" :class="collection?.theme">
     <UPageHeader :title="entry.name" :description="entry.description" :headline="entry.category">
       <template #links>
         <UBadge v-if="entry.tier === 'pro'" label="Own build from the public docs" color="neutral" variant="subtle" />
@@ -36,7 +38,7 @@ useHead({ title: () => entry.value?.name })
         <ScreenStage v-if="entry.category === 'Screens'">
           <component :is="demo" v-if="demo" />
         </ScreenStage>
-        <DemoStage v-else :block="entry.category === 'Blocks'" v-bind="entry.stage">
+        <DemoStage v-else :block="entry.category === 'Blocks'" v-bind="stage">
           <component :is="demo" v-if="demo" />
         </DemoStage>
       </template>

@@ -1,4 +1,5 @@
 import todo from '../../TODO.md?raw'
+import untitleduiTodo from '../../ui/untitledui/TODO.md?raw'
 
 export type ItemStatus = 'done' | 'partial' | 'open' | 'not-planned'
 export type Size = 'S' | 'M' | 'L' | 'XL'
@@ -74,8 +75,8 @@ export function parseTodo(md: string) {
 
 export type CatalogProgress = ReturnType<typeof parseTodo>
 
-/** Progress per collection; TODO.md tracks agentui only */
-const progressByCollection: Record<string, CatalogProgress> = { agentui: parseTodo(todo) }
+/** Progress per collection: agentui in the root TODO.md, others in their own folder */
+const progressByCollection: Record<string, CatalogProgress> = { agentui: parseTodo(todo), untitledui: parseTodo(untitleduiTodo) }
 
 export function progressOf(collection: string): CatalogProgress | undefined {
   return progressByCollection[collection]
