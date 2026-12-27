@@ -56,6 +56,12 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   compatibilityDate: '2026-12-01',
   vite: { plugins: [uiSource(), uiCatalogWatch()] },
+  hooks: {
+    // Every page would otherwise list all 2,300 demo and source chunks as prefetch links
+    'build:manifest'(manifest) {
+      for (const chunk of Object.values(manifest)) chunk.prefetch = false
+    },
+  },
   icon: {
     // Inline SVG, as UIcon renders in plain Vue, so ui/icons.css can set stroke widths
     mode: 'svg',
