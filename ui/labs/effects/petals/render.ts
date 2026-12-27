@@ -4,7 +4,7 @@ import { clamp } from './stage'
 export const MAX_BEDS = 4
 const VEIL_SIZE = 0.75
 
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float;
 uniform vec2 uSize;
 uniform float uDpr, uDark;
@@ -14,7 +14,7 @@ uniform float uRound[${MAX_BEDS}];
 uniform int uBoxes;
 `
 
-const PLACE = `
+export const PLACE = `
 vec4 place(vec3 p) {
   vec2 c = uSize * .5 + (p.xy - uSize * .5) / (1. - clamp(p.z / 620., -1., .6));
   c = c / uSize * 2. - 1.;
@@ -22,7 +22,7 @@ vec4 place(vec3 p) {
 }
 vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }`
 
-const SURROUND = `
+export const SURROUND = `
 out vec4 color;
 vec2 here() { vec2 p = gl_FragCoord.xy / uDpr; return vec2(p.x, uSize.y - p.y); }
 /** Fades out where the canvas ends or a clipping parent would cut it off */
@@ -54,108 +54,8 @@ float shown(vec2 p, float z) { return border(p) * (z < 0. ? 1. - inside(p) : 1.)
 const vec3 KEY = vec3(-.44, -.62, .65);
 const vec3 SUN = vec3(-.36, -.62, -.70);`
 
-const PETAL_VERTEX = `${HEAD}
-layout(location=0) in vec2 at;
-layout(location=1) in vec4 iSpot;
-layout(location=2) in vec4 iTurn;
-layout(location=3) in vec4 iForm;
-layout(location=4) in vec4 iLook;
-out vec3 vNormal, vSpot;
-centroid out vec2 vAt;
-flat out vec4 vLook;
-flat out float vSeed;
-${PLACE}
-// iForm: curl, cup, width, seed. iLook: colour set, kind (1 leaf, 2 petal) plus depth of tone, bareness of the base, alpha
-vec3 surface(float u, float v) {
-  bool leaf = iLook.y < 1.5;
-  float w = leaf ? pow(sin(3.1416 * pow(v, .74)), .8) : pow(v, .52) * (1. - .34 * pow(v, 5.));
-  float x = u * iForm.z * w;
-  float a = abs(u);
-  float y = leaf ? v : v * (1. - .24 * pow(a, 2.2) * v);
-  float c = iForm.x + (iForm.x < 0. ? -.001 : .001);
-  vec3 p = vec3(x, sin(c * y) / c, (1. - cos(c * y)) / c);
-  float wave = leaf ? .025 * sin(v * 19. + iForm.w) * a : .045 * sin(u * 4. + iForm.w) * v * v * a + .03 * sin(v * 6. + u * 2. + iForm.w * 2.) * a;
-  // A rose petal rolls its rim back
-  if (!leaf) wave -= .16 * clamp(1.5 - iForm.x, 0., 1.) * smoothstep(.62, 1., v) * (.6 + .4 * a);
-  p += vec3(0., -sin(c * y), cos(c * y)) * (iForm.y * x * x + wave);
-  p.y -= .5;
-  return p;
-}
-void main() {
-  float e = .02, u = at.x, v = max(at.y, .001);
-  vec3 p = surface(u, v);
-  vec3 du = surface(u + e, v) - surface(u - e, v);
-  vec3 dv = surface(u, v + e) - surface(u, max(v - e, .001));
-  vNormal = turn(iTurn, normalize(cross(du, dv) + vec3(0., 0., 1e-5)));
-  vSpot = iSpot.xyz + turn(iTurn, p * iSpot.w);
-  vAt = vec2(u, v);
-  vLook = iLook;
-  vSeed = iForm.w;
-  gl_Position = place(vSpot);
-}`
-
-const PETAL_FRAGMENT = `${HEAD}${SURROUND}
-in vec3 vNormal, vSpot;
-centroid in vec2 vAt;
-flat in vec4 vLook;
-flat in float vSeed;
-uniform vec3 uPale[${MAX_BEDS}], uBase[${MAX_BEDS}], uDeep[${MAX_BEDS}];
-uniform float uLayer;
-void main() {
-  // Pieces well in front of or behind the focus go to the blurred layers, with a soft hand-over
-  float far = smoothstep(-34., -58., vSpot.z), near = smoothstep(46., 78., vSpot.z);
-  float share = uLayer == 0. ? 1. - max(far, near) : uLayer < 0. ? far : near;
-  float alpha = shown(here(), vSpot.z) * vLook.w * share;
-  if (alpha < .004) discard;
-  int set = int(vLook.x);
-  bool leaf = vLook.y < 1.5;
-  float tone = leaf ? 0. : fract(vLook.y);
-  vec3 pale = uPale[set], base = uBase[set], deep = uDeep[set];
-  vec3 n = normalize(vNormal);
-  float outer = step(n.z, 0.);
-  n *= 1. - 2. * outer;
-  float a = abs(vAt.x), v = vAt.y;
-
-  // Veins fan out from the base and fade where they would be finer than a pixel
-  float f = leaf ? v * 9. - a * 3.6 : vAt.x * (5.5 + sin(vSeed) * .6) + sin(v * 5. + vSeed) * .12;
-  float fine = fwidth(f);
-  float vein = smoothstep(.34, .5, abs(fract(f) - .5)) * smoothstep(.55, .18, fine);
-  float mid = exp(-a * (leaf ? 16. : 9.)) * (leaf ? 1. : smoothstep(.9, .1, v) * .6);
-  vein = max(vein * smoothstep(1., .35, v) * (leaf ? .5 : .75), mid);
-
-  vec3 albedo, through;
-  if (leaf) {
-    vec3 young = mix(vec3(.24, .36, .17), vec3(.40, .52, .22), .5 + .5 * sin(vSeed * 3.));
-    young = mix(young, vec3(.52, .28, .20), .55 * smoothstep(.4, 1., sin(vSeed * 7.)) + .3 * smoothstep(.75, 1., a));
-    albedo = mix(young, young * 1.35, vein * .6) * (1. - .12 * outer);
-    through = vec3(.62, .66, .20);
-  }
-  else {
-    float heart = smoothstep(.62, .0, v);
-    albedo = mix(pale, base, clamp(.30 + .5 * heart + .75 * tone - .22 * smoothstep(.7, 1., v) - .16 * outer + .08 * sin(vSeed * 5.), 0., 1.));
-    albedo = mix(albedo, deep, heart * heart * mix(.45, .15, vLook.z) + vein * .08 + tone * .3);
-    through = mix(base, deep, .25 + .3 * vein + .3 * heart * (1. - vLook.z * .7));
-    through *= 1. + .2 * uDark;
-  }
-  float key = max((dot(n, KEY) + .3) / 1.3, 0.);
-  float sky = .5 - .5 * n.y;
-  float back = pow(max(dot(-n, SUN), 0.), 1.5);
-  float thin = leaf ? .5 : mix(.62, 1., smoothstep(.0, .75, v)) * (1. - .3 * vein);
-  float deepIn = leaf ? 1. : mix(smoothstep(.0, .95, v), 1., vLook.z);
-  vec3 cool = mix(vec3(.80, .82, .95), vec3(.92, .94, 1.04), 1. - uDark);
-  vec3 lit = albedo * (cool * (mix(.46, .32, uDark) + .32 * sky) + vec3(1.06, 1., .93) * key * mix(leaf ? .52 : .40, .62, uDark)) * mix(vec3(1.), deepIn * vec3(1.) + (1. - deepIn) * vec3(.60, .36, .42), leaf ? .6 : .9);
-  lit += through * (back * .4 + mix(.10, .05, uDark)) * thin * mix(.55, 1., deepIn);
-  // A satin sheen, brightest where the surface turns away
-  float rim = pow(1. - n.z, 3.);
-  float gloss = pow(max(dot(n, normalize(KEY + vec3(0., 0., 1.))), 0.), leaf ? 26. : 14.);
-  lit += mix(pale, vec3(1.), .5) * (rim * (.10 + .20 * sky) + gloss * (leaf ? .22 : mix(.03, .10, uDark))) * deepIn;
-  // The cut edge catches the light, which gives the petal its thickness
-  float lip = max(smoothstep(1. - 2.2 * fwidth(vAt.x) , 1., a), smoothstep(1. - 2.2 * fwidth(v), 1., v));
-  lit = mix(lit, lit * .84 + .16 * (outer > .5 ? through : vec3(1.)), lip * (leaf ? .3 : .75));
-  // Distance greys what is far away a little
-  lit = mix(lit, mix(base, vec3(uDark > .5 ? .12 : .95), .55), .3 * smoothstep(0., -90., vSpot.z));
-  color = vec4(clamp(lit, 0., 1.) * tucked(here(), vSpot.z) * alpha, alpha);
-}`
+/** The petal program of an engine: its shape and its colouring, built on the shared GLSL below */
+export interface PetalLook { name: string, vertex: string, fragment: string }
 
 const STRAND_VERTEX = `${HEAD}
 layout(location=0) in vec2 at;
@@ -458,7 +358,7 @@ class Painter {
     return this.loose
   }
 
-  draw(f: Frame, beds: Bed[], pieces: Pieces) {
+  draw(f: Frame, beds: Bed[], pieces: Pieces, look: PetalLook) {
     const gl = this.gl!
     const dpr = Math.min(f.dpr, 2, Math.sqrt(1_600_000 / (f.w * f.h)))
     const w = Math.ceil(f.w * dpr)
@@ -497,7 +397,7 @@ class Painter {
       return true
     }
 
-    const petal = this.program('petal', PETAL_VERTEX, PETAL_FRAGMENT)
+    const petal = this.program(`petal-${look.name}`, look.vertex, look.fragment)
     const petals = this.mesh('petal', 10, 10, 4)
     if (pieces.petals.count) this.fill(petals, pieces.petals)
     gl.enable(gl.BLEND)

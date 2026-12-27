@@ -1,6 +1,6 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import { Air, around, facing, fly, loose, multiply, restPose, rotate, touch, eased, type Loose, type Quat, type Vec } from './air'
-import { Pieces, plainHalo, sharedPainter, type Painter } from './render'
+import { HEAD, MAX_BEDS, PLACE, Pieces, plainHalo, sharedPainter, SURROUND, type Painter, type PetalLook } from './render'
 import { clamp, distance, edgeAt, lerp, nearestEdge, rand, smooth, TAU, usePetalsStage, type Bed, type Engine, type Frame, type PetalsOptions, type Rgb } from './stage'
 
 export type { PetalsBurst, PetalsOptions, PetalsOrigin, PetalsPreset } from './stage'
@@ -10,6 +10,107 @@ const OPEN = 1.5
 const STAY = 5.2
 const CLOSE = 1.1
 const MAX_LOOSE = 260
+const VERTEX = `${HEAD}
+layout(location=0) in vec2 at;
+layout(location=1) in vec4 iSpot;
+layout(location=2) in vec4 iTurn;
+layout(location=3) in vec4 iForm;
+layout(location=4) in vec4 iLook;
+out vec3 vNormal, vSpot;
+centroid out vec2 vAt;
+flat out vec4 vLook;
+flat out float vSeed;
+${PLACE}
+// iForm: curl, cup, width, seed. iLook: colour set, kind, bareness of the base, alpha
+vec3 surface(float u, float v) {
+  bool leaf = iLook.y > .5;
+  float w = leaf ? pow(sin(3.1416 * pow(v, .78)), .9) : pow(v, .6) * (1. - .4 * pow(v, 3.4));
+  float x = u * iForm.z * w;
+  float a = abs(u);
+  float y = leaf ? v : v * (1. - .2 * pow(a, 2.4) * v) - .13 * exp(-a * 5.) * smoothstep(.62, 1., v);
+  float c = iForm.x + (iForm.x < 0. ? -.001 : .001);
+  vec3 p = vec3(x, sin(c * y) / c, (1. - cos(c * y)) / c);
+  float wave = leaf ? .025 * sin(v * 19. + iForm.w) * a : .05 * sin(u * 5. + iForm.w) * v * v * a + .035 * sin(v * 7. + u * 2. + iForm.w * 2.) * a;
+  p += vec3(0., -sin(c * y), cos(c * y)) * (iForm.y * x * x + wave);
+  p.y -= .5;
+  return p;
+}
+void main() {
+  float e = .02, u = at.x, v = max(at.y, .001);
+  vec3 p = surface(u, v);
+  vec3 du = surface(u + e, v) - surface(u - e, v);
+  vec3 dv = surface(u, v + e) - surface(u, max(v - e, .001));
+  vNormal = turn(iTurn, normalize(cross(du, dv) + vec3(0., 0., 1e-5)));
+  vSpot = iSpot.xyz + turn(iTurn, p * iSpot.w);
+  vAt = vec2(u, v);
+  vLook = iLook;
+  vSeed = iForm.w;
+  gl_Position = place(vSpot);
+}`
+
+const FRAGMENT = `${HEAD}${SURROUND}
+in vec3 vNormal, vSpot;
+centroid in vec2 vAt;
+flat in vec4 vLook;
+flat in float vSeed;
+uniform vec3 uPale[${MAX_BEDS}], uBase[${MAX_BEDS}], uDeep[${MAX_BEDS}];
+uniform float uLayer;
+void main() {
+  // Pieces well in front of or behind the focus go to the blurred layers, with a soft hand-over
+  float far = smoothstep(-34., -58., vSpot.z), near = smoothstep(46., 78., vSpot.z);
+  float share = uLayer == 0. ? 1. - max(far, near) : uLayer < 0. ? far : near;
+  float alpha = shown(here(), vSpot.z) * vLook.w * share;
+  if (alpha < .004) discard;
+  int set = int(vLook.x);
+  bool leaf = vLook.y > .5;
+  vec3 pale = uPale[set], base = uBase[set], deep = uDeep[set];
+  vec3 n = normalize(vNormal);
+  float outer = step(n.z, 0.);
+  n *= 1. - 2. * outer;
+  float a = abs(vAt.x), v = vAt.y;
+
+  // Veins fan out from the base and fade where they would be finer than a pixel
+  float f = leaf ? v * 9. - a * 3.6 : vAt.x * (5.5 + sin(vSeed) * .6) + sin(v * 5. + vSeed) * .12;
+  float fine = fwidth(f);
+  float vein = smoothstep(.34, .5, abs(fract(f) - .5)) * smoothstep(.55, .18, fine);
+  float mid = exp(-a * (leaf ? 16. : 9.)) * (leaf ? 1. : smoothstep(.9, .1, v) * .6);
+  vein = max(vein * smoothstep(1., .35, v) * (leaf ? .5 : .75), mid);
+
+  vec3 albedo, through;
+  if (leaf) {
+    vec3 young = mix(vec3(.50, .30, .20), vec3(.42, .50, .22), .55 + .45 * sin(vSeed * 3.));
+    albedo = mix(young, young * 1.35, vein * .6) * (1. - .12 * outer);
+    through = vec3(.62, .66, .20);
+  }
+  else {
+    float heart = smoothstep(.62, .0, v);
+    albedo = mix(pale, base, .16 + .62 * heart + .3 * smoothstep(.55, 1., a) * v + .12 * outer + .1 * sin(vSeed * 5.));
+    albedo = mix(albedo, deep, heart * heart * mix(.55, .22, vLook.z) + vein * .16);
+    through = mix(base, deep, .25 + .3 * vein + .3 * heart * (1. - vLook.z * .7));
+    through *= 1. + .2 * uDark;
+  }
+  float key = max((dot(n, KEY) + .3) / 1.3, 0.);
+  float sky = .5 - .5 * n.y;
+  float back = pow(max(dot(-n, SUN), 0.), 1.5);
+  float thin = leaf ? .5 : mix(.62, 1., smoothstep(.0, .75, v)) * (1. - .3 * vein);
+  float deepIn = mix(smoothstep(-.3, .55, v), 1., vLook.z);
+  vec3 cool = mix(vec3(.80, .82, .95), vec3(.92, .94, 1.04), 1. - uDark);
+  vec3 lit = albedo * (cool * (mix(.46, .32, uDark) + .32 * sky) + vec3(1.06, 1., .93) * key * mix(leaf ? .52 : .40, .62, uDark)) * mix(vec3(1.), deepIn * vec3(1.) + (1. - deepIn) * vec3(.60, .36, .42), leaf ? .6 : .9);
+  lit += through * (back * .4 + mix(.10, .05, uDark)) * thin * mix(.55, 1., deepIn);
+  // A satin sheen, brightest where the surface turns away
+  float rim = pow(1. - n.z, 3.);
+  float gloss = pow(max(dot(n, normalize(KEY + vec3(0., 0., 1.))), 0.), leaf ? 26. : 14.);
+  lit += mix(pale, vec3(1.), .5) * (rim * (.10 + .20 * sky) + gloss * (leaf ? .22 : mix(.03, .10, uDark))) * deepIn;
+  // The cut edge catches the light, which gives the petal its thickness
+  float lip = max(smoothstep(1. - 2.2 * fwidth(vAt.x) , 1., a), smoothstep(1. - 2.2 * fwidth(v), 1., v));
+  lit = mix(lit, lit * .84 + .16 * (outer > .5 ? through : vec3(1.)), lip * (leaf ? .3 : .75));
+  // Distance greys what is far away a little
+  lit = mix(lit, mix(base, vec3(uDark > .5 ? .12 : .95), .55), .3 * smoothstep(0., -90., vSpot.z));
+  color = vec4(clamp(lit, 0., 1.) * tucked(here(), vSpot.z) * alpha, alpha);
+}`
+
+const LOOK: PetalLook = { name: 'blossom', vertex: VERTEX, fragment: FRAGMENT }
+
 /** Shadows on a dark and on a light element */
 const NIGHT: Rgb = { r: 8, g: 6, b: 12 }
 const DAY: Rgb = { r: 140, g: 88, b: 114 }
@@ -422,7 +523,7 @@ function createBlossom(): Engine {
       n = 0
       for (const p of flying) if (sail(p, beds.indexOf(p.bed), f)) flying[n++] = p
       flying.length = n
-      if (painter.ok) painter.draw(f, beds, pieces)
+      if (painter.ok) painter.draw(f, beds, pieces, LOOK)
       else for (const bed of beds) plainHalo(f, bed, bed.alpha * Math.max(0, ...flowers.filter(o => o.bed === bed).map(o => eased(o.grown) * o.left)))
       if (calm) return Infinity
       return moving || (air.speed > 0 && n > 0) ? 0 : Math.max(0.001, due - f.time)
@@ -439,7 +540,7 @@ function createBlossom(): Engine {
 }
 
 /** Cherry blossom: five thin, cupped petals a flower that open round the element, flutter off on a gust and come to rest on its edge */
-export function usePetalsOpus1(
+export function useBlossomPetals(
   canvas: Ref<HTMLCanvasElement | null | undefined>,
   target: () => HTMLElement | null | undefined,
   options: MaybeRefOrGetter<PetalsOptions> = {},

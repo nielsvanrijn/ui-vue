@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useTemplateRef } from 'vue'
-import PetalsOpus3 from './PetalsOpus3.vue'
+import Petals from './Petals.vue'
 
 const subscribed = ref(false)
 const breeze = ref(30)
-const thanks = useTemplateRef<InstanceType<typeof PetalsOpus3>>('thanks')
-const card = useTemplateRef<InstanceType<typeof PetalsOpus3>>('card')
+const thanks = useTemplateRef<InstanceType<typeof Petals>>('thanks')
+const card = useTemplateRef<InstanceType<typeof Petals>>('card')
 let timer: ReturnType<typeof setTimeout> | undefined
 
 function sendThanks() {
@@ -19,16 +19,16 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div class="flex flex-col items-center gap-26">
     <div class="flex flex-col items-center gap-20 min-[641px]:flex-row min-[641px]:gap-32">
-      <PetalsOpus3 ref="thanks">
+      <Petals ref="thanks">
         <UButton label="Send thanks" icon="i-lucide-heart" color="neutral" variant="outline" @click="sendThanks" />
-      </PetalsOpus3>
+      </Petals>
 
-      <PetalsOpus3 :trigger-on="subscribed" :preset="subscribed ? 'bloom' : 'scatter'" hold target="button">
+      <Petals :trigger-on="subscribed" :preset="subscribed ? 'bloom' : 'scatter'" hold target="button">
         <USwitch v-model="subscribed" size="xl" label="Subscribe" />
-      </PetalsOpus3>
+      </Petals>
     </div>
 
-    <PetalsOpus3 ref="card" :breeze="breeze / 100">
+    <Petals ref="card" :breeze="breeze / 100">
       <div class="w-52 rounded-xl border border-default bg-elevated/50 p-4 min-[641px]:w-68">
         <p class="text-sm font-medium text-highlighted">
           Welcome aboard
@@ -42,6 +42,6 @@ onBeforeUnmount(() => clearTimeout(timer))
           <UButton label="Settle" size="xs" color="neutral" variant="soft" @click="card?.trigger(undefined, { preset: 'settle' })" />
         </div>
       </div>
-    </PetalsOpus3>
+    </Petals>
   </div>
 </template>
