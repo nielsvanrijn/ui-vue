@@ -19,7 +19,7 @@ Events: `deploy(release, environment)` on the drop, `failed(release, environment
 
 ## The effect
 
-- Token: `lift`, kept up by two nested `PsychicForce` wrappers that fire by turns.
+- Token: a `lift` with `hold`, so it stays up for as long as it is carried.
 - Socket: an `aura` while the token is near, `focus` on the drop, a stronger `aura` while `action` runs and a `pulse` when it is live, in the environment's own colour. The token's shrink and pop are timed to the focus.
 
 ## Input and accessibility

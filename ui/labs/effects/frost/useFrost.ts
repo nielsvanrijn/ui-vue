@@ -1,6 +1,6 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import { fracture, roundedPoly, shardCount, type Shard } from './fracture'
-import { GLACIER, MAX_DROPS, MAX_ICICLES, MAX_SITES } from './glacier'
+import { GLACIER, MAX_DROPS, MAX_ICICLES, MAX_SITES, RELIGHT, SURFACE } from './glacier'
 import { SHARD_FRAGMENT, SHARD_SIZES, SHARD_VERTEX, shatter, SPARK_FRAGMENT, SPARK_VERTEX } from './shatter'
 import { clamp, colour, plainIce, rand, smooth, useFrostStage, View, type Engine, type Frame, type FrostOptions, type Ice } from './stage'
 
@@ -17,8 +17,17 @@ interface Block {
   sites: Float32Array
   icicleData: Float32Array
   dropData: Float32Array
+  /** What the last surface was drawn from; the same twice in a row means the ice stands still */
+  look: string
+  /** The surface of still ice; `kept` once it holds the current look */
+  layers?: ReturnType<View['layers']>
+  kept: boolean
+  wet: boolean
   loose?: { mesh: ReturnType<View['array']>, sparks: ReturnType<View['array']> }
 }
+
+const SHARD_IN = ['spot', 'face', 'from', 'spin']
+const SPARK_IN = ['spot', 'kind']
 
 let view: View | undefined
 function shared() {
@@ -56,7 +65,7 @@ function createGlacier(): Engine {
       return { x: (at - 0.5) * room, len, wide: (2.1 + 0.095 * len / k + rand(0, 0.9)) * k, delay: Math.random(), next: rand(0, 0.5), swell: 0 }
     })
     blocks.set(ice, {
-      shards: [], ...blocks.get(ice), view: own, icicles, drops: [],
+      shards: [], ...blocks.get(ice), view: own, icicles, drops: [], look: '', kept: false, wet: false,
       sites: new Float32Array(MAX_SITES * 4), icicleData: new Float32Array(MAX_ICICLES * 4), dropData: new Float32Array(MAX_DROPS * 4),
     })
   }
@@ -109,6 +118,7 @@ function createGlacier(): Engine {
       icicleData.set([o.x, ice.h / 2 - 1 * k, len, o.wide * smooth(0, 0.4, ice.cover) * (1 - 0.7 * ice.melt)], i * 4)
       if (o.swell > 0 && at < MAX_DROPS) dropData.set([o.x, ice.h / 2 + len + 1.4 * k * o.swell, (0.5 + 1.5 * o.swell) * k, 0.85], at++ * 4)
     })
+    b.wet = at + b.drops.length > 0
     for (const d of b.drops) if (at < MAX_DROPS) dropData.set([d.x, d.y, d.r * (1 - smooth(ice.h / 2 + 60, ice.h / 2 + 92, d.y)), clamp(1 - d.vy / 700, 0.45, 0.9)], at++ * 4)
   }
 
@@ -116,6 +126,9 @@ function createGlacier(): Engine {
     const { view: v } = b
     const gl = v.gl!
     const size = v.open(f)
+    const [l, t, r, d] = f.view
+    // Close to a clipping parent the fade stays clear of the ice on the element itself
+    const fades = [l > 0 ? ice.x - ice.w / 2 - l : 99, t > 0 ? ice.y - ice.h / 2 - t : 99, r < f.w ? r - ice.x - ice.w / 2 : 99, d < f.h ? d - ice.y - ice.h / 2 : 99].map(gap => clamp(gap * 0.6, 4, 24))
     const use = (name: string, fragment: string, vertex?: string, attributes?: string[]) => {
       const p = v.program(name, fragment, vertex, attributes)
       if (!p) return undefined
@@ -124,6 +137,8 @@ function createGlacier(): Engine {
       gl.uniform2f(at.uSize ?? null, f.w, f.h)
       gl.uniform2f(at.uCentre ?? null, ice.x, ice.y)
       gl.uniform1f(at.uDpr ?? null, size.dpr)
+      gl.uniform4f(at.uView ?? null, l, t, r, d)
+      gl.uniform4fv(at.uFade ?? null, fades)
       gl.uniform1f(at.uTime ?? null, f.time % 900)
       gl.uniform1f(at.uDark ?? null, ice.ink.dark ? 1 : 0)
       gl.uniform1f(at.uAlpha ?? null, ice.alpha)
@@ -134,8 +149,8 @@ function createGlacier(): Engine {
       colour(gl, at.uCore, ice.ink.core)
       return at
     }
-    if (ice.cover > 0) {
-      const at = use('glacier', GLACIER)
+    const surface = (name: string, fragment: string) => {
+      const at = use(name, fragment)
       if (at) {
         gl.uniform2f(at.uHalf ?? null, ice.w / 2, ice.h / 2)
         gl.uniform1f(at.uRadius ?? null, ice.r)
@@ -149,11 +164,44 @@ function createGlacier(): Engine {
         gl.uniform4fv(at.uDrop ?? null, b.dropData)
         gl.uniform4fv(at.uSite ?? null, b.sites)
         gl.uniform1i(at.uSites ?? null, b.shards.length)
+        gl.uniform1i(at.uShape ?? null, 0)
+        gl.uniform1i(at.uInner ?? null, 1)
         v.fill()
       }
     }
+    if (ice.cover > 0) {
+      const look = b.wet || ice.melt || ice.crack ? '' : [ice.cover, ice.power, ice.w, ice.h, ice.r, ice.k, ice.x, ice.y, f.w, size.w, size.h].join()
+      const still = !!look && look === b.look
+      if (!still) b.kept = false
+      b.look = look
+      if (still && !b.kept) {
+        if (b.layers?.w !== size.w || b.layers.h !== size.h) {
+          b.layers?.free()
+          b.layers = v.layers(size.w, size.h)
+        }
+        if (b.layers) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, b.layers.fbo)
+          gl.disable(gl.BLEND)
+          surface('surface', SURFACE)
+          gl.enable(gl.BLEND)
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+          b.kept = true
+          // A quiet moment to compile what a burst needs, which would otherwise hold it up
+          v.program('shard', SHARD_FRAGMENT, SHARD_VERTEX, SHARD_IN)
+          v.program('spark', SPARK_FRAGMENT, SPARK_VERTEX, SPARK_IN)
+        }
+      }
+      if (b.kept && b.layers) {
+        b.layers.textures.forEach((t, i) => {
+          gl.activeTexture(gl.TEXTURE0 + i)
+          gl.bindTexture(gl.TEXTURE_2D, t)
+        })
+        surface('relight', RELIGHT)
+      }
+      else surface('glacier', GLACIER)
+    }
     if (b.loose && ice.burst >= 0) {
-      if (use('shard', SHARD_FRAGMENT, SHARD_VERTEX, ['spot', 'face', 'from', 'spin'])) {
+      if (use('shard', SHARD_FRAGMENT, SHARD_VERTEX, SHARD_IN)) {
         gl.bindVertexArray(b.loose.mesh.vao)
         gl.enable(gl.CULL_FACE)
         // The far sides first, seen through the near ones
@@ -163,7 +211,7 @@ function createGlacier(): Engine {
         }
         gl.disable(gl.CULL_FACE)
       }
-      if (use('spark', SPARK_FRAGMENT, SPARK_VERTEX, ['spot', 'kind'])) {
+      if (use('spark', SPARK_FRAGMENT, SPARK_VERTEX, SPARK_IN)) {
         gl.bindVertexArray(b.loose.sparks.vao)
         gl.drawArrays(gl.POINTS, 0, b.loose.sparks.count)
       }
@@ -195,7 +243,11 @@ function createGlacier(): Engine {
       return busy
     },
     clear() {
-      for (const b of blocks.values()) if (b.view.ok) freeLoose(b)
+      for (const b of blocks.values()) {
+        if (!b.view.ok) continue
+        freeLoose(b)
+        b.layers?.free()
+      }
       blocks.clear()
       own?.leave()
       own = undefined

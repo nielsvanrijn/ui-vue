@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { warm } from './fluid'
 import type { InkBurst, InkOrigin, InkPreset } from './host'
 import { useInkSmoke } from './useInkSmoke'
 
@@ -51,6 +52,7 @@ const { trigger: fire, setDrift, end: restore, active } = useInkSmoke(canvas, ta
 let press: (InkOrigin & { at: number }) | undefined
 function onPointerDown(e: PointerEvent) {
   press = { x: e.clientX, y: e.clientY, at: performance.now() }
+  if (!props.disabled && !matchMedia('(prefers-reduced-motion: reduce)').matches) warm()
 }
 
 function trigger(origin?: InkOrigin, burst?: InkBurst) {
@@ -59,9 +61,9 @@ function trigger(origin?: InkOrigin, burst?: InkBurst) {
   fire(origin ?? recent, { preset: props.preset, ...burst })
 }
 
-/** Brings the element back after a `vanish` */
-function end() {
-  restore()
+/** Brings an element back after a `vanish`: the default target, or the one that was given to trigger() */
+function end(target?: HTMLElement) {
+  restore(target instanceof HTMLElement ? target : undefined)
 }
 
 // The wisp only drifts while the element is on screen

@@ -66,21 +66,6 @@ function setBlock(key: string, el: unknown) {
 
 const full = ref(false)
 
-/** Reduced motion already gets a still picture, and off-screen ice may retreat */
-function renewable(el?: HTMLElement | null) {
-  const r = el?.getBoundingClientRect()
-  return !!r && r.bottom > 0 && r.top < innerHeight && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-// A freeze retreats by itself after a few seconds; renewing it keeps the blocks closed
-let hold: ReturnType<typeof setInterval> | undefined
-function renew() {
-  for (const key of paused.value) {
-    const block = blocks.get(key)
-    if (renewable(block?.$el)) block?.trigger(undefined, { preset: 'freeze' })
-  }
-}
-
 function set(key: string, on: boolean, origin?: FrostOrigin) {
   if (props.locked.includes(key) || paused.value.includes(key) === on) return
   if (on && paused.value.length >= props.max) {
@@ -119,13 +104,11 @@ function onUp() {
 }
 
 onMounted(() => {
-  renew()
-  hold = setInterval(renew, 4000)
+  for (const key of paused.value) blocks.get(key)?.trigger(undefined, { preset: 'freeze' })
   window.addEventListener('pointerup', onUp)
   window.addEventListener('pointercancel', onUp)
 })
 onBeforeUnmount(() => {
-  clearInterval(hold)
   window.removeEventListener('pointerup', onUp)
   window.removeEventListener('pointercancel', onUp)
 })
@@ -138,7 +121,7 @@ onBeforeUnmount(() => {
         v-for="m in months"
         :key="m.key"
         :ref="el => setBlock(m.key, el)"
-        :chill="paused.includes(m.key) ? 1 : 0"
+        hold
         :color="ice"
         :intensity="0.8"
         :spread="64"

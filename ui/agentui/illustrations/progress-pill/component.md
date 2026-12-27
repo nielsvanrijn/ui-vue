@@ -20,7 +20,7 @@ Colours are CSS variables on `.ui-ppl` (`--ui-ppl-fill`, `--ui-ppl-blue`, `--ui-
 
 Rendered DOM and computed styles of the original preview (pill, tile, mark, text sizes and colours, track, sheens, glow, mask, dark values), screenshots in dark and light at 1400px, and a 13 s timeline of step text, percentage, bar clip and busy state sampled every 300ms on both. Layout, colours and the step/percent rhythm match; the demo uses the same 1.2 zoom and offsets. Motion compared again as a per-frame timeline of step, percentage and bar clip over two loops plus screenshot sequences, dark and light: the progress now ticks every 250ms at the original's per-step pace (6, 13 and 11 ticks), "Report ready" holds for 0.8 × `hold`, the still frame is the original's ("Pull the numbers", 54%), and the server renders the first frame of the loop so nothing jumps on mount.
 
-Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; up to 860px (the site's tablet edge; the original switches at 760px) the demo zooms to 0.9, like the original (its glow runs past the preview on a phone there too).
+Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; up to 860px (the site's tablet edge; the original switches at 760px) the demo zooms to 0.85, close to the original's 0.9 (its glow runs past the preview on a phone there too).
 
 ## Open points
 

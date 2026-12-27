@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
 
 interface Rgb { r: number, g: number, b: number }
@@ -131,6 +132,7 @@ export function useChrysanthemumFireworks(
   options: MaybeRefOrGetter<FireworksOptions> = {},
 ) {
   const active = ref(false)
+  const fade = createClipFade()
   const stars: Star[] = []
   const flashes: Flash[] = []
   let raf = 0
@@ -259,6 +261,7 @@ export function useChrysanthemumFireworks(
     }
     stars.length = write
     ctx.globalAlpha = 1
+    fade.apply(ctx)
     if (stars.length || flashes.length) raf = requestAnimationFrame(tick)
     else stop()
   }
@@ -267,6 +270,7 @@ export function useChrysanthemumFireworks(
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     stars.length = flashes.length = 0
+    fade.reset()
     active.value = false
     if (canvas.value) canvas.value.width = canvas.value.height = 0
   }
@@ -291,6 +295,7 @@ export function useChrysanthemumFireworks(
     const x = origin ? origin.x - bounds.left : left + w / 2
     const y = origin ? origin.y - bounds.top : top + rect.height / 2
     const size = 0.76 + 0.24 * intensity
+    const room = fade.room(cv)
     dpr = Math.min(window.devicePixelRatio || 1, 3)
     const width = Math.round(bounds.width * dpr)
     const height = Math.round(bounds.height * dpr)
@@ -317,7 +322,7 @@ export function useChrysanthemumFireworks(
           const f = slots[i]!
           const paint = theme(palette[i % palette.length]!)
           const radius = Math.min((i < 2 ? 36 : 43) * size, top * 0.35)
-          const tx = clamp(left + w * f + (f - 0.5) * 55, radius, bounds.width - radius)
+          const tx = clamp(left + w * f + (f - 0.5) * 55, room.left + radius, room.right - radius)
           const ty = Math.max(radius + 5, top * (i % 2 ? 0.49 : 0.61))
           const at = launch(paint, now + i * 0.155, left + w * (0.25 + 0.5 * f), top, tx, ty)
           chrysanthemum(paint, gold, at, tx, ty, radius, intensity * 0.68, false)
@@ -327,7 +332,7 @@ export function useChrysanthemumFireworks(
         const paint = theme(css)
         const radius = Math.min(56 * size, top * 0.46)
         const sx = clamp(x, left, left + w)
-        const tx = clamp(sx + rand(-10, 10), radius, bounds.width - radius)
+        const tx = clamp(sx + rand(-10, 10), room.left + radius, room.right - radius)
         const ty = Math.max(radius + 3, top * 0.44)
         const at = launch(paint, now, sx, top, tx, ty)
         chrysanthemum(paint, gold, at, tx, ty, radius, intensity, false)

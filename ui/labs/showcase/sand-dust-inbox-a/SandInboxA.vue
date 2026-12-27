@@ -89,9 +89,6 @@ function later(ms: number, run: () => void) {
   timers.add(t)
 }
 
-/** The effect fades one element at a time under reduced motion, so rows then fade in CSS */
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-
 const rowEl = (id: SandNotice['id']) => root.value?.querySelector<HTMLElement>(`[data-row="${CSS.escape(String(id))}"]`) ?? undefined
 const closer = (id: SandNotice['id']) => rowEl(id)?.querySelector<HTMLElement>('[data-close]')
 
@@ -119,7 +116,7 @@ function crumble(row: Row, delay: number) {
   later(delay, () => {
     const el = rowEl(row.item.id)
     if (!el || !row.cleared) return
-    if (!still()) sand.value?.trigger(origin ?? edgeOf(el), { preset: 'dissolve', target: el })
+    sand.value?.trigger(origin ?? edgeOf(el), { preset: 'dissolve', target: el })
     when(row, 'hidden', () => {
       row.height = el.offsetHeight
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -140,7 +137,7 @@ function rebuild(row: Row, delay: number) {
     later(CLOSE + 60, () => !row.cleared && (row.height = undefined))
   }
   later(delay, () => {
-    if (!row.cleared && !still()) sand.value?.trigger(undefined, { preset: 'restore', target: el })
+    if (!row.cleared) sand.value?.trigger(undefined, { preset: 'restore', target: el })
   })
 }
 
@@ -290,7 +287,7 @@ defineExpose({ clear: clearAll, undo: undoAll })
             <div
               :data-row="row.item.id"
               class="sia-row group flex w-full items-start gap-3 rounded-xl py-3 pr-2 pl-3.5"
-              :class="{ 'absolute inset-x-0 top-0': row.height !== undefined, 'sia-cleared': row.cleared }"
+              :class="{ 'absolute inset-x-0 top-0': row.height !== undefined }"
             >
               <div class="min-w-0 flex-1">
                 <slot name="item" :item="row.item">
@@ -482,15 +479,6 @@ defineExpose({ clear: clearAll, undo: undoAll })
   .sia-close,
   .sia-time {
     transition: none;
-  }
-
-  .sia-row {
-    transition: opacity 0.3s, visibility 0.3s;
-  }
-
-  .sia-cleared {
-    visibility: hidden;
-    opacity: 0;
   }
 
   .sia-empty-enter-active {

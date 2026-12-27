@@ -5,6 +5,8 @@ export interface FrostOptions {
   color?: string
   /** Amount of ice, 0–2 */
   intensity?: number
+  /** Whether a freeze stays closed until it is thawed, shattered or released */
+  hold?: boolean
 }
 
 export interface FrostOrigin {
@@ -13,7 +15,7 @@ export interface FrostOrigin {
 }
 
 /**
- * - `freeze`: ice grows over the element, holds a while and retreats
+ * - `freeze`: ice grows over the element, holds a while and retreats, or stays with `hold`
  * - `shatter`: the ice cracks from the origin and bursts; bare elements freeze over in a snap first
  * - `thaw`: the ice melts away into drops
  */
@@ -27,6 +29,8 @@ export interface FrostBurst {
   target?: HTMLElement
   /** Intensity for this burst only, 0–2 */
   intensity?: number
+  /** Keeps this freeze closed until it is thawed, shattered or released; defaults to the options' hold */
+  hold?: boolean
 }
 
 export interface Rgb { r: number, g: number, b: number }
@@ -51,6 +55,8 @@ export interface Ice {
   hit: Point
   power: number
   phase: 'rest' | 'freeze' | 'shatter' | 'thaw'
+  /** A freeze that doesn't retreat by itself */
+  held: boolean
   age: number
   /** Cover at the start of the phase */
   start: number
@@ -67,7 +73,16 @@ export interface Ice {
   reduced: boolean
 }
 
-export interface Frame { ctx: CanvasRenderingContext2D, dt: number, time: number, w: number, h: number, dpr: number }
+export interface Frame {
+  ctx: CanvasRenderingContext2D
+  dt: number
+  time: number
+  w: number
+  h: number
+  dpr: number
+  /** Part of the canvas that no clipping parent or window side cuts off: left, top, right, bottom */
+  view: [number, number, number, number]
+}
 
 export interface Engine {
   /** New ice starts on a bare element, or its size changed */
@@ -84,6 +99,7 @@ export const ICE = '#7dd3fc'
 export const TAU = Math.PI * 2
 const GROW = 1.7
 const HOLD = 4.8
+const STILL = 3
 const LEAVE = 2
 const SNAP = 0.5
 const CRACK = 0.36
@@ -209,11 +225,13 @@ export class View {
   readonly cv = document.createElement('canvas')
   readonly gl: WebGL2RenderingContext | null
   users = 0
+  private floats = false
   private programs = new Map<string, Program | undefined>()
   private quad: WebGLVertexArrayObject | null = null
 
   constructor() {
     this.gl = this.cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false })
+    this.floats = !!this.gl && !!(this.gl.getExtension('EXT_color_buffer_float') || this.gl.getExtension('EXT_color_buffer_half_float'))
   }
 
   get ok() {
@@ -280,6 +298,34 @@ export class View {
     }
   }
 
+  /** Two half-float layers to draw a surface into; none where the browser can't */
+  layers(w: number, h: number) {
+    const gl = this.gl!
+    if (!this.floats) return undefined
+    const fbo = gl.createFramebuffer()
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+    const textures = ([[gl.RGBA16F, gl.RGBA], [gl.RG16F, gl.RG]] as const).map(([format, layout], i) => {
+      const t = gl.createTexture()
+      gl.activeTexture(gl.TEXTURE0 + i)
+      gl.bindTexture(gl.TEXTURE_2D, t)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+      gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, layout, gl.HALF_FLOAT, null)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)
+      return t
+    })
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+    this.floats = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    const free = () => {
+      for (const t of textures) gl.deleteTexture(t)
+      gl.deleteFramebuffer(fbo)
+    }
+    if (this.floats) return { w, h, fbo, textures, free }
+    free()
+    return undefined
+  }
+
   /** Covers the viewport with the program in use */
   fill() {
     const gl = this.gl!
@@ -344,8 +390,11 @@ export function useFrostStage(
   let last = 0
   let time = 0
   let calm = false
+  let seen = true
+  let clips: HTMLElement[] = []
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
+  let sight: IntersectionObserver | undefined
 
   /** Reads the element's place; true when its size changed */
   function measure(ice: Ice, cv: HTMLCanvasElement) {
@@ -366,7 +415,7 @@ export function useFrostStage(
     const host = cv.parentElement ?? el
     if (!ice) {
       ice = {
-        el, ink: mixInk(host, css), w: 0, h: 0, r: 0, x: 0, y: 0, k: 1, from: undefined, hit: { x: 0, y: 0 }, power: 1, phase: 'rest',
+        el, ink: mixInk(host, css), w: 0, h: 0, r: 0, x: 0, y: 0, k: 1, from: undefined, hit: { x: 0, y: 0 }, power: 1, phase: 'rest', held: false,
         age: 0, start: 0, wait: 0, cover: 0, melt: 0, crack: 0, burst: -1, chill: 0, alpha: 1, reduced: false,
       }
       ices.push(ice)
@@ -385,16 +434,16 @@ export function useFrostStage(
     ice.age += dt
     if (ice.burst >= 0 && (ice.burst += dt) > BURST) ice.burst = -1
     if (ice.reduced) {
-      const hold = ice.phase === 'freeze' ? 3 : 0.7
-      const shown = ice.phase === 'rest' ? 0 : smooth(0, 0.4, ice.age) * (1 - smooth(hold, hold + 0.8, ice.age))
-      if (ice.phase !== 'rest' && ice.age > hold + 0.8) ice.phase = 'rest'
+      const hold = ice.phase === 'freeze' ? STILL : 0.7
+      const shown = ice.phase === 'rest' ? 0 : smooth(0, 0.4, ice.age) * (ice.held ? 1 : 1 - smooth(hold, hold + 0.8, ice.age))
+      if (ice.phase !== 'rest' && !ice.held && ice.age > hold + 0.8) ice.phase = 'rest'
       if (!ice.cover) {
         ice.cover = 0.8
         engine.grow(ice)
       }
       ice.alpha = Math.max(shown, rest * 1.2)
       if (!ice.alpha && ice.phase === 'rest') ice.cover = 0
-      return ice.phase !== 'rest'
+      return ice.phase !== 'rest' && !(ice.held && ice.age > 0.4)
     }
     ice.alpha = 1
     const bare = ice.cover < 0.001
@@ -403,8 +452,8 @@ export function useFrostStage(
     if (phase !== 'shatter') ice.crack = 0
     if (phase === 'freeze') {
       const t = clamp(ice.age / GROW)
-      ice.cover = ice.age < HOLD ? start + (1 - start) * (1 - (1 - t) ** 1.7) : 1 + (rest - 1) * smooth(HOLD, HOLD + LEAVE, ice.age)
-      if (ice.age > HOLD + LEAVE) ice.phase = 'rest'
+      ice.cover = ice.held || ice.age < HOLD ? start + (1 - start) * (1 - (1 - t) ** 1.7) : 1 + (rest - 1) * smooth(HOLD, HOLD + LEAVE, ice.age)
+      if (!ice.held && ice.age > HOLD + LEAVE) ice.phase = 'rest'
     }
     else if (phase === 'rest') {
       ice.wait -= dt
@@ -431,7 +480,8 @@ export function useFrostStage(
       }
     }
     if (bare && ice.cover > 0) engine.grow(ice)
-    return ice.phase !== 'rest' || ice.burst >= 0 || ice.cover !== before || (ice.wait > 0 && rest > 0)
+    const closed = ice.held && ice.age > GROW
+    return (ice.phase !== 'rest' && !closed) || ice.burst >= 0 || ice.cover !== before || (ice.wait > 0 && rest > 0)
   }
 
   /** The element gives a little when its ice bursts */
@@ -441,6 +491,19 @@ export function useFrostStage(
     const y = -hit.y / ice.h * 3 * k
     const to = (a: number) => ({ transform: `translate(${(x * a).toFixed(2)}px, ${(y * a + a * 1.2 * k).toFixed(2)}px) scale(${(1 - a * 0.014).toFixed(4)})` })
     ice.el.animate([to(0), { ...to(1), offset: 0.16 }, { ...to(-0.45), offset: 0.42 }, { ...to(0.15), offset: 0.7 }, to(0)], { duration: 420, easing: 'ease-out', composite: 'add' })
+  }
+
+  function viewOf(cv: HTMLCanvasElement, w: number, h: number): Frame['view'] {
+    const host = cv.getBoundingClientRect()
+    const view: Frame['view'] = [-host.left, -Infinity, document.documentElement.clientWidth - host.left, Infinity]
+    for (const el of clips) {
+      const r = el.getBoundingClientRect()
+      view[0] = Math.max(view[0], r.left - host.left)
+      view[1] = Math.max(view[1], r.top - host.top)
+      view[2] = Math.min(view[2], r.right - host.left)
+      view[3] = Math.min(view[3], r.bottom - host.top)
+    }
+    return [Math.max(0, view[0]), Math.max(0, view[1]), Math.min(w, view[2]), Math.min(h, view[3])]
   }
 
   function tick(now: number) {
@@ -473,17 +536,27 @@ export function useFrostStage(
     ctx.globalCompositeOperation = 'source-over'
     ctx.clearRect(0, 0, cw, ch)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (engine.draw({ ctx, dt, time, w, h, dpr }, ices)) busy = true
+    if (engine.draw({ ctx, dt, time, w, h, dpr, view: viewOf(cv, w, h) }, ices)) busy = true
     calm = !busy
     const alive = busy || ices.some(o => !o.reduced && (o.cover > 0 || o.chill))
-    if (alive) raf = requestAnimationFrame(tick)
-    else if (!ices.some(o => o.chill)) stop()
+    // Out of sight, ice that only glints waits until it is scrolled back
+    if (alive) raf = busy || seen ? requestAnimationFrame(tick) : 0
+    else if (!ices.some(o => o.chill || o.held)) stop()
   }
 
   function run() {
     active.value = true
     calm = false
     if (!themes) {
+      clips = []
+      for (let el = canvas.value?.parentElement; el && el !== document.body; el = el.parentElement) {
+        if (getComputedStyle(el).overflowX !== 'visible') clips.push(el)
+      }
+      sight = new IntersectionObserver((entries) => {
+        seen = !!entries.at(-1)?.isIntersecting
+        if (seen && active.value) run()
+      })
+      if (canvas.value) sight.observe(canvas.value)
       // A theme switch recolours ice that is already there
       themes = new MutationObserver(() => {
         const host = canvas.value?.parentElement
@@ -512,7 +585,10 @@ export function useFrostStage(
     raf = 0
     themes?.disconnect()
     sizes?.disconnect()
-    themes = sizes = undefined
+    sight?.disconnect()
+    themes = sizes = sight = undefined
+    seen = true
+    clips = []
     ices.length = 0
     engine.clear()
     active.value = false
@@ -538,10 +614,12 @@ export function useFrostStage(
     const phase = burst.preset ?? 'freeze'
     // Ice that is already breaking or melting carries on
     if (!ice.reduced && ice.phase === phase && phase !== 'freeze') return
+    // The still picture is already there when it breaks or melts, so it only has to fade
+    ice.age = ice.reduced && ice.cover && phase !== 'freeze' ? 0.4 : 0
     ice.phase = phase
+    ice.held = phase === 'freeze' && !!(burst.hold ?? opts.hold)
     ice.power = power
     ice.start = ice.cover
-    ice.age = 0
     if (at || phase === 'shatter') ice.hit = at ?? { x: 0, y: 0 }
     if (!ice.cover) ice.from = at
     run()
@@ -557,7 +635,18 @@ export function useFrostStage(
     if (ices.length) run()
   }
 
+  /** Lets held ice go, on one element or on all: it retreats like any other freeze */
+  function release(el?: HTMLElement) {
+    for (const ice of ices) {
+      if (!ice.held || (el && ice.el !== el)) continue
+      ice.held = false
+      if (ice.reduced) ice.age = STILL
+      else if (ice.age > GROW) ice.age = HOLD
+    }
+    if (ices.length) run()
+  }
+
   onBeforeUnmount(stop)
 
-  return { trigger, setChill, stop, active }
+  return { trigger, release, setChill, stop, active }
 }

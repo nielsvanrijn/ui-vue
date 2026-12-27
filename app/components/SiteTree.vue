@@ -99,19 +99,70 @@ function onSelect(e: { preventDefault: () => void, detail: { originalEvent: Even
     :ui="{ listWithChildren: 'ms-3.5' }"
     aria-label="Components"
   >
-    <template #item-wrapper="{ item, expanded: open, selected, ui }">
+    <template #item-wrapper="{ item, selected }">
       <component
         :is="item.to ? NuxtLink : 'div'"
         :to="item.to"
         :aria-current="selected && item.to ? 'page' : undefined"
-        :class="[ui.link({ selected, disabled: false }), 'cursor-pointer', selected ? 'text-highlighted font-medium before:bg-elevated' : 'text-muted hover:text-default hover:before:bg-elevated/50']"
+        :class="item.children ? 'stn stn-branch' : 'stn'"
       >
-        <UIcon v-if="item.children" name="i-lucide-chevron-right" :class="['size-3.5 shrink-0 text-dimmed transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-90']" />
-        <span v-else class="size-3.5 shrink-0" />
-        <UIcon v-if="item.icon" :name="item.icon" :class="ui.linkLeadingIcon({ class: 'size-4 text-dimmed' })" />
-        <span :class="ui.linkLabel()">{{ item.label }}</span>
-        <span v-if="item.meta" :class="ui.linkTrailing({ class: 'text-xs tabular-nums text-dimmed' })">{{ item.meta }}</span>
+        <UIcon v-if="item.icon" :name="item.icon" class="stn-icon" />
+        <span class="truncate">{{ item.label }}</span>
+        <span v-if="item.meta" class="stn-meta">{{ item.meta }}</span>
       </component>
     </template>
   </UTree>
 </template>
+
+<style>
+/* One short class per row: the open rows are in the HTML of every page */
+.stn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  /* Leaves line up with the labels behind a chevron */
+  padding: 6px 10px 6px 30px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.stn::before {
+  content: "";
+  position: absolute;
+  inset: 1px 0;
+  z-index: -1;
+  border-radius: 6px;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (hover: hover) {
+  .stn:hover { color: var(--ui-text-highlighted); }
+  .stn:hover::before { background: color-mix(in oklab, var(--ui-bg-elevated) 50%, transparent); }
+}
+.stn:focus-visible::before { outline: 3px solid color-mix(in oklab, var(--ui-bg-inverted) 25%, transparent); }
+.stn[data-selected] { font-weight: 500; color: var(--ui-text-highlighted); }
+.stn[data-selected]::before { background: var(--ui-bg-elevated); }
+.stn-branch { padding-inline-start: 10px; }
+/* Lucide's chevron-right, as a mask so the path is not repeated per row */
+.stn-branch::after {
+  content: "";
+  order: -1;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--ui-text-dimmed);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: rotate 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.stn-branch[data-expanded]::after { rotate: 90deg; }
+.stn-icon { flex: none; width: 16px; height: 16px; color: var(--ui-text-dimmed); }
+.stn-meta { margin-inline-start: auto; color: var(--ui-text-dimmed); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .stn-branch::after { transition: none; }
+}
+</style>

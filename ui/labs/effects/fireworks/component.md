@@ -28,17 +28,18 @@ Each engine draws on its own canvas, stacked in the same box; an idle canvas is 
 | `intensity` | `1` | Number of stars and size of the shells, 0–2 |
 | `spread` | per engine | Room in px around the element for the canvases; shells burst in the room above it and shrink to fit. Without it each engine gets its own: 120 for `peony` and `chrysanthemum`, 160 for `willow` and `colour-wave` |
 | `target` | first element | Selector inside the slot to launch from |
+| `outline` | element's box | Selector of an SVG `<path>` inside the slot that is the element's real shape: the light `colour-wave` throws then follows it. `false` keeps the element unlit |
 | `engine` | `'random'` | `'random'` picks an engine per trigger; `'peony'`, `'chrysanthemum'`, `'willow'` or `'colour-wave'` pins one |
 | `disabled` | `false` | Ignore triggers |
 
 ## Events and methods
 
 - `start` / `end`: the fireworks began / finished drawing.
-- `trigger(origin?, burst?)` (exposed): fire. `origin` is `{ x, y }` in client coordinates; without it the last press counts if there was one in the past 800 ms. `burst` is `{ preset?, color?, target?, intensity? }`: `preset` is, as `peony` draws it (the other engines play each one in their own style), `'rocket'` (one rocket from above the press point, or the top centre, bursting into a peony with glitter and crackle), `'pop'` (a small quick burst right at the origin, or the element's centre, e.g. for a checkbox) or `'celebrate'` (four rockets launched in turn along the top edge, bursting into peonies and tilted rings in the palette's colours); `color` and `intensity` apply to that burst only; `target` launches from another element under the same canvas.
+- `trigger(origin?, burst?)` (exposed): fire. `origin` is `{ x, y }` in client coordinates; without it the last press counts if there was one in the past 800 ms. `burst` is `{ preset?, color?, target?, intensity?, outline? }` (`outline` is the path itself, or `false`): `preset` is, as `peony` draws it (the other engines play each one in their own style), `'rocket'` (one rocket from above the press point, or the top centre, bursting into a peony with glitter and crackle), `'pop'` (a small quick burst right at the origin, or the element's centre, e.g. for a checkbox) or `'celebrate'` (four rockets launched in turn along the top edge, bursting into peonies and tilted rings in the palette's colours); `color` and `intensity` apply to that burst only; `target` launches from another element under the same canvas.
 
 ## Notes
 
 - A canvas is sized to the device pixel ratio only while its engine draws and released afterwards; the animation loop runs only while something is visible and stops on unmount. Particles are capped and compacted in place.
 - With `prefers-reduced-motion: reduce` there are no rockets or stars, just a soft glow that fades in and out where each shell would burst (or at the origin for a pop).
-- The canvases extend `spread` px past the wrapper: an ancestor with `overflow: hidden` will clip them, so leave room above the element.
+- The canvases extend `spread` px past the wrapper: an ancestor with `overflow: hidden` will clip them, so leave room above the element. Shells stay between its sides and stars fade out just before its edge.
 - `useFireworks(canvas, target, options)` is the `peony` engine, for drawing on a canvas of your own; it returns `trigger`, `stop` and `active`. `useChrysanthemumFireworks`, `useWillowFireworks` and `useColourWaveFireworks` take the same arguments and return the same.

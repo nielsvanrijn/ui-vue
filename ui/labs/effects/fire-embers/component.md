@@ -39,5 +39,5 @@ An original effect: living flame around an element. The fire is simulated instea
 - The gas has one palette at a time: a burst in another colour also recolours the flames still in the air. The outline and embers keep their own.
 - The canvas is sized to the device pixel ratio only while something burns and released afterwards; the animation loop stops when nothing is left and on unmount.
 - With `prefers-reduced-motion: reduce` only the outline glows and fades.
-- The canvas extends `spread` px past the wrapper (twice as much above it): an ancestor with `overflow: hidden` will clip it.
+- The canvas extends `spread` px past the wrapper (twice as much above it): an ancestor with `overflow: hidden` will clip it. What it draws fades out just before that edge.
 - `useFireEmbers(canvas, target, options)` is the composable behind it, for drawing on a canvas of your own. Besides `trigger` it returns `setSmoulder(level, { color?, target? })`, the continuous fire behind the `smoulder` prop (0 puts it out).

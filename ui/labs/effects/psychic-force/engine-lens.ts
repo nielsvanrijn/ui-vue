@@ -397,7 +397,7 @@ function createLens(): Engine {
   function plain(f: Frame, s: Subject) {
     const { shape: g, ink } = s
     let level = s.aura * 0.8
-    for (const b of s.bursts) level = Math.max(level, Math.sin(clamp01(b.age / LENGTH[b.preset]) * Math.PI))
+    for (const b of s.bursts) level = Math.max(level, b.preset === 'lift' ? s.lift : Math.sin(clamp01(b.age / LENGTH[b.preset]) * Math.PI))
     for (const [width, alpha] of [[14, 0.12], [6, 0.25], [1.5, 0.9]] as const) {
       f.ctx.beginPath()
       f.ctx.roundRect(s.x + s.pose.x - g.w / 2, s.y + s.pose.y - g.h / 2, g.w, g.h, g.r)

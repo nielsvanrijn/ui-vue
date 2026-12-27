@@ -25,6 +25,7 @@ Emits `action(step, index)` and `complete`. Slots: `step({ step, index })` for t
 
 - A finished step gives a `twinkle` at its star. Once the thread has reached the next star and the panels have settled, a `wish` hops from that star onto the panel that opened and skips along it, which points at what to do next.
 - Reaching the goal plays `constellation` around the whole card. Leave room for it: about 70 px, or whatever the screen has.
+- Dust still lying on the previous panel is blown away (`clear()`) as soon as the step changes.
 - Going back plays nothing.
 
 ## Accessibility

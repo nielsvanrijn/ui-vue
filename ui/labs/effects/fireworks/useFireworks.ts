@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 
 export interface FireworksOptions {
   /** Any CSS colour, `var(--ui-primary)` included */
@@ -30,6 +31,8 @@ export interface FireworksBurst {
   target?: HTMLElement
   /** Intensity for this burst only, 0–2 */
   intensity?: number
+  /** The element's real shape, for engines that throw light on it; false keeps it unlit */
+  outline?: SVGPathElement | false
 }
 
 interface Rgb { r: number, g: number, b: number }
@@ -126,6 +129,7 @@ export function useFireworks(
   options: MaybeRefOrGetter<FireworksOptions> = {},
 ) {
   const active = ref(false)
+  const fade = createClipFade()
   let particles: Particle[] = []
   let blooms: Bloom[] = []
   let dark = true
@@ -349,7 +353,9 @@ export function useFireworks(
     if (!cv || !ctx) return stop()
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
-    if (draw(ctx, dt)) raf = requestAnimationFrame(tick)
+    const busy = draw(ctx, dt)
+    fade.apply(ctx)
+    if (busy) raf = requestAnimationFrame(tick)
     else stop()
   }
 
@@ -358,6 +364,7 @@ export function useFireworks(
     raf = 0
     particles = []
     blooms = []
+    fade.reset()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -387,7 +394,7 @@ export function useFireworks(
     const oy = rect.top - hostRect.top
     const w = rect.width
     const h = rect.height
-    const cw = hostRect.width
+    const { left, right } = fade.room(cv)
     // Room above the element, where the shells burst
     const room = Math.max(24, oy)
     const at = origin
@@ -411,7 +418,7 @@ export function useFireworks(
       for (let i = 0; i < shells; i++) {
         const f = (slots[i]! + 0.5) / shells
         const radius = Math.min(rand(26, 40) * size, room * 0.45)
-        const tx = Math.max(radius, Math.min(cw - radius, ox - radius * 0.4 + f * (w + radius * 0.8) + rand(-8, 8)))
+        const tx = Math.max(left + radius, Math.min(right - radius, ox - radius * 0.4 + f * (w + radius * 0.8) + rand(-8, 8)))
         const ty = Math.max(radius + 4, oy - room * rand(0.35, 0.7))
         const p = paints[i % paints.length]!
         if (reduced) {
@@ -427,7 +434,7 @@ export function useFireworks(
       const x = at ? Math.max(ox, Math.min(ox + w, at.x)) : ox + w / 2
       const y = oy
       const radius = Math.min(52 * size, room * 0.5)
-      const tx = Math.max(radius, Math.min(cw - radius, x + rand(-10, 10)))
+      const tx = Math.max(left + radius, Math.min(right - radius, x + rand(-10, 10)))
       const ty = Math.max(radius + 4, oy - room * 0.62)
       if (reduced) blooms.push({ x: tx, y: ty, radius: radius * 1.3, age: 0, life: 0.6, soft: true, paint })
       else launch(x, y, tx, ty, { shape: 'peony', radius, count: Math.round(44 * intensity) + 6, paint, crackle: true }, 0)

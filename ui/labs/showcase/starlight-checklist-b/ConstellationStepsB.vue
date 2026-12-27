@@ -84,6 +84,8 @@ function centre(i: number) {
 
 watch(current, async (now, before) => {
   clearTimeout(timer)
+  // The panels are about to move, away from under the dust on them
+  light.value?.clear()
   if (now <= before) {
     reached.value = now
     return

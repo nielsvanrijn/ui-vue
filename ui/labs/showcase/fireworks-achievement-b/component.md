@@ -13,7 +13,7 @@ A hexagonal level badge whose edge is the XP bar. It has no trigger of its own: 
 - A gain moves the bar and then pops right at its tip, with the amount floating up.
 - A higher `level` fills the bar first while the badge braces, then rolls the number over, lights the halo and launches a `celebrate` from the badge's shoulders. After that the bar runs on to the new `xp`.
 
-`engine="random"` picks from `peony`, `chrysanthemum` and `willow`. `colour-wave` lights the outline of the element's box, which a hexagon doesn't fill; it can still be pinned.
+`engine="random"` picks from all four engines. `outline` points at the hexagon's track, so the light `colour-wave` throws falls on its edge rather than on the box around it.
 
 ## Props
 

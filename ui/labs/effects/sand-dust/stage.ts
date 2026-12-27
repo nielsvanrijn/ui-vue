@@ -65,6 +65,13 @@ export interface Frame {
   view: { l: number, t: number, r: number, b: number }
 }
 
+export interface Pour {
+  body: Body
+  level: number
+  /** Px from the element down to the ground */
+  fall: number
+}
+
 export interface Act { x: number, y: number, power: number }
 
 export interface Engine {
@@ -72,11 +79,13 @@ export interface Engine {
   restore: (body: Body, act: Act) => void
   gust: (body: Body, act: Act) => void
   /** Steps and draws one frame and says whether anything is still alive */
-  draw: (f: Frame, pour?: { body: Body, level: number }) => boolean
+  draw: (f: Frame, pour?: Pour) => boolean
   clear: () => void
 }
 
 export const SAND = '#d6b47a'
+/** Px the pour falls by default */
+export const FALL = 74
 export const TAU = Math.PI * 2
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
@@ -320,15 +329,18 @@ export function useSandStage(
 ) {
   const active = ref(false)
   const bodies = new Map<HTMLElement, Body>()
-  const calm = new Map<string, Animation>()
-  let pour: { body: Body, css?: string, level: number, goal: number } | undefined
+  /** The fades of reduced motion, one per element, and glows */
+  const fades = new Map<HTMLElement, Animation>()
+  const glows = new Set<Animation>()
+  let pour: Pour & { css?: string, goal: number } | undefined
   let still: Animation | undefined
   let raf = 0
   let last = 0
   let time = 0
   let themes: MutationObserver | undefined
 
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  /** No sand but plain CSS: by preference, or because there is nothing to draw on */
+  const plain = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !canvas.value?.getContext('2d')
 
   function measure(b: Body, host: DOMRect) {
     const r = b.el.getBoundingClientRect()
@@ -384,7 +396,18 @@ export function useSandStage(
       pour.level += (pour.goal - pour.level) * (1 - Math.exp(-dt * 5))
       if (Math.abs(pour.goal - pour.level) < 0.004) pour.level = pour.goal
     }
-    const alive = engine.draw({ canvas: cv, dt, time, w: host.width, h: host.height, dpr, view: viewOf(cv, host) }, pour)
+    let alive = false
+    try {
+      alive = engine.draw({ canvas: cv, dt, time, w: host.width, h: host.height, dpr, view: viewOf(cv, host) }, pour)
+    }
+    catch {
+      // Whatever goes wrong with the drawing, elements end up hidden or whole
+      pour = undefined
+      for (const b of bodies.values()) {
+        if (b.state === 'leaving') calmly(b, 'dissolve')
+        else if (b.state === 'returning') calmly(b, 'restore')
+      }
+    }
     if (pour && !pour.goal && !pour.level && !alive) pour = undefined
     if (alive || pour) raf = requestAnimationFrame(tick)
     else rest()
@@ -413,7 +436,7 @@ export function useSandStage(
     themes = undefined
     engine.clear()
     for (const [el, b] of bodies) if (b.state === 'solid') bodies.delete(el)
-    active.value = false
+    active.value = fades.size + glows.size > 0
     if (canvas.value) canvas.value.width = canvas.value.height = 0
   }
 
@@ -421,8 +444,9 @@ export function useSandStage(
     pour = undefined
     still?.cancel()
     still = undefined
-    for (const a of calm.values()) a.cancel()
-    calm.clear()
+    for (const a of [...fades.values(), ...glows]) a.cancel()
+    fades.clear()
+    glows.clear()
     rest()
     for (const b of bodies.values()) b.veil.show()
     bodies.clear()
@@ -431,31 +455,35 @@ export function useSandStage(
   const css = (c: Rgb, a: number) => `rgb(${c.r} ${c.g} ${c.b} / ${a})`
 
   function calmly(b: Body, preset: SandPreset) {
-    calm.get('fade')?.cancel()
+    const { el } = b
+    const settle = () => {
+      if (b.state === 'solid' && !fades.has(el)) bodies.delete(el)
+      if (!raf && !fades.size && !glows.size) active.value = false
+    }
     active.value = true
-    const done = (then?: () => void) => () => {
-      calm.clear()
-      then?.()
-      if (b.state === 'solid') bodies.delete(b.el)
-      active.value = false
-    }
-    let anim: Animation
     if (preset === 'gust') {
-      anim = b.el.animate([{ boxShadow: `0 0 0 1px ${css(b.ink.sand, 0.8)}, 0 0 22px ${css(b.ink.sand, 0.45)}` }, { boxShadow: `0 0 0 1px ${css(b.ink.sand, 0)}, 0 0 22px ${css(b.ink.sand, 0)}` }], { duration: 700, easing: 'ease-out', composite: 'add' })
-      anim.onfinish = done()
+      const glow = el.animate([{ boxShadow: `0 0 0 1px ${css(b.ink.sand, 0.8)}, 0 0 22px ${css(b.ink.sand, 0.45)}` }, { boxShadow: `0 0 0 1px ${css(b.ink.sand, 0)}, 0 0 22px ${css(b.ink.sand, 0)}` }], { duration: 700, easing: 'ease-out', composite: 'add' })
+      glows.add(glow)
+      glow.onfinish = () => {
+        glows.delete(glow)
+        settle()
+      }
+      return
     }
-    else if (preset === 'dissolve') {
-      b.state = 'gone'
-      anim = b.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' })
-      anim.onfinish = done(() => b.veil.hide())
+    const away = preset === 'dissolve'
+    b.state = away ? 'gone' : 'solid'
+    b.veil.show()
+    // A fade that is turned round halfway goes on from there
+    const running = fades.get(el)
+    const from = running ? Number(getComputedStyle(el).opacity) : away ? 1 : 0
+    running?.cancel()
+    const fade = el.animate([{ opacity: from }, { opacity: away ? 0 : 1 }], { duration: 320, easing: 'ease-out' })
+    fades.set(el, fade)
+    fade.onfinish = () => {
+      fades.delete(el)
+      if (away) b.veil.hide()
+      settle()
     }
-    else {
-      b.state = 'solid'
-      b.veil.show()
-      anim = b.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' })
-      anim.onfinish = done()
-    }
-    calm.set('fade', anim)
   }
 
   /** Fires an effect. `origin` is in client coordinates; without one it starts at the element's centre. */
@@ -470,19 +498,28 @@ export function useSandStage(
     const away = state === 'gone' || state === 'leaving'
     if (preset === 'dissolve' ? away : preset === 'restore' ? !away : !power || state === 'gone') return
     const b = bodyFor(cv, el, burst.color ?? opts.color)
-    if (reduced()) return calmly(b, preset)
+    if (plain()) return calmly(b, preset)
     const act = {
       x: origin ? Math.max(0, Math.min(b.w, origin.x - cv.getBoundingClientRect().left - b.x)) : b.w / 2,
       y: origin ? Math.max(0, Math.min(b.h, origin.y - cv.getBoundingClientRect().top - b.y)) : b.h / 2,
       power: 0.4 + power * 0.6,
     }
-    engine[preset](b, act)
+    try {
+      engine[preset](b, act)
+    }
+    catch {
+      // The element can't be read into grains, e.g. because of a picture from another site
+      return calmly(b, preset)
+    }
     if (preset !== 'gust') b.state = preset === 'dissolve' ? 'leaving' : 'returning'
     run()
   }
 
-  /** Keeps sand trickling at the element: 0 lets it run out, 1 pours hardest. Reduced motion keeps a still glow. */
-  function setPour(level: number, opts: Pick<SandBurst, 'color' | 'target'> = {}) {
+  /**
+   * Keeps sand trickling at the element: 0 lets it run out, 1 pours hardest. `fall` is how far down the ground
+   * lies, in px. Reduced motion keeps a still glow.
+   */
+  function setPour(level: number, opts: Pick<SandBurst, 'color' | 'target'> & { fall?: number } = {}) {
     const cv = canvas.value
     const el = opts.target ?? target()
     if (typeof window === 'undefined') return
@@ -493,7 +530,7 @@ export function useSandStage(
       return
     }
     const color = opts.color ?? toValue(options).color
-    if (reduced()) {
+    if (plain()) {
       const { sand } = mixInk(cv.parentElement ?? el, color)
       const glow = { boxShadow: `0 ${6 + 6 * level}px ${14 + 10 * level}px -6px ${css(sand, 0.25 + 0.4 * level)}` }
       still = el.animate([glow, glow], { duration: 1, fill: 'both', composite: 'add' })
@@ -501,8 +538,9 @@ export function useSandStage(
       return
     }
     const body = bodyFor(cv, el, color)
-    if (pour) Object.assign(pour, { body, css: color, goal: clamp01(level) })
-    else pour = { body, css: color, level: 0, goal: clamp01(level) }
+    const next = { body, css: color, goal: clamp01(level), fall: Math.max(0, opts.fall ?? FALL) }
+    if (pour) Object.assign(pour, next)
+    else pour = { ...next, level: 0 }
     run()
   }
 

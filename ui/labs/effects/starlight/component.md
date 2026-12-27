@@ -29,12 +29,14 @@ An original effect: starlight as gold dust with weight. It falls like sifted pow
 ## Events and methods
 
 - `start` / `end`: the effect began / finished drawing.
+- `land(target)`: the star of a `wish` came down on `target`, the element it was aimed at (once per wish, on its first touch). With reduced motion it fires right away. A wish doesn't land when the component unmounts first.
 - `trigger(origin?, burst?)` (exposed): `origin` is `{ x, y }` in client coordinates; without it the effect starts under the last press if there was one in the past 800 ms, otherwise at the centre. `burst` is `{ preset?, color?, intensity?, target? }`, for that burst only.
+- `clear(target?)` (exposed): blows settled dust away now instead of after its moment of rest, from one element or from everywhere. A star on its way there goes out without landing. Use it when what the dust lies on closes or moves.
 
 ## Notes
 
 - Dust that has landed is a height per 1.5 px of the top edge rather than separate grains. Loose grains are capped at 2600.
-- `useStarlight(canvas, target, options)` is the composable behind it and returns `trigger`, `stop` and `active`; `starlight.ts` holds the API types and the canvas plumbing.
+- `useStarlight(canvas, target, options)` is the composable behind it and returns `trigger`, `sweep` (as `clear`), `stop` and `active`; its options also take `onLand(target)`; `starlight.ts` holds the API types and the canvas plumbing.
 - The canvas is sized to the device pixel ratio only while the effect runs and released afterwards; the animation loop stops when nothing is left and on unmount.
 - Paths, stars and dust keep to the part of the canvas that no ancestor clips. An ancestor with `overflow: hidden` close to the element leaves them less room.
 - With `prefers-reduced-motion: reduce` a `twinkle` is a soft glow at the press and the other presets a glow of the outline; nothing moves.

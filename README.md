@@ -27,8 +27,11 @@ The cards on a collection page show a still of the item's demo, in dark and ligh
 pnpm dev --port 3120                     # in another terminal
 pnpm previews                            # items that have no preview yet
 pnpm previews --only labs                # a collection, a slug or collection/slug
+pnpm previews --only agentui/screens     # one category folder; separate more with commas
 pnpm previews --only agentui/button --force   # take it again
 ```
+
+[`scripts/previews.config.mjs`](./scripts/previews.config.mjs) holds hints for items that need them: a moment to wait for, a settle time, a tighter frame for small demos or a fixed crop. The Screens are cropped to the top of their main column by default.
 
 `--base <url>` points it at another server. Playwright is not a dependency: the script imports `playwright` (or `PLAYWRIGHT_MODULE`, a path to its `index.mjs`) and can use another Chromium through `PLAYWRIGHT_CHROMIUM`.
 
@@ -51,7 +54,7 @@ Import [`ui/icons.css`](./ui/icons.css) once after Nuxt UI's CSS: components set
 | [`untitledui`](./ui/untitledui) | The distinctive pieces of [Untitled UI React](https://github.com/untitleduico/react) that Nuxt UI lacks: featured icons, patterns, illustrations, badge groups, charts, mockups. Unofficial remake, see the notice below |
 | [`labs`](./ui/labs) | Own experiments, designed and built here: interaction effects such as electric sparks |
 
-The home page lists the collections; `/<collection>` shows one collection's categories and items, and `/<collection>/<slug>` one item.
+The home page lists the collections; `/<collection>` shows one collection's categories and items with a text filter, and `/<collection>/<slug>` one item. The search button in the header (Cmd/Ctrl+K) finds items in every collection by name, collection, category, group and description.
 
 ## Notice
 

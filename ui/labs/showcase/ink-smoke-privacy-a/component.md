@@ -8,10 +8,10 @@ An account card with an eye. Closing it sends the account number and every amoun
 
 ## How the smoke is used
 
-- Each value is a `SmokeValueA` with its own `InkSmoke`. Hiding fires `vanish` from the side of the eye, later the further away it is, so the smoke travels through the card.
-- Showing calls `end()` on each value, and one `swirl` curls off the eye.
+- One `InkSmoke` round the card's content. Each value is a `SmokeValueA` that fires `vanish` with itself as `target`, from the side of the eye and later the further away it is, so the smoke travels through the card.
+- Showing calls `end(target)` for each value, and one `swirl` curls off the eye.
 
-`SmokeValueA` also works on its own around any inline value: `hidden`, `from`, `color`, `intensity`, `spread`, `dots`, `align`, `hiddenLabel`.
+`SmokeValueA` also works elsewhere, round any inline value inside an `InkSmoke`: `ink` (that `InkSmoke`'s ref), `hidden`, `from`, `intensity`, `dots`, `align`, `hiddenLabel`.
 
 ## Props
 

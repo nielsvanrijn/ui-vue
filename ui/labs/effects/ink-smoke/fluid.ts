@@ -1,6 +1,6 @@
-import type { Rgb } from './host'
+import type { Frame, Rgb } from './host'
 
-/** Up to this many elements can stand in one flow, and this many holes eat into a dissolving one */
+/** Up to this many elements stand in one flow as obstacles, and this many holes eat into a dissolving one */
 export const MAX_SOLIDS = 3
 export const HOLES = 9
 const MAX_SPLATS = 96
@@ -131,17 +131,10 @@ void main() {
   color = vec4(texture(vel, uv).xy - vec2(r - l, b - t) * .5, 0, 1);
 }`
 
-const CARRY = `${HEAD}${SOLIDS}${NOISE}${SHARP}
+const CARRY = `${HEAD}${SOLIDS}${SHARP}
 uniform sampler2D vel, dye;
-uniform float dt, time, fade, thin;
-uniform vec4 veil, veilWas, source;
-uniform vec3 holes[${HOLES}];
-uniform float soft, release;
-float left(vec2 p, float grow) {
-  float a = 1.;
-  for (int i = 0; i < ${HOLES}; i++) a *= clamp((distance(p, holes[i].xy) - grow * holes[i].z) / soft + 1., 0., 1.);
-  return a;
-}
+uniform float dt, fade, thin;
+uniform vec4 source;
 void main() {
   vec2 px = size * cell, p = uv * px;
   vec2 at = uv - texture(vel, uv).xy * dt / px, e = 1. / size;
@@ -152,17 +145,28 @@ void main() {
   // Water welling up from the source thins the ink it pushes away
   vec2 w = (p - source.xy) / source.z;
   if (source.w > 0.) d *= exp(-source.w * exp(-dot(w, w)) * dt);
-  // What the mask takes from the element this frame turns into smoke right there
-  if (release > 0.) {
-    vec2 q = abs(p - veil.xy) - veil.zw + veilWas.z;
-    float inside = clamp(.5 - (length(max(q, 0.)) + min(max(q.x, q.y), 0.) - veilWas.z), 0., 1.);
-    float grain = .6 + .55 * noise(p * .022 + veilWas.w) + .3 * noise(p.yx * .06);
-    d += release * inside * max(0., left(p, veilWas.x) - left(p, veilWas.y)) * max(grain, .1);
-  }
   vec2 rim = min(p, px - p);
   d *= 1. - (1. - smoothstep(0., 26., min(rim.x, rim.y))) * min(1., dt * 9.);
   if (solid(p) > .5) d *= exp(-dt * 7.);
   color = vec4(min(d, 3.), 0, 0, 1);
+}`
+
+// What the mask takes from an element this frame turns into smoke right there
+const RELEASE = `${HEAD}${NOISE}
+uniform vec4 veil, look;
+uniform vec3 holes[${HOLES}];
+uniform float soft, amount;
+float left(vec2 p, float grow) {
+  float a = 1.;
+  for (int i = 0; i < ${HOLES}; i++) a *= clamp((distance(p, holes[i].xy) - grow * holes[i].z) / soft + 1., 0., 1.);
+  return a;
+}
+void main() {
+  vec2 p = uv * size * cell;
+  vec2 q = abs(p - veil.xy) - veil.zw + look.z;
+  float inside = clamp(.5 - (length(max(q, 0.)) + min(max(q.x, q.y), 0.) - look.z), 0., 1.);
+  float grain = .6 + .55 * noise(p * .022 + look.w) + .3 * noise(p.yx * .06);
+  color = vec4(amount * inside * max(0., left(p, look.x) - left(p, look.y)) * max(grain, .1), 0, 0, 0);
 }`
 
 const SPLAT_VERT = `#version 300 es
@@ -194,6 +198,7 @@ const SHOW = `${HEAD}${SHARP}
 uniform sampler2D dye;
 uniform vec3 deep, base, lit;
 uniform float body, gloss, spanX, spanY;
+uniform vec4 view, fades;
 void main() {
   vec2 at = vec2(uv.x, 1. - uv.y) * vec2(spanX, spanY), px = 1. / (size * cell);
   float d = max(0., sharp(dye, at, size).r);
@@ -216,8 +221,9 @@ void main() {
   vec3 c = mix(deep, base, smoothstep(.05, .55, light));
   c = mix(c, lit, smoothstep(.5, 1.05, light) * gloss);
   // Fades before the canvas ends, so rising smoke never shows a straight edge
-  vec2 q = at / px, rim = min(q, vec2(spanX, spanY) * size * cell - q);
-  color = vec4(c, 1) * (1. - exp(-d * body)) * smoothstep(0., 34., min(rim.x, rim.y));
+  vec2 q = at / px;
+  vec4 rim = smoothstep(vec4(0), fades, vec4(q - view.xy, view.zw - q));
+  color = vec4(c, 1) * (1. - exp(-d * body)) * min(min(rim.x, rim.y), min(rim.z, rim.w));
 }`
 
 interface Target { tex: WebGLTexture, fbo: WebGLFramebuffer, w: number, h: number }
@@ -229,7 +235,7 @@ interface Studio {
   quad: WebGLVertexArrayObject
   splats: WebGLVertexArrayObject
   spots: WebGLBuffer
-  programs: Record<'curl' | 'move' | 'divergence' | 'pressure' | 'project' | 'carry' | 'splat' | 'show', Program>
+  programs: Record<'curl' | 'move' | 'divergence' | 'pressure' | 'project' | 'carry' | 'release' | 'splat' | 'show', Program>
 }
 
 // Browsers allow few WebGL contexts per page, so all elements share one
@@ -264,7 +270,7 @@ function openStudio(): Studio | undefined {
   }
   const programs = {
     curl: program(CURL), move: program(MOVE), divergence: program(DIVERGENCE), pressure: program(PRESSURE),
-    project: program(PROJECT), carry: program(CARRY), splat: program(SPLAT, SPLAT_VERT), show: program(SHOW),
+    project: program(PROJECT), carry: program(CARRY), release: program(RELEASE), splat: program(SPLAT, SPLAT_VERT), show: program(SHOW),
   }
   if (refused) return undefined
   const corners = gl.createBuffer()!
@@ -290,6 +296,24 @@ function openStudio(): Studio | undefined {
   return studio = { gl, canvas, quad, splats, spots, programs }
 }
 
+/** The part of one dissolving element that turns into smoke this frame */
+export interface Release {
+  /** x, y, half width, half height */
+  box: [number, number, number, number]
+  /** Hole growth before and after this frame, corner radius, seed */
+  look: [number, number, number, number]
+  /** x, y, speed per hole */
+  holes: Float32Array
+  /** Width of the soft edge of a hole */
+  soft: number
+  amount: number
+}
+
+/** Compiles the shaders ahead of the first burst, which they would hold up */
+export function warm() {
+  openStudio()
+}
+
 /** One frame's worth of instructions for the flow */
 export interface Stir {
   dt: number
@@ -310,20 +334,36 @@ export interface Stir {
   boxes: Float32Array
   /** Radius and solidity (0 or 1) per element */
   boxInfo: Float32Array
-  /** The dissolving element: x, y, half width, half height */
-  veil: Float32Array
-  /** Hole growth before and after this frame, corner radius, seed */
-  veilWas: Float32Array
-  holes: Float32Array
-  soft: number
-  release: number
+  releases: Release[]
+}
+
+export interface Look {
+  deep: Rgb
+  base: Rgb
+  lit: Rgb
+  body: number
+  gloss: number
+  /** Px over which the ink fades at each side of the frame's view */
+  fades: number[]
+}
+
+/** Something that carries ink: the fluid, or soft puffs where the GPU can't be used */
+export interface Flow {
+  readonly w: number
+  readonly h: number
+  readonly lost: boolean
+  /** Queues ink and momentum for the next step */
+  splat: (x: number, y: number, radius: number, vx: number, vy: number, ink: number) => void
+  step: (o: Stir) => void
+  show: (f: Frame, look: Look) => void
+  free: () => void
 }
 
 /**
  * Incompressible flow on the GPU: ink is carried by a coarse velocity grid on a finer grid of its own.
  * Positions are canvas px with y down.
  */
-export class Fluid {
+export class Fluid implements Flow {
   private vel: [Target, Target]
   private dye: [Target, Target]
   private pressure: [Target, Target]
@@ -488,19 +528,33 @@ export class Fluid {
     gl.uniform1f(this.loc(p, 'dt'), o.dt)
     gl.uniform1f(this.loc(p, 'fade'), o.fade)
     gl.uniform1f(this.loc(p, 'thin'), o.thin)
-    gl.uniform1f(this.loc(p, 'release'), o.release)
-    gl.uniform1f(this.loc(p, 'soft'), o.soft)
     // Strength per second instead of per velocity cell
     gl.uniform4f(this.loc(p, 'source'), o.source[0]!, o.source[1]!, o.source[2]! || 1, o.source[3]! / cell)
-    gl.uniform4fv(this.loc(p, 'veil'), o.veil)
-    gl.uniform4fv(this.loc(p, 'veilWas'), o.veilWas)
-    gl.uniform3fv(this.loc(p, 'holes'), o.holes)
-    this.pass(p, dye[1], this.gw * cell / dye[1].w)
+    const grain = this.gw * cell / dye[1].w
+    this.pass(p, dye[1], grain)
+    if (o.releases.length) {
+      p = this.use('release')
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE)
+      gl.enable(gl.SCISSOR_TEST)
+      for (const { box, look, holes, soft, amount } of o.releases) {
+        const [x, y, w, h] = box
+        gl.scissor(Math.floor((x - w) / grain) - 1, Math.floor((y - h) / grain) - 1, Math.ceil(2 * w / grain) + 3, Math.ceil(2 * h / grain) + 3)
+        gl.uniform4fv(this.loc(p, 'veil'), box)
+        gl.uniform4fv(this.loc(p, 'look'), look)
+        gl.uniform3fv(this.loc(p, 'holes'), holes)
+        gl.uniform1f(this.loc(p, 'soft'), soft)
+        gl.uniform1f(this.loc(p, 'amount'), amount)
+        this.pass(p, dye[1], grain)
+      }
+      gl.disable(gl.SCISSOR_TEST)
+      gl.disable(gl.BLEND)
+    }
     dye.reverse()
   }
 
   /** Lights the ink and draws it on a 2D canvas covering the same area */
-  show(ctx: CanvasRenderingContext2D, dpr: number, look: { deep: Rgb, base: Rgb, lit: Rgb, body: number, gloss: number }) {
+  show({ ctx, dpr, view }: Frame, look: Look) {
     const { gl, canvas, quad } = this.s
     const k = Math.min(dpr, 2, Math.sqrt(1600000 / (this.w * this.h)))
     const w = Math.ceil(this.w * k)
@@ -517,6 +571,8 @@ export class Fluid {
     c3('lit', look.lit)
     gl.uniform1f(this.loc(p, 'body'), look.body)
     gl.uniform1f(this.loc(p, 'gloss'), look.gloss)
+    gl.uniform4fv(this.loc(p, 'view'), view)
+    gl.uniform4fv(this.loc(p, 'fades'), look.fades)
     // The grid is rounded up to whole cells, so it reaches a little past the canvas
     gl.uniform1f(this.loc(p, 'spanX'), this.w / (this.gw * this.cell))
     gl.uniform1f(this.loc(p, 'spanY'), this.h / (this.gh * this.cell))

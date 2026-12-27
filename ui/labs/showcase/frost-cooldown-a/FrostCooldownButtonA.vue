@@ -39,23 +39,12 @@ const frozen = computed(() => left.value > 0)
 const clock = computed(() => `${Math.floor(left.value / 60)}:${String(left.value % 60).padStart(2, '0')}`)
 
 let timer: ReturnType<typeof setInterval> | undefined
-let renewed = 0
 let mounted = false
-
-/** Reduced motion already gets a still picture, and off-screen ice may retreat */
-function renewable(el?: HTMLElement | null) {
-  const r = el?.getBoundingClientRect()
-  return !!r && r.bottom > 0 && r.top < innerHeight && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 function sync() {
   const was = left.value
   left.value = Math.max(0, Math.ceil((until.value - Date.now()) / 1000))
-  if (left.value) {
-    // A freeze retreats by itself after a few seconds; renewing it keeps the ice closed
-    if (was && performance.now() - renewed > 4000 && renewable(button.value)) freeze()
-    return
-  }
+  if (left.value) return
   clearInterval(timer)
   timer = undefined
   if (!was) return
@@ -64,16 +53,11 @@ function sync() {
   emit('ready')
 }
 
-function freeze(origin?: FrostOrigin) {
-  renewed = performance.now()
-  frost.value?.trigger(origin, { preset: 'freeze' })
-}
-
 let origin: FrostOrigin | undefined
 function start() {
   sync()
   if (!left.value) return
-  freeze(origin)
+  frost.value?.trigger(origin, { preset: 'freeze' })
   origin = undefined
   status.value = `${props.waitLabel} ${left.value} seconds`
   clearInterval(timer)
@@ -127,7 +111,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Frost ref="frost" :chill="frozen ? 1 : 0" :color="ice" class="flex! w-full">
+  <Frost ref="frost" hold :color="ice" class="flex! w-full">
     <button
       ref="button"
       type="button"

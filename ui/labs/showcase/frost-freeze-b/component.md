@@ -22,7 +22,7 @@ Event: `limit` when one more than `max` is asked for; that tile only shivers.
 
 ## The effect
 
-One `Frost` per tile, all on the effect's shared WebGL context: `freeze` from the pointer, `thaw` on release, `chill` 1 while paused. A freeze retreats by itself after a few seconds, so paused tiles on screen are renewed every 4 s.
+One `Frost` per tile, all on the effect's shared WebGL context: `freeze` from the pointer, `thaw` on release, and `hold` keeps paused tiles closed in between.
 
 ## Accessibility
 

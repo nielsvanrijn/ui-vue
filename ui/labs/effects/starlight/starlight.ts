@@ -6,6 +6,8 @@ export interface StarlightOptions {
   color?: string
   /** Amount and brightness of the dust, 0–2 */
   intensity?: number
+  /** A `wish` came down on the top edge of `target` for the first time */
+  onLand?: (target: HTMLElement) => void
 }
 
 export interface StarlightOrigin {
@@ -44,7 +46,7 @@ export interface Light {
 }
 
 /** The element in canvas coordinates */
-export interface Shape { x: number, y: number, w: number, h: number, r: number }
+export interface Shape { el: HTMLElement, x: number, y: number, w: number, h: number, r: number }
 
 /** The part of the canvas no ancestor clips */
 export interface Room { left: number, top: number, right: number, bottom: number }
@@ -57,10 +59,14 @@ export interface Scene {
   /** The press, or the element's centre without one */
   at: Point
   power: number
+  /** To be called when a `wish` first lands */
+  land: () => void
 }
 
 export interface Engine {
   play: (scene: Scene) => void
+  /** Lets go of the dust that has settled, on one element or everywhere */
+  sweep: (el?: HTMLElement) => void
   /** Advances and draws one frame on a cleared canvas in CSS px; returns false once nothing is left */
   frame: (ctx: CanvasRenderingContext2D, dt: number, time: number) => boolean
   clear: () => void
@@ -367,6 +373,7 @@ export function useStarlightStage(
     const light = lightOf(cv.parentElement ?? el, burst.color ?? opts.color)
     dark = light.dark
     const shape: Shape = {
+      el,
       x: rect.left - box.left,
       y: rect.top - box.top,
       w: rect.width,
@@ -377,11 +384,13 @@ export function useStarlightStage(
       ? { x: origin.x - box.left, y: origin.y - box.top }
       : { x: shape.x + shape.w / 2, y: shape.y + shape.h / 2 }
     const preset = burst.preset ?? 'wish'
+    const land = () => toValue(options).onLand?.(el)
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       calm.length = 0
       calm.push({ shape, at, light, point: preset === 'twinkle', age: 0 })
+      if (preset === 'wish') land()
     }
-    else engine.play({ preset, shape, room: roomOf(cv, box), light, at, power })
+    else engine.play({ preset, shape, room: roomOf(cv, box), light, at, power, land })
     active.value = true
     if (!raf) {
       last = performance.now()
@@ -391,5 +400,5 @@ export function useStarlightStage(
 
   onBeforeUnmount(stop)
 
-  return { trigger, stop, active }
+  return { trigger, sweep: engine.sweep, stop, active }
 }

@@ -28,6 +28,8 @@ interface Float {
 
 let count = 0
 
+const RIPPLE = 50
+
 function extension(name: string) {
   const dot = name.lastIndexOf('.')
   return dot > 0 ? name.slice(dot + 1, dot + 5).toUpperCase() : 'FILE'
@@ -153,7 +155,8 @@ function surface(x: number) {
 
 function splash(x: number, preset: 'splash' | 'ripple', intensity: number) {
   if (!zone.value || !pool.value) return
-  water.value?.trigger(surface(x), { preset, intensity, target: pool.value })
+  // Rings stay clear of the title above the water
+  water.value?.trigger(surface(x), { preset, intensity, radius: RIPPLE, target: pool.value })
 }
 
 /** Adds files as if they were dropped at `point` (client coordinates), or from above without one */

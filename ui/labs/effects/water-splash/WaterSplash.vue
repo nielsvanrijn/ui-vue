@@ -11,6 +11,8 @@ const props = withDefaults(defineProps<{
   color?: string
   /** Amount of water, 0–2 */
   intensity?: number
+  /** Radius in px a ripple grows to; by default it follows the element's size */
+  radius?: number
   /** Room in px around the element for drops to fly into */
   spread?: number
   /** Selector inside the slot whose outline carries the effect; defaults to the first element */
@@ -21,6 +23,7 @@ const props = withDefaults(defineProps<{
   preset: 'splash',
   color: 'var(--ui-info)',
   intensity: 1,
+  radius: undefined,
   spread: 64,
   target: undefined,
   disabled: false,
@@ -41,6 +44,7 @@ function targetEl() {
 const { trigger: fire, active } = useWaterSplash(canvas, targetEl, computed(() => ({
   color: props.color,
   intensity: props.intensity,
+  radius: props.radius,
 })))
 
 // Where the last press landed, so a v-model change splashes from under the pointer

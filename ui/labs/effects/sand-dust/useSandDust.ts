@@ -1,5 +1,5 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
-import { noise, prime, rand, smooth, snapshot, TAU, useSandStage, type Act, type Body, type Engine, type Frame, type Rgb, type SandOptions } from './stage'
+import { FALL, noise, prime, rand, smooth, snapshot, TAU, useSandStage, type Act, type Body, type Engine, type Frame, type Pour, type Rgb, type SandOptions } from './stage'
 import { Wind } from './wind'
 
 export type { SandBurst, SandOptions, SandOrigin, SandPreset } from './stage'
@@ -70,6 +70,8 @@ interface Pile {
   volume: number
   spill: number
   floor: number
+  /** How far below the element the floor lies */
+  fall: number
   ending: boolean
 }
 
@@ -193,13 +195,16 @@ function createGale(): Engine {
 
   /** Fades sand out before the canvas or the stage would cut it off */
   function room(x: number, y: number) {
-    const d = Math.min(x - view.l, view.r - x, y - view.t, view.b - y)
+    let d = x - view.l
+    if (view.r - x < d) d = view.r - x
+    if (y - view.t < d) d = y - view.t
+    if (view.b - y < d) d = view.b - y
     return d <= 0 ? 0 : d >= 34 ? 1 : d / 34
   }
 
   /** One lit grain: a bright corner towards the light, a dark one away from it, drawn out along its path when fast */
   function plot(x: number, y: number, r: number, g: number, b: number, light: number, alpha: number, vx: number, vy: number, big: boolean) {
-    const reach = Math.hypot(vx, vy) * 0.011 * scale
+    const reach = Math.sqrt(vx * vx + vy * vy) * 0.011 * scale
     const steps = reach < 1.6 ? 1 : Math.min(6, reach + 0.5 | 0)
     let a = alpha * (steps === 1 ? 1 : 1.25 / (1 + 0.28 * steps))
     a = (a > 1 ? 1 : a) * 255 | 0
@@ -242,8 +247,10 @@ function createGale(): Engine {
 
   const lightAt = (x: number, y: number) => {
     const { w, h } = wind!
-    const gx = Math.max(0, Math.min(w - 1.001, x / AIR - 0.5))
-    const gy = Math.max(0, Math.min(h - 1.001, y / AIR - 0.5))
+    let gx = x / AIR - 0.5
+    let gy = y / AIR - 0.5
+    gx = gx < 0 ? 0 : gx > w - 1.001 ? w - 1.001 : gx
+    gy = gy < 0 ? 0 : gy > h - 1.001 ? h - 1.001 : gy
     const xi = gx | 0
     const yi = gy | 0
     const fx = gx - xi
@@ -387,7 +394,10 @@ function createGale(): Engine {
           c.age[i] = 0
           // It comes back in along the way it left
           const fold = noise(c.hx[i]! * 0.017 + 5, c.hy[i]! * 0.03 + c.fold)
-          c.x[i] = Math.min(view.r - 6, hx + 110 + 90 * noise(c.hy[i]! * 0.035, c.hx[i]! * 0.012 + c.fold) + rand(-18, 26))
+          const from = hx + 110 + 90 * noise(c.hy[i]! * 0.035, c.hx[i]! * 0.012 + c.fold) + rand(-18, 26)
+          // Where the room ends their paths fold back, so they don't line up along the edge
+          const edge = view.r - 6
+          c.x[i] = from < edge ? from : edge - (from - edge) * 0.6
           c.y[i] = Math.max(view.t + 6, Math.min(view.b - 6, hy - 18 + fold * 78 + rand(-9, 9)))
           c.vx[i] = rand(-170, -80)
           c.vy[i] = fold * 90 + rand(-12, 12)
@@ -512,15 +522,18 @@ function createGale(): Engine {
     }
   }
 
-  function stepPile(f: Frame, body: Body | undefined, level: number) {
+  function stepPile(f: Frame, pour?: Pour) {
     const { dt, time } = f
+    const body = pour?.body
+    const level = pour?.level ?? 0
     if (!pile) {
       if (!body || !level) return
-      pile = { h: new Float32Array(Math.ceil(f.w)), flow: new Float32Array(Math.ceil(f.w)), volume: 0, spill: 0, floor: 0, ending: false }
+      pile = { h: new Float32Array(Math.ceil(f.w)), flow: new Float32Array(Math.ceil(f.w)), volume: 0, spill: 0, floor: 0, fall: 0, ending: false }
     }
-    const base = body ? body.y + body.h : pile.floor - 74
+    const base = body ? body.y + body.h : pile.floor - pile.fall
+    if (pour) pile.fall = pour.fall
     pile.ending = !level
-    pile.floor = Math.min(base + 74, view.b - 12)
+    pile.floor = Math.min(base + pile.fall, view.b - 12)
     const drop = pile.floor - base
     const { h, flow } = pile
     const n = h.length
@@ -534,7 +547,7 @@ function createGale(): Engine {
         spawn(x + (Math.random() + Math.random() - 1) * wide * 1.6, base + rand(0, 3), rand(-5, 5), rand(40, 85), 9, 1)
       }
     }
-    const peak = Math.min(drop * 0.6, (view.r - view.l) * 0.26) * (0.45 + 0.55 * level)
+    const peak = Math.min(drop * 0.6, 45 + drop * 0.12, (view.r - view.l) * 0.26) * (0.45 + 0.55 * level)
     const most = level > 0 ? peak * peak / 0.8 : 0
     let volume = 0
     for (let i = 0; i < n; i++) {
@@ -543,7 +556,7 @@ function createGale(): Engine {
     }
     pile.volume = volume
     // What comes in on top of a full pile, the wind takes off again: first where it stands out most
-    let take = Math.max(0, volume - most) * (level > 0 ? 2.2 : 2.8) * dt + (level > 0 ? 0.25 : 1.4)
+    let take = Math.max(0, volume - most) * (level > 0 ? 2.2 * Math.max(1, FALL / (drop + 1)) : 2.8) * dt + (level > 0 ? 0.25 : 1.4)
     for (let tries = 0; take > 0 && tries < 260; tries++) {
       const i = 2 + Math.random() * (n - 4) | 0
       const up = h[i]!
@@ -678,11 +691,15 @@ function createGale(): Engine {
         const d = Math.random() ** 1.5 * reach
         const gx = x + (Math.random() < 0.62 ? d : -d * 0.8)
         if (gx < body.x || gx > body.x + body.w) continue
-        const gy = body.y + Math.random() ** 1.6 * body.h
+        // On a tall element only what lies near the press comes off, with a frayed edge
+        const top = Math.max(body.y, y - reach)
+        const gy = top + Math.random() ** 1.6 * (Math.min(body.y + body.h, y + reach) - top)
+        const far = Math.hypot(gx - x, Math.max(0, Math.abs(gy - y) - 16))
+        if (far > reach * rand(0.5, 1.05)) continue
         const away = Math.atan2(gy - y - 5, gx - x) + rand(-0.5, 0.5)
         const v = (60 + 420 * Math.random() ** 2.2) * power * Math.exp(-d / 90)
         spawn(gx, gy, Math.cos(away) * v + 50, Math.sin(away) * v * 0.7 - rand(20, 130) * power, rand(0.35, 1.5), 0)
-        loose!.age[loose!.n - 1] = -d / 520
+        loose!.age[loose!.n - 1] = -far / 520
       }
       sand = body.ink.sand
     },
@@ -707,7 +724,7 @@ function createGale(): Engine {
       shine()
       dens.fill(0)
 
-      stepPile(f, pour?.body, pour?.level ?? 0)
+      stepPile(f, pour)
       drawPile(time)
       let busy = !!pile
       for (const [el, c] of crumbs) {

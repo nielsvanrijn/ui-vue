@@ -21,6 +21,7 @@ const credited = collections.filter(c => c.notice)
       }"
     >
       <template #right>
+        <SearchButton />
         <UColorModeButton />
         <UButton
           icon="i-lucide-github"

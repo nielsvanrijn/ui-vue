@@ -1,24 +1,23 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
+import type InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
 
 const props = withDefaults(defineProps<{
   hidden?: boolean
+  /** The effect around this value; one can serve any number of values */
+  ink?: InstanceType<typeof InkSmoke> | null
   /** The spot in client coordinates the smoke starts from, e.g. the button; nearby values go first */
   from?: () => { x: number, y: number } | undefined
-  /** Any CSS colour for the smoke; defaults to the text colour */
-  color?: string
+  /** Amount of smoke, 0–2 */
   intensity?: number
-  spread?: number
   /** Number of dots left behind; the same for every value, so its length stays private */
   dots?: number
   align?: 'start' | 'end'
   hiddenLabel?: string
 }>(), {
+  ink: undefined,
   from: undefined,
-  color: 'currentcolor',
   intensity: 1,
-  spread: 72,
   dots: 4,
   align: 'start',
   hiddenLabel: 'Hidden',
@@ -26,14 +25,16 @@ const props = withDefaults(defineProps<{
 
 defineSlots<{ default?: () => unknown }>()
 
-const ink = useTemplateRef<InstanceType<typeof InkSmoke>>('ink')
 const value = useTemplateRef<HTMLElement>('value')
 /** Hidden from the start, so it never went up in smoke */
 const covered = ref(props.hidden)
 const masked = ref(props.hidden)
 
 let timer: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  if (value.value) props.ink?.end(value.value)
+})
 
 watch(() => props.hidden, (hidden) => {
   clearTimeout(timer)
@@ -45,10 +46,10 @@ watch(() => props.hidden, (hidden) => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   timer = setTimeout(() => {
     masked.value = hidden
-    if (hidden) ink.value?.trigger(origin, { preset: 'vanish' })
+    if (hidden) props.ink?.trigger(origin, { preset: 'vanish', target: el, intensity: props.intensity })
     else {
       covered.value = false
-      ink.value?.end()
+      props.ink?.end(el)
     }
   }, still ? 0 : away * (hidden ? 1.1 : 0.5))
 })
@@ -56,9 +57,7 @@ watch(() => props.hidden, (hidden) => {
 
 <template>
   <span class="ipa-value relative inline-flex" :class="align === 'end' ? 'justify-end' : 'justify-start'">
-    <InkSmoke ref="ink" :color="color" :intensity="intensity" :spread="spread">
-      <span ref="value" class="ipa-real rounded-full whitespace-nowrap" :class="covered && 'ipa-covered'" :aria-hidden="hidden || undefined"><slot /></span>
-    </InkSmoke>
+    <span ref="value" class="ipa-real rounded-full whitespace-nowrap" :class="covered && 'ipa-covered'" :aria-hidden="hidden || undefined"><slot /></span>
     <span class="ipa-dots pointer-events-none absolute inset-y-0 flex items-center" :class="align === 'end' ? 'right-0' : 'left-0'" :data-on="masked || undefined" aria-hidden="true">
       <i v-for="n in dots" :key="n" :style="{ '--ipa-n': n }" />
     </span>

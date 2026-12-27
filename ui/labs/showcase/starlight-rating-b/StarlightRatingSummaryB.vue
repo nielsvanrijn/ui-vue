@@ -1,12 +1,9 @@
 <script lang="ts">
 const STAR = 'M12 3.1l2.75 5.58 6.15.9-4.45 4.33 1.05 6.13L12 17.15l-5.5 2.89 1.05-6.13L3.1 9.58l6.15-.9z'
-
-/** About as long as the star needs from a press `rise` px below the bar, in ms */
-const flight = (rise: number) => 1000 * (Math.sqrt(Math.max(20, rise + 66) / 440) + 0.387)
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import Starlight from '../../effects/starlight/Starlight.vue'
 
 const props = withDefaults(defineProps<{
@@ -65,9 +62,8 @@ const average = computed(() => total.value ? rows.value.reduce((sum, r) => sum +
 const whole = computed(() => new Intl.NumberFormat(props.locale))
 const decimal = computed(() => new Intl.NumberFormat(props.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 
-let timer: ReturnType<typeof setTimeout> | undefined
-onBeforeUnmount(() => clearTimeout(timer))
-
+/** The bar a star is on its way to */
+let aim: HTMLElement | undefined
 let chosen = false
 function choose(value: number) {
   hovered.value = 0
@@ -76,6 +72,7 @@ function choose(value: number) {
 }
 
 function land() {
+  aim = undefined
   counted.value = rating.value
   if (!rating.value) return
   landed.value++
@@ -84,7 +81,6 @@ function land() {
 
 // Only the user's own choice sends a star; a value set from outside is counted quietly
 watch(rating, async (value) => {
-  clearTimeout(timer)
   const own = chosen
   chosen = false
   if (!own || !value) return land()
@@ -93,17 +89,22 @@ watch(rating, async (value) => {
   await nextTick()
   const star = stars.value?.[value - 1]?.getBoundingClientRect()
   const bar = bars.value?.[top.value - value]
-  if (!star || !bar) return land()
+  // Without a size, e.g. while hidden, there is nothing to land on
+  if (!star || !bar?.offsetWidth) return land()
   const from = { x: star.left + star.width / 2, y: star.top + star.height / 2 }
   light.value?.trigger(from, { preset: 'twinkle', target: bar, intensity: 0.3 })
+  aim = bar
   light.value?.trigger(from, { preset: 'wish', target: bar, intensity: 0.75 + value * 0.15 })
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-  timer = setTimeout(land, calm ? 0 : flight(from.y - bar.getBoundingClientRect().top))
 })
+
+// A star of a vote that was changed on the way doesn't count
+function onLand(target: HTMLElement) {
+  if (target === aim) land()
+}
 </script>
 
 <template>
-  <Starlight ref="light" :color="color" :spread="110" class="w-full">
+  <Starlight ref="light" :color="color" :spread="110" class="w-full" @land="onLand">
     <div class="w-full rounded-2xl border border-default bg-default shadow-sm">
       <div class="flex items-center gap-5 p-5 min-[641px]:gap-7 min-[641px]:p-6">
         <div class="shrink-0">

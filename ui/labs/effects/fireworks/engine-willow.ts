@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
 
 interface Rgb { r: number, g: number, b: number }
@@ -209,6 +210,7 @@ export function useWillowFireworks(
   options: MaybeRefOrGetter<FireworksOptions> = {},
 ) {
   const active = ref(false)
+  const fade = createClipFade()
   let bloom: ReturnType<typeof createBloom> | undefined
   let paints = new Map<string, Paint>()
   let dark = true
@@ -493,7 +495,9 @@ export function useWillowFireworks(
     last = now
     // The wrapper can grow or shrink on the same press, e.g. with a new label
     if (cv.clientWidth !== laidOut) sizeCanvas(cv)
-    if (draw(ctx, dt)) raf = requestAnimationFrame(tick)
+    const busy = draw(ctx, dt)
+    fade.apply(ctx)
+    if (busy) raf = requestAnimationFrame(tick)
     else stop()
   }
 
@@ -515,6 +519,7 @@ export function useWillowFireworks(
     paints = new Map()
     bloom?.release()
     bloom = undefined
+    fade.reset()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -550,8 +555,9 @@ export function useWillowFireworks(
     const oy = rect.top - hostRect.top
     const at = origin ? { x: origin.x - hostRect.left, y: origin.y - hostRect.top } : undefined
     // The part of the canvas that is on screen, so no shell opens out of sight
-    const left = Math.max(0, -hostRect.left)
-    const right = Math.min(width, window.innerWidth - hostRect.left)
+    const clip = fade.room(cv)
+    const left = Math.max(clip.left, -hostRect.left)
+    const right = Math.min(clip.right, window.innerWidth - hostRect.left)
     const top = Math.min(Math.max(0, -hostRect.top), Math.max(0, oy - 60))
     const room = Math.max(24, oy - top)
     const size = 0.75 + 0.25 * intensity

@@ -58,7 +58,7 @@ type Force = InstanceType<typeof PsychicForce>
 
 const root = useTemplateRef<HTMLElement>('root')
 const token = useTemplateRef<HTMLElement>('token')
-const lifts = [useTemplateRef<Force>('liftA'), useTemplateRef<Force>('liftB')] as const
+const lift = useTemplateRef<Force>('lift')
 const wells: Force[] = []
 
 const carry = shallowRef<Carry>()
@@ -151,16 +151,6 @@ function aim(x: number, y: number) {
   run()
 }
 
-/** A lift lands by itself after a while, so two forces take turns to keep the token up */
-let turn = 0
-let relay: ReturnType<typeof setTimeout> | undefined
-function levitate() {
-  const force = lifts[turn++ % 2]!.value
-  if (!carry.value || !force) return
-  force.trigger(undefined, { preset: 'lift', intensity: 0.8 })
-  relay = setTimeout(levitate, 1720)
-}
-
 function pick(release: DockRelease, armed: boolean) {
   const home = homeOf(release.id)
   if (!home || props.disabled || carry.value) return
@@ -171,7 +161,7 @@ function pick(release: DockRelease, armed: boolean) {
   fall = undefined
   void nextTick(() => {
     paint()
-    levitate()
+    lift.value?.trigger(undefined, { preset: 'lift', intensity: 0.8, hold: true })
     if (armed) {
       aim(home.x, home.y - 10)
       announcement.value = `${release.version} picked. Choose an environment, or press Escape to put it back.`
@@ -186,7 +176,6 @@ function send(i: number) {
   const to = i < 0 ? homeOf(c.release.id) : wellAt(i)
   carry.value = { ...c, over: i, moving: i < 0 ? 'back' : 'in' }
   const done = () => {
-    clearTimeout(relay)
     carry.value = undefined
     if (i >= 0) void deploy(c.release, i)
   }
@@ -314,7 +303,6 @@ function onWell(i: number) {
 }
 
 onBeforeUnmount(() => {
-  clearTimeout(relay)
   if (raf) cancelAnimationFrame(raf)
 })
 </script>
@@ -405,10 +393,8 @@ onBeforeUnmount(() => {
 
     <div v-if="carry" ref="token" aria-hidden="true" class="pointer-events-none absolute top-0 left-0 z-30">
       <div class="absolute -translate-1/2">
-        <PsychicForce ref="liftA" target="[data-float]" :color="color">
-          <PsychicForce ref="liftB" target="[data-float]" :color="color">
-            <span data-float class="pd-token pd-float" :class="{ 'pd-sink': carry.moving }">{{ carry.release.version }}</span>
-          </PsychicForce>
+        <PsychicForce ref="lift" target="[data-float]" :color="color">
+          <span data-float class="pd-token pd-float" :class="{ 'pd-sink': carry.moving }">{{ carry.release.version }}</span>
         </PsychicForce>
       </div>
     </div>

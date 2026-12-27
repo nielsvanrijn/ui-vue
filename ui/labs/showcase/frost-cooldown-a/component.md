@@ -20,7 +20,7 @@ Events: `press`, `ready` when the cooldown is over, `error(reason)` when `action
 
 ## The effect
 
-One `Frost` round the button: `freeze` from the pointer, renewed every 4 s because a freeze retreats by itself, and `shatter` at zero. The label lies above the effect's canvas, so the time stays sharp in front of the ice.
+One `Frost` round the button: `freeze` from the pointer with `hold`, so the ice stays closed, and `shatter` at zero. The label lies above the effect's canvas, so the time stays sharp in front of the ice.
 
 ## Accessibility
 

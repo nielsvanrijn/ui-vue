@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 
 export interface FireOptions {
   /** Any CSS colour to tint the fire with; leave empty for the fire palette */
@@ -723,6 +724,7 @@ export function useFireEmbers(
   options: MaybeRefOrGetter<FireOptions> = {},
 ) {
   const active = ref(false)
+  const fade = createClipFade()
   const fires: Fire[] = []
   const looks = new Map<string, Look>()
   const embers: Ember[] = []
@@ -981,7 +983,9 @@ export function useFireEmbers(
     ctx.globalAlpha = 1
     ctx.clearRect(0, 0, cv.width, cv.height)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (draw(ctx, dt, host.width, host.height) || fires.length) raf = requestAnimationFrame(tick)
+    const busy = draw(ctx, dt, host.width, host.height)
+    fade.apply(ctx)
+    if (busy || fires.length) raf = requestAnimationFrame(tick)
     else stop()
   }
 
@@ -998,6 +1002,7 @@ export function useFireEmbers(
     raf = 0
     fires.length = 0
     clear()
+    fade.reset()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0

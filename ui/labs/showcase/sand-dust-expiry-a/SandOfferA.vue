@@ -1,5 +1,5 @@
 <script lang="ts">
-/** Px between the card and the ground: how far the effect's sand falls */
+/** Px between the card and the ground its sand falls on */
 const DROP = 74
 </script>
 
@@ -139,7 +139,7 @@ function claim(e: MouseEvent) {
       </Transition>
 
       <span class="soa-shadow absolute inset-0 rounded-2xl" :class="expired && 'opacity-0'" aria-hidden="true" />
-      <SandDust ref="sand" class="w-full" :spread="120" :pour="pour" :color="color" :intensity="intensity">
+      <SandDust ref="sand" class="w-full" :spread="120" :pour="pour" :fall="DROP" :color="color" :intensity="intensity">
         <div class="soa-card w-full rounded-2xl border border-default p-5" :inert="expired || undefined">
           <slot>
             <div class="flex items-start justify-between gap-3">
@@ -180,7 +180,7 @@ function claim(e: MouseEvent) {
       </SandDust>
     </div>
 
-    <div aria-hidden="true" class="soa-ground" :class="running && 'soa-on'" :style="{ height: `${DROP + 10}px` }" />
+    <div aria-hidden="true" class="soa-ground" :class="running && 'soa-on'" :style="{ '--soa-drop': `${DROP}px` }" />
     <p class="sr-only" role="status">
       {{ expired ? expiredTitle : claimed ? claimedLabel : '' }}
     </p>
@@ -213,7 +213,8 @@ function claim(e: MouseEvent) {
 
 /* The ground the sand lands on, only there while it runs */
 .soa-ground {
-  background: linear-gradient(to right, transparent, var(--ui-border-accented) 30% 70%, transparent) 50% 74px / 100% 1px no-repeat;
+  background: linear-gradient(to right, transparent, var(--ui-border-accented) 30% 70%, transparent) 50% var(--soa-drop) / 100% 1px no-repeat;
+  height: calc(var(--soa-drop) + 10px);
   opacity: 0;
   transition: opacity 0.8s;
 }

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 import type { SparksBurst, SparksOptions, SparksOrigin, SparksPreset } from './useSparks'
 
 export interface Rgb { r: number, g: number, b: number }
@@ -230,6 +231,7 @@ export function useOverlay(
   scene: Scene,
 ) {
   const active = ref(false)
+  const fade = createClipFade()
   let calm: Calm[] = []
   let shakes: { el: HTMLElement, amp: number, at: number }[] = []
   let charge: Held | undefined
@@ -314,6 +316,7 @@ export function useOverlay(
     ctx.lineJoin = 'round'
     const alive = scene.frame(ctx, dt, charge?.reduced ? undefined : charge, line)
     drawCalm(ctx, dt)
+    fade.apply(ctx)
     if (alive || charge || line || calm.length) raf = requestAnimationFrame(tick)
     else stop()
   }
@@ -333,6 +336,7 @@ export function useOverlay(
     charge = undefined
     line = undefined
     scene.clear()
+    fade.reset()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0

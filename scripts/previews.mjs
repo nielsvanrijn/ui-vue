@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Captures a still of every item's demo stage, in dark and light, for the cards on the collection pages.
-// Needs the dev server running (pnpm dev); see README.md.
+// Needs the dev server running (pnpm dev); see README.md. Per-item crops and wait conditions: previews.config.mjs.
 //
-//   pnpm previews [--only <collection|slug|collection/slug>] [--force] [--base http://localhost:3000]
+//   pnpm previews [--only <collection|slug|collection/slug|collection/category folder>[,…]] [--force] [--base http://localhost:3000]
 //
 // Env: PLAYWRIGHT_MODULE (import path of playwright, default "playwright"),
 //      PLAYWRIGHT_CHROMIUM (executablePath of a Chromium build, optional).
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { categories as categoryHints, items as itemHints } from './previews.config.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const outDir = join(root, 'public/previews')
@@ -22,6 +23,8 @@ const QUALITY = 0.75
 const MIN_FRAME = 560
 // Time for intro animations after the demo has mounted (PREVIEWS_SETTLE overrides it)
 const SETTLE_MS = Number(process.env.PREVIEWS_SETTLE) || 1500
+// Room around what a demo draws
+const PAD = 40
 
 const args = process.argv.slice(2)
 const flag = (name) => args.includes(name)
@@ -44,7 +47,8 @@ function listItems() {
         const meta = join(cDir, category.name, item.name, 'meta.ts')
         if (!item.isDirectory() || !existsSync(meta)) continue
         if (/\bhidden:\s*true/.test(readFileSync(meta, 'utf8'))) continue
-        items.push({ collection: collection.name, slug: item.name })
+        const hint = { ...categoryHints[`${collection.name}/${category.name}`], ...itemHints[`${collection.name}/${item.name}`] }
+        items.push({ collection: collection.name, category: category.name, slug: item.name, hint })
       }
     }
   }
@@ -55,7 +59,8 @@ const fileOf = (item, theme) => join(outDir, item.collection, `${item.slug}-${th
 
 function matches(item) {
   if (!only) return true
-  return only === item.collection || only === item.slug || only === `${item.collection}/${item.slug}`
+  const { collection, category, slug } = item
+  return only.split(',').some(o => [collection, slug, `${collection}/${slug}`, `${collection}/${category}`].includes(o))
 }
 
 async function openBrowser() {
@@ -79,7 +84,7 @@ async function themedPage(browser, theme) {
     // The dev server's own overlays
     addEventListener('DOMContentLoaded', () => {
       const style = document.createElement('style')
-      style.textContent = '#nuxt-devtools-container, nuxt-devtools-frame, vite-error-overlay { display: none !important; }'
+      style.textContent = '#nuxt-devtools-container, nuxt-devtools-frame, nuxt-error-overlay, vite-error-overlay { display: none !important; }'
       document.head.append(style)
     })
   }, theme)
@@ -87,6 +92,7 @@ async function themedPage(browser, theme) {
 }
 
 async function capture(page, item) {
+  const { until, settle = until ? 600 : SETTLE_MS, minFrame = MIN_FRAME, pad = PAD, frame, units } = item.hint
   await page.goto(`${base}/${item.collection}/${item.slug}`, { waitUntil: 'load', timeout: 60_000 })
   const stage = page.locator('[data-preview-stage]').first()
   await stage.waitFor({ timeout: 30_000 })
@@ -104,14 +110,26 @@ async function capture(page, item) {
   })
   await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
   await page.mouse.move(0, 0)
-  await page.waitForTimeout(SETTLE_MS)
+  if (until) await page.waitForFunction(until, null, { timeout: 40_000, polling: 50 })
+  await page.waitForTimeout(settle)
 
   const box = await stage.boundingBox()
   const align = await stage.getAttribute('data-preview-stage')
   if (!box || box.width < 10 || box.height < 10) throw new Error('stage has no size')
   const ratio = W / H
   let clip
-  if (align) {
+  if (frame) {
+    const k = box.width / (units ?? box.width)
+    const width = Math.min(frame.width * k, box.width, box.height * ratio)
+    const height = width / ratio
+    clip = {
+      x: box.x + Math.min(frame.x * k, box.width - width),
+      y: box.y + Math.min(frame.y * k, box.height - height),
+      width,
+      height,
+    }
+  }
+  else if (align) {
     // Frame what the demo draws, with some room, so small demos are not lost in a large stage
     const art = await stage.evaluate((el) => {
       const s = el.getBoundingClientRect()
@@ -129,7 +147,8 @@ async function capture(page, item) {
           r.x = left
           r.y = top
         }
-        if (r.width < 1 || r.height < 1) continue
+        // Also skips 1 × 1 px text for screen readers
+        if (r.width < 1 || r.height < 1 || r.width * r.height <= 1) continue
         // Layout wrappers span the stage; what is drawn are leaves, text and boxes with a fill or border
         const css = getComputedStyle(node)
         if (css.visibility === 'hidden' || Number(css.opacity) === 0) continue
@@ -148,8 +167,7 @@ async function capture(page, item) {
       return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null
     })
     if (art) {
-      const pad = 40
-      let w = Math.max(art.width + 2 * pad, MIN_FRAME, (art.height + 2 * pad) * ratio)
+      let w = Math.max(art.width + 2 * pad, minFrame, (art.height + 2 * pad) * ratio)
       w = Math.min(w, box.width, box.height * ratio)
       const h = w / ratio
       const cx = art.x + art.width / 2
@@ -186,8 +204,11 @@ async function encode(page, png) {
     const ctx = canvas.getContext('2d')
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(img, 0, 0, w, h)
+    const px = new Uint32Array(ctx.getImageData(0, 0, w, h).data.buffer)
+    if (px.every(p => p === px[0])) return ''
     return canvas.toDataURL('image/webp', q)
   }, { b64: png.toString('base64'), w: W, h: H, q: QUALITY })
+  if (!url) throw new Error('the still is one flat colour; the page may have reloaded')
   if (!url.startsWith('data:image/webp')) throw new Error('this browser cannot encode WebP')
   return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')
 }

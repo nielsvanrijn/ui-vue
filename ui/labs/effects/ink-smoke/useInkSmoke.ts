@@ -1,5 +1,6 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
-import { Fluid, HOLES, MAX_SOLIDS, type Stir } from './fluid'
+import { Fluid, HOLES, MAX_SOLIDS, type Flow, type Stir } from './fluid'
+import { Puffs } from './puffs'
 import { clamp, edgeAt, mix, nearestEdge, rand, smooth, TAU, useInkHost, type Burst, type Engine, type InkOptions, type Subject, type Veil } from './host'
 
 /** Seconds each preset keeps feeding the flow, and until its last ink has thinned out */
@@ -12,6 +13,8 @@ interface Pour extends Burst {
   age: number
   /** Arc length where a swirl starts */
   from: number
+  /** How far a vanish had come in the last frame */
+  grown: number
 }
 
 const WHITE = { r: 255, g: 255, b: 255 }
@@ -47,16 +50,14 @@ export function useInkSmoke(
   target: () => HTMLElement | null | undefined,
   options: MaybeRefOrGetter<InkOptions> = {},
 ) {
-  let fluid: Fluid | undefined
+  let fluid: Flow | undefined
   let pours: Pour[] = []
   /** The flow has one colour at a time: that of the latest burst */
   let owner: Subject | undefined
   let linger = 0
-  let grown = 0
   const stir: Stir = {
-    dt: 0, time: 0, rise: 0, turbulence: 0, scale: 0, curl: 0, fade: 0, thin: 0, soft: SOFT, release: 0,
-    source: new Float32Array(4), boxes: new Float32Array(MAX_SOLIDS * 4), boxInfo: new Float32Array(MAX_SOLIDS * 2),
-    veil: new Float32Array(4), veilWas: new Float32Array(4), holes: new Float32Array(HOLES * 3),
+    dt: 0, time: 0, rise: 0, turbulence: 0, scale: 0, curl: 0, fade: 0, thin: 0,
+    source: new Float32Array(4), boxes: new Float32Array(MAX_SOLIDS * 4), boxInfo: new Float32Array(MAX_SOLIDS * 2), releases: [],
   }
 
   function pour(p: Pour, dt: number) {
@@ -97,15 +98,16 @@ export function useInkSmoke(
     }
     else if (s.veil) {
       const g = growth(s.veil.p)
-      stir.veil.set([s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2])
-      stir.veilWas.set([grown, g, s.r, p.seed])
-      stir.holes.set(holes(s.veil))
-      for (let i = 0; i < HOLES; i++) {
-        stir.holes[i * 3] = stir.holes[i * 3]! + s.x
-        stir.holes[i * 3 + 1] = stir.holes[i * 3 + 1]! + s.y
+      if (s.veil.dir > 0) {
+        stir.releases.push({
+          box: [s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2],
+          look: [p.grown, g, s.r, p.seed],
+          holes: holes(s.veil).map((v, i) => i % 3 ? i % 3 === 1 ? v + s.y : v : v + s.x),
+          soft: SOFT,
+          amount: 0.8 * amount,
+        })
       }
-      stir.release = s.veil.dir > 0 ? 0.8 * amount : 0
-      grown = g
+      p.grown = g
     }
   }
 
@@ -140,11 +142,11 @@ export function useInkSmoke(
     },
 
     begin(s, b) {
-      if (pours.length > 5) pours.shift()
-      pours.push({ ...b, s, age: 0, from: nearestEdge(s, b.x, b.y) })
+      const loose = pours.filter(p => p.preset !== 'vanish')
+      if (b.preset !== 'vanish' && loose.length > 5) pours.splice(pours.indexOf(loose[0]!), 1)
+      pours.push({ ...b, s, age: 0, from: nearestEdge(s, b.x, b.y), grown: 0 })
       owner = s
       linger = Math.max(linger, LIFE[b.preset])
-      if (b.preset === 'vanish') grown = 0
     },
 
     draw(f, subjects) {
@@ -160,19 +162,15 @@ export function useInkSmoke(
         fluid.free()
         fluid = undefined
       }
-      fluid ??= Fluid.open(f.w, f.h)
-      if (!fluid) {
-        linger = 0
-        return false
-      }
+      fluid ??= Fluid.open(f.w, f.h) ?? new Puffs(f.w, f.h)
       stir.source.fill(0)
-      stir.release = 0
+      stir.releases.length = 0
       stir.boxInfo.fill(0)
       // A drop falls in front of the element, so it may spread over it
       const over = pours.some(p => p.preset === 'drop')
-      lively.slice(0, MAX_SOLIDS).forEach((s, i) => {
+      lively.filter(s => !s.veil).slice(0, MAX_SOLIDS).forEach((s, i) => {
         stir.boxes.set([s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2], i * 4)
-        stir.boxInfo.set([s.r, over || s.veil ? 0 : 1], i * 2)
+        stir.boxInfo.set([s.r, over ? 0 : 1], i * 2)
       })
       for (const p of pours) {
         if (p.age < FEED[p.preset]) pour(p, f.dt)
@@ -191,15 +189,19 @@ export function useInkSmoke(
       stir.curl = gone ? 3 : 4
       stir.fade = over ? 0.7 : gone ? 0.75 : busy ? 0.5 : 0.32
       // What is left once nothing feeds it thins out before the canvas is released
-      const last = pours.reduce((m, p) => Math.max(m, p.age / LIFE[p.preset]), 0)
+      const last = busy ? Math.min(...pours.map(p => p.age / LIFE[p.preset])) : 0
       stir.thin = (drifting && !busy ? 0.035 : 0.03) + 0.5 * smooth(0.45, 1, last) + (drifting || busy ? 0 : 0.6)
       fluid.step(stir)
 
       const s = owner && subjects.includes(owner) ? owner : lively[0]
       if (s) {
-        fluid.show(f.ctx, f.dpr, s.dark
+        // Close to a clipping parent the fade stays clear of the elements themselves
+        const gap = (side: number, room: (o: Subject) => number) => side ? clamp(Math.min(...lively.map(room)), 10, 34) : 34
+        const [l, t, r, d] = f.view
+        const fades = [gap(l, o => o.x - l), gap(t, o => o.y - t), gap(f.w - r, o => r - o.x - o.w), gap(f.h - d, o => d - o.y - o.h)]
+        fluid.show(f, { fades, ...s.dark
           ? { deep: mix(s.ink, BLACK, 0.72), base: mix(s.ink, BLACK, 0.2), lit: mix(s.ink, WHITE, 0.7), body: 1.5, gloss: 1 }
-          : { deep: mix(s.ink, BLACK, 0.25), base: mix(s.ink, WHITE, 0.16), lit: mix(s.ink, WHITE, 0.62), body: 1.9, gloss: 0.85 })
+          : { deep: mix(s.ink, BLACK, 0.25), base: mix(s.ink, WHITE, 0.16), lit: mix(s.ink, WHITE, 0.62), body: 1.9, gloss: 0.85 } })
       }
       return true
     },

@@ -7,9 +7,16 @@ float noise(vec2 p) {
 }
 float fbm(vec2 p) { return noise(p) * .55 + noise(p * 2.1 + 5.) * .28 + noise(p * 4.3 + 9.) * .17; }`
 
+/** Fades the ice out where the canvas ends or a clipping parent would cut it off */
+export const BORDER = `
+const vec2 SUN = vec2(.55, .835);
+float border(vec2 px) {
+  vec4 m = smoothstep(vec4(0.), uFade, vec4(px - uView.xy, uView.zw - px));
+  return min(min(m.x, m.y), min(m.z, m.w));
+}`
+
 /** The room the ice stands in: a pale sky, a large window top left, a strip light low on the right */
 export const ENVIRONMENT = `
-const vec2 SUN = vec2(.55, .835);
 float pane(vec2 r, vec2 at, vec2 half_, float a, float soft) {
   r -= at;
   r = vec2(r.x * cos(a) + r.y * sin(a), r.y * cos(a) - r.x * sin(a));

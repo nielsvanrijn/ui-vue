@@ -69,9 +69,6 @@ const status = ref('')
 const order = computed(() => new Map(items.value.map((item, i) => [item.id, i])))
 const front = computed(() => items.value[0])
 
-/** The effect fades one element at a time under reduced motion, so cards then fade in CSS */
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-
 const cardEl = (id: SandCard['id']) => root.value?.querySelector<HTMLElement>(`[data-card="${CSS.escape(String(id))}"]`) ?? undefined
 
 const drag = ref<{ id: SandCard['id'], x: number, armed: boolean, held: boolean }>()
@@ -101,12 +98,12 @@ watch(items, (list) => {
       layer.x = drag.value.x
       drag.value = undefined
     }
-    if (!still()) sand.value?.trigger(origin, { preset: 'dissolve', target: cardEl(layer.item.id) })
+    sand.value?.trigger(origin, { preset: 'dissolve', target: cardEl(layer.item.id) })
   }
   for (const layer of back) {
     layer.cleared = false
     layer.x = 0
-    if (!still()) nextTick(() => sand.value?.trigger(undefined, { preset: 'restore', target: cardEl(layer.item.id) }))
+    nextTick(() => sand.value?.trigger(undefined, { preset: 'restore', target: cardEl(layer.item.id) }))
   }
 })
 
@@ -343,15 +340,6 @@ defineExpose({ dismiss: () => dismiss(), undo })
   .ssb-layer,
   .ssb-shadow {
     transition: none;
-  }
-
-  .ssb-card {
-    transition: opacity 0.3s, visibility 0.3s;
-  }
-
-  .ssb-gone .ssb-card {
-    visibility: hidden;
-    opacity: 0;
   }
 
   .ssb-fade-enter-active,

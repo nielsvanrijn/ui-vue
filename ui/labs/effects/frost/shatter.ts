@@ -1,5 +1,5 @@
 import type { Shard } from './fracture'
-import { ENVIRONMENT, NOISE } from './light'
+import { BORDER, ENVIRONMENT, NOISE } from './light'
 import { clamp, rand, type Ice } from './stage'
 
 /** Floats per vertex: position in the piece and rim, normal and random, centre and velocity, spin */
@@ -9,6 +9,7 @@ const HEAD = `#version 300 es
 precision highp float;
 uniform vec2 uSize, uCentre;
 uniform float uBurst, uDpr, uTime, uDark, uAlpha, uK;
+uniform vec4 uView, uFade;
 vec4 place(vec2 p) { vec2 c = (p + uCentre) / uSize * 2. - 1.; return vec4(c.x, -c.y, 0., 1.); }
 `
 
@@ -37,7 +38,8 @@ void main() {
 const INK = `
 uniform vec3 uDeep, uBase, uCore;
 out vec4 color;
-float border() { vec2 px = gl_FragCoord.xy / uDpr; vec2 m = min(px, uSize - px); return smoothstep(0., 26., min(m.x, m.y)) * uAlpha; }`
+${BORDER}
+float edge() { vec2 px = gl_FragCoord.xy / uDpr; return border(vec2(px.x, uSize.y - px.y)) * uAlpha; }`
 
 export const SHARD_FRAGMENT = `${HEAD}${INK}
 in vec3 vNormal;
@@ -84,7 +86,7 @@ void main() {
     c *= a;
   }
   a = clamp(a, 0., 1.);
-  color = vec4(min(c, vec3(a)), a) * border() * leave;
+  color = vec4(min(c, vec3(a)), a) * edge() * leave;
 }`
 
 export const SPARK_VERTEX = `${HEAD}
@@ -107,7 +109,7 @@ void main() {
   float r = dot(p, p);
   if (r > 1.) discard;
   float core = exp(-r * 20.);
-  float a = clamp((core + exp(-r * 5.) * (1. - r) * .35) * vGlow, 0., 1.) * border();
+  float a = clamp((core + exp(-r * 5.) * (1. - r) * .35) * vGlow, 0., 1.) * edge();
   vec3 c = uDark > .5 ? mix(uBase, uCore, core) : mix(uBase, uDeep, core * .6);
   color = vec4(c * a, a);
 }`

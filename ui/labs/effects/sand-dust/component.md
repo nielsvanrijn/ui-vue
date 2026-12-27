@@ -28,6 +28,7 @@ The element is ground into its own pixels, up to 44,000 grains, and a small wind
 | `intensity` | `1` | Amount of sand and strength of the wind, 0–2 |
 | `spread` | `96` | Room in px around the element for the sand |
 | `pour` | `0` | Continuous trickle while on screen, up to 1 |
+| `fall` | `74` | How far the poured sand falls, in px; the canvas grows along |
 | `target` | first element | Selector inside the slot that turns to sand |
 | `disabled` | `false` | Ignore triggers and the pour |
 
@@ -41,4 +42,4 @@ The element is ground into its own pixels, up to 44,000 grains, and a small wind
 - The element's look comes from `snapshot()` in `stage.ts`: boxes, borders, rings, text per word, inline SVG icons and same-origin images. Gradients, masks and pseudo-elements are left out.
 - A dissolved element keeps its place in the layout and is `visibility: hidden`, so it takes no focus or clicks. Hiding goes through a paused animation; its own styles are not touched.
 - The canvas has pixels only while sand moves. Sand fades out before the canvas, a clipping ancestor or the window edge would cut it off.
-- With `prefers-reduced-motion: reduce` nothing is drawn: a short fade out and in, a brief glow for `gust`, a still glow under the element for `pour`.
+- With `prefers-reduced-motion: reduce` nothing is drawn: a short fade out and in per element, a brief glow for `gust`, a still glow under the element for `pour`. An element that can't be read into grains, or a page without canvas, gets the same fade.

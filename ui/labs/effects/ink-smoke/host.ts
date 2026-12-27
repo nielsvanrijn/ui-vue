@@ -75,7 +75,16 @@ export interface Burst {
   seed: number
 }
 
-export interface Frame { ctx: CanvasRenderingContext2D, dt: number, time: number, w: number, h: number, dpr: number }
+export interface Frame {
+  ctx: CanvasRenderingContext2D
+  dt: number
+  time: number
+  w: number
+  h: number
+  dpr: number
+  /** Part of the canvas that no clipping parent or window side cuts off: left, top, right, bottom */
+  view: [number, number, number, number]
+}
 
 export interface Engine {
   /** Seconds the element takes to dissolve */
@@ -199,6 +208,7 @@ export function useInkHost(
   let raf = 0
   let last = 0
   let time = rand(0, 100)
+  let clips: HTMLElement[] = []
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
 
@@ -268,6 +278,18 @@ export function useInkHost(
     }
   }
 
+  function viewOf(host: DOMRect): Frame['view'] {
+    const view: Frame['view'] = [-host.left, -Infinity, document.documentElement.clientWidth - host.left, Infinity]
+    for (const el of clips) {
+      const r = el.getBoundingClientRect()
+      view[0] = Math.max(view[0], r.left - host.left)
+      view[1] = Math.max(view[1], r.top - host.top)
+      view[2] = Math.min(view[2], r.right - host.left)
+      view[3] = Math.min(view[3], r.bottom - host.top)
+    }
+    return [Math.max(0, view[0]), Math.max(0, view[1]), Math.min(host.width, view[2]), Math.min(host.height, view[3])]
+  }
+
   function tick(now: number) {
     raf = 0
     const cv = canvas.value
@@ -303,7 +325,7 @@ export function useInkHost(
     ctx.clearRect(0, 0, cw, ch)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     for (const s of subjects) if (s.reduced) halo(ctx, s, Math.max(smooth(0, 1, s.calm), s.drift * 0.7))
-    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr }, subjects)) busy = true
+    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, view: viewOf(host) }, subjects)) busy = true
     if (busy) raf = requestAnimationFrame(tick)
     else if (!held) stop()
   }
@@ -311,6 +333,10 @@ export function useInkHost(
   function run() {
     active.value = true
     if (!themes) {
+      clips = []
+      for (let el = canvas.value?.parentElement; el && el !== document.body; el = el.parentElement) {
+        if (getComputedStyle(el).overflowX !== 'visible') clips.push(el)
+      }
       // A theme switch recolours a drift that is already there
       themes = new MutationObserver(() => {
         const host = canvas.value?.parentElement
@@ -349,7 +375,7 @@ export function useInkHost(
     if (subjects.length) run()
   }
 
-  /** Brings a vanished element back */
+  /** Brings one vanished element back; without an argument the composable's target */
   function end(el = target()) {
     const v = el && veils.get(el)
     const cv = canvas.value

@@ -19,9 +19,6 @@ function hexagon(radius: number, corner: number) {
   return `M${f(top)}Q${f(between(v[0]!, out(0), 0.5))} ${f(out(0))}${sides}L${f(into(0))}Q${f(between(into(0), v[0]!, 0.5))} ${f(top)}Z`
 }
 
-/** Engines that leave the element alone; `colour-wave` lights its box, which a hexagon doesn't fill */
-const ENGINES: FireworksEngine[] = ['peony', 'chrysanthemum', 'willow']
-
 const TRACK = hexagon(92, 26)
 const FACE = hexagon(76, 21)
 </script>
@@ -29,7 +26,6 @@ const FACE = hexagon(76, 21)
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import Fireworks from '../../effects/fireworks/Fireworks.vue'
-import type { FireworksBurst, FireworksOrigin } from '../../effects/fireworks/useFireworks'
 
 const props = withDefaults(defineProps<{
   level: number
@@ -46,7 +42,7 @@ const props = withDefaults(defineProps<{
   color?: string
   /** Colours of the level-up shells; defaults to `color` with gold and white-hot neighbours */
   palette?: string[]
-  /** `random` picks a new one per burst from those that suit the hexagon */
+  /** `random` picks a new one per burst */
   engine?: FireworksEngine | 'random'
   /** Room in px around the badge for the fireworks */
   spread?: number
@@ -87,15 +83,6 @@ const number = new Intl.NumberFormat('en')
 const fireworks = useTemplateRef<InstanceType<typeof Fireworks>>('fireworks')
 const track = useTemplateRef<SVGPathElement>('track')
 const pad = useTemplateRef<HTMLElement>('pad')
-
-const engine = ref<FireworksEngine>(ENGINES[0]!)
-async function fire(origin: FireworksOrigin | undefined, burst: FireworksBurst) {
-  const pool = ENGINES.filter(name => name !== engine.value)
-  engine.value = props.engine === 'random' ? pool[Math.floor(Math.random() * pool.length)]! : props.engine
-  // The wrapper reads its engine prop when it fires
-  await nextTick()
-  fireworks.value?.trigger(origin, burst)
-}
 
 function fraction() {
   return props.goal > 0 ? Math.max(0, Math.min(1, props.xp / props.goal)) : 0
@@ -147,7 +134,7 @@ async function levelUp(id: number) {
   level.value = props.level
   title.value = props.title
   announcement.value = `${props.label} ${props.level}${props.title ? `, ${props.title}` : ''}`
-  void fire(undefined, { preset: 'celebrate', intensity: 1.4, target: pad.value ?? undefined })
+  fireworks.value?.trigger(undefined, { preset: 'celebrate', intensity: 1.4, target: pad.value ?? undefined })
   emit('levelup', props.level)
   await wait(1100)
   if (id !== run) return
@@ -169,7 +156,7 @@ async function earn(id: number, amount: number) {
   const at = tip()
   if (!at) return
   gain.value = { id, amount, left: `${at.box.x / 2}%`, top: `${at.box.y / 2}%` }
-  void fire(at.screen, { preset: 'pop', intensity: 1.8 })
+  fireworks.value?.trigger(at.screen, { preset: 'pop', intensity: 1.8 })
 }
 
 watch(() => [props.level, props.xp, props.goal] as const, async ([toLevel, toXp], [, fromXp, fromGoal]) => {
@@ -188,7 +175,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="lbb flex flex-col items-center" :data-phase="phase" :style="{ '--lbb-color': color }">
-    <Fireworks ref="fireworks" :color="color" :palette="palette" :spread="spread" :engine="engine">
+    <Fireworks ref="fireworks" :color="color" :palette="palette" :spread="spread" :engine="engine" outline=".lbb-track">
       <div
         class="lbb-badge relative size-44"
         role="progressbar"

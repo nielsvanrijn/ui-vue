@@ -337,13 +337,12 @@ onBeforeUnmount(() => {
   background: var(--ecn-line);
 }
 
-/* Live current spreads from the plug to the tiles, then keeps flowing */
+/* Live current spreads from the plug to the tiles, then keeps flowing.
+   Opaque stops: Safari paints tiled translucent color-mix() gradients in the wrong hue. */
 .ecn-flow {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, transparent, color-mix(in oklab, var(--ecn-color) 35%, white) 50%, transparent) 0 0 / 48px 100%,
-    var(--ecn-color);
+  background: linear-gradient(90deg, var(--ecn-color), color-mix(in oklab, var(--ecn-color) 35%, white) 50%, var(--ecn-color)) 0 0 / 48px 100%;
   clip-path: inset(0 100% 0 0);
 }
 
@@ -356,7 +355,7 @@ onBeforeUnmount(() => {
 }
 
 @keyframes ecn-flow {
-  to { background-position: 48px 0, 0 0; }
+  to { background-position: 48px 0; }
 }
 
 .ecn-dot {

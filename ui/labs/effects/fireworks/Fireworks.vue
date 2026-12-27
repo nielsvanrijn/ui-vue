@@ -37,6 +37,11 @@ const props = withDefaults(defineProps<{
   engine?: FireworksEngine | 'random'
   /** Selector inside the slot to launch from; defaults to the first element */
   target?: string
+  /**
+   * Selector of an SVG path in the slot that is the element's real shape, for the light `colour-wave` throws on it.
+   * Without one that follows the element's box; `false` keeps the element unlit
+   */
+  outline?: string | false
   disabled?: boolean
 }>(), {
   triggerOn: undefined,
@@ -47,6 +52,7 @@ const props = withDefaults(defineProps<{
   spread: undefined,
   engine: 'random',
   target: undefined,
+  outline: undefined,
   disabled: false,
 })
 
@@ -59,6 +65,11 @@ function targetEl() {
   if (!el) return null
   const found = props.target ? el.querySelector<HTMLElement>(props.target) : null
   return found ?? (el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el)
+}
+
+function outlineEl() {
+  if (!props.outline) return props.outline === false ? false : undefined
+  return root.value?.querySelector<SVGPathElement>(props.outline) ?? undefined
 }
 
 const options = computed(() => ({ color: props.color, palette: props.palette, intensity: props.intensity }))
@@ -94,7 +105,7 @@ function onPointerDown(e: PointerEvent) {
 function trigger(origin?: FireworksOrigin, burst?: FireworksBurst) {
   if (props.disabled) return
   const recent = press && performance.now() - press.at < 800 ? press : undefined
-  engines[pick()].trigger(origin ?? recent, { preset: props.preset, ...burst })
+  engines[pick()].trigger(origin ?? recent, { preset: props.preset, outline: outlineEl(), ...burst })
 }
 
 watch(() => props.triggerOn, () => trigger())

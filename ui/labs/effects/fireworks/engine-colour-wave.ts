@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
 
 interface Rgb { r: number, g: number, b: number }
@@ -33,11 +34,11 @@ interface Shell {
   /** Smoke puffs as x, y, size and turn, relative to the radius; empty for none */
   smoke: number[]
   haze: HTMLCanvasElement
-  edge: Edge
+  edge?: Edge
 }
 
 /** Light the shell throws on the element: gradients that reach just past the side that faces it */
-interface Edge { el: HTMLElement, first: CanvasGradient, second: CanvasGradient }
+interface Edge { el: HTMLElement, outline?: SVGPathElement, first: CanvasGradient, second: CanvasGradient }
 
 interface Rocket {
   x: number
@@ -47,7 +48,7 @@ interface Rocket {
   age: number
   life: number
   paint: Paint
-  edge: Edge
+  edge?: Edge
 }
 
 interface Flash {
@@ -204,6 +205,7 @@ export function useColourWaveFireworks(
   options: MaybeRefOrGetter<FireworksOptions> = {},
 ) {
   const active = ref(false)
+  const fade = createClipFade()
   let bloom: ReturnType<typeof createBloom> | undefined
   let paints = new Map<string, Paint>()
   let dark = true
@@ -253,7 +255,7 @@ export function useColourWaveFireworks(
   let pz = 0
   // Outline of the element that was lit last, measured once a frame
   let outline: Path2D | undefined
-  let outlined: HTMLElement | undefined
+  let outlined: Element | undefined
 
   /** Billowy puff: a few soft blobs, brightest on one side */
   function hazeOf(color: Rgb) {
@@ -289,7 +291,7 @@ export function useColourWaveFireworks(
     py = s.y + s.stars[o + 1]! * reach * view + s.radius * 0.42 * (t - (1 - Math.exp(-DRAG * t)) / DRAG)
   }
 
-  function makeShell(x: number, y: number, radius: number, count: number, from: Paint, to: Paint, color: Rgb, edge: Edge, o: { delay?: number, speed?: number, gap?: number, core?: boolean, smoke?: boolean } = {}): Shell {
+  function makeShell(x: number, y: number, radius: number, count: number, from: Paint, to: Paint, color: Rgb, edge: Edge | undefined, o: { delay?: number, speed?: number, gap?: number, core?: boolean, smoke?: boolean } = {}): Shell {
     const inner = o.core ? Math.round(count * 0.3) : 0
     const total = count + inner
     const stars = new Float32Array(total * STRIDE)
@@ -324,9 +326,16 @@ export function useColourWaveFireworks(
     return Math.exp(-t * 9) + 0.4 * smooth(t / 0.1) * (1 - smooth((t - 0.7) / 0.8))
   }
 
-  function outlineOf(cv: HTMLCanvasElement, el: HTMLElement) {
-    if (outline && outlined === el) return outline
+  function outlineOf(cv: HTMLCanvasElement, { el, outline: shape }: Edge) {
+    if (outline && outlined === (shape ?? el)) return outline
     const host = cv.getBoundingClientRect()
+    const matrix = shape?.getScreenCTM()
+    if (shape && matrix) {
+      outline = new Path2D()
+      outline.addPath(new Path2D(shape.getAttribute('d') ?? ''), new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, matrix.e - host.left, matrix.f - host.top]))
+      outlined = shape
+      return outline
+    }
     const rect = el.getBoundingClientRect()
     const w = Math.max(0, rect.width - 1)
     const h = Math.max(0, rect.height - 1)
@@ -336,9 +345,9 @@ export function useColourWaveFireworks(
     return outline
   }
 
-  function drawEdge(ctx: CanvasRenderingContext2D, edge: Edge, first: number, second: number) {
-    if (Math.max(first, second) < 0.01) return
-    const path = outlineOf(ctx.canvas, edge.el)
+  function drawEdge(ctx: CanvasRenderingContext2D, edge: Edge | undefined, first: number, second: number) {
+    if (!edge || Math.max(first, second) < 0.01) return
+    const path = outlineOf(ctx.canvas, edge)
     ctx.lineWidth = 1.5
     for (let i = 0; i < 2; i++) {
       const a = i ? second : first
@@ -485,7 +494,9 @@ export function useColourWaveFireworks(
     last = now
     // The wrapper can grow or shrink on the same press, e.g. with a new label
     if (cv.clientWidth !== laidOut) sizeCanvas(cv)
-    if (draw(ctx, dt)) raf = requestAnimationFrame(tick)
+    const busy = draw(ctx, dt)
+    fade.apply(ctx)
+    if (busy) raf = requestAnimationFrame(tick)
     else stop()
   }
 
@@ -506,6 +517,7 @@ export function useColourWaveFireworks(
     outline = outlined = undefined
     bloom?.release()
     bloom = undefined
+    fade.reset()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -538,16 +550,21 @@ export function useColourWaveFireworks(
     const oy = rect.top - hostRect.top
     const at = origin ? { x: origin.x - hostRect.left, y: origin.y - hostRect.top } : undefined
     // The part of the canvas that is on screen, so no shell opens out of sight
-    const left = Math.max(0, -hostRect.left)
-    const right = Math.min(width, window.innerWidth - hostRect.left)
+    const clip = fade.room(cv)
+    const left = Math.max(clip.left, -hostRect.left)
+    const right = Math.min(clip.right, window.innerWidth - hostRect.left)
     const top = Math.min(Math.max(0, -hostRect.top), Math.max(0, oy - 60))
     const room = Math.max(24, oy - top)
     const size = 0.75 + 0.25 * intensity
 
     // `depth` is how far the light reaches past the nearest point of the element
-    const lit = (x: number, y: number, depth: number, a: Rgb, b: Rgb): Edge => {
-      const dx = x - clamp(x, ox, ox + rect.width)
-      const dy = y - clamp(y, oy, oy + rect.height)
+    const lit = (x: number, y: number, depth: number, a: Rgb, b: Rgb): Edge | undefined => {
+      if (burst.outline === false) return
+      const box = burst.outline?.getBoundingClientRect() ?? rect
+      const bx = box.left - hostRect.left
+      const by = box.top - hostRect.top
+      const dx = x - clamp(x, bx, bx + box.width)
+      const dy = y - clamp(y, by, by + box.height)
       const near = Math.hypot(dx, dy)
       const gradient = (c: Rgb) => {
         const g = ctx.createRadialGradient(x, y, near, x, y, near + depth)
@@ -556,7 +573,7 @@ export function useColourWaveFireworks(
         g.addColorStop(1, rgba(c, 0))
         return g
       }
-      return { el, first: gradient(a), second: gradient(b) }
+      return { el, outline: burst.outline || undefined, first: gradient(a), second: gradient(b) }
     }
 
     const fire = (x: number, tx: number, ty: number, radius: number, count: number, a: Rgb, b: Rgb, delay: number, core: boolean) => {
@@ -574,7 +591,8 @@ export function useColourWaveFireworks(
     if (preset === 'pop') {
       const x = at?.x ?? ox + rect.width / 2
       const y = at?.y ?? oy + rect.height / 2
-      const radius = 36 * size
+      // Smaller near a side, so the stars land inside it
+      const radius = clamp((Math.min(x - left, right - x) - 2) / 1.27, 18, 36 * size)
       const from = paintOf(color)
       if (reduced) flashes.push({ x, y, radius: radius * 1.6, age: 0, life: 0.5, paint: from })
       else if (shells.length < MAX_SHELLS) shells.push(makeShell(x, y, radius, Math.round(14 + 20 * intensity), from, paintOf(partner), color, lit(x, y, 60, color, partner), { speed: 2.3, gap: 0.38 }))

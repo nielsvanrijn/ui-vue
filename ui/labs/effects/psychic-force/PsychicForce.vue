@@ -83,6 +83,10 @@ function trigger(origin?: PsychicOrigin, burst?: PsychicBurst) {
   engines[pick(preset)].trigger(origin ?? recent, { ...burst, preset })
 }
 
+function release() {
+  for (const name of NAMES) engines[name].release()
+}
+
 // The aura only lives while the element is on screen
 const visible = ref(false)
 let observer: IntersectionObserver | undefined
@@ -99,12 +103,13 @@ watch(() => [props.aura, props.disabled, visible.value, props.color, props.engin
   for (const name of NAMES) engines[name].setAura(name === owner && !disabled && shown ? level : 0)
 })
 watch(() => props.triggerOn, () => trigger())
+watch(() => props.disabled, off => off && release())
 watch(active, (on) => {
   if (on) emit('start')
   else emit('end')
 })
 
-defineExpose({ trigger })
+defineExpose({ trigger, release })
 </script>
 
 <template>

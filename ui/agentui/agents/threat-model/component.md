@@ -30,10 +30,12 @@ Threat Model now looks frame-identical to the original in dark mode. Final avera
 
 Narrow widths (390 and 700px viewports, as well as 768px) compared with the original: the preview uses its padding and minimum height at each width; a scan found no content running past the preview.
 
+Containers too narrow for the diagram at 62% zoom (about 570px, so phones) get a stacked layout of our own instead of the original's small, scrolling one: grid columns become rows, flows run from top to bottom, and the text keeps its size (12px names, 11px details, down to a 334px wide container). Cards show the name on up to two lines and only the PII tag; the other facts are in the info card. Boundary labels sit at the bottom left. It zooms below 325px and scrolls only when more than three cards sit side by side. The wide layout is unchanged.
+
 ## Open points
 
 - The customer avatar is our own portrait; the original uses its own photo.
 - The lock, warning, arrows and database icons are the original's own 1.6–1.8 drawings; ours are the nearest Lucide icons (stroke 2).
 - The 1px lifts on the detail line and tag row compensate a rendering difference; recheck them if the docs font or card layout changes.
 - The glow blobs' drift, morph and breathe keyframes are guesses, and the amber blob strengths were assumed equal to the red ones.
-- The info dialogs, tooltips and the scrolling/fade mode below 62% zoom were not compared.
+- The info dialogs, tooltips and the original's scrolling/fade mode below 62% zoom were not compared; ours stacks there.

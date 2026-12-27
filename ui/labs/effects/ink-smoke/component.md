@@ -27,12 +27,15 @@ Billowing ink. The whole canvas is a small body of water (or air) simulated on t
 | `target` | first element | Selector inside the slot whose outline carries the effect |
 | `disabled` | `false` | Ignore triggers and stop the drift |
 
-Events: `start` and `end` (nothing left to draw). Exposed: `trigger(origin?, { preset, color, intensity, target })` and `end()`, which brings a vanished element back; any trigger on a vanished element does so too, and `vanish` then does only that.
+Events: `start` and `end` (nothing left to draw). Exposed: `trigger(origin?, { preset, color, intensity, target })` and `end(target?)`, which brings a vanished element back; any trigger on a vanished element does so too, and `vanish` then does only that.
+
+Several elements under one canvas can vanish at the same time: give each its own `target`, and pass the same element to `end`.
 
 ## Notes
 
-- All instances share one WebGL2 context; without WebGL2 or half-float textures the ink is left out and only `vanish` still dissolves the element.
+- All instances share one WebGL2 context; without WebGL2 or half-float textures soft puffs on the 2D canvas (`puffs.ts`) take its place.
 - The flow has one colour at a time: that of the latest burst.
 - A vanished element keeps its place in the layout but is `visibility: hidden`, through an animation, so its own styles stay untouched.
 - With `prefers-reduced-motion: reduce` a soft halo fades in and out, `drift` is a still halo and `vanish` a plain fade.
+- Where a clipping parent or the window side would cut the ink off, it fades out just before.
 - `host.ts` holds the canvas, loop, colours and the hiding and returning of the element.

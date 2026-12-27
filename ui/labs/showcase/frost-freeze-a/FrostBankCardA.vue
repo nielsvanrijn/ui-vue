@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useId, useTemplateRef, watch } from 'vue'
+import { onMounted, useId, useTemplateRef, watch } from 'vue'
 import Frost from '../../effects/frost/Frost.vue'
 import type { FrostOrigin } from '../../effects/frost/useFrost'
 
@@ -40,48 +40,26 @@ defineSlots<{ default?: () => unknown }>()
 
 const id = useId()
 const frost = useTemplateRef<InstanceType<typeof Frost>>('frost')
-const card = useTemplateRef<HTMLElement>('card')
 
 let press: (FrostOrigin & { at: number }) | undefined
 function onPointerDown(e: PointerEvent) {
   press = { x: e.clientX, y: e.clientY, at: performance.now() }
 }
 
-/** Reduced motion already gets a still picture, and off-screen ice may retreat */
-function renewable(el?: HTMLElement | null) {
-  const r = el?.getBoundingClientRect()
-  return !!r && r.bottom > 0 && r.top < innerHeight && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-// A freeze retreats by itself after a few seconds; renewing it keeps the block closed
-let hold: ReturnType<typeof setInterval> | undefined
-function keep() {
-  clearInterval(hold)
-  hold = setInterval(() => {
-    if (renewable(card.value)) frost.value?.trigger(undefined, { preset: 'freeze' })
-  }, 4000)
-}
-
 watch(frozen, (on) => {
   const origin = press && performance.now() - press.at < 800 ? press : undefined
   frost.value?.trigger(origin, { preset: on ? 'freeze' : 'shatter' })
-  if (on) keep()
-  else clearInterval(hold)
 })
 
 onMounted(() => {
-  if (!frozen.value) return
-  frost.value?.trigger(undefined, { preset: 'freeze' })
-  keep()
+  if (frozen.value) frost.value?.trigger(undefined, { preset: 'freeze' })
 })
-onBeforeUnmount(() => clearInterval(hold))
 </script>
 
 <template>
   <div class="w-full" @pointerdown.capture="onPointerDown">
-    <Frost ref="frost" :chill="frozen ? 1 : 0" :color="ice" class="flex! w-full">
+    <Frost ref="frost" hold :color="ice" class="flex! w-full">
       <div
-        ref="card"
         class="fbc relative flex aspect-[1.586] w-full flex-col justify-between overflow-hidden rounded-2xl p-5 text-white sm:p-6"
         :class="{ 'fbc-frozen': frozen }"
         :style="{ '--fbc-color': props.color }"

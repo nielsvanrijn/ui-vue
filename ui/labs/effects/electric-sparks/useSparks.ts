@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 
 export interface SparksOptions {
   /** Any CSS colour, `var(--ui-primary)` included */
@@ -214,6 +215,7 @@ export function useSparks(
   options: MaybeRefOrGetter<SparksOptions> = {},
 ) {
   const active = ref(false)
+  const fade = createClipFade()
   let sparks: Spark[] = []
   let arcs: Arc[] = []
   let edges: Edge[] = []
@@ -576,7 +578,9 @@ export function useSparks(
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     frame++
-    if (draw(ctx, dt)) raf = requestAnimationFrame(tick)
+    const busy = draw(ctx, dt)
+    fade.apply(ctx)
+    if (busy) raf = requestAnimationFrame(tick)
     else stop()
   }
 
@@ -589,6 +593,7 @@ export function useSparks(
     glows = []
     charge = undefined
     line = undefined
+    fade.reset()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0

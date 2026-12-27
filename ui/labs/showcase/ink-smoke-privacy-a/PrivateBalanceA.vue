@@ -48,14 +48,14 @@ const hidden = defineModel<boolean>('hidden', { default: false })
 
 const id = useId()
 const toggle = useTemplateRef<HTMLElement>('toggle')
-const eye = useTemplateRef<InstanceType<typeof InkSmoke>>('eye')
+const ink = useTemplateRef<InstanceType<typeof InkSmoke>>('ink')
 const money = computed(() => new Intl.NumberFormat(props.locale, { style: 'currency', currency: props.currency }))
 const signed = computed(() => new Intl.NumberFormat(props.locale, { style: 'currency', currency: props.currency, signDisplay: 'exceptZero' }))
 
 function flip() {
   hidden.value = !hidden.value
   // Opening the eye blows the last smoke away
-  if (!hidden.value) eye.value?.trigger(undefined, { preset: 'swirl' })
+  if (!hidden.value && toggle.value) ink.value?.trigger(undefined, { preset: 'swirl', target: toggle.value })
 }
 
 /** The smoke travels outwards from the button */
@@ -67,60 +67,63 @@ function from() {
 
 <template>
   <section class="ipa w-full max-w-92 rounded-2xl border border-default p-5" :aria-labelledby="`${id}-title`">
-    <header class="flex items-center justify-between gap-4">
-      <div class="min-w-0">
-        <h3 :id="`${id}-title`" class="text-sm/5 font-semibold text-highlighted">
-          {{ title }}
-        </h3>
-        <SmokeValueA v-if="account" :hidden="hidden" :from="from" :color="color" :intensity="intensity" :spread="56" class="text-xs/5 text-muted tabular-nums">
-          {{ account }}
+    <!-- One body of smoke for the whole card, so plumes from different values run into each other -->
+    <InkSmoke ref="ink" :color="color" :intensity="intensity" class="flex! w-full">
+      <div class="w-full">
+        <header class="flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <h3 :id="`${id}-title`" class="text-sm/5 font-semibold text-highlighted">
+              {{ title }}
+            </h3>
+            <SmokeValueA v-if="account" :hidden="hidden" :from="from" :ink="ink" :intensity="intensity" class="text-xs/5 text-muted tabular-nums">
+              {{ account }}
+            </SmokeValueA>
+          </div>
+          <button
+            ref="toggle"
+            type="button"
+            class="ipa-eye grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-default outline-offset-2 outline-primary focus-visible:outline-2"
+            :aria-label="hideLabel"
+            :aria-pressed="hidden"
+            :title="hidden ? showLabel : hideLabel"
+            @click="flip"
+          >
+            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <g class="ipa-open">
+                <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+                <circle cx="12" cy="12" r="3" />
+              </g>
+              <path class="ipa-shut" d="M2 8a10.65 10.65 0 0 0 20 0M15 18l-.72-3.25M20 15l-1.73-2.05M4 15l1.73-2.05M9 18l.72-3.25" />
+            </svg>
+          </button>
+        </header>
+
+        <p class="mt-6 text-sm/5 text-muted">
+          {{ balanceLabel }}
+        </p>
+        <SmokeValueA :hidden="hidden" :from="from" :ink="ink" :intensity="intensity * 1.2" :dots="5" class="text-4xl/11 font-semibold tracking-tight text-highlighted tabular-nums">
+          {{ money.format(balance) }}
         </SmokeValueA>
+
+        <template v-if="transactions.length">
+          <h4 class="mt-6 border-t border-default pt-4 text-xs/5 font-medium text-muted">
+            {{ transactionsLabel }}
+          </h4>
+          <ul class="mt-2 space-y-3">
+            <li v-for="(t, i) in transactions" :key="i" class="flex items-center gap-3">
+              <span v-if="t.icon" class="grid size-9 shrink-0 place-items-center rounded-full bg-elevated text-toned"><UIcon :name="t.icon" class="size-4" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm/5 font-medium text-highlighted">{{ t.name }}</span>
+                <span v-if="t.detail" class="block truncate text-xs/4 text-muted">{{ t.detail }}</span>
+              </span>
+              <SmokeValueA :hidden="hidden" :from="from" :ink="ink" :intensity="intensity" align="end" class="text-sm/5 font-medium tabular-nums" :class="t.amount > 0 ? 'text-success' : 'text-highlighted'">
+                {{ signed.format(t.amount) }}
+              </SmokeValueA>
+            </li>
+          </ul>
+        </template>
       </div>
-      <InkSmoke ref="eye" :color="color" :intensity="intensity" :spread="64" class="shrink-0">
-        <button
-          ref="toggle"
-          type="button"
-          class="ipa-eye grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-default outline-offset-2 outline-primary focus-visible:outline-2"
-          :aria-label="hideLabel"
-          :aria-pressed="hidden"
-          :title="hidden ? showLabel : hideLabel"
-          @click="flip"
-        >
-          <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <g class="ipa-open">
-              <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
-              <circle cx="12" cy="12" r="3" />
-            </g>
-            <path class="ipa-shut" d="M2 8a10.65 10.65 0 0 0 20 0M15 18l-.72-3.25M20 15l-1.73-2.05M4 15l1.73-2.05M9 18l.72-3.25" />
-          </svg>
-        </button>
-      </InkSmoke>
-    </header>
-
-    <p class="mt-6 text-sm/5 text-muted">
-      {{ balanceLabel }}
-    </p>
-    <SmokeValueA :hidden="hidden" :from="from" :color="color" :intensity="intensity * 1.2" :spread="88" :dots="5" class="text-4xl/11 font-semibold tracking-tight text-highlighted tabular-nums">
-      {{ money.format(balance) }}
-    </SmokeValueA>
-
-    <template v-if="transactions.length">
-      <h4 class="mt-6 border-t border-default pt-4 text-xs/5 font-medium text-muted">
-        {{ transactionsLabel }}
-      </h4>
-      <ul class="mt-2 space-y-3">
-        <li v-for="(t, i) in transactions" :key="i" class="flex items-center gap-3">
-          <span v-if="t.icon" class="grid size-9 shrink-0 place-items-center rounded-full bg-elevated text-toned"><UIcon :name="t.icon" class="size-4" /></span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm/5 font-medium text-highlighted">{{ t.name }}</span>
-            <span v-if="t.detail" class="block truncate text-xs/4 text-muted">{{ t.detail }}</span>
-          </span>
-          <SmokeValueA :hidden="hidden" :from="from" :color="color" :intensity="intensity" align="end" class="text-sm/5 font-medium tabular-nums" :class="t.amount > 0 ? 'text-success' : 'text-highlighted'">
-            {{ signed.format(t.amount) }}
-          </SmokeValueA>
-        </li>
-      </ul>
-    </template>
+    </InkSmoke>
   </section>
 </template>
 

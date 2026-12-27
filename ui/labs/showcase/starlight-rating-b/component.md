@@ -22,7 +22,7 @@ Emits `counted(rating)` once the vote is in the bars. Slot `action({ rating })`:
 
 ## The effect
 
-- Every vote is a `wish` with the bar of that score as its target. The bar, the total and the average change when the star lands; that moment is an estimate of its flight, as the effect has no landing event.
+- Every vote is a `wish` with the bar of that score as its target. The bar, the total and the average change on the effect's `land` event, when the star touches the bar.
 - Changing the vote takes it out of the old bar while the new star is on its way.
 - A rating set from outside is counted at once, without the effect.
 

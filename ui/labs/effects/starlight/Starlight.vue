@@ -27,7 +27,12 @@ const props = withDefaults(defineProps<{
   disabled: false,
 })
 
-const emit = defineEmits<{ start: [], end: [] }>()
+const emit = defineEmits<{
+  start: []
+  end: []
+  /** The star of a `wish` came down on the top edge of `target`, the element it was aimed at */
+  land: [target: HTMLElement]
+}>()
 
 const root = useTemplateRef<HTMLElement>('root')
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -39,9 +44,10 @@ function targetEl() {
   return found ?? (el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el)
 }
 
-const { trigger: fire, active } = useStarlight(canvas, targetEl, computed(() => ({
+const { trigger: fire, sweep, active } = useStarlight(canvas, targetEl, computed(() => ({
   color: props.color,
   intensity: props.intensity,
+  onLand: (el: HTMLElement) => emit('land', el),
 })))
 
 // Where the last press landed, so a v-model change starts under the pointer
@@ -56,13 +62,18 @@ function trigger(origin?: StarlightOrigin, burst?: StarlightBurst) {
   fire(origin ?? recent, { preset: props.preset, ...burst })
 }
 
+/** Blows settled dust away now, e.g. when the element it lies on closes; without `target` everywhere */
+function clear(target?: HTMLElement) {
+  sweep(target)
+}
+
 watch(() => props.triggerOn, () => trigger())
 watch(active, (on) => {
   if (on) emit('start')
   else emit('end')
 })
 
-defineExpose({ trigger })
+defineExpose({ trigger, clear })
 </script>
 
 <template>

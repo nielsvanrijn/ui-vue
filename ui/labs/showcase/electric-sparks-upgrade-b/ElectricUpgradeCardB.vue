@@ -240,7 +240,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
         </li>
       </ul>
 
-      <div ref="rail" class="euc-rail relative h-13 overflow-hidden rounded-2xl" :class="{ 'opacity-50': disabled }">
+      <div ref="rail" class="euc-rail relative h-13 overflow-hidden rounded-2xl select-none" :class="{ 'opacity-50': disabled }">
         <span class="euc-fill absolute inset-0" aria-hidden="true" />
         <span class="euc-label absolute inset-0 grid place-items-center ps-10 text-sm font-medium" :class="{ 'opacity-0': upgraded }" aria-hidden="true">
           <span class="euc-shine" :style="{ opacity: Math.max(0, 1 - level * 2.2) }">{{ slideLabel }}</span>

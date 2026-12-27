@@ -1,5 +1,5 @@
 <script lang="ts">
-import { boundRect, cardRect, frame, route, CARD_H, CARD_W, type Rect, type Route } from './geometry'
+import { boundRect, cardRect, frame, route, stackedGrid, WIDE, type Grid, type Rect, type Route } from './geometry'
 
 export type ThreatKind = 'person' | 'agent' | 'service' | 'store'
 export type ThreatData = 'pii' | 'secret' | 'internal' | 'public'
@@ -51,10 +51,9 @@ const DATA_LABEL: Record<ThreatData, string> = { pii: 'Personal data', secret: '
 // The pixel mark at rest; while the agent sends, its dots pulse corner to corner
 const MARK = [1, 1, 1, 1, 0, 1, 0, 0, 0]
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
-/** Below this zoom the diagram scrolls sideways instead */
+/** Below this zoom the diagram is stacked, and a stacked one scrolls sideways */
 const MIN_ZOOM = 0.62
 const DIALOG_W = 300
-const SQUARE = 28
 </script>
 
 <script setup lang="ts">
@@ -84,15 +83,27 @@ defineSlots<{ logo?: (p: { node: ThreatNode }) => unknown }>()
 const uid = useId()
 
 // ---- Layout -------------------------------------------------------------
-const rawCards = computed(() => new Map(props.nodes.map(n => [n.id, cardRect(n.col, n.row)])))
-const rawBounds = computed(() => props.boundaries
-  .map(b => ({ b, cards: b.nodes.map(id => rawCards.value.get(id)).filter((r): r is Rect => !!r) }))
-  .filter(x => x.cards.length)
-  .map(x => ({ ...x.b, rect: boundRect(x.cards) })))
-const box = computed(() => frame([...rawCards.value.values()], rawBounds.value.map(b => b.rect)))
+function layout(g: Grid) {
+  const cards = new Map(props.nodes.map(n => [n.id, cardRect(n.col, n.row, g)]))
+  const bounds = props.boundaries
+    .map(b => ({ b, cards: b.nodes.map(id => cards.get(id)).filter((r): r is Rect => !!r) }))
+    .filter(x => x.cards.length)
+    .map(x => ({ ...x.b, rect: boundRect(x.cards, g) }))
+  return { cards, bounds, box: frame([...cards.values()], bounds.map(b => b.rect), g) }
+}
+const wide = computed(() => layout(WIDE))
+/** The container's width, once measured */
+const room = ref(0)
+const grid = computed(() => {
+  if (!room.value || room.value / wide.value.box.w >= MIN_ZOOM) return WIDE
+  const rows = props.nodes.map(n => n.row)
+  return stackedGrid(room.value, Math.max(...rows) - Math.min(...rows) + 1)
+})
+const raw = computed(() => (grid.value === WIDE ? wide.value : layout(grid.value)))
+const box = computed(() => raw.value.box)
 const shift = (r: Rect): Rect => ({ x: r.x + box.value.ox, y: r.y + box.value.oy, w: r.w, h: r.h })
-const cards = computed(() => new Map([...rawCards.value].map(([id, r]) => [id, shift(r)])))
-const bounds = computed(() => rawBounds.value.map(b => ({ ...b, rect: shift(b.rect) })))
+const cards = computed(() => new Map([...raw.value.cards].map(([id, r]) => [id, shift(r)])))
+const bounds = computed(() => raw.value.bounds.map(b => ({ ...b, rect: shift(b.rect) })))
 const nodeById = computed(() => new Map(props.nodes.map(n => [n.id, n])))
 const boundOf = (id: string) => props.boundaries.find(b => b.nodes.includes(id))
 
@@ -105,7 +116,7 @@ const drawn = computed<DrawnFlow[]>(() => props.flows.flatMap((f) => {
   const b = cards.value.get(f.to)
   const from = nodeById.value.get(f.from)
   const to = nodeById.value.get(f.to)
-  return a && b && from && to ? [{ f, r: route(a, b), from, to }] : []
+  return a && b && from && to ? [{ f, r: route(a, b, grid.value), from, to }] : []
 }))
 
 // What each card's lower row and label say
@@ -245,10 +256,11 @@ const dialogPos = computed(() => {
   }
   else if (openFlow.value) {
     cx = openFlow.value.r.mid.x
-    top = openFlow.value.r.mid.y + SQUARE / 2 + 10
+    top = openFlow.value.r.mid.y + grid.value.square / 2 + 10
   }
-  const left = Math.max(0, Math.min(box.value.w - DIALOG_W, cx - DIALOG_W / 2))
-  return { left: `${left}px`, top: `${top}px`, width: `${DIALOG_W}px` }
+  const width = Math.min(DIALOG_W, box.value.w)
+  const left = Math.max(0, Math.min(box.value.w - width, cx - width / 2))
+  return { left: `${left}px`, top: `${top}px`, width: `${width}px` }
 })
 useKeepInside(dialogEl, [open, dialogPos], { anchor: () => opener, gap: 10 })
 const nodeFlows = computed(() => {
@@ -274,6 +286,7 @@ let ro: ResizeObserver | undefined
 function fit() {
   const w = wrap.value?.clientWidth ?? 0
   if (!w) return
+  room.value = w
   const z = Math.min(1, w / box.value.w)
   zoom.value = Math.max(MIN_ZOOM, z)
   scrolls.value = z < MIN_ZOOM
@@ -310,6 +323,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
   <div
     ref="wrap"
     class="tmc w-full"
+    :data-stacked="grid.stacked || undefined"
     :data-scrolls="scrolls || undefined"
     :data-fade-l="fadeL || undefined"
     :data-fade-r="fadeR || undefined"
@@ -342,7 +356,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
           v-for="n in nodes"
           :key="n.id"
           class="tmc-card-wrap absolute"
-          :style="{ left: `${cards.get(n.id)!.x}px`, top: `${cards.get(n.id)!.y}px`, width: `${CARD_W}px`, height: `${CARD_H}px` }"
+          :style="{ left: `${cards.get(n.id)!.x}px`, top: `${cards.get(n.id)!.y}px`, width: `${grid.cardW}px`, height: `${grid.cardH}px` }"
         >
           <span class="tmc-clip" aria-hidden="true">
             <span v-if="fill?.id === n.id" :key="fill.key" class="tmc-fill" :data-side="fill.side" :data-risk="fill.risk"><i /><i /><i /></span>
@@ -366,7 +380,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
               </slot>
               <UIcon v-else name="i-lucide-database" class="tmc-glyph size-3.5" />
             </span>
-            <span class="absolute start-[50px] end-3 top-2.5 flex flex-col">
+            <span class="tmc-head absolute start-[50px] end-3 top-2.5 flex flex-col">
               <b class="tmc-name truncate text-[13px] leading-4 font-medium"><bdi>{{ n.name }}</bdi></b>
               <span v-if="n.detail" class="tmc-dim tmc-detail truncate text-[12px] leading-4"><bdi>{{ n.detail }}</bdi></span>
             </span>
@@ -397,7 +411,7 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
           v-for="d in drawn"
           :key="`s${d.f.id}`"
           class="absolute"
-          :style="{ left: `${d.r.mid.x - SQUARE / 2}px`, top: `${d.r.mid.y - SQUARE / 2}px` }"
+          :style="{ left: `${d.r.mid.x - grid.square / 2}px`, top: `${d.r.mid.y - grid.square / 2}px` }"
           @mouseenter="hoverFlow = d.f.id"
           @mouseleave="hoverFlow = null"
         >
@@ -737,6 +751,18 @@ const markStyle = (n: ThreatNode) => (n.color ? { '--tmc-mark': n.color } : unde
   cursor: pointer;
 }
 .tmc-fix:hover { background: color-mix(in srgb, var(--tmc-ink) 6%, transparent); }
+/* Stacked: the tile above the name, which may wrap, and only the personal-data tag */
+.tmc[data-stacked] .tmc-card > .tmc-tile { inset-inline-start: 7px; top: 7px; width: 26px; height: 26px; }
+/* Three lines for the name and the detail together */
+.tmc[data-stacked] .tmc-head { inset-inline: 7px; top: 37px; height: 45px; overflow: hidden; }
+.tmc[data-stacked] .tmc-head > * { flex-shrink: 0; }
+.tmc[data-stacked] .tmc-head .tmc-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 15px; white-space: normal; }
+.tmc[data-stacked] .tmc-head .tmc-detail { translate: none; font-size: 11px; line-height: 15px; white-space: normal; }
+.tmc[data-stacked] .tmc-tray { inset-inline: 5px; bottom: 5px; height: 26px; padding-inline: 4px; }
+.tmc[data-stacked] .tmc-fact { display: none; }
+.tmc[data-stacked] .tmc-sq { width: 24px; height: 24px; }
+/* At the bottom, and above a connector that crosses it */
+.tmc[data-stacked] .tmc-tag { inset-inline-start: 6px; top: auto; bottom: 5px; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .tmc *, .tmc *::before { animation: none !important; transition: none !important; }
   .tmc-clip, .tmc-glow { display: none; }

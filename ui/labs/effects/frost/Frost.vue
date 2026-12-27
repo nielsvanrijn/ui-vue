@@ -15,6 +15,8 @@ const props = withDefaults(defineProps<{
   spread?: number
   /** A light frost that stays while above 0, up to 1 */
   chill?: number
+  /** A freeze stays closed until it is thawed, shattered or released, or until this turns false */
+  hold?: boolean
   /** Selector inside the slot whose outline carries the effect; defaults to the first element */
   target?: string
   disabled?: boolean
@@ -25,6 +27,7 @@ const props = withDefaults(defineProps<{
   intensity: 1,
   spread: 84,
   chill: 0,
+  hold: false,
   target: undefined,
   disabled: false,
 })
@@ -41,9 +44,10 @@ function targetEl() {
   return found ?? (el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el)
 }
 
-const { trigger: fire, setChill, active } = useFrost(canvas, targetEl, computed(() => ({
+const { trigger: fire, release, setChill, active } = useFrost(canvas, targetEl, computed(() => ({
   color: props.color,
   intensity: props.intensity,
+  hold: props.hold,
 })))
 
 // Where the last press landed, so a v-model change starts under the pointer
@@ -72,13 +76,14 @@ onBeforeUnmount(() => observer?.disconnect())
 watch(() => [props.chill, props.disabled, visible.value, props.color] as const, ([level, disabled, shown]) => {
   setChill(disabled || !shown ? 0 : level)
 })
+watch(() => props.hold, on => on || release())
 watch(() => props.triggerOn, () => trigger())
 watch(active, (on) => {
   if (on) emit('start')
   else emit('end')
 })
 
-defineExpose({ trigger })
+defineExpose({ trigger, release })
 </script>
 
 <template>

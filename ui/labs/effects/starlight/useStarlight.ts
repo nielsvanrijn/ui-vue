@@ -44,6 +44,7 @@ interface Skipper extends Point {
   power: number
   shape: Shape
   room: Room
+  land: () => void
 }
 
 /** A sparkler that draws the figure in dust, link by link, before it all falls */
@@ -209,8 +210,30 @@ function createEngine(): Engine {
     const vy = -Math.sqrt(2 * STAR_GRAVITY * rise)
     const time = -vy / STAR_GRAVITY + Math.sqrt(2 * Math.max(4, shape.y - peak) / STAR_GRAVITY)
     if (skippers.length > 3) skippers.shift()
-    skippers.push({ x: at.x, y: at.y, vx: (end - at.x) / time, vy, age: 0, hop: 0, span: Math.max(40, Math.abs(end - at.x)), carry: 0, still: -1, power, shape, room })
+    skippers.push({ x: at.x, y: at.y, vx: (end - at.x) / time, vy, age: 0, hop: 0, span: Math.max(40, Math.abs(end - at.x)), carry: 0, still: -1, power, shape, room, land: s.land })
     flash(at.x, at.y, 0.8, 0.25)
+  }
+
+  /** The powder lifts off at once; a star still on its way there goes out */
+  function sweep(el?: HTMLElement) {
+    const here = (s: Shape) => !el || s.el === el
+    for (const d of drifts) {
+      if (!here(d.shape)) continue
+      wind = d.way
+      for (let i = 0; i < d.n; i++) {
+        for (let left = d.high[i]! * d.bin * 0.8; left > 0; left--) {
+          if (Math.random() > left) continue
+          const g = grain(d.shape.x + (i + Math.random()) * d.bin, d.floor[i]! - d.high[i]! * Math.random(), d.way * rand(10, 110), -rand(10, 90), rand(0.25, 0.7), BLOWN)
+          if (g >= 0) grains[g + SIZE] = rand(0.65, 1.2)
+        }
+      }
+    }
+    keep(drifts, d => !here(d.shape))
+    for (const o of skippers) {
+      if (!here(o.shape)) continue
+      o.still = Math.max(o.still, 0.35)
+      o.vx = o.vy = 0
+    }
   }
 
   /** Throws dust up from the edge where something lands */
@@ -256,6 +279,7 @@ function createEngine(): Engine {
       const d = driftOn(o.shape)
       splash(d, o.x, [70, 34, 16][o.hop]! * o.power, [190, 130, 80][o.hop]!)
       flash(o.x, o.y, [1.2, 0.8, 0.5][o.hop]!, 0.3)
+      if (!o.hop) o.land()
       o.hop++
       if (o.hop > 2) {
         o.still = 0
@@ -608,7 +632,7 @@ function createEngine(): Engine {
     ctx.globalAlpha = 1
   }
 
-  return { play, frame, clear }
+  return { play, frame, clear, sweep }
 }
 
 /**

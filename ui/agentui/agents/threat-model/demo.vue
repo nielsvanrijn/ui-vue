@@ -35,7 +35,7 @@ const flows: ThreatFlow[] = [
 </script>
 
 <template>
-  <div class="flex min-h-[560px] items-center justify-center py-10">
+  <div class="flex min-h-[560px] items-center justify-center sm:py-10">
     <div class="w-full max-w-[754px]">
       <ThreatModel name="Support agent" :nodes="nodes" :boundaries="boundaries" :flows="flows" :pace="1500" />
     </div>

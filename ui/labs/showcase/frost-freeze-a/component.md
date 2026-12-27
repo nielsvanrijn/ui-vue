@@ -20,7 +20,7 @@ Default slot: content under the switch, e.g. recent payments.
 
 ## The effect
 
-One `Frost` round the card: `freeze` and `shatter` with the press on the switch as `origin`, `chill` 1 while frozen. A freeze retreats by itself after a few seconds, so it is renewed every 4 s while the card is on screen. Keep about 50 px free under the card for the icicles.
+One `Frost` round the card: `freeze` and `shatter` with the press on the switch as `origin`, and `hold` keeps the block closed until it is broken. Keep about 50 px free under the card for the icicles.
 
 ## Accessibility
 

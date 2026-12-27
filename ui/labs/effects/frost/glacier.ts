@@ -1,17 +1,14 @@
-import { ENVIRONMENT, NOISE } from './light'
+import { BORDER, ENVIRONMENT, NOISE } from './light'
 
 export const MAX_SITES = 30
 export const MAX_ICICLES = 16
 export const MAX_DROPS = 18
 
-/**
- * Clear ice as a height field: the outline grown fat and lumpy, icicles and falling drops, all melted
- * together into one surface that is lit as glass.
- */
-export const GLACIER = `#version 300 es
+const HEAD = `#version 300 es
 precision highp float;
 uniform vec2 uSize, uCentre, uHalf;
 uniform float uDpr, uTime, uDark, uAlpha, uRadius, uK, uPower, uCover, uMelt, uCrack;
+uniform vec4 uView, uFade;
 uniform vec4 uFrom;
 uniform vec2 uHit;
 uniform vec4 uIcicle[${MAX_ICICLES}];
@@ -19,9 +16,8 @@ uniform vec4 uDrop[${MAX_DROPS}];
 uniform vec4 uSite[${MAX_SITES}];
 uniform int uSites;
 uniform vec3 uDeep, uBase, uCore;
-out vec4 color;
 ${NOISE}
-${ENVIRONMENT}
+${BORDER}
 float box(vec2 p) {
   vec2 q = abs(p) - uHalf + uRadius;
   return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - uRadius;
@@ -77,64 +73,88 @@ float sheet(vec2 p, float g) {
   float front = deep() * 1.6 * (smoothstep(.02, .95, uCover * mix(1., g, .6)) - smoothstep(.12, .95, uMelt) * 1.1) * (.4 + 1.2 * grain) + 2. * uK + deep() * .8 * smoothstep(.7, 1., uCover) * (1. - smoothstep(.0, .4, uMelt));
   return smoothstep(front, front - 20. * uK, in_);
 }
-float height(vec2 p, float g, out float d) {
-  d = body(p, g);
+float over(vec2 p, float g) { return mix(sheet(p, g), 1., smoothstep(-2., 1., box(p))); }
+float height(vec2 p, float g, float d, float over_) {
   // A thick rounded rim that slopes down to a thin, gently rolling sheet over the glass
   float w = 9. * uK;
   float x = max(-d, 0.) / w;
   float h = w * sqrt(1. - exp(-2.6 * x));
   float under = smoothstep(uHalf.y - 2., uHalf.y + 6., p.y);
-  float over = mix(sheet(p, g), 1., smoothstep(-2., 1., box(p)));
-  h *= mix(1., .45 + .55 * exp(-max(x - .7, 0.) * .75), 1. - under) * (.3 + .7 * over);
+  h *= mix(1., .45 + .55 * exp(-max(x - .7, 0.) * .75), 1. - under) * (.3 + .7 * over_);
   float wave = swell(p * .024 / uK + 2.) * 7. + swell(p * .07 / uK + 7.) * 1.7;
-  h += (wave * (1. - under) * over * (1. - .5 * uMelt) + sin(p.y * 1.15 / uK + noise(p * .2) * 3.) * .5 * under) * uK * (1. - exp(-x * 2.));
+  h += (wave * (1. - under) * over_ * (1. - .5 * uMelt) + sin(p.y * 1.15 / uK + noise(p * .2) * 3.) * .5 * under) * uK * (1. - exp(-x * 2.));
   return h;
 }
-void main() {
-  vec2 px = gl_FragCoord.xy / uDpr;
-  px.y = uSize.y - px.y;
-  vec2 p = px - uCentre;
+vec2 place() { vec2 px = gl_FragCoord.xy / uDpr; px.y = uSize.y - px.y; return px; }
+
+// The surface at one place: slope, distance to the outline, closed or not, clouds inside and cracks
+struct Ice { vec3 n; float d, there, cloudy, milk, line; };
+Ice form(vec2 p) {
   float g = grown(p);
-  float d, unused;
-  float h = height(p, g, d);
-  vec2 m = min(px, uSize - px);
-  float border = smoothstep(0., 24., min(m.x, m.y)) * uAlpha;
+  Ice ice = Ice(vec3(0, 0, 1), body(p, g), 0., 0., 0., 0.);
+  float d = ice.d;
+  if (d >= .55 || uCover <= 0.) return ice;
+  float e = .7;
+  float there = over(p, g);
+  float h = height(p, g, d, there);
+  vec2 px = p + vec2(e, 0.), py = p + vec2(0., e);
+  vec3 n = normalize(vec3(h - height(px, g, body(px, g), over(px, g)), h - height(py, g, body(py, g), over(py, g)), e));
+  float crush = 0.;
+  if (uCrack > 0.) {
+    float reach = uCrack * length(uHalf) * 2.2 - length(p - uHit);
+    vec4 own = vec4(0.);
+    float best = 1e9;
+    for (int i = 0; i < uSites; i++) {
+      float q = distance(p, uSite[i].xy);
+      if (q < best) { best = q; own = uSite[i]; }
+    }
+    float edge = 1e9;
+    vec2 wob = (vec2(noise(p * .3), noise(p * .3 + 9.)) - .5) * 1.6;
+    for (int i = 0; i < uSites; i++) {
+      vec2 to = uSite[i].xy - own.xy;
+      float l = length(to);
+      if (l > .1) edge = min(edge, dot((uSite[i].xy + own.xy) * .5 - p + wob, to / l));
+    }
+    float open = smoothstep(0., 10., reach);
+    ice.line = smoothstep(.95, .1, edge) * open;
+    crush = exp(-edge / (3.5 * uK)) * noise(p * .7) * open * .8;
+    n = normalize(n + vec3(own.zw * open, 0.));
+  }
+  // Trapped air: veils, and bubbles strung out towards the core
+  float veil = smoothstep(.075, 0., abs(noise(p * vec2(.021, .05) / uK + 31.) - .5 + (noise(p * .11 / uK) - .5) * .16)) * smoothstep(.45, .8, noise(p * .03 / uK + 12.));
+  // Bubbles of very different sizes, gathered in swarms
+  vec2 cell = p / (5.2 * uK);
+  vec2 id = floor(cell);
+  vec2 q = (fract(cell) - .5 - (vec2(hash(id), hash(id + 7.)) - .5) * .7) * 5.2 * uK;
+  float swarm = smoothstep(.52, .75, swell(p * .035 / uK + 21.));
+  float size = (.25 + 1.15 * pow(hash(id + 3.), 3.)) * mix(uK, 1., .3) * step(1. - .75 * swarm, hash(id + 13.));
+  float ring = length(q) - size;
+  float bubble = size > .1 ? smoothstep(.55, 0., abs(ring)) * (.45 + .55 * clamp(dot(q, SUN) / size, 0., 1.)) : 0.;
+  ice.n = n;
+  ice.there = there;
+  ice.milk = swell(p * .03 / uK + 3.) * .6 + fbm(p * .08 / uK) * .4;
+  ice.cloudy = (smoothstep(.45, .85, ice.milk) * .5 + veil * .75 + bubble * .7 * smoothstep(.3, .6, uCover)) * there * (1. - smoothstep(0., .4, uMelt)) + crush;
+  return ice;
+}`
+
+const LIGHT = `
+${ENVIRONMENT}
+vec4 light(Ice ice, vec2 px) {
+  vec2 p = px - uCentre;
+  float d = ice.d;
   float gone = 1. - smoothstep(.86, 1., uMelt);
 
   // Cold air sinking off the block
   float out_ = max(d, 0.);
   float fall = clamp(p.y / uHalf.y * .5 + .5, 0., 1.4);
-  float air = fbm(vec2(p.x * .03, p.y * .021 - uTime * .32) / mix(uK, 1., .5));
-  float breath = smoothstep(.36, .8, air) * exp(-out_ / (5. + 15. * fall * uK)) * smoothstep(0., 2., d) * uCover * (1. - uMelt);
+  float breath = exp(-out_ / (5. + 15. * fall * uK)) * smoothstep(0., 2., d) * uCover * (1. - uMelt);
+  if (breath > .003) breath *= smoothstep(.36, .8, fbm(vec2(p.x * .03, p.y * .021 - uTime * .32) / mix(uK, 1., .5)));
   vec4 result = vec4(mix(uBase, uCore, .3), 1.) * breath * (uDark > .5 ? .17 : .26);
 
   float solid = smoothstep(.55, -.55, d);
   if (solid > 0. && uCover > 0.) {
-    float e = .7;
-    vec3 n = normalize(vec3(h - height(p + vec2(e, 0.), g, unused), h - height(p + vec2(0., e), g, unused), e));
-    float there = mix(sheet(p, g), 1., smoothstep(-2., 1., box(p)));
-    float line = 0., crush = 0.;
-    if (uCrack > 0.) {
-      float reach = uCrack * length(uHalf) * 2.2 - length(p - uHit);
-      vec2 near = vec2(0.);
-      vec4 own = vec4(0.);
-      float best = 1e9;
-      for (int i = 0; i < uSites; i++) {
-        float q = distance(p, uSite[i].xy);
-        if (q < best) { best = q; own = uSite[i]; }
-      }
-      float edge = 1e9;
-      vec2 wob = (vec2(noise(p * .3), noise(p * .3 + 9.)) - .5) * 1.6;
-      for (int i = 0; i < uSites; i++) {
-        vec2 to = uSite[i].xy - own.xy;
-        float l = length(to);
-        if (l > .1) edge = min(edge, dot((uSite[i].xy + own.xy) * .5 - p + wob, to / l));
-      }
-      float open = smoothstep(0., 10., reach);
-      line = smoothstep(.95, .1, edge) * open;
-      crush = exp(-edge / (3.5 * uK)) * noise(p * .7) * open * .8;
-      n = normalize(n + vec3(own.zw * open, 0.));
-    }
+    vec3 n = ice.n;
+    float there = ice.there, cloudy = ice.cloudy, milk = ice.milk, line = ice.line;
     float steep = 1. - n.z;
     vec3 r = 2. * n.z * n - vec3(0., 0., 1.);
     float fresnel = .06 + .94 * pow(steep, 2.6);
@@ -149,19 +169,6 @@ void main() {
     float far = pow(clamp(dot(n.xy, SUN), 0., 1.), 1.5);
     float near = pow(clamp(-dot(n.xy, SUN), 0., 1.), 1.4);
 
-    // Trapped air: veils, and bubbles strung out towards the core
-    float veil = smoothstep(.075, 0., abs(noise(p * vec2(.021, .05) / uK + 31.) - .5 + (noise(p * .11 / uK) - .5) * .16)) * smoothstep(.45, .8, noise(p * .03 / uK + 12.));
-    // Bubbles of very different sizes, gathered in swarms
-    vec2 cell = p / (5.2 * uK);
-    vec2 id = floor(cell);
-    vec2 q = (fract(cell) - .5 - (vec2(hash(id), hash(id + 7.)) - .5) * .7) * 5.2 * uK;
-    float swarm = smoothstep(.52, .75, swell(p * .035 / uK + 21.));
-    float size = (.25 + 1.15 * pow(hash(id + 3.), 3.)) * mix(uK, 1., .3) * step(1. - .75 * swarm, hash(id + 13.));
-    float ring = length(q) - size;
-    float bubble = size > .1 ? smoothstep(.55, 0., abs(ring)) * (.45 + .55 * clamp(dot(q, SUN) / size, 0., 1.)) : 0.;
-    float milk = swell(p * .03 / uK + 3.) * .6 + fbm(p * .08 / uK) * .4;
-    float cloudy = (smoothstep(.45, .85, milk) * .5 + veil * .75 + bubble * .7 * smoothstep(.3, .6, uCover)) * there * (1. - smoothstep(0., .4, uMelt));
-    cloudy += crush;
     // The freezing front itself is bright
     float front = there * (1. - there) * 4. * smoothstep(1., .1, abs(uCover - .5) * 1.4) * (1. - uMelt);
 
@@ -190,10 +197,38 @@ void main() {
       c *= a;
     }
     c = min(c, vec3(1.)); a = clamp(a, 0., 1.);
-    vec4 ice = vec4(min(c, vec3(a)), a) * solid * gone;
-    result = ice + result * (1. - ice.a);
+    vec4 lit = vec4(min(c, vec3(a)), a) * solid * gone;
+    result = lit + result * (1. - lit.a);
   }
-  result *= border;
+  result *= border(px) * uAlpha;
   result += (hash(gl_FragCoord.xy) - .5) / 255. * step(.004, result.a);
-  color = max(result, 0.);
+  return max(result, 0.);
+}`
+
+/**
+ * Clear ice as a height field: the outline grown fat and lumpy, icicles and falling drops, all melted
+ * together into one surface that is lit as glass.
+ */
+export const GLACIER = `${HEAD}${LIGHT}
+out vec4 color;
+void main() { vec2 px = place(); color = light(form(px - uCentre), px); }`
+
+/** The same in two steps for ice that stands still: its surface is kept, only the light on it moves */
+export const SURFACE = `${HEAD}
+layout(location = 0) out vec4 shape;
+layout(location = 1) out vec4 inner;
+void main() {
+  Ice ice = form(place() - uCentre);
+  shape = vec4(ice.n.xy, ice.d, ice.there);
+  inner = vec4(ice.cloudy, ice.milk, 0., 1.);
+}`
+
+export const RELIGHT = `${HEAD}${LIGHT}
+uniform sampler2D uShape, uInner;
+out vec4 color;
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy);
+  vec4 s = texelFetch(uShape, at, 0);
+  vec2 i = texelFetch(uInner, at, 0).xy;
+  color = light(Ice(vec3(s.xy, sqrt(max(0., 1. - dot(s.xy, s.xy)))), s.z, s.w, i.x, i.y, 0.), place());
 }`

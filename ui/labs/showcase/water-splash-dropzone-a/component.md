@@ -10,7 +10,7 @@ A file dropzone with a pool in it. Dragging files over it sends ripples through 
 
 ## The effect
 
-One `WaterSplash` round the zone, always aimed at the pool with `trigger(origin, { target: pool })`, so the pool's own top edge is the surface that breaks: `ripple` while dragging, `splash` on landing (bigger files splash harder), a small `splash` when a file sinks.
+One `WaterSplash` round the zone, always aimed at the pool with `trigger(origin, { target: pool })`, so the pool's own top edge is the surface that breaks: `ripple` while dragging, with a `radius` that keeps the rings below the title, `splash` on landing (bigger files splash harder), a small `splash` when a file sinks.
 
 ## Props
 

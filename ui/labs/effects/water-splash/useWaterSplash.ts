@@ -1,10 +1,13 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 
 export interface WaterSplashOptions {
   /** Any CSS colour, `var(--ui-info)` included */
   color?: string
   /** Scales the amount of water, 0–2 */
   intensity?: number
+  /** Radius in px a ripple grows to; by default it follows the element's size */
+  radius?: number
 }
 
 export interface WaterSplashOrigin {
@@ -28,6 +31,8 @@ export interface WaterSplashBurst {
   target?: HTMLElement
   /** Intensity for this burst only, 0–2 */
   intensity?: number
+  /** Radius in px for this ripple only; it never grows past the canvas */
+  radius?: number
 }
 
 interface Rgb { r: number, g: number, b: number }
@@ -137,6 +142,22 @@ function nearestEdge(g: Geometry, x: number, y: number) {
   return best
 }
 
+/** Arc length on outline `to` of the point that sits at `s` on `from`: the same part of the same side or corner */
+function carry(from: Geometry, to: Geometry, s: number) {
+  const parts = (g: Geometry) => [g.w - 2 * g.radius, (Math.PI / 2) * g.radius, g.h - 2 * g.radius, (Math.PI / 2) * g.radius]
+  const a = parts(from)
+  const b = parts(to)
+  let d = ((s % from.perimeter) + from.perimeter) % from.perimeter
+  let start = 0
+  for (let i = 0; i < 8; i++) {
+    const long = a[i % 4]!
+    if (d <= long && long > 0) return start + (d / long) * b[i % 4]!
+    d -= long
+    start += b[i % 4]!
+  }
+  return 0
+}
+
 /** Height of the top edge at x (element coordinates), following the corner radius */
 function topAt(g: Geometry, x: number) {
   const r = g.radius
@@ -155,6 +176,7 @@ interface Paint {
 
 /** The outline as a taut water surface: a closed string of points that swing along their normal */
 interface Surface {
+  el: HTMLElement
   g: Geometry
   n: number
   /** Distance between points in px */
@@ -210,7 +232,7 @@ interface Drop {
 interface Ring { x: number, y: number, radius: number, width: number, age: number, life: number, seed: number, on: Surface, paint: Paint }
 interface Flash { x: number, y: number, radius: number, age: number, life: number, paint: Paint }
 interface Shower { on: Surface, age: number, life: number, rate: number, carry: number }
-interface Sheen { g: Geometry, age: number, life: number, paint: Paint }
+interface Sheen { el: HTMLElement, g: Geometry, age: number, life: number, paint: Paint }
 
 const STEP = 1 / 240
 const GRAVITY = 820
@@ -256,6 +278,7 @@ export function useWaterSplash(
   const flashes: Flash[] = []
   const showers: Shower[] = []
   const sheens: Sheen[] = []
+  const fade = createClipFade()
 
   function clear() {
     for (const list of [surfaces, swells, drops, rings, flashes, showers, sheens]) list.length = 0
@@ -278,19 +301,13 @@ export function useWaterSplash(
     return { halo: sprite(c), hot: sprite(core), body: rgba(c), line: rgba(core), core }
   }
 
-  /** The surface for this element, still swinging if there is one already */
-  function surfaceOf(g: Geometry, paint: Paint) {
-    const found = surfaces.find(o => Math.abs(o.g.w - g.w) < 1 && Math.abs(o.g.h - g.h) < 1 && Math.abs(o.g.ox - g.ox) < 1 && Math.abs(o.g.oy - g.oy) < 1)
-    if (found) {
-      found.paint = paint
-      found.still = false
-      return found
-    }
+  /** A flat surface along this outline */
+  function layOut(g: Geometry) {
     const n = Math.round(clamp(g.perimeter / 1.7, 40, 720))
     const make = () => new Float32Array(n)
-    const o: Surface = {
+    const o = {
       g, n, ds: g.perimeter / n, bx: make(), by: make(), nx: make(), ny: make(), h: make(), v: make(), top: make(), x: make(), y: make(),
-      level: new Uint8Array(n), spray: 0, still: false, paint,
+      level: new Uint8Array(n),
     }
     for (let i = 0; i < n; i++) {
       const p = edgeAt(g, i * o.ds)
@@ -299,8 +316,67 @@ export function useWaterSplash(
       o.nx[i] = p.nx
       o.ny[i] = p.ny
     }
+    return o
+  }
+
+  /** The surface for this element, still swinging if there is one already */
+  function surfaceOf(el: HTMLElement, g: Geometry, paint: Paint) {
+    const found = surfaces.find(o => o.el === el)
+    if (found) {
+      follow(found, g)
+      found.paint = paint
+      found.still = false
+      return found
+    }
+    const o: Surface = { el, ...layOut(g), spray: 0, still: false, paint }
     surfaces.push(o)
     return o
+  }
+
+  /** Lays the surface along the element's outline as it is now, with its waves, swells and rings */
+  function follow(o: Surface, g: Geometry) {
+    const from = o.g
+    const grown = Math.abs(g.w - from.w) + Math.abs(g.h - from.h) + Math.abs(g.radius - from.radius) > 0.1
+    const dx = g.ox - from.ox
+    const dy = g.oy - from.oy
+    if (!grown && Math.abs(dx) + Math.abs(dy) < 0.1) return
+    for (const r of rings) {
+      if (r.on !== o) continue
+      r.x = g.ox + (r.x - from.ox) * g.w / from.w
+      r.y = g.oy + (r.y - from.oy) * g.h / from.h
+    }
+    // A surface that rises past a drop takes it along
+    for (const d of drops) {
+      const lx = d.x - g.ox
+      if (d.on !== o || lx < 0 || lx > g.w) continue
+      const above = d.y <= from.oy + topAt(from, clamp(d.x - from.ox, 0, from.w))
+      if (above) d.y = Math.min(d.y, g.oy + topAt(g, lx))
+    }
+    if (!grown) {
+      for (let i = 0; i < o.n; i++) {
+        o.bx[i]! += dx
+        o.by[i]! += dy
+      }
+      o.g = g
+      return
+    }
+    const { n, ds, h, v } = o
+    const next = layOut(g)
+    // Being stretched calms the waves, so a quick series of splashes on a rising level doesn't pile up
+    const keeps = Math.exp(-(Math.abs(g.w - from.w) + Math.abs(g.h - from.h)) / 70)
+    for (let i = 0; i < next.n; i++) {
+      const at = carry(g, from, i * next.ds) / ds
+      const a = Math.floor(at) % n
+      const b = (a + 1) % n
+      const t = at - Math.floor(at)
+      next.h[i] = (h[a]! + (h[b]! - h[a]!) * t) * keeps
+      next.v[i] = (v[a]! + (v[b]! - v[a]!) * t) * keeps
+    }
+    for (const w of swells) if (w.on === o) w.s = carry(from, g, w.s)
+    for (const d of drops) {
+      if (d.tie >= 0 && (d.on ?? surfaces[0]) === o) d.tie = Math.round(carry(from, g, d.tie * ds) / next.ds) % next.n
+    }
+    Object.assign(o, next)
   }
 
   /** Kicks the surface around arc length `s`: outwards when positive */
@@ -322,10 +398,10 @@ export function useWaterSplash(
     if (flashes.length < 40) flashes.push({ x, y, radius, age: 0, life, paint })
   }
 
-  function spawn(preset: WaterSplashPreset, g: Geometry, x: number, y: number, at: boolean, paint: Paint, k: number) {
-    const o = surfaceOf(g, paint)
+  function spawn(preset: WaterSplashPreset, el: HTMLElement, g: Geometry, x: number, y: number, at: boolean, paint: Paint, k: number, radius?: number) {
+    const o = surfaceOf(el, g, paint)
     if (preset === 'rain') showers.push({ on: o, age: 0, life: 0.5 + 0.35 * k, rate: 26 + 30 * k, carry: 0 })
-    else if (preset === 'ripple') spawnRipple(o, x, y, k)
+    else if (preset === 'ripple') spawnRipple(o, x, y, k, radius)
     else if (preset === 'drip') spawnDrip(o, at ? (x - g.ox) / g.w : 0.5, k)
     else spawnSplash(o, x, k)
   }
@@ -361,10 +437,10 @@ export function useWaterSplash(
     flash(px, py, 34, 0.26, paint)
   }
 
-  function spawnRipple(o: Surface, x: number, y: number, k: number) {
+  function spawnRipple(o: Surface, x: number, y: number, k: number, radius?: number) {
     const { g, paint } = o
     const room = Math.min(x, cw - x, y, ch - y) - 8
-    const reach = Math.max(14, Math.min(Math.max(g.w, g.h) * 0.5 + 20, room))
+    const reach = Math.max(14, Math.min(radius ?? Math.max(g.w, g.h) * 0.5 + 20, room))
     const n = k > 1.3 ? 4 : 3
     for (let i = 0; i < n; i++) rings.push({ x, y, radius: reach * (1 - i * 0.12), width: 1.8 - i * 0.3, age: -i * 0.17, life: 1.15, seed: rand(0, 6), on: o, paint })
     flash(x, y, 20, 0.3, paint)
@@ -380,7 +456,7 @@ export function useWaterSplash(
       swells.push({ on: o, s, dir: right ? 1 : -1, v: rand(50, 100), size: rand(2.4, 3.6), age: -i * 0.16, hang: -1 })
     }
     for (let i = 0; i < 6; i++) kick(o, rand(0, g.perimeter), 8, rand(40, 80))
-    sheens.push({ g, age: 0, life: 0.5, paint: o.paint })
+    sheens.push({ el: o.el, g, age: 0, life: 0.5, paint: o.paint })
   }
 
   function rainDrop(sh: Shower) {
@@ -738,13 +814,36 @@ export function useWaterSplash(
     return { w, h, radius, perimeter, ox: rect.left - host.left, oy: rect.top - host.top }
   }
 
+  /** Keeps everything on its element while that moves or resizes; what belongs to one that is gone, goes */
+  function track(cv: HTMLCanvasElement) {
+    const host = sizeCanvas(cv)
+    const seen = new Map<HTMLElement, Geometry>()
+    const at = (el: HTMLElement) => {
+      let g = seen.get(el)
+      if (!g) seen.set(el, g = measure(el, host))
+      return g
+    }
+    const gone = (o: Surface) => !at(o.el).w || !at(o.el).h
+    for (const o of surfaces) if (!gone(o)) follow(o, at(o.el))
+    for (const o of sheens) o.g = at(o.el)
+    if (!surfaces.some(gone)) return
+    for (const d of drops) if (d.on && gone(d.on)) d.on = undefined
+    keep(swells, w => !gone(w.on))
+    keep(rings, r => !gone(r.on))
+    keep(showers, s => !gone(s.on))
+    keep(surfaces, o => !gone(o))
+  }
+
   function tick(now: number) {
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
-    if (draw(ctx, dt)) raf = requestAnimationFrame(tick)
+    track(cv)
+    const busy = draw(ctx, dt)
+    fade.apply(ctx)
+    if (busy) raf = requestAnimationFrame(tick)
     else stop()
   }
 
@@ -752,6 +851,7 @@ export function useWaterSplash(
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     clear()
+    fade.reset()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -777,8 +877,8 @@ export function useWaterSplash(
     const x = origin ? origin.x - hostRect.left : g.ox + g.w / 2
     const y = origin ? origin.y - hostRect.top : g.oy + g.h / 2
 
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) sheens.push({ g, age: 0, life: 0.5, paint })
-    else spawn(preset, g, x, y, !!origin, paint, intensity)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) sheens.push({ el, g, age: 0, life: 0.5, paint })
+    else spawn(preset, el, g, x, y, !!origin, paint, intensity, burst.radius ?? opts.radius)
 
     active.value = true
     if (!raf) {

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClipFade } from './clip'
 
 export interface PsychicOptions {
   /** Any CSS colour, `var(--ui-primary)` included; a violet by default */
@@ -27,6 +28,8 @@ export interface PsychicBurst {
   target?: HTMLElement
   /** Intensity for this burst only, 0–2 */
   intensity?: number
+  /** Keeps a lift up until `release()`; the other presets ignore it */
+  hold?: boolean
 }
 
 export interface Rgb { r: number, g: number, b: number }
@@ -51,6 +54,8 @@ export interface Burst {
   y: number
   power: number
   age: number
+  /** Age at which a lift starts to land, Infinity while it is held */
+  land: number
   seed: number
   /** Set by the engine once it has reacted to a moment in the burst */
   mark: number
@@ -75,6 +80,8 @@ export interface Subject {
   lift: number
   /** Calm light for reduced motion, 0–1 */
   calm: number
+  /** A held lift under reduced motion: the calm light stays on */
+  held: boolean
   reduced: boolean
 }
 
@@ -93,6 +100,10 @@ export const TAU = Math.PI * 2
 export const GATHER = 0.62
 export const RELEASE = 0.86
 export const LENGTH = { pulse: 1.25, lift: 2.5, focus: 2.1 }
+/** Seconds into a lift at which it lands by itself */
+const LAND = 1.7
+/** Level the calm light of a held lift rests at */
+const CALM_HELD = 0.6
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
 export const clamp01 = (x: number) => x < 0 ? 0 : x > 1 ? 1 : x
@@ -104,7 +115,7 @@ export const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) *
 export const rgba = (c: Rgb, a: number) => `rgba(${c.r | 0},${c.g | 0},${c.b | 0},${clamp01(a).toFixed(3)})`
 
 /** Rise, hold and landing of a lift, 0–1 */
-export const liftAt = (t: number) => smooth(0, 0.5, t) * (1 - smooth(1.7, 2.3, t))
+export const liftAt = (t: number, land = LAND) => smooth(0, 0.5, t) * (1 - smooth(0, 0.6, t - land))
 /** How far a focus has gathered, 0–1, back to 0 at once on release */
 export const gatherAt = (t: number) => t >= RELEASE ? 0 : clamp01(t / GATHER) ** 2 * (3 - 2 * clamp01(t / GATHER))
 
@@ -268,6 +279,7 @@ export function usePsychicField(
   const active = ref(false)
   const subjects: Subject[] = []
   const rigs = new Map<HTMLElement, Rig>()
+  const fade = createClipFade()
   let raf = 0
   let last = 0
   let time = 0
@@ -294,7 +306,7 @@ export function usePsychicField(
     if (!s) {
       s = {
         el, css, ink: mixInk(cv.parentElement ?? el, css), shape: { w: 0, h: 0, r: 0, perimeter: 0 }, x: 0, y: 0,
-        pose: rig.pose, bursts: [], aura: 0, auraGoal: 0, lift: 0, calm: 0, reduced: false,
+        pose: rig.pose, bursts: [], aura: 0, auraGoal: 0, lift: 0, calm: 0, held: false, reduced: false,
       }
       subjects.push(s)
     }
@@ -310,7 +322,7 @@ export function usePsychicField(
     s.lift = 0
     for (const b of s.bursts) {
       if (b.preset === 'lift') {
-        const l = liftAt(b.age)
+        const l = liftAt(b.age, b.land)
         s.lift = Math.max(s.lift, l)
         goal.y -= l * (7.5 + Math.sin(b.age * 4.2) * 1.6) * Math.min(1.3, b.power)
         goal.turn += l * Math.sin(b.age * 3.1 + b.seed) * 0.9 * room
@@ -371,18 +383,19 @@ export function usePsychicField(
       for (let k = s.bursts.length - 1; k >= 0; k--) {
         const b = s.bursts[k]!
         b.age += dt
-        if (b.age > LENGTH[b.preset]) s.bursts.splice(k, 1)
+        if (b.age > (b.preset === 'lift' ? b.land - LAND : 0) + LENGTH[b.preset]) s.bursts.splice(k, 1)
       }
       // With two colours on one element, the one with a burst moves it
       const idle = !s.bursts.length && subjects.some(o => o !== s && o.el === s.el && o.bursts.length)
       if (!s.reduced && !idle) push(s, rig, dt)
       measure(s, host, rig)
-      s.calm = Math.max(0, s.calm - dt / 0.7)
+      const rest = s.held ? CALM_HELD : 0
+      s.calm = Math.max(rest, s.calm - dt / 0.7)
       s.aura += (s.auraGoal - s.aura) * (1 - Math.exp(-dt * 4))
       if (Math.abs(s.auraGoal - s.aura) < 0.004) s.aura = s.auraGoal
-      const still = s.reduced && !s.calm && s.aura === s.auraGoal
+      const still = s.reduced && s.calm === rest && s.aura === s.auraGoal
       if (!still && (s.bursts.length || rig.moving || s.aura || s.auraGoal || s.calm)) busy = true
-      else if (!s.aura) subjects.splice(i, 1)
+      else if (!s.aura && !s.held) subjects.splice(i, 1)
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.globalAlpha = 1
@@ -394,6 +407,7 @@ export function usePsychicField(
     }
     const lively = subjects.filter(s => !s.reduced)
     if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr }, lively)) busy = true
+    fade.apply(ctx)
     if (busy) raf = requestAnimationFrame(tick)
     else if (!subjects.length) stop()
   }
@@ -428,6 +442,7 @@ export function usePsychicField(
     rigs.clear()
     subjects.length = 0
     engine.clear()
+    fade.reset()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -442,7 +457,11 @@ export function usePsychicField(
     const power = Math.max(0, Math.min(2, burst.intensity ?? opts.intensity ?? 1))
     if (!power) return
     const s = subjectFor(cv, el, burst.color ?? opts.color ?? VIOLET)
-    if (s.reduced) s.calm = 1
+    const hold = burst.preset === 'lift' && !!burst.hold
+    if (s.reduced) {
+      s.calm = 1
+      s.held ||= hold
+    }
     else {
       const host = cv.getBoundingClientRect()
       const b: Burst = {
@@ -451,16 +470,32 @@ export function usePsychicField(
         y: origin ? Math.max(-s.shape.h / 2, Math.min(s.shape.h / 2, origin.y - host.top - s.y)) : 0,
         power: 0.5 + power / 2,
         age: 0,
+        land: hold ? Infinity : LAND,
         seed: Math.random() * 100,
         mark: 0,
       }
       // One lift or focus at a time; pulses may overlap
       if (b.preset !== 'pulse') s.bursts = s.bursts.filter(o => o.preset !== b.preset)
-      if (s.bursts.length >= 4) s.bursts.shift()
+      if (s.bursts.length >= 4) s.bursts.splice(s.bursts.findIndex(o => o.land !== Infinity), 1)
       s.bursts.push(b)
       engine.begin?.(s, b)
     }
     run()
+  }
+
+  /** Lands every held lift */
+  function release() {
+    let any = false
+    for (const s of subjects) {
+      for (const b of s.bursts) {
+        if (b.land !== Infinity) continue
+        b.land = b.age
+        any = true
+      }
+      any ||= s.held
+      s.held = false
+    }
+    if (any) run()
   }
 
   /** Holds a living aura on the element: 0 lets it die away, 1 is the strongest. Reduced motion keeps a still glow. */
@@ -475,5 +510,5 @@ export function usePsychicField(
 
   onBeforeUnmount(stop)
 
-  return { trigger, setAura, stop, active }
+  return { trigger, release, setAura, stop, active }
 }
