@@ -1,0 +1,512 @@
+import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+
+export interface SandOptions {
+  /** Any CSS colour; without one an element crumbles in its own colours and loose sand is #d6b47a */
+  color?: string
+  /** Amount of sand and strength of the wind, 0–2 */
+  intensity?: number
+}
+
+export interface SandOrigin {
+  x: number
+  y: number
+}
+
+/**
+ * - `dissolve`: the element crumbles into sand and blows away; it stays hidden until it is restored
+ * - `restore`: the grains come back and rebuild the element
+ * - `gust`: a puff of dust blows off the press point
+ */
+export type SandPreset = 'dissolve' | 'restore' | 'gust'
+
+export interface SandBurst {
+  preset?: SandPreset
+  /** Colour for this burst only; defaults to the options' colour */
+  color?: string
+  /** Another element under the same canvas to act on; defaults to the composable's target */
+  target?: HTMLElement
+  /** Intensity for this burst only, 0–2 */
+  intensity?: number
+}
+
+export interface Rgb { r: number, g: number, b: number }
+
+export interface Ink {
+  dark: boolean
+  /** Loose sand, readable on the current background */
+  sand: Rgb
+  /** Page background */
+  page: Rgb
+  /** Whether grains start out in the element's own colours */
+  own: boolean
+}
+
+/** An element the sand acts on, in canvas px */
+export interface Body {
+  el: HTMLElement
+  x: number
+  y: number
+  w: number
+  h: number
+  r: number
+  ink: Ink
+  veil: Veil
+  state: 'solid' | 'leaving' | 'gone' | 'returning'
+}
+
+export interface Frame {
+  canvas: HTMLCanvasElement
+  dt: number
+  time: number
+  w: number
+  h: number
+  dpr: number
+  /** Part of the canvas that no scroll container or window edge cuts off */
+  view: { l: number, t: number, r: number, b: number }
+}
+
+export interface Act { x: number, y: number, power: number }
+
+export interface Engine {
+  dissolve: (body: Body, act: Act) => void
+  restore: (body: Body, act: Act) => void
+  gust: (body: Body, act: Act) => void
+  /** Steps and draws one frame and says whether anything is still alive */
+  draw: (f: Frame, pour?: { body: Body, level: number }) => boolean
+  clear: () => void
+}
+
+export const SAND = '#d6b47a'
+export const TAU = Math.PI * 2
+
+export const rand = (a: number, b: number) => a + Math.random() * (b - a)
+export const clamp01 = (x: number) => x < 0 ? 0 : x > 1 ? 1 : x
+export const smooth = (a: number, b: number, x: number) => {
+  const t = clamp01((x - a) / (b - a))
+  return t * t * (3 - 2 * t)
+}
+export const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t })
+
+const HASH = new Float32Array(1024)
+for (let i = 0; i < 1024; i++) {
+  const v = Math.sin(i * 113.3 + 2.7) * 31415.9265
+  HASH[i] = v - Math.floor(v)
+}
+
+/** Smooth 2D value noise, -1 to 1 */
+export function noise(x: number, y: number) {
+  const xi = Math.floor(x)
+  const yi = Math.floor(y)
+  const fx = x - xi
+  const fy = y - yi
+  const u = fx * fx * (3 - 2 * fx)
+  const v = fy * fy * (3 - 2 * fy)
+  const a = HASH[(xi + yi * 61) & 1023]!
+  const b = HASH[(xi + 1 + yi * 61) & 1023]!
+  const c = HASH[(xi + (yi + 1) * 61) & 1023]!
+  const d = HASH[(xi + 1 + (yi + 1) * 61) & 1023]!
+  return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1
+}
+
+/** Signed distance to the outline of a body, negative inside; x and y relative to its top left */
+export function distance(b: { w: number, h: number, r: number }, x: number, y: number) {
+  const qx = Math.abs(x - b.w / 2) - b.w / 2 + b.r
+  const qy = Math.abs(y - b.h / 2) - b.h / 2 + b.r
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - b.r
+}
+
+/** Resolves any CSS colour (vars, oklch, …) to RGB by painting it */
+function resolve(host: Element, css: string): Rgb | undefined {
+  const probe = document.createElement('span')
+  probe.style.color = css
+  probe.style.display = 'none'
+  host.appendChild(probe)
+  const computed = getComputedStyle(probe).color
+  probe.remove()
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  if (!c || !computed) return undefined
+  c.fillStyle = computed
+  c.fillRect(0, 0, 1, 1)
+  const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data
+  return a ? { r: r!, g: g!, b: b! } : undefined
+}
+
+function mixInk(host: Element, css?: string): Ink {
+  const bg = resolve(host, 'var(--ui-bg)')
+  const dark = bg ? 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b < 128 : matchMedia('(prefers-color-scheme: dark)').matches
+  const base = resolve(host, css ?? SAND) ?? { r: 214, g: 180, b: 122 }
+  const sand = dark ? base : resolve(host, `oklch(from rgb(${base.r} ${base.g} ${base.b}) calc(l * 0.88) calc(c * 1.2) calc(h - 5))`) ?? base
+  return { dark, sand, page: bg ?? (dark ? { r: 10, g: 10, b: 10 } : { r: 255, g: 255, b: 255 }), own: !css }
+}
+
+/** Clips or hides an element through one paused animation, so its own styles stay as they are */
+class Veil {
+  private anim?: Animation
+
+  constructor(private el: HTMLElement) {}
+
+  private set(frame: Keyframe) {
+    if (this.anim) (this.anim.effect as KeyframeEffect).setKeyframes([frame, frame])
+    else {
+      this.anim = this.el.animate([frame, frame], { duration: 1, fill: 'both' })
+      this.anim.pause()
+    }
+  }
+
+  /** Shows only the part inside an SVG path, in the element's own px */
+  clip(path: string) {
+    this.set({ clipPath: path ? `path("${path}")` : 'inset(50%)' })
+  }
+
+  hide() {
+    this.set({ visibility: 'hidden' })
+  }
+
+  show() {
+    this.anim?.cancel()
+    this.anim = undefined
+  }
+}
+
+const pictures = new Map<string, HTMLImageElement>()
+
+function picture(src: string) {
+  let img = pictures.get(src)
+  if (!img) {
+    if (pictures.size > 60) pictures.clear()
+    img = new Image()
+    img.src = src
+    pictures.set(src, img)
+  }
+  return img.complete && img.naturalWidth ? img : undefined
+}
+
+function svgSource(svg: SVGSVGElement, style: CSSStyleDeclaration, w: number, h: number) {
+  const copy = svg.cloneNode(true) as SVGSVGElement
+  const from = svg.querySelectorAll('*')
+  copy.querySelectorAll('*').forEach((node, i) => {
+    const s = getComputedStyle(from[i]!)
+    node.setAttribute('stroke-width', s.strokeWidth)
+  })
+  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+  copy.setAttribute('width', `${w}`)
+  copy.setAttribute('height', `${h}`)
+  copy.setAttribute('style', `color:${style.color}`)
+  copy.removeAttribute('class')
+  return `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`
+}
+
+/** Icons turn into images asynchronously, so this asks for them ahead of the first snapshot */
+export function prime(el: HTMLElement) {
+  for (const svg of el.querySelectorAll('svg')) {
+    const box = svg.getBoundingClientRect()
+    if (box.width) picture(svgSource(svg, getComputedStyle(svg), box.width, box.height))
+  }
+}
+
+function usable(img: CanvasImageSource) {
+  const probe = document.createElement('canvas')
+  probe.width = probe.height = 1
+  const c = probe.getContext('2d', { willReadFrequently: true })!
+  try {
+    c.drawImage(img, 0, 0, 1, 1)
+    c.getImageData(0, 0, 1, 1)
+    return true
+  }
+  catch {
+    return false
+  }
+}
+
+/** Redraws an element from its boxes, borders, text and icons: close enough to crumble it in its own look */
+export function snapshot(el: HTMLElement, scale: number): HTMLCanvasElement {
+  const home = el.getBoundingClientRect()
+  const cv = document.createElement('canvas')
+  cv.width = Math.max(1, Math.round(home.width * scale))
+  cv.height = Math.max(1, Math.round(home.height * scale))
+  const ctx = cv.getContext('2d', { willReadFrequently: true })!
+  ctx.scale(cv.width / home.width, cv.height / home.height)
+  ctx.translate(-home.left, -home.top)
+  // A hidden element is one of ours on its way back
+  const veiled = getComputedStyle(el).visibility === 'hidden'
+  const range = document.createRange()
+
+  const box = (r: DOMRect, radius: number, inset = 0) => {
+    ctx.beginPath()
+    ctx.roundRect(r.left + inset, r.top + inset, Math.max(0, r.width - inset * 2), Math.max(0, r.height - inset * 2), Math.max(0, radius - inset))
+  }
+
+  function text(node: Text, style: CSSStyleDeclaration) {
+    const value = node.data
+    ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    ctx.fillStyle = style.color
+    ctx.textBaseline = 'alphabetic'
+    if ('letterSpacing' in ctx) ctx.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing
+    const rise = ctx.measureText('x').fontBoundingBoxAscent
+    for (const word of value.matchAll(/\S+/g)) {
+      range.setStart(node, word.index)
+      range.setEnd(node, word.index + word[0].length)
+      const r = range.getBoundingClientRect()
+      if (!r.width) continue
+      const shown = style.textTransform === 'uppercase' ? word[0].toUpperCase() : word[0]
+      ctx.fillText(shown, r.left, r.top + rise)
+    }
+  }
+
+  function walk(node: Element, alpha: number) {
+    const style = getComputedStyle(node)
+    if (style.display === 'none' || (!veiled && style.visibility === 'hidden')) return
+    const r = node.getBoundingClientRect()
+    const a = alpha * Number(style.opacity)
+    if (a < 0.02 || (r.width <= 1 && r.height <= 1 && style.position === 'absolute')) return
+    ctx.globalAlpha = a
+    if (node instanceof SVGSVGElement) {
+      const img = picture(svgSource(node, style, r.width, r.height))
+      if (img) ctx.drawImage(img, r.left, r.top, r.width, r.height)
+      return
+    }
+    const radius = Math.min(parseFloat(style.borderTopLeftRadius) || 0, r.width / 2, r.height / 2)
+    ctx.fillStyle = style.backgroundColor
+    box(r, radius)
+    ctx.fill()
+    const edge = parseFloat(style.borderTopWidth)
+    if (edge && style.borderTopStyle !== 'none') {
+      ctx.strokeStyle = style.borderTopColor
+      ctx.lineWidth = edge
+      box(r, radius, edge / 2)
+      ctx.stroke()
+    }
+    // Tailwind rings are box shadows without blur
+    for (const [, color, spread, inset] of style.boxShadow.matchAll(/((?:[a-z-]+\([^)]*\)|#\w+)) 0px 0px 0px (\d*\.?\d+)px( inset)?/g)) {
+      const width = parseFloat(spread!)
+      if (!width) continue
+      ctx.strokeStyle = color!
+      ctx.lineWidth = width
+      box(r, radius, inset ? width / 2 : -width / 2)
+      ctx.stroke()
+    }
+    if (node instanceof HTMLImageElement || node instanceof HTMLCanvasElement) {
+      if (r.width && usable(node)) {
+        ctx.save()
+        box(r, radius)
+        ctx.clip()
+        ctx.drawImage(node, r.left, r.top, r.width, r.height)
+        ctx.restore()
+      }
+      return
+    }
+    for (const child of node.childNodes) {
+      if (child instanceof Text) {
+        ctx.globalAlpha = a
+        if (child.data.trim()) text(child, style)
+      }
+      else if (child instanceof Element) walk(child, a)
+    }
+  }
+
+  if (home.width && home.height) walk(el, 1)
+  return cv
+}
+
+/**
+ * Everything around the drawing: canvas, loop, colours, hiding and showing the element, and the calm
+ * version for reduced motion, which is plain CSS. The engine only moves and draws the sand.
+ */
+export function useSandStage(
+  canvas: Ref<HTMLCanvasElement | null | undefined>,
+  target: () => HTMLElement | null | undefined,
+  options: MaybeRefOrGetter<SandOptions>,
+  engine: Engine,
+) {
+  const active = ref(false)
+  const bodies = new Map<HTMLElement, Body>()
+  const calm = new Map<string, Animation>()
+  let pour: { body: Body, css?: string, level: number, goal: number } | undefined
+  let still: Animation | undefined
+  let raf = 0
+  let last = 0
+  let time = 0
+  let themes: MutationObserver | undefined
+
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  function measure(b: Body, host: DOMRect) {
+    const r = b.el.getBoundingClientRect()
+    b.x = r.left - host.left
+    b.y = r.top - host.top
+    b.w = r.width
+    b.h = r.height
+    b.r = Math.min(parseFloat(getComputedStyle(b.el).borderTopLeftRadius) || 0, r.width / 2, r.height / 2)
+  }
+
+  function bodyFor(cv: HTMLCanvasElement, el: HTMLElement, css?: string): Body {
+    let b = bodies.get(el)
+    const ink = mixInk(cv.parentElement ?? el, css)
+    if (!b) bodies.set(el, b = { el, x: 0, y: 0, w: 0, h: 0, r: 0, ink, veil: new Veil(el), state: 'solid' })
+    b.ink = ink
+    measure(b, cv.getBoundingClientRect())
+    return b
+  }
+
+  function viewOf(cv: HTMLCanvasElement, host: DOMRect) {
+    let l = 0
+    let t = -1e4
+    let r = document.documentElement.clientWidth
+    let b = 1e4
+    for (let el = cv.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (getComputedStyle(el).overflowX === 'visible') continue
+      const box = el.getBoundingClientRect()
+      l = Math.max(l, box.left)
+      t = Math.max(t, box.top)
+      r = Math.min(r, box.right)
+      b = Math.min(b, box.bottom)
+    }
+    return { l: Math.max(0, l - host.left), t: Math.max(0, t - host.top), r: Math.min(host.width, r - host.left), b: Math.min(host.height, b - host.top) }
+  }
+
+  function tick(now: number) {
+    raf = 0
+    const cv = canvas.value
+    if (!cv) return stop()
+    const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000))
+    last = now
+    time += dt
+    const host = cv.getBoundingClientRect()
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const cw = Math.round(host.width * dpr)
+    const ch = Math.round(host.height * dpr)
+    if (cv.width !== cw || cv.height !== ch) {
+      cv.width = cw
+      cv.height = ch
+    }
+    for (const b of bodies.values()) measure(b, host)
+    if (pour) {
+      pour.level += (pour.goal - pour.level) * (1 - Math.exp(-dt * 5))
+      if (Math.abs(pour.goal - pour.level) < 0.004) pour.level = pour.goal
+    }
+    const alive = engine.draw({ canvas: cv, dt, time, w: host.width, h: host.height, dpr, view: viewOf(cv, host) }, pour)
+    if (pour && !pour.goal && !pour.level && !alive) pour = undefined
+    if (alive || pour) raf = requestAnimationFrame(tick)
+    else rest()
+  }
+
+  function run() {
+    active.value = true
+    if (!themes) {
+      themes = new MutationObserver(() => {
+        const host = canvas.value?.parentElement
+        if (host && pour) pour.body.ink = mixInk(host, pour.css)
+      })
+      themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] })
+    }
+    if (!raf) {
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
+  }
+
+  /** Lets go of the canvas and the loop; elements that dissolved stay hidden */
+  function rest() {
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+    themes?.disconnect()
+    themes = undefined
+    engine.clear()
+    for (const [el, b] of bodies) if (b.state === 'solid') bodies.delete(el)
+    active.value = false
+    if (canvas.value) canvas.value.width = canvas.value.height = 0
+  }
+
+  function stop() {
+    pour = undefined
+    still?.cancel()
+    still = undefined
+    for (const a of calm.values()) a.cancel()
+    calm.clear()
+    rest()
+    for (const b of bodies.values()) b.veil.show()
+    bodies.clear()
+  }
+
+  const css = (c: Rgb, a: number) => `rgb(${c.r} ${c.g} ${c.b} / ${a})`
+
+  function calmly(b: Body, preset: SandPreset) {
+    calm.get('fade')?.cancel()
+    active.value = true
+    const done = (then?: () => void) => () => {
+      calm.clear()
+      then?.()
+      if (b.state === 'solid') bodies.delete(b.el)
+      active.value = false
+    }
+    let anim: Animation
+    if (preset === 'gust') {
+      anim = b.el.animate([{ boxShadow: `0 0 0 1px ${css(b.ink.sand, 0.8)}, 0 0 22px ${css(b.ink.sand, 0.45)}` }, { boxShadow: `0 0 0 1px ${css(b.ink.sand, 0)}, 0 0 22px ${css(b.ink.sand, 0)}` }], { duration: 700, easing: 'ease-out', composite: 'add' })
+      anim.onfinish = done()
+    }
+    else if (preset === 'dissolve') {
+      b.state = 'gone'
+      anim = b.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out' })
+      anim.onfinish = done(() => b.veil.hide())
+    }
+    else {
+      b.state = 'solid'
+      b.veil.show()
+      anim = b.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' })
+      anim.onfinish = done()
+    }
+    calm.set('fade', anim)
+  }
+
+  /** Fires an effect. `origin` is in client coordinates; without one it starts at the element's centre. */
+  function trigger(origin?: SandOrigin, burst: SandBurst = {}) {
+    const cv = canvas.value
+    const el = burst.target ?? target()
+    if (!cv || !el || typeof window === 'undefined') return
+    const opts = toValue(options)
+    const power = Math.max(0, Math.min(2, burst.intensity ?? opts.intensity ?? 1))
+    const preset = burst.preset ?? 'dissolve'
+    const state = bodies.get(el)?.state ?? 'solid'
+    const away = state === 'gone' || state === 'leaving'
+    if (preset === 'dissolve' ? away : preset === 'restore' ? !away : !power || state === 'gone') return
+    const b = bodyFor(cv, el, burst.color ?? opts.color)
+    if (reduced()) return calmly(b, preset)
+    const act = {
+      x: origin ? Math.max(0, Math.min(b.w, origin.x - cv.getBoundingClientRect().left - b.x)) : b.w / 2,
+      y: origin ? Math.max(0, Math.min(b.h, origin.y - cv.getBoundingClientRect().top - b.y)) : b.h / 2,
+      power: 0.4 + power * 0.6,
+    }
+    engine[preset](b, act)
+    if (preset !== 'gust') b.state = preset === 'dissolve' ? 'leaving' : 'returning'
+    run()
+  }
+
+  /** Keeps sand trickling at the element: 0 lets it run out, 1 pours hardest. Reduced motion keeps a still glow. */
+  function setPour(level: number, opts: Pick<SandBurst, 'color' | 'target'> = {}) {
+    const cv = canvas.value
+    const el = opts.target ?? target()
+    if (typeof window === 'undefined') return
+    still?.cancel()
+    still = undefined
+    if (!cv || !el || level <= 0) {
+      if (pour) pour.goal = 0
+      return
+    }
+    const color = opts.color ?? toValue(options).color
+    if (reduced()) {
+      const { sand } = mixInk(cv.parentElement ?? el, color)
+      const glow = { boxShadow: `0 ${6 + 6 * level}px ${14 + 10 * level}px -6px ${css(sand, 0.25 + 0.4 * level)}` }
+      still = el.animate([glow, glow], { duration: 1, fill: 'both', composite: 'add' })
+      still.pause()
+      return
+    }
+    const body = bodyFor(cv, el, color)
+    if (pour) Object.assign(pour, { body, css: color, goal: clamp01(level) })
+    else pour = { body, css: color, level: 0, goal: clamp01(level) }
+    run()
+  }
+
+  onBeforeUnmount(stop)
+
+  return { trigger, setPour, stop, active }
+}

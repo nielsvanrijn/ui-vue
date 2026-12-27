@@ -1,0 +1,39 @@
+# Frost · Opus 2: clear ice
+
+A thick, clear block of ice. One shader treats the outline grown fat and lumpy, the icicles and the falling drops as a single surface and lights it as glass: a window and a strip light mirrored in it, light gathered on the far side, trapped bubbles and white veils.
+
+```vue
+<FrostOpus2 :trigger-on="frozen" :preset="frozen ? 'freeze' : 'thaw'" target="button">
+  <USwitch v-model="frozen" />
+</FrostOpus2>
+```
+
+## Presets
+
+- `freeze` (default): the rim thickens from the press point, a thin sheet closes over the element and icicles grow from the underside.
+- `shatter`: white cracks run through the block and tilt its reflections, then it bursts into solid chunks with bevelled sides, loose icicles and chips. Bare elements freeze over in a snap first.
+- `thaw`: the sheet opens from the middle, lumps smooth out and icicles shorten while drops swell at their tips, neck and let go.
+
+`chill` keeps a light frost on the element while it is on screen; after a freeze the ice retreats to that level, and after a shatter or thaw it grows back.
+
+## Props
+
+| Prop | Default | |
+| --- | --- | --- |
+| `triggerOn` | – | Fires `preset` whenever this value changes; pass the value bound to the child's `v-model` |
+| `preset` | `'freeze'` | Preset for `triggerOn` and for `trigger()` without one |
+| `color` | `#7dd3fc` | Any CSS colour; the deep and light tones are derived from it |
+| `intensity` | `1` | Amount of ice, 0–2 |
+| `chill` | `0` | A light frost that stays while above 0, up to 1 |
+| `spread` | `84` | Room in px around the element for the ice and its pieces |
+| `target` | first element | Selector inside the slot whose outline (and border radius) carries the effect |
+| `disabled` | `false` | Ignore triggers and the chill |
+
+Events `start` / `end`; exposed `trigger(origin?, { preset, color, intensity, target })`, with `origin` in client coordinates (default: the last press within 800 ms).
+
+## Notes
+
+- The block is one full-canvas fragment shader; the pieces are a mesh of a few thousand triangles, built once per burst from the same Voronoi cells the cracks follow.
+- `stage.ts` (canvas, loop, colours, timing of freezing, breaking and melting) is the same file in all three Opus variants, so they can become engines of one component.
+- All instances share one WebGL2 context and copy their part onto their own 2D canvas; without WebGL2 only a cold outline is left. Resting ice is drawn at half the frame rate, and an idle canvas is 0×0.
+- With `prefers-reduced-motion: reduce` a trigger fades a still frost in and out and the chill is a still picture.
