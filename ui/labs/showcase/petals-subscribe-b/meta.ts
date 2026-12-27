@@ -1,0 +1,9 @@
+import type { ComponentMeta } from '../../../types'
+
+export default {
+  name: 'Newsletter · B',
+  description: 'A sign-up card where the rose stands for the subscription: it climbs round the welcome and stays, and unsubscribing lets a gust take it apart.',
+  category: 'Showcase',
+  group: 'Bloom and petals',
+  stage: { height: 660, phone: { height: 640 } },
+} satisfies ComponentMeta
