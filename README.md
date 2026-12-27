@@ -19,6 +19,19 @@ ui/<collection>/<category>/<slug>/
 app/              # the Nuxt docs site; it finds components through meta.ts
 ```
 
+## Card previews
+
+The cards on a collection page show a still of the item's demo, in dark and light, from `public/previews/<collection>/<slug>-{dark,light}.webp`. [`scripts/previews.mjs`](./scripts/previews.mjs) takes them with Playwright from the running dev server and writes `app/assets/previews.json`, which tells the cards which items have one; an item without a preview shows its description instead.
+
+```bash
+pnpm dev --port 3120                     # in another terminal
+pnpm previews                            # items that have no preview yet
+pnpm previews --only labs                # a collection, a slug or collection/slug
+pnpm previews --only agentui/button --force   # take it again
+```
+
+`--base <url>` points it at another server. Playwright is not a dependency: the script imports `playwright` (or `PLAYWRIGHT_MODULE`, a path to its `index.mjs`) and can use another Chromium through `PLAYWRIGHT_CHROMIUM`.
+
 ## Using a component
 
 Copy its folder into your project. It needs Nuxt UI:

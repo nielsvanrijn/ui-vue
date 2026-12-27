@@ -1,7 +1,7 @@
 import type { ComponentMeta } from '../../../types'
 
 export default {
-  name: 'Privacy mode · A',
+  name: 'Privacy mode',
   description: 'An account card with an eye that hides what is private: every amount goes up in smoke, nearest the eye first, and curls back when you open it.',
   category: 'Showcase',
   group: 'Ink and smoke',
