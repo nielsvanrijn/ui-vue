@@ -9,7 +9,7 @@ function cssColor(color: ButtonColor) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
-import { useSparks } from '../../effects/electric-sparks/useSparks'
+import { SPARKS_ENGINES, useElectric, type SparksEngine } from '../../effects/electric-sparks/useElectric'
 
 const props = withDefaults(defineProps<{
   label?: string
@@ -35,8 +35,10 @@ const props = withDefaults(defineProps<{
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   /** Any CSS colour for the charge and sparks; defaults to the button's colour */
   sparkColor?: string
-  /** Room in px around the button for sparks */
+  /** Room in px around the button for sparks; defaults to each engine's own */
   spread?: number
+  /** Electric engine; `random` picks another one for every hold */
+  engine?: SparksEngine | 'random'
   block?: boolean
   disabled?: boolean
 }>(), {
@@ -53,7 +55,8 @@ const props = withDefaults(defineProps<{
   variant: 'outline',
   size: 'md',
   sparkColor: undefined,
-  spread: 56,
+  spread: undefined,
+  engine: 'random',
   block: false,
   disabled: false,
 })
@@ -74,9 +77,12 @@ const descId = useId()
 const spark = computed(() => props.sparkColor ?? cssColor(props.color))
 
 const root = useTemplateRef<HTMLElement>('root')
-const canvas = ref<HTMLCanvasElement | null>(null)
 const buttonEl = () => root.value?.querySelector('button') ?? null
-const { trigger, setCharge, setProgress } = useSparks(canvas, buttonEl, computed(() => ({ color: spark.value })))
+const { trigger, setCharge, setProgress, next, canvasRef, room } = useElectric(
+  buttonEl,
+  computed(() => ({ color: spark.value })),
+  computed(() => ({ engine: props.engine, spread: props.spread })),
+)
 
 type Phase = 'idle' | 'charging' | 'draining' | 'done'
 const phase = ref<Phase>('idle')
@@ -133,6 +139,8 @@ function run() {
 
 function start() {
   if (props.disabled || phase.value === 'done' || phase.value === 'charging') return
+  // One engine for the whole hold, its release and its discharge
+  next()
   phase.value = 'charging'
   announcement.value = ''
   if (!storm.value) trigger(undefined, { preset: 'trace', intensity: 0.5 })
@@ -257,12 +265,15 @@ defineExpose({ reset })
     <span :id="descId" class="sr-only">{{ description }}</span>
     <span class="sr-only" aria-live="polite">{{ announcement }}</span>
     <canvas
-      ref="canvas"
+      v-for="name in SPARKS_ENGINES"
+      :key="name"
+      :ref="canvasRef(name)"
+      :data-engine="name"
       width="0"
       height="0"
       aria-hidden="true"
       class="pointer-events-none absolute z-10"
-      :style="{ inset: `-${spread}px`, width: `calc(100% + ${spread * 2}px)`, height: `calc(100% + ${spread * 2}px)` }"
+      :style="room(name)"
     />
   </span>
 </template>

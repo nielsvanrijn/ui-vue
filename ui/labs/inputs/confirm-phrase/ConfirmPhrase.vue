@@ -14,7 +14,7 @@ function textWidth(input: HTMLInputElement, text: string) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
-import { useSparks } from '../../effects/electric-sparks/useSparks'
+import { SPARKS_ENGINES, useElectric, type SparksEngine } from '../../effects/electric-sparks/useElectric'
 
 const props = withDefaults(defineProps<{
   /** The text to type */
@@ -42,8 +42,10 @@ const props = withDefaults(defineProps<{
   color?: string
   /** Any CSS colour for the jolt on a mismatch */
   errorColor?: string
-  /** Room in px around the field for sparks */
+  /** Room in px around the field for sparks; defaults to each engine's own */
   spread?: number
+  /** Electric engine; `random` picks another one for every attempt */
+  engine?: SparksEngine | 'random'
   disabled?: boolean
   autofocus?: boolean
 }>(), {
@@ -59,7 +61,8 @@ const props = withDefaults(defineProps<{
   confirmedIcon: 'i-lucide-check',
   color: 'var(--ui-primary)',
   errorColor: 'var(--ui-error)',
-  spread: 56,
+  spread: undefined,
+  engine: 'random',
   disabled: false,
   autofocus: false,
 })
@@ -110,8 +113,17 @@ watch(complete, (on) => {
 const root = useTemplateRef<HTMLElement>('root')
 const field = useTemplateRef<HTMLElement>('field')
 const buttonWrap = useTemplateRef<HTMLElement>('buttonWrap')
-const canvas = ref<HTMLCanvasElement | null>(null)
-const { trigger } = useSparks(canvas, () => field.value, computed(() => ({ color: props.color })))
+const { trigger, next: nextEngine, canvasRef, room } = useElectric(
+  () => field.value,
+  computed(() => ({ color: props.color })),
+  computed(() => ({ engine: props.engine, spread: props.spread })),
+)
+// An attempt starts on focus from outside or when typing into an emptied field; it keeps one engine
+let typedSincePick = false
+function newAttempt() {
+  nextEngine()
+  typedSincePick = false
+}
 
 function inputEl() {
   return field.value?.querySelector('input') ?? null
@@ -153,7 +165,10 @@ function onFocusIn(e: FocusEvent) {
   const from = e.relatedTarget as Node | null
   const fromOutside = !from || !root.value?.contains(from)
   focusedWithin.value = true
-  if (fromOutside && e.target === inputEl() && !confirmed.value) trigger(undefined, { preset: 'trace' })
+  if (fromOutside && e.target === inputEl() && !confirmed.value) {
+    newAttempt()
+    trigger(undefined, { preset: 'trace' })
+  }
 }
 
 function onFocusOut(e: FocusEvent) {
@@ -169,6 +184,8 @@ function onUpdate(value: string | number | null | undefined) {
   const wasComplete = complete.value
   const wasMismatch = mismatch.value
   model.value = next
+  if (!prev && next && typedSincePick) newAttempt()
+  typedSincePick = true
 
   const nowMatched = matchedLength(next)
   const nowComplete = norm(next) === norm(props.phrase)
@@ -267,12 +284,15 @@ defineExpose({
       </div>
 
       <canvas
-        ref="canvas"
+        v-for="name in SPARKS_ENGINES"
+        :key="name"
+        :ref="canvasRef(name)"
+        :data-engine="name"
         width="0"
         height="0"
         aria-hidden="true"
         class="pointer-events-none absolute z-10"
-        :style="{ inset: `-${spread}px`, width: `calc(100% + ${spread * 2}px)`, height: `calc(100% + ${spread * 2}px)` }"
+        :style="room(name)"
       />
     </div>
 

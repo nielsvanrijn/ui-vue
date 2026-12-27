@@ -1,6 +1,6 @@
 # Confirm phrase
 
-A "type X to confirm" field for destructive actions, on Nuxt UI's `UInput` and `UButton` with the labs `useSparks` effect.
+A "type X to confirm" field for destructive actions, on Nuxt UI's `UInput` and `UButton` with the labs electric sparks engines (`useElectric`).
 
 - Focusing the field runs lightning around its outline and throws shards.
 - Each correct letter throws a fan of sparks with a flash from the caret and fills a thin meter.
@@ -30,7 +30,8 @@ A "type X to confirm" field for destructive actions, on Nuxt UI's `UInput` and `
 | `confirmedIcon` | `i-lucide-check` | Icon of the confirm button once confirmed |
 | `color` | `var(--ui-primary)` | Any CSS colour for the sparks and the meter |
 | `errorColor` | `var(--ui-error)` | Any CSS colour for the mismatch jolt |
-| `spread` | `56` | Room in px around the field and button for sparks |
+| `spread` | per engine | Room in px around the field and button for sparks; without it each engine gets its own (56, `return-stroke` 64) |
+| `engine` | `'random'` | Electric engine: `'random'` picks one per attempt (focusing the field from outside, or typing into it again after clearing it), never the same twice in a row, and keeps it for that attempt's ticks, jolts, zaps and confirmation; `'arcs'`, `'forked'`, `'filaments'` or `'return-stroke'` pins one |
 | `disabled` | `false` | |
 | `autofocus` | `false` | |
 
@@ -54,5 +55,5 @@ A "type X to confirm" field for destructive actions, on Nuxt UI's `UInput` and `
 
 - Effects run only for the user's own input and focus; a `v-model` change from outside just updates the state (and undoes a confirmation if the text no longer matches).
 - Repeat zaps stop on blur (focus leaving field and button), on a mismatch, after confirming and on unmount.
-- One canvas extends `spread` px around field and button: an ancestor with `overflow: hidden` will clip the sparks.
+- The canvases (one per engine, 0×0 while idle) extend `spread` px around field and button: an ancestor with `overflow: hidden` will clip the sparks.
 - Built after observing how a spark-themed confirm field behaves; the design, behaviour and code here are our own.

@@ -19,7 +19,7 @@ function overload() {
 
 <template>
   <div class="flex flex-col items-center gap-12">
-    <div class="flex flex-wrap items-center justify-center gap-12">
+    <div class="flex flex-wrap items-center justify-center gap-8 min-[400px]:gap-12">
       <ElectricSparks :trigger-on="power" target="button">
         <USwitch v-model="power" size="xl" label="Power" />
       </ElectricSparks>
@@ -30,7 +30,7 @@ function overload() {
     </div>
 
     <ElectricSparks ref="card" :intensity="1.4" color="var(--ui-info)">
-      <div class="w-64 rounded-xl border border-default bg-elevated/50 p-4">
+      <div class="w-56 rounded-xl border border-default bg-elevated/50 p-4 min-[400px]:w-64">
         <div class="flex items-center justify-between">
           <span class="text-sm font-medium text-highlighted">Capacitor</span>
           <span class="text-xs tabular-nums text-muted">{{ charge }}%</span>

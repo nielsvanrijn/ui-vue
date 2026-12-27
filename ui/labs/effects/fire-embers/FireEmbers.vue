@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<{
   color?: string
   /** Size and density of flames and embers, 0–2 */
   intensity?: number
-  /** Room in px around the element for the fire; the top gets 1.75 times as much */
+  /** Room in px around the element for the fire; the top gets twice as much */
   spread?: number
   /** A continuous fire on the outline while above 0, up to 1: a glowing edge and embers, then small flames */
   smoulder?: number
@@ -91,10 +91,10 @@ defineExpose({ trigger })
       aria-hidden="true"
       class="pointer-events-none absolute z-10"
       :style="{
-        top: `-${spread * 1.75}px`,
+        top: `-${spread * 2}px`,
         left: `-${spread}px`,
         width: `calc(100% + ${spread * 2}px)`,
-        height: `calc(100% + ${spread * 2.75}px)`,
+        height: `calc(100% + ${spread * 3}px)`,
       }"
     />
   </span>

@@ -9,7 +9,7 @@ const props = withDefaults(defineProps<{
   preset?: WaterSplashPreset
   /** Any CSS colour; defaults to the theme's info colour */
   color?: string
-  /** Number of drops, 0–2 */
+  /** Amount of water, 0–2 */
   intensity?: number
   /** Room in px around the element for drops to fly into */
   spread?: number

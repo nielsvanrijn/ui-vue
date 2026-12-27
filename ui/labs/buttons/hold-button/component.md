@@ -1,11 +1,13 @@
 # Hold button
 
-A hold-to-confirm button on Nuxt UI's `UButton`, driven by the labs `useSparks` effect, with two ways to charge:
+A hold-to-confirm button on Nuxt UI's `UButton`, driven by the labs electric sparks engines (`useElectric`), with two ways to charge:
 
 - **`line`** (default): calm, so the end lands. Pressing runs one short lightning trace round the outline; while held, a glowing line grows from the top centre down both sides, following the corner radius, and closes at the bottom at 100 %. Its near-white tips throw the odd tiny spark. Letting go early drains the line back quietly in about 0.25 s.
 - **`storm`**: the build-up is the show. A fill sweeps across the button face and the outline charges: arcs and sparks start sparse and get denser, longer and brighter, and near the end the button trembles. Letting go early fizzles (a fading glow and a few dying sparks) and drains in about 0.35 s.
 
 Either way, holding to the end discharges with lightning round the outline and a full burst of sparks, switches to the confirmed label and icon, and emits `confirm`.
+
+The sparks come from the electric sparks engines: each hold picks one at random and keeps it for the trace, the charge, a fizzle and the discharge, so the line, the arcs and the lightning look different from hold to hold (see Electric sparks for the four engines).
 
 ```vue
 <HoldButton label="Hold to delete" color="error" icon="i-lucide-trash-2" :duration="1500" @confirm="remove" />
@@ -29,7 +31,8 @@ Either way, holding to the end discharges with lightning round the outline and a
 | `variant` | `outline` | Nuxt UI variant while idle; confirmed is always `solid` |
 | `size` | `md` | Nuxt UI size |
 | `sparkColor` | the button colour | Any CSS colour for the charge and sparks |
-| `spread` | `56` | Room in px around the button for sparks |
+| `spread` | per engine | Room in px around the button for sparks; without it each engine gets its own (56, `return-stroke` 64) |
+| `engine` | `'random'` | Electric engine: `'random'` picks one per hold (never the same twice in a row) and keeps it for the charge, the fizzle and the discharge; `'arcs'`, `'forked'`, `'filaments'` or `'return-stroke'` pins one |
 | `block` | `false` | Full width |
 | `disabled` | `false` | |
 
@@ -49,5 +52,5 @@ Either way, holding to the end discharges with lightning round the outline and a
 ## Notes
 
 - Animation frames run only while charging or draining and stop on unmount, as does the reset timer.
-- The canvas extends `spread` px around the button: an ancestor with `overflow: hidden` will clip the sparks.
+- Each engine has its own canvas, `spread` px around the button and 0×0 while idle: an ancestor with `overflow: hidden` will clip the sparks.
 - Built after observing a spark-themed hold button (a calm traced outline while charging, lightning at press and completion); the build-up, fill, fizzle and code here are our own.

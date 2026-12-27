@@ -16,7 +16,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-sm rounded-xl border border-default bg-elevated/50 p-5">
+  <div class="mx-auto w-full max-w-[260px] rounded-xl min-[400px]:max-w-sm border border-default bg-elevated/50 p-5">
     <div class="flex items-start gap-3">
       <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-5 shrink-0 text-error" />
       <div>

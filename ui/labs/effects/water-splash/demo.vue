@@ -24,7 +24,7 @@ function mist(e: MouseEvent) {
 
 <template>
   <div class="flex flex-col items-center gap-12">
-    <div class="flex flex-wrap items-center justify-center gap-12">
+    <div class="flex flex-col items-center gap-12 min-[641px]:flex-row min-[641px]:flex-wrap min-[641px]:justify-center">
       <WaterSplash :trigger-on="sprinklers" :preset="sprinklers ? 'splash' : 'drip'" target="button">
         <USwitch v-model="sprinklers" size="xl" label="Sprinklers" />
       </WaterSplash>

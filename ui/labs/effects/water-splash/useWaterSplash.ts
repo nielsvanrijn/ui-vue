@@ -3,7 +3,7 @@ import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from '
 export interface WaterSplashOptions {
   /** Any CSS colour, `var(--ui-info)` included */
   color?: string
-  /** Scales the number of drops, 0–2 */
+  /** Scales the amount of water, 0–2 */
   intensity?: number
 }
 
@@ -13,10 +13,10 @@ export interface WaterSplashOrigin {
 }
 
 /**
- * - `splash`: a crown of drops thrown up from the origin that fall and ripple on the element's bottom edge
- * - `drip`: drops bead on the outline, run down the sides and drip off the bottom
- * - `ripple`: calm concentric rings from the origin
- * - `rain`: a short shower onto the element's top edge, splatting, with a few drops running down
+ * - `splash`: the outline heaves up under the press, throws off drops and sends waves round the element
+ * - `drip`: swells run down the outline, gather underneath and pinch off in drops
+ * - `ripple`: rings spread from the origin and rock the outline as they pass it
+ * - `rain`: a short shower that dents the top edge and sets it rippling
  */
 export type WaterSplashPreset = 'splash' | 'drip' | 'ripple' | 'rain'
 
@@ -31,8 +31,6 @@ export interface WaterSplashBurst {
 }
 
 interface Rgb { r: number, g: number, b: number }
-interface Paint { body: Rgb, rim: Rgb, hi: Rgb, shade: Rgb }
-interface EdgePoint { x: number, y: number, nx: number, ny: number }
 
 interface Geometry {
   w: number
@@ -44,79 +42,15 @@ interface Geometry {
   oy: number
 }
 
-interface Drop {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  r: number
-  age: number
-  life: number
-  /** Canvas y where the drop lands and ripples, NaN for none */
-  floor: number
-  x0: number
-  x1: number
-  /** Throws up tiny drops when it lands */
-  spray: boolean
-  /** Set for rain: the element it falls on, which can get a runner */
-  host?: Geometry
-  paint: Paint
-}
+interface EdgePoint { x: number, y: number, nx: number, ny: number }
 
-interface Bead {
-  g: Geometry
-  s: number
-  s0: number
-  dir: 1 | -1
-  v: number
-  r: number
-  age: number
-  /** Time spent hanging from the bottom edge, -1 while still running */
-  hang: number
-  /** Age at which a bead that stays put has dried up, 0 for a runner */
-  dry: number
-  paint: Paint
-}
-
-interface Ring {
-  x: number
-  y: number
-  radius: number
-  /** Vertical squash, 1 for a circle */
-  flat: number
-  width: number
-  age: number
-  life: number
-  paint: Paint
-}
-
-interface Shower {
-  g: Geometry
-  paint: Paint
-  age: number
-  life: number
-  rate: number
-  carry: number
-}
-
-interface Glow {
-  g: Geometry
-  age: number
-  life: number
-  paint: Paint
-}
-
-const GRAVITY = 900
-const DRAG = 0.5
-const MAX_DROPS = 260
-const MAX_BEADS = 24
 const WHITE: Rgb = { r: 255, g: 255, b: 255 }
 const BLACK: Rgb = { r: 0, g: 0, b: 0 }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
+const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t })
-const rgba = (c: Rgb, a: number) => `rgba(${c.r | 0},${c.g | 0},${c.b | 0},${Math.max(0, Math.min(1, a))})`
-const easeOut = (t: number) => 1 - (1 - t) ** 3
+const rgba = (c: Rgb, a = 1) => `rgba(${c.r | 0},${c.g | 0},${c.b | 0},${clamp(a)})`
 
 /** Resolves any CSS colour (vars, oklch, …) to RGB by painting it */
 function resolveColor(host: Element, css: string): Rgb | undefined {
@@ -143,36 +77,56 @@ function isDark(host: Element) {
   return matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-/** Point and outward normal at arc length `s` along a rounded rect, clockwise from the top-left */
+const EDGE: EdgePoint = { x: 0, y: 0, nx: 0, ny: 0 }
+
+function setEdge(x: number, y: number, nx: number, ny: number) {
+  EDGE.x = x
+  EDGE.y = y
+  EDGE.nx = nx
+  EDGE.ny = ny
+  return EDGE
+}
+
+function corner(cx: number, cy: number, r: number, a: number) {
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  return setEdge(cx + c * r, cy + s * r, c, s)
+}
+
+/**
+ * Point and outward normal at arc length `s` along a rounded rect, clockwise from the top-left.
+ * Returns one shared object, overwritten by the next call.
+ */
 function edgeAt(g: Geometry, s: number): EdgePoint {
   const { w, h, radius: r } = g
+  const top = w - 2 * r
+  const side = h - 2 * r
   const arc = (Math.PI / 2) * r
-  const segs = [w - 2 * r, arc, h - 2 * r, arc, w - 2 * r, arc, h - 2 * r, arc]
+  const q = Math.PI / 2
   let d = ((s % g.perimeter) + g.perimeter) % g.perimeter
-  let i = 0
-  while (i < 7 && d > segs[i]!) d -= segs[i++]!
-  const corner = (cx: number, cy: number, from: number) => {
-    const a = from + (r ? d / r : 0)
-    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) }
-  }
-  switch (i) {
-    case 0: return { x: r + d, y: 0, nx: 0, ny: -1 }
-    case 1: return corner(w - r, r, -Math.PI / 2)
-    case 2: return { x: w, y: r + d, nx: 1, ny: 0 }
-    case 3: return corner(w - r, h - r, 0)
-    case 4: return { x: w - r - d, y: h, nx: 0, ny: 1 }
-    case 5: return corner(r, h - r, Math.PI / 2)
-    case 6: return { x: 0, y: h - r - d, nx: -1, ny: 0 }
-    default: return corner(r, r, Math.PI)
-  }
+  if (d <= top) return setEdge(r + d, 0, 0, -1)
+  d -= top
+  if (d < arc) return corner(w - r, r, r, d / r - q)
+  d -= arc
+  if (d <= side) return setEdge(w, r + d, 1, 0)
+  d -= side
+  if (d < arc) return corner(w - r, h - r, r, d / r)
+  d -= arc
+  if (d <= top) return setEdge(w - r - d, h, 0, 1)
+  d -= top
+  if (d < arc) return corner(r, h - r, r, d / r + q)
+  d -= arc
+  if (d <= side) return setEdge(0, h - r - d, -1, 0)
+  d -= side
+  return r ? corner(r, r, r, d / r + Math.PI) : setEdge(0, 0, 0, -1)
 }
 
 /** Arc length of the outline point nearest to (x, y), in element coordinates */
 function nearestEdge(g: Geometry, x: number, y: number) {
   let best = 0
   let dist = Infinity
-  for (let i = 0; i < 96; i++) {
-    const s = (i / 96) * g.perimeter
+  for (let i = 0; i < 128; i++) {
+    const s = (i / 128) * g.perimeter
     const p = edgeAt(g, s)
     const d = (p.x - x) ** 2 + (p.y - y) ** 2
     if (d < dist) {
@@ -190,9 +144,97 @@ function topAt(g: Geometry, x: number) {
   return d ? r - Math.sqrt(Math.max(0, r * r - d * d)) : 0
 }
 
+interface Paint {
+  /** Soft round glows in the colour and in the hot core colour */
+  halo: HTMLCanvasElement
+  hot: HTMLCanvasElement
+  body: string
+  line: string
+  core: Rgb
+}
+
+/** The outline as a taut water surface: a closed string of points that swing along their normal */
+interface Surface {
+  g: Geometry
+  n: number
+  /** Distance between points in px */
+  ds: number
+  bx: Float32Array
+  by: Float32Array
+  nx: Float32Array
+  ny: Float32Array
+  /** Height above the outline, and its speed */
+  h: Float32Array
+  v: Float32Array
+  /** Height as drawn, with the swells added, and the resulting points */
+  top: Float32Array
+  x: Float32Array
+  y: Float32Array
+  /** Brightness level per point, 0 to LEVELS */
+  level: Uint8Array
+  /** Drops its crests may still throw off */
+  spray: number
+  still: boolean
+  paint: Paint
+}
+
+/** A bulge of water travelling along the surface */
+interface Swell {
+  on: Surface
+  s: number
+  dir: 1 | -1
+  v: number
+  size: number
+  age: number
+  /** Time spent gathering at the bottom, -1 while still running */
+  hang: number
+}
+
+interface Drop {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  r: number
+  /** Negative while waiting to start */
+  age: number
+  life: number
+  /** The surface it can fall back on, and the point it is still tied to by a thread, or -1 */
+  on: Surface | undefined
+  tie: number
+  /** Splashes up smaller drops when it lands */
+  burst: boolean
+  paint: Paint
+}
+
+interface Ring { x: number, y: number, radius: number, width: number, age: number, life: number, seed: number, on: Surface, paint: Paint }
+interface Flash { x: number, y: number, radius: number, age: number, life: number, paint: Paint }
+interface Shower { on: Surface, age: number, life: number, rate: number, carry: number }
+interface Sheen { g: Geometry, age: number, life: number, paint: Paint }
+
+const STEP = 1 / 240
+const GRAVITY = 820
+/** Wave speed in px/s, pull back to rest and damping of the surface */
+const WAVE = 235
+const PULL = 150
+const DAMP = 2.6
+const LEVELS = 14
+const MAX_DROPS = 160
+/** Longest a thread between a drop and the surface gets, in px and seconds */
+const THREAD = 20
+const THREAD_TIME = 0.16
+// Width and alpha of the soft strokes under a line of light
+const HALO = [[13, 0.05], [9, 0.08], [5.5, 0.14], [2.8, 0.34]] as const
+
+function keep<T>(list: T[], alive: (item: T) => boolean) {
+  let n = 0
+  for (const item of list) if (alive(item)) list[n++] = item
+  list.length = n
+}
+
 /**
- * Draws water drops, ripples and drips on `canvas` around `target` (or another element under it).
- * The canvas overlays the target and should leave room around it for the drops.
+ * Turns the outline of `target` (or another element under the canvas) into a surface of luminous
+ * water, drawn on `canvas`. The canvas overlays the target and should leave room around it.
  */
 export function useWaterSplash(
   canvas: Ref<HTMLCanvasElement | null | undefined>,
@@ -200,17 +242,478 @@ export function useWaterSplash(
   options: MaybeRefOrGetter<WaterSplashOptions> = {},
 ) {
   const active = ref(false)
-  let drops: Drop[] = []
-  let beads: Bead[] = []
-  let rings: Ring[] = []
-  let showers: Shower[] = []
-  let glows: Glow[] = []
   let dark = true
   let dpr = 1
   let cw = 0
   let ch = 0
   let raf = 0
   let last = 0
+  let clock = 0
+  const surfaces: Surface[] = []
+  const swells: Swell[] = []
+  const drops: Drop[] = []
+  const rings: Ring[] = []
+  const flashes: Flash[] = []
+  const showers: Shower[] = []
+  const sheens: Sheen[] = []
+
+  function clear() {
+    for (const list of [surfaces, swells, drops, rings, flashes, showers, sheens]) list.length = 0
+    clock = 0
+  }
+
+  function sprite(c: Rgb) {
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = 64
+    const ctx = cv.getContext('2d')!
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    for (const [at, a] of [[0, 1], [0.14, 0.78], [0.3, 0.38], [0.52, 0.13], [0.76, 0.03], [1, 0]] as const) grad.addColorStop(at, rgba(c, a))
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, 64, 64)
+    return cv
+  }
+
+  function paintOf(c: Rgb): Paint {
+    const core = dark ? mix(c, WHITE, 0.88) : mix(c, BLACK, 0.26)
+    return { halo: sprite(c), hot: sprite(core), body: rgba(c), line: rgba(core), core }
+  }
+
+  /** The surface for this element, still swinging if there is one already */
+  function surfaceOf(g: Geometry, paint: Paint) {
+    const found = surfaces.find(o => Math.abs(o.g.w - g.w) < 1 && Math.abs(o.g.h - g.h) < 1 && Math.abs(o.g.ox - g.ox) < 1 && Math.abs(o.g.oy - g.oy) < 1)
+    if (found) {
+      found.paint = paint
+      found.still = false
+      return found
+    }
+    const n = Math.round(clamp(g.perimeter / 1.7, 40, 720))
+    const make = () => new Float32Array(n)
+    const o: Surface = {
+      g, n, ds: g.perimeter / n, bx: make(), by: make(), nx: make(), ny: make(), h: make(), v: make(), top: make(), x: make(), y: make(),
+      level: new Uint8Array(n), spray: 0, still: false, paint,
+    }
+    for (let i = 0; i < n; i++) {
+      const p = edgeAt(g, i * o.ds)
+      o.bx[i] = g.ox + p.x
+      o.by[i] = g.oy + p.y
+      o.nx[i] = p.nx
+      o.ny[i] = p.ny
+    }
+    surfaces.push(o)
+    return o
+  }
+
+  /** Kicks the surface around arc length `s`: outwards when positive */
+  function kick(o: Surface, s: number, width: number, speed: number) {
+    const mid = s / o.ds
+    const reach = Math.ceil((width * 2.4) / o.ds)
+    for (let k = -reach; k <= reach; k++) {
+      const i = (((Math.round(mid) + k) % o.n) + o.n) % o.n
+      o.v[i]! += speed * Math.exp(-(((k * o.ds) / width) ** 2))
+    }
+    o.still = false
+  }
+
+  function drop(x: number, y: number, vx: number, vy: number, r: number, life: number, paint: Paint, more: Partial<Drop> = {}) {
+    if (drops.length < MAX_DROPS) drops.push({ x, y, vx, vy, r, life, age: 0, on: undefined, tie: -1, burst: false, paint, ...more })
+  }
+
+  function flash(x: number, y: number, radius: number, life: number, paint: Paint) {
+    if (flashes.length < 40) flashes.push({ x, y, radius, age: 0, life, paint })
+  }
+
+  function spawn(preset: WaterSplashPreset, g: Geometry, x: number, y: number, at: boolean, paint: Paint, k: number) {
+    const o = surfaceOf(g, paint)
+    if (preset === 'rain') showers.push({ on: o, age: 0, life: 0.5 + 0.35 * k, rate: 26 + 30 * k, carry: 0 })
+    else if (preset === 'ripple') spawnRipple(o, x, y, k)
+    else if (preset === 'drip') spawnDrip(o, at ? (x - g.ox) / g.w : 0.5, k)
+    else spawnSplash(o, x, k)
+  }
+
+  function spawnSplash(o: Surface, x: number, k: number) {
+    const { g, paint } = o
+    const lx = clamp(x - g.ox, g.radius * 0.6, g.w - g.radius * 0.6)
+    const s = nearestEdge(g, lx, topAt(g, lx) - 1)
+    const px = g.ox + lx
+    const py = g.oy + topAt(g, lx)
+    const cap = Math.sqrt(2 * GRAVITY * Math.max(8, py - 12))
+    kick(o, s, 7, 780 * (0.7 + 0.3 * k))
+    kick(o, s + 17, 5, -260)
+    kick(o, s - 17, 5, -260)
+    o.spray = Math.round(12 * k)
+    const n = Math.max(6, Math.round(17 * k))
+    for (let i = 0; i < n; i++) {
+      const lean = ((i + 0.5) / n) * 2 - 1 + rand(-0.12, 0.12)
+      const a = -Math.PI / 2 + lean * 1.02
+      const v = Math.min(cap, rand(190, 370) * (1 - 0.15 * Math.abs(lean)))
+      const from = s + lean * 9
+      drop(px + lean * 9, py - 1, Math.cos(a) * v, Math.sin(a) * v, 0.8 + 1.7 * Math.random() ** 2, rand(0.8, 1.2), paint, {
+        age: -rand(0, 0.05), on: o, tie: Math.random() < 0.65 ? (((Math.round(from / o.ds) % o.n) + o.n) % o.n) : -1,
+      })
+    }
+    for (let i = 0; i < Math.round(12 * k); i++) {
+      const a = -Math.PI / 2 + rand(-1.3, 1.3)
+      const v = Math.min(cap, rand(140, 400))
+      drop(px, py, Math.cos(a) * v, Math.sin(a) * v, rand(0.5, 0.9), rand(0.3, 0.6), paint, { age: -rand(0, 0.06) })
+    }
+    // The rebound, once the surface has sunk back
+    for (let i = 0; i < 2; i++) drop(px, py, rand(-12, 12), -Math.min(cap, 230 + i * 60), 2.1 - i * 0.6, 1, paint, { age: -0.16, on: o })
+    flash(px, py, 34, 0.26, paint)
+  }
+
+  function spawnRipple(o: Surface, x: number, y: number, k: number) {
+    const { g, paint } = o
+    const room = Math.min(x, cw - x, y, ch - y) - 8
+    const reach = Math.max(14, Math.min(Math.max(g.w, g.h) * 0.5 + 20, room))
+    const n = k > 1.3 ? 4 : 3
+    for (let i = 0; i < n; i++) rings.push({ x, y, radius: reach * (1 - i * 0.12), width: 1.8 - i * 0.3, age: -i * 0.17, life: 1.15, seed: rand(0, 6), on: o, paint })
+    flash(x, y, 20, 0.3, paint)
+  }
+
+  function spawnDrip(o: Surface, side: number, k: number) {
+    const { g } = o
+    const n = Math.max(2, Math.round((g.perimeter < 200 ? 3 : 6) * k))
+    for (let i = 0; i < n; i++) {
+      const right = i === 0 ? side >= 0.5 : i === 1 ? side < 0.5 : Math.random() < clamp(side, 0.3, 0.7)
+      const out = rand(-10, Math.min(40, g.h * 0.4))
+      const s = right ? nearestEdge(g, g.w - g.radius, 0) + out : nearestEdge(g, g.radius, 0) - out
+      swells.push({ on: o, s, dir: right ? 1 : -1, v: rand(50, 100), size: rand(2.4, 3.6), age: -i * 0.16, hang: -1 })
+    }
+    for (let i = 0; i < 6; i++) kick(o, rand(0, g.perimeter), 8, rand(40, 80))
+    sheens.push({ g, age: 0, life: 0.5, paint: o.paint })
+  }
+
+  function rainDrop(sh: Shower) {
+    const { on } = sh
+    drop(on.g.ox + rand(4, on.g.w - 4), rand(-8, 4), rand(-14, 6), rand(400, 540), rand(1, 1.7), 1.2, on.paint, { on, burst: true })
+  }
+
+  function land(d: Drop, o: Surface) {
+    const { g } = o
+    const s = nearestEdge(g, d.x - g.ox, d.y - g.oy)
+    kick(o, s, 4.5, -(d.burst ? 150 : 120) * Math.min(1.6, d.r))
+    flash(d.x, d.y, 6 + d.r * 5, 0.24, d.paint)
+    if (!d.burst) return
+    o.spray = Math.max(o.spray, 1)
+    for (let i = 0; i < 3; i++) {
+      const a = -Math.PI / 2 + rand(-1, 1)
+      const v = rand(90, 190)
+      drop(d.x, d.y - 1, Math.cos(a) * v, Math.sin(a) * v, rand(0.55, 0.95), rand(0.24, 0.4), d.paint)
+    }
+  }
+
+  function stepSurface(o: Surface) {
+    const { n, h, v } = o
+    const tension = (WAVE / o.ds) ** 2 * STEP
+    const smooth = 0.05
+    let left = v[n - 1]!
+    const first = v[0]!
+    let motion = 0
+    for (let i = 0; i < n; i++) {
+      const a = i ? i - 1 : n - 1
+      const b = i < n - 1 ? i + 1 : 0
+      const own = v[i]!
+      const right = i < n - 1 ? v[b]! : first
+      const bend = h[a]! + h[b]! - 2 * h[i]!
+      v[i] = own + bend * tension - (PULL * h[i]! + DAMP * own) * STEP + (left + right - 2 * own) * smooth
+      left = own
+      motion = Math.max(motion, Math.abs(own) * 0.03)
+    }
+    // Water is only moved about, so the level as a whole creeps back
+    let mean = 0
+    for (let i = 0; i < n; i++) mean += h[i]!
+    mean = (mean / n) * 0.006
+    for (let i = 0; i < n; i++) {
+      h[i]! += v[i]! * STEP - mean
+      motion = Math.max(motion, Math.abs(h[i]!))
+    }
+    o.still = motion < 0.25
+  }
+
+  function stepSwell(w: Swell) {
+    w.age += STEP
+    if (w.age < 0.1) return
+    const p = edgeAt(w.on.g, w.s)
+    if (w.hang < 0) {
+      w.v += (GRAVITY * 0.5 * Math.max(0.3, Math.abs(p.nx)) - w.v * 2.6) * STEP
+      w.s += w.dir * w.v * STEP
+      if (edgeAt(w.on.g, w.s).ny > 0.94) w.hang = 0
+      return
+    }
+    w.hang += STEP
+    w.v *= 1 - 5 * STEP
+    w.s += w.dir * w.v * STEP
+    if (w.hang < 0.42) return
+    // Pinches off: the drop falls and the surface snaps back
+    const { g, paint } = w.on
+    const x = g.ox + p.x
+    const y = g.oy + p.y + w.size * 2.6
+    const tie = Math.round((((w.s % g.perimeter) + g.perimeter) % g.perimeter) / w.on.ds) % w.on.n
+    drop(x, y, rand(-3, 3), 55, w.size * 0.5, 1.1, paint, { tie })
+    drop(x, y - 4, rand(-6, 6), 22, w.size * 0.24, 0.7, paint, { age: -0.05 })
+    kick(w.on, w.s, 5, 170)
+    flash(x, y - 3, 9, 0.2, paint)
+    w.age = Infinity
+  }
+
+  function stepDrop(d: Drop) {
+    d.age += STEP
+    if (d.age < 0) return
+    const drag = 1 - 0.6 * STEP
+    d.vx *= drag
+    d.vy = d.vy * drag + GRAVITY * STEP
+    const from = d.y
+    d.x += d.vx * STEP
+    d.y += d.vy * STEP
+    if (d.y > ch + 12) d.age = Infinity
+    const o = d.on
+    if (!o || d.vy <= 0) return
+    const lx = d.x - o.g.ox
+    if (lx < 1 || lx > o.g.w - 1) return
+    const floor = o.g.oy + topAt(o.g, lx)
+    if (from <= floor && d.y >= floor) {
+      d.y = floor
+      land(d, o)
+      d.age = Infinity
+    }
+  }
+
+  function step() {
+    for (const o of surfaces) if (!o.still) stepSurface(o)
+    for (const w of swells) stepSwell(w)
+    for (let i = 0, n = drops.length; i < n; i++) stepDrop(drops[i]!)
+    for (const sh of showers) {
+      sh.age += STEP
+      if (sh.age > sh.life) continue
+      sh.carry += STEP * sh.rate * (0.35 + 0.65 * Math.sin((Math.PI * sh.age) / sh.life))
+      for (; sh.carry >= 1; sh.carry--) rainDrop(sh)
+    }
+  }
+
+  const ringRadius = (r: Ring) => r.radius * (1 - (1 - clamp(r.age / r.life)) ** 2.4)
+
+  /** A passing ring lifts the points of the outline it is crossing */
+  function rock(r: Ring, dt: number) {
+    const o = r.on
+    const front = ringRadius(r)
+    const push = 1500 * dt * (1 - r.age / r.life)
+    if (push <= 0) return
+    for (let i = 0; i < o.n; i++) {
+      const d = Math.hypot(o.bx[i]! - r.x, o.by[i]! - r.y) - front
+      if (d > -7 && d < 7) o.v[i]! += push * (1 - Math.abs(d) / 7)
+    }
+    o.still = false
+  }
+
+  /** Works out where the surface is drawn and how bright each point is */
+  function shape(o: Surface) {
+    const { n, ds, h, v, top, level } = o
+    for (let i = 0; i < n; i++) top[i] = h[i]! > 0 ? h[i]! : h[i]! * 0.45
+    for (const w of swells) {
+      if (w.on !== o || w.age < 0 || w.age === Infinity) continue
+      const grow = clamp(w.age / 0.16)
+      const t = w.hang > 0 ? clamp(w.hang / 0.42) : 0
+      // Longer behind than in front while it runs; tall and narrow just before it lets go
+      const tall = w.size * grow * (0.8 + 2.2 * t ** 2.5)
+      const wide = 6.5 - 2.6 * t
+      const mid = Math.round(w.s / ds)
+      const reach = Math.ceil(34 / ds)
+      for (let k = -reach; k <= reach; k++) {
+        const d = k * ds * w.dir
+        const span = d < 0 ? wide + Math.min(9, w.v * 0.06) : wide * 0.8
+        const i = (((mid + k) % n) + n) % n
+        top[i]! += tall * Math.exp(-((d / span) ** 2))
+      }
+    }
+    let shed = o.spray > 0
+    for (let i = 0; i < n; i++) {
+      const a = top[i ? i - 1 : n - 1]!
+      const b = top[i < n - 1 ? i + 1 : 0]!
+      const t = top[i]!
+      // Points lean towards a crest, which sharpens it
+      const lean = clamp((b - a) / (2 * ds), -1.2, 1.2) * Math.min(2.2, Math.abs(h[i]!) * 0.3)
+      o.x[i] = o.bx[i]! + o.nx[i]! * t - o.ny[i]! * lean
+      o.y[i] = o.by[i]! + o.ny[i]! * t + o.nx[i]! * lean
+      level[i] = Math.min(LEVELS, Math.round(clamp(Math.abs(t) / 4.5 + Math.abs(v[i]!) / 230 - 0.07) ** 0.8 * LEVELS))
+      if (shed && t > 4.5 && t > a && t >= b && v[i]! > 70 && Math.random() < 0.3) {
+        shed = false
+        o.spray--
+        const speed = v[i]! * 0.7 + 60
+        const side = rand(-0.5, 0.5) * speed
+        drop(o.x[i]!, o.y[i]!, o.nx[i]! * speed - o.ny[i]! * side, o.ny[i]! * speed + o.nx[i]! * side, rand(0.8, 1.5), rand(0.5, 0.9), o.paint, { tie: i })
+      }
+    }
+  }
+
+  function drawSurface(ctx: CanvasRenderingContext2D, o: Surface) {
+    const { n, x, y, level, paint } = o
+    // The film between the outline and the raised surface
+    ctx.beginPath()
+    for (let i = 0; i < n; i++) ctx.lineTo(x[i]!, y[i]!)
+    ctx.closePath()
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(o.bx[i]!, o.by[i]!)
+    ctx.closePath()
+    ctx.fillStyle = paint.body
+    ctx.globalAlpha = dark ? 0.34 : 0.26
+    ctx.fill('evenodd')
+    for (let l = 1; l <= LEVELS; l++) {
+      let any = false
+      let pen = false
+      ctx.beginPath()
+      for (let i = 0; i < n; i++) {
+        if (level[i] !== l) {
+          pen = false
+          continue
+        }
+        const j = i < n - 1 ? i + 1 : 0
+        if (!pen) ctx.moveTo(x[i]!, y[i]!)
+        pen = true
+        ctx.lineTo(x[j]!, y[j]!)
+        any = true
+      }
+      if (any) line(ctx, paint, l / LEVELS, 0.75 + 0.75 * (l / LEVELS))
+    }
+  }
+
+  /** Strokes the current path as light: soft halo, colour body, bright core */
+  function line(ctx: CanvasRenderingContext2D, paint: Paint, level: number, width: number) {
+    ctx.strokeStyle = paint.body
+    for (const [w, a] of HALO) {
+      ctx.globalAlpha = level * a * (dark ? 1 : 0.7)
+      ctx.lineWidth = w * (0.6 + 0.4 * level)
+      ctx.stroke()
+    }
+    ctx.strokeStyle = paint.line
+    ctx.globalAlpha = Math.min(1, level * 1.1)
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+
+  function glow(ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, x: number, y: number, radius: number, alpha: number) {
+    if (alpha < 0.01) return
+    ctx.globalAlpha = Math.min(1, alpha)
+    ctx.drawImage(img, x - radius, y - radius, radius * 2, radius * 2)
+  }
+
+  const edgeFade = (x: number, y: number) => clamp(Math.min(x, cw - x, y, ch - y) / 18)
+
+  /** A drop is a soft orb of light, stretched along its path and quivering after it lets go */
+  function drawDrop(ctx: CanvasRenderingContext2D, d: Drop) {
+    if (d.age < 0 || d.age > d.life) return
+    const t = d.age / d.life
+    const alpha = Math.min(1, (1 - t) * 2.6) * edgeFade(d.x, d.y)
+    if (alpha < 0.02) return
+    const { paint, r } = d
+    const o = surfaces[0]
+    if (d.tie >= 0) {
+      const from = d.on ?? o
+      const ax = from?.x[d.tie]
+      const ay = from?.y[d.tie]
+      const gap = ax === undefined || ay === undefined ? Infinity : Math.hypot(d.x - ax, d.y - ay)
+      if (gap > THREAD || d.age > THREAD_TIME) d.tie = -1
+      else {
+        const k = 1 - gap / THREAD
+        ctx.beginPath()
+        ctx.moveTo(ax!, ay!)
+        ctx.lineTo(d.x, d.y)
+        line(ctx, paint, alpha * (0.25 + 0.75 * k), 0.4 + r * 0.9 * k)
+      }
+    }
+    const speed = Math.hypot(d.vx, d.vy)
+    const quiver = 0.22 * Math.sin(d.age * 46) * Math.exp(-d.age * 5)
+    const long = 1 + Math.min(1.9, speed / 210) + quiver
+    const c = d.vx / (speed || 1)
+    const s = d.vy / (speed || 1)
+    ctx.save()
+    ctx.transform(c, s, -s, c, d.x, d.y)
+    ctx.globalAlpha = alpha * (dark ? 0.8 : 0.42)
+    const w = r * 4.6 + 2
+    ctx.drawImage(paint.halo, -w * long * 0.95, -w, w * long * 1.65, w * 2)
+    ctx.globalAlpha = alpha
+    const q = r * 2.1 * (1 - quiver * 0.5)
+    // Twice, for a dense core with a soft rim
+    for (let i = 0; i < 2; i++) ctx.drawImage(paint.hot, -q * long * 1.2, -q, q * long * 2.1, q * 2)
+    ctx.restore()
+  }
+
+  function drawRing(ctx: CanvasRenderingContext2D, o: Ring) {
+    const t = o.age / o.life
+    const rx = Math.max(0.5, ringRadius(o))
+    const a = (1 - t) ** 1.4
+    const light = ctx.createConicGradient(0, o.x, o.y)
+    for (let i = 0; i <= 20; i++) {
+      const u = (i / 20) * Math.PI * 2
+      light.addColorStop(i / 20, rgba(o.paint.core, clamp(0.5 + 0.36 * Math.sin(u * 2 + o.seed + o.age * 6) + 0.22 * Math.sin(u * 5 - o.seed * 2 - o.age * 9))))
+    }
+    // A bright crest with a fainter echo just behind it
+    for (let echo = 0; echo < 2; echo++) {
+      const base = Math.max(0.5, rx - echo * (3 + 5 * t))
+      const level = a * (echo ? 0.4 : 1)
+      ctx.beginPath()
+      for (let i = 0; i < 80; i++) {
+        const u = (i / 80) * Math.PI * 2
+        const k = base * (1 + 0.012 * Math.sin(u * 6 + o.seed + o.age * 8 + echo))
+        ctx.lineTo(o.x + Math.cos(u) * k, o.y + Math.sin(u) * k)
+      }
+      ctx.closePath()
+      ctx.strokeStyle = o.paint.body
+      for (const [w, al] of HALO) {
+        ctx.globalAlpha = level * al * (dark ? 0.9 : 0.6)
+        ctx.lineWidth = w
+        ctx.stroke()
+      }
+      ctx.strokeStyle = light
+      ctx.globalAlpha = level
+      ctx.lineWidth = o.width * (1 - 0.4 * t)
+      ctx.stroke()
+    }
+  }
+
+  function draw(ctx: CanvasRenderingContext2D, dt: number) {
+    for (const r of rings) {
+      r.age += dt
+      if (r.age > 0 && r.age < r.life) rock(r, dt)
+    }
+    for (clock += dt; clock >= STEP; clock -= STEP) step()
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
+    ctx.lineCap = 'butt'
+    ctx.lineJoin = 'round'
+
+    for (const o of sheens) {
+      o.age += dt
+      const k = clamp(1 - o.age / o.life) ** 2 * clamp(o.age / 0.06)
+      ctx.beginPath()
+      ctx.roundRect(o.g.ox, o.g.oy, o.g.w, o.g.h, o.g.radius)
+      line(ctx, o.paint, k * 0.8, 1.1)
+    }
+    for (const o of flashes) {
+      o.age += dt
+      const t = o.age / o.life
+      if (t < 1) glow(ctx, o.paint.halo, o.x, o.y, o.radius * (0.7 + 0.5 * t), (1 - t) ** 2 * (dark ? 0.9 : 0.4))
+    }
+    for (const r of rings) if (r.age > 0 && r.age < r.life) drawRing(ctx, r)
+    for (const o of surfaces) {
+      shape(o)
+      drawSurface(ctx, o)
+    }
+    ctx.lineCap = 'round'
+    for (const d of drops) drawDrop(ctx, d)
+    ctx.globalAlpha = 1
+
+    keep(drops, d => d.age < d.life)
+    keep(swells, w => w.age !== Infinity)
+    keep(rings, r => r.age < r.life)
+    keep(flashes, o => o.age < o.life)
+    keep(showers, o => o.age < o.life)
+    keep(sheens, o => o.age < o.life)
+    const busy = drops.length + swells.length + rings.length + flashes.length + showers.length + sheens.length > 0
+    if (!busy && surfaces.every(o => o.still)) surfaces.length = 0
+    return busy || surfaces.length > 0
+  }
 
   function sizeCanvas(cv: HTMLCanvasElement) {
     const host = cv.getBoundingClientRect()
@@ -235,318 +738,6 @@ export function useWaterSplash(
     return { w, h, radius, perimeter, ox: rect.left - host.left, oy: rect.top - host.top }
   }
 
-  function paintOf(c: Rgb): Paint {
-    return dark
-      ? { body: mix(c, WHITE, 0.12), rim: mix(c, WHITE, 0.5), hi: WHITE, shade: mix(c, BLACK, 0.5) }
-      : { body: c, rim: mix(c, BLACK, 0.32), hi: WHITE, shade: mix(c, BLACK, 0.55) }
-  }
-
-  function drop(d: Omit<Drop, 'age' | 'x0' | 'x1' | 'floor' | 'spray'> & Partial<Drop>) {
-    if (drops.length >= MAX_DROPS) return
-    drops.push({ age: 0, floor: NaN, x0: -Infinity, x1: Infinity, spray: false, ...d })
-  }
-
-  function ring(x: number, y: number, radius: number, flat: number, life: number, paint: Paint, delay = 0, width = 1.2) {
-    rings.push({ x, y, radius, flat, width, age: -delay, life, paint })
-  }
-
-  /** A bead at arc length `s` that runs down the outline and drips off the bottom */
-  function bead(g: Geometry, s: number, paint: Paint, r: number, delay = 0) {
-    if (beads.length >= MAX_BEADS) return
-    const p = edgeAt(g, s)
-    // Tangent of the clockwise outline is (-ny, nx): pick the way that goes down, or outwards along the top
-    const ty = p.nx
-    const tx = -p.ny
-    const dir: 1 | -1 = Math.abs(ty) > 0.2 ? (ty > 0 ? 1 : -1) : (tx * (p.x - g.w / 2) >= 0 ? 1 : -1)
-    // Out on the flat top, away from a corner, a bead just sits and dries up
-    const flat = p.ny < -0.85 && Math.min(p.x, g.w - p.x) > g.radius + 22
-    beads.push({ g, s, s0: s, dir, v: 0, r, age: -delay, hang: p.ny > 0.85 ? 0 : -1, dry: flat ? rand(0.7, 1.2) : 0, paint })
-  }
-
-  /** The highest a drop thrown up from canvas y can go without leaving the canvas */
-  const maxUp = (y: number) => Math.sqrt(2 * GRAVITY * Math.max(8, y - 8))
-
-  function spawnSplash(g: Geometry, x: number, y: number, paint: Paint, intensity: number) {
-    const floor = g.oy + g.h
-    const count = Math.max(6, Math.round(22 * intensity))
-    const cap = maxUp(y)
-    for (let i = 0; i < count; i++) {
-      // Bigger drops fly slower and lower
-      const r = rand(1.2, 3.4)
-      const a = -Math.PI / 2 + (Math.random() + Math.random() - 1) * 1.15
-      const v = Math.min(cap, rand(200, 380) * (1.25 - r / 6))
-      drop({
-        x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 2,
-        vx: Math.cos(a) * v * 1.15, vy: Math.sin(a) * v,
-        r, life: 1.6, paint,
-        floor, x0: g.ox - 4, x1: g.ox + g.w + 4, spray: r > 2.4,
-        age: -rand(0, 0.04),
-      })
-    }
-    // Fine mist that slows quickly
-    for (let i = 0; i < Math.round(8 * intensity); i++) {
-      const a = -Math.PI / 2 + rand(-1.4, 1.4)
-      const v = rand(120, 260)
-      drop({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rand(0.6, 1), life: rand(0.35, 0.6), paint })
-    }
-    ring(x, y, 16 + 6 * intensity, 0.42, 0.5, paint, 0, 1.6)
-    ring(x, y, 26 + 8 * intensity, 0.42, 0.7, paint, 0.08, 1)
-  }
-
-  function spawnDrip(g: Geometry, paint: Paint, origin: number | undefined, intensity: number) {
-    const count = Math.max(3, Math.round(7 * intensity))
-    for (let i = 0; i < count; i++) {
-      const s = origin === undefined ? rand(0, g.perimeter) : origin + (Math.random() + Math.random() - 1) * g.perimeter * 0.2
-      bead(g, s, paint, rand(1.8, 3.2), rand(0, 0.18))
-    }
-    // A brief sheen on the outline as the water wets it
-    glows.push({ g, age: 0, life: 0.5, paint })
-  }
-
-  function spawnRipple(x: number, y: number, g: Geometry, paint: Paint, intensity: number) {
-    // Rings stop short of the canvas edge rather than being cut off by it
-    const room = Math.min(x, cw - x, y, ch - y) - 6
-    const reach = Math.max(12, Math.min(Math.max(g.w, g.h) * 0.5 + 18, room))
-    const n = intensity > 1.3 ? 4 : 3
-    for (let i = 0; i < n; i++) ring(x, y, reach * (1 - i * 0.14), 1, 1.1 - i * 0.12, paint, i * 0.16, 1.6 - i * 0.25)
-  }
-
-  function spawnRain(g: Geometry, paint: Paint, intensity: number) {
-    showers.push({ g, paint, age: 0, life: 0.5 + 0.35 * intensity, rate: 36 + 44 * intensity, carry: 0 })
-  }
-
-  function rainDrop(sh: Shower) {
-    const { g } = sh
-    const lx = rand(2, g.w - 2)
-    const vx = rand(-20, 10)
-    drop({
-      x: g.ox + lx - vx * 0.12, y: rand(-8, 4),
-      vx, vy: rand(420, 560),
-      r: rand(1.2, 2.1), life: 1.2, paint: sh.paint,
-      floor: g.oy + topAt(g, lx), x0: g.ox, x1: g.ox + g.w, spray: true, host: g,
-    })
-  }
-
-  /** A drop reached its floor: ripple, a few tiny drops, and on the top edge sometimes a runner */
-  function land(d: Drop) {
-    const top = !!d.host
-    ring(d.x, d.floor, d.r * 3.5 + 5, 0.3, 0.45, d.paint, 0, Math.min(1.4, 0.5 + d.r * 0.3))
-    if (d.spray) {
-      const n = top ? 2 + (Math.random() < 0.5 ? 1 : 0) : 2
-      for (let i = 0; i < n; i++) {
-        const side = i % 2 ? 1 : -1
-        drop({
-          x: d.x, y: d.floor - 0.5,
-          vx: side * rand(30, 90), vy: -rand(70, top ? 150 : 120),
-          r: Math.max(0.6, d.r * rand(0.3, 0.45)), life: 0.6, paint: d.paint,
-          floor: d.floor, x0: d.x0, x1: d.x1,
-        })
-      }
-    }
-    if (d.host && Math.random() < 0.16) bead(d.host, nearestEdge(d.host, d.x - d.host.ox, d.floor - d.host.oy), d.paint, rand(1.6, 2.4))
-  }
-
-  /** A teardrop: round head towards `angle`, the tail stretched behind it by speed */
-  function drawDrop(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, r: number, len: number, paint: Paint, alpha: number) {
-    if (alpha <= 0.01 || r <= 0) return
-    const c = Math.cos(angle)
-    const s = Math.sin(angle)
-    const shape = (dx: number, dy: number) => {
-      ctx.setTransform(dpr * c, dpr * s, -dpr * s, dpr * c, dpr * (x + dx), dpr * (y + dy))
-      ctx.beginPath()
-      if (len < r * 1.15) ctx.arc(0, 0, r, 0, Math.PI * 2)
-      else {
-        ctx.moveTo(0, -r)
-        ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2)
-        ctx.quadraticCurveTo(-len * 0.45, r * 0.9, -len, 0)
-        ctx.quadraticCurveTo(-len * 0.45, -r * 0.9, 0, -r)
-      }
-    }
-    if (!dark && r > 1.4) {
-      shape(0.5, 1.2)
-      ctx.fillStyle = rgba(paint.shade, alpha * 0.16)
-      ctx.fill()
-    }
-    shape(0, 0)
-    ctx.fillStyle = rgba(paint.body, alpha * (dark ? 0.42 : 0.3))
-    ctx.fill()
-    ctx.strokeStyle = rgba(paint.rim, alpha * (dark ? 0.85 : 0.9))
-    ctx.lineWidth = r > 1.4 ? Math.min(1, 0.35 + r * 0.16) : 0.6
-    ctx.stroke()
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (r < 1) return
-    // Light from the top left: a specular dot, and a caustic glint on the far side
-    ctx.fillStyle = rgba(paint.hi, alpha * 0.95)
-    ctx.beginPath()
-    ctx.arc(x - r * 0.38, y - r * 0.38, Math.max(0.5, r * 0.3), 0, Math.PI * 2)
-    ctx.fill()
-    if (r > 1.8) {
-      ctx.strokeStyle = rgba(dark ? paint.hi : paint.rim, alpha * (dark ? 0.45 : 0.35))
-      ctx.lineWidth = Math.max(0.5, r * 0.18)
-      ctx.beginPath()
-      ctx.arc(x, y, r * 0.62, 0.2 * Math.PI, 0.65 * Math.PI)
-      ctx.stroke()
-    }
-  }
-
-  /** Fades drops out near the canvas edge instead of cutting them off */
-  const edgeFade = (x: number, y: number) => Math.max(0, Math.min(1, x / 14, (cw - x) / 14, y / 14, (ch - y) / 14))
-
-  function drawBead(ctx: CanvasRenderingContext2D, b: Bead, dt: number) {
-    const { g } = b
-    b.age += dt
-    if (b.age < 0) return
-    const grow = Math.min(1, b.age / 0.18)
-    if (b.dry) {
-      const k = Math.max(0, 1 - Math.max(0, b.age - b.dry + 0.35) / 0.35)
-      if (b.age >= b.dry) b.age = Infinity
-      const p = edgeAt(g, b.s)
-      const r = b.r * (0.4 + 0.6 * grow) * (0.5 + 0.5 * k)
-      drawDrop(ctx, g.ox + p.x + p.nx * r * 0.5, g.oy + p.y + p.ny * r * 0.5, 0, r, r, b.paint, k)
-      return
-    }
-    if (b.hang < 0 && grow >= 1) {
-      const p = edgeAt(g, b.s)
-      // Pulled along by the downward part of the tangent, with a little creep on the flat top
-      const pull = Math.max(0.18, Math.abs(p.nx))
-      b.v += (GRAVITY * 0.32 * pull - b.v * 2.2) * dt
-      b.s += b.dir * b.v * dt
-      if (edgeAt(g, b.s).ny > 0.85) b.hang = 0
-      else if (b.age > 2.4) b.dry = b.age + 0.35
-    }
-    else if (b.hang >= 0) b.hang += dt
-
-    // Wet trail behind a runner, drying from the start
-    const run = (b.s - b.s0) * b.dir
-    if (run > 2) {
-      const dry = b.hang > 0 ? Math.min(1, b.hang / 0.6) : 0
-      ctx.beginPath()
-      const steps = Math.ceil(run / 4)
-      for (let i = 0; i <= steps; i++) {
-        const p = edgeAt(g, b.s0 + (b.dir * run * i) / steps)
-        const x = g.ox + p.x + p.nx * 0.6
-        const y = g.oy + p.y + p.ny * 0.6
-        if (i) ctx.lineTo(x, y)
-        else ctx.moveTo(x, y)
-      }
-      ctx.strokeStyle = rgba(b.paint.rim, (dark ? 0.35 : 0.3) * (1 - dry))
-      ctx.lineWidth = b.r * 0.7
-      ctx.stroke()
-    }
-
-    const p = edgeAt(g, b.s)
-    if (b.hang < 0) {
-      const tx = -p.ny * b.dir
-      const ty = p.nx * b.dir
-      const r = b.r * (0.4 + 0.6 * grow)
-      const lift = r * 0.55
-      drawDrop(ctx, g.ox + p.x + p.nx * lift, g.oy + p.y + p.ny * lift, Math.atan2(ty, tx), r, r * (1.2 + Math.min(1.2, b.v / 90)), b.paint, 1)
-      return
-    }
-    // Hanging: swells and stretches down, then lets go
-    const t = Math.min(1, b.hang / 0.35)
-    const r = b.r * (1 + 0.25 * t)
-    const x = g.ox + p.x
-    const y = g.oy + p.y + r * (0.5 + 0.9 * t * t)
-    if (b.hang >= 0.35) {
-      drop({ x, y: y + 1, vx: 0, vy: 50, r, life: 1.2, paint: b.paint })
-      b.age = Infinity
-      return
-    }
-    // Neck back up to the edge
-    drawDrop(ctx, x, y, Math.PI / 2, r, r + (y - g.oy - p.y), b.paint, 1)
-  }
-
-  function draw(ctx: CanvasRenderingContext2D, dt: number) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.globalCompositeOperation = 'source-over'
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-
-    for (const gl of glows) {
-      gl.age += dt
-      const k = Math.max(0, 1 - gl.age / gl.life)
-      if (k <= 0) continue
-      const { g } = gl
-      ctx.beginPath()
-      ctx.roundRect(g.ox, g.oy, g.w, g.h, g.radius)
-      ctx.strokeStyle = rgba(gl.paint.body, k * k * (dark ? 0.28 : 0.2))
-      ctx.lineWidth = 6
-      ctx.stroke()
-      ctx.strokeStyle = rgba(gl.paint.rim, k * k * 0.7)
-      ctx.lineWidth = 1.1
-      ctx.stroke()
-    }
-
-    for (const rg of rings) {
-      rg.age += dt
-      if (rg.age < 0 || rg.age > rg.life) continue
-      const t = rg.age / rg.life
-      const rx = rg.radius * easeOut(t)
-      const a = (1 - t) ** 1.6
-      ctx.beginPath()
-      ctx.ellipse(rg.x, rg.y, Math.max(0.5, rx), Math.max(0.3, rx * rg.flat), 0, 0, Math.PI * 2)
-      ctx.strokeStyle = rgba(rg.paint.rim, a * (dark ? 0.8 : 0.75))
-      ctx.lineWidth = rg.width * (1 - 0.5 * t)
-      ctx.stroke()
-      if (rx > 4) {
-        // A faint lit inner edge gives the ring some depth
-        ctx.beginPath()
-        ctx.ellipse(rg.x, rg.y + rx * rg.flat * 0.12, rx * 0.86, rx * rg.flat * 0.86, 0, Math.PI * 1.05, Math.PI * 1.95)
-        ctx.strokeStyle = rgba(dark ? rg.paint.hi : rg.paint.body, a * (dark ? 0.3 : 0.4))
-        ctx.lineWidth = rg.width * 0.7
-        ctx.stroke()
-      }
-    }
-
-    for (const sh of showers) {
-      sh.age += dt
-      if (sh.age > sh.life) continue
-      // Eases in and out, so the shower starts and stops softly
-      const k = Math.sin(Math.PI * Math.min(1, sh.age / sh.life))
-      sh.carry += dt * sh.rate * (0.35 + 0.65 * k)
-      while (sh.carry >= 1) {
-        sh.carry--
-        rainDrop(sh)
-      }
-    }
-
-    for (const b of beads) drawBead(ctx, b, dt)
-
-    const drag = Math.exp(-DRAG * dt)
-    for (const d of drops) {
-      d.age += dt
-      if (d.age < 0 || d.age > d.life) continue
-      const py = d.y
-      d.vx *= d.r < 1.1 ? drag * drag * drag : drag
-      d.vy = d.vy * drag + GRAVITY * dt
-      d.x += d.vx * dt
-      d.y += d.vy * dt
-      if (d.vy > 0 && py <= d.floor && d.y >= d.floor && d.x >= d.x0 && d.x <= d.x1) {
-        land(d)
-        d.age = Infinity
-        continue
-      }
-      if (d.y > ch + 10) {
-        d.age = Infinity
-        continue
-      }
-      const speed = Math.hypot(d.vx, d.vy)
-      const life = d.age / d.life
-      const alpha = Math.min(1, (1 - life) * 3) * edgeFade(d.x, d.y)
-      drawDrop(ctx, d.x, d.y, Math.atan2(d.vy, d.vx), d.r, d.r * (1 + Math.min(2.6, speed / 160)), d.paint, alpha)
-    }
-
-    drops = drops.filter(d => d.age <= d.life)
-    beads = beads.filter(b => b.age !== Infinity)
-    rings = rings.filter(r => r.age <= r.life)
-    showers = showers.filter(s => s.age <= s.life)
-    glows = glows.filter(g => g.age <= g.life)
-    return drops.length + beads.length + rings.length + showers.length + glows.length > 0
-  }
-
   function tick(now: number) {
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
@@ -560,19 +751,15 @@ export function useWaterSplash(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
-    drops = []
-    beads = []
-    rings = []
-    showers = []
-    glows = []
+    clear()
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0
   }
 
   /**
-   * Fires an effect. `origin` is in client coordinates: a splash or ripple starts at the point itself,
-   * a drip from the nearest stretch of outline. Without one: the element's centre, or all round.
+   * Fires an effect. `origin` is in client coordinates; without one the effect starts at the
+   * element's centre, and a drip all round.
    */
   function trigger(origin?: WaterSplashOrigin, burst: WaterSplashBurst = {}) {
     const cv = canvas.value
@@ -580,28 +767,18 @@ export function useWaterSplash(
     if (!cv || !el || typeof window === 'undefined') return
     const opts = toValue(options)
     const preset = burst.preset ?? 'splash'
-    const intensity = Math.max(0, Math.min(2, burst.intensity ?? opts.intensity ?? 1))
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const intensity = clamp(burst.intensity ?? opts.intensity ?? 1, 0, 2)
     const host = cv.parentElement ?? el
     dark = isDark(host)
-    const color = resolveColor(host, burst.color ?? opts.color ?? 'var(--ui-info)') ?? { r: 56, g: 152, b: 236 }
-    const paint = paintOf(color)
+    const paint = paintOf(resolveColor(host, burst.color ?? opts.color ?? 'var(--ui-info)') ?? { r: 56, g: 152, b: 236 })
     const hostRect = sizeCanvas(cv)
     const g = measure(el, hostRect)
-    const local = origin
-      ? { x: origin.x - hostRect.left - g.ox, y: origin.y - hostRect.top - g.oy }
-      : { x: g.w / 2, y: g.h / 2 }
-    const at = { x: g.ox + local.x, y: g.oy + local.y }
+    if (!g.w || !g.h) return
+    const x = origin ? origin.x - hostRect.left : g.ox + g.w / 2
+    const y = origin ? origin.y - hostRect.top : g.oy + g.h / 2
 
-    if (reduced) {
-      // No moving drops: a soft sheen on the outline, and one slow ring for a ripple
-      glows.push({ g, age: 0, life: 0.45, paint })
-      if (preset === 'ripple') ring(at.x, at.y, 14, 1, 0.5, paint)
-    }
-    else if (preset === 'drip') spawnDrip(g, paint, origin ? nearestEdge(g, local.x, local.y) : undefined, intensity)
-    else if (preset === 'ripple') spawnRipple(at.x, at.y, g, paint, intensity)
-    else if (preset === 'rain') spawnRain(g, paint, intensity)
-    else spawnSplash(g, at.x, at.y, paint, intensity)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) sheens.push({ g, age: 0, life: 0.5, paint })
+    else spawn(preset, g, x, y, !!origin, paint, intensity)
 
     active.value = true
     if (!raf) {

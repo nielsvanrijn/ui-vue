@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useSparks, type SparksBurst, type SparksOrigin } from './useSparks'
+import { computed, useTemplateRef, watch } from 'vue'
+import { SPARKS_ENGINES, useElectric, type SparksEngine } from './useElectric'
+import type { SparksBurst, SparksOrigin } from './useSparks'
 
 const props = withDefaults(defineProps<{
   /** Fires a burst whenever this value changes, e.g. the value bound to the child's v-model */
@@ -9,24 +10,26 @@ const props = withDefaults(defineProps<{
   color?: string
   /** Number of sparks and arcs, 0–2 */
   intensity?: number
-  /** Room in px around the element for sparks to fly into */
+  /** Room in px around the element for sparks to fly into; defaults to each engine's own */
   spread?: number
   /** Selector inside the slot whose outline carries the effect; defaults to the first element */
   target?: string
+  /** Engine that draws the bursts; `random` picks another one for every trigger */
+  engine?: SparksEngine | 'random'
   disabled?: boolean
 }>(), {
   triggerOn: undefined,
   color: 'var(--ui-primary)',
   intensity: 1,
-  spread: 56,
+  spread: undefined,
   target: undefined,
+  engine: 'random',
   disabled: false,
 })
 
 const emit = defineEmits<{ start: [], end: [] }>()
 
 const root = useTemplateRef<HTMLElement>('root')
-const canvas = ref<HTMLCanvasElement | null>(null)
 
 function targetEl() {
   const el = root.value
@@ -35,10 +38,11 @@ function targetEl() {
   return found ?? (el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el)
 }
 
-const { trigger: fire, active } = useSparks(canvas, targetEl, computed(() => ({
-  color: props.color,
-  intensity: props.intensity,
-})))
+const { trigger: fire, next, canvasRef, room, active } = useElectric(
+  targetEl,
+  computed(() => ({ color: props.color, intensity: props.intensity })),
+  computed(() => ({ engine: props.engine, spread: props.spread })),
+)
 
 // Where the last press landed, so a v-model change bursts from under the pointer
 let press: (SparksOrigin & { at: number }) | undefined
@@ -49,6 +53,7 @@ function onPointerDown(e: PointerEvent) {
 function trigger(origin?: SparksOrigin, burst?: SparksBurst) {
   if (props.disabled) return
   const recent = press && performance.now() - press.at < 800 ? press : undefined
+  next()
   fire(origin ?? recent, burst)
 }
 
@@ -65,12 +70,15 @@ defineExpose({ trigger })
   <span ref="root" class="relative inline-flex" @pointerdown.capture="onPointerDown">
     <slot />
     <canvas
-      ref="canvas"
+      v-for="name in SPARKS_ENGINES"
+      :key="name"
+      :ref="canvasRef(name)"
+      :data-engine="name"
       width="0"
       height="0"
       aria-hidden="true"
       class="pointer-events-none absolute z-10"
-      :style="{ inset: `-${spread}px`, width: `calc(100% + ${spread * 2}px)`, height: `calc(100% + ${spread * 2}px)` }"
+      :style="room(name)"
     />
   </span>
 </template>
