@@ -1,0 +1,479 @@
+import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+
+export interface PsychicOptions {
+  /** Any CSS colour, `var(--ui-primary)` included; a violet by default */
+  color?: string
+  /** Strength of the force and amount of light, 0–2 */
+  intensity?: number
+}
+
+export interface PsychicOrigin {
+  x: number
+  y: number
+}
+
+/**
+ * - `pulse`: a push from the origin; a shockwave leaves the element and shoves it aside for a moment
+ * - `lift`: the element floats up in its aura with motes in orbit, then settles
+ * - `focus`: light converges on the origin, holds, and bursts outwards
+ */
+export type PsychicPreset = 'pulse' | 'lift' | 'focus'
+
+export interface PsychicBurst {
+  preset?: PsychicPreset
+  /** Colour for this burst only; defaults to the options' colour */
+  color?: string
+  /** Another element under the same canvas to act on; defaults to the composable's target */
+  target?: HTMLElement
+  /** Intensity for this burst only, 0–2 */
+  intensity?: number
+}
+
+export interface Rgb { r: number, g: number, b: number }
+
+/** One colour spread from its shadow side to its hottest light */
+export interface Ink {
+  css: string
+  dark: boolean
+  deep: Rgb
+  base: Rgb
+  warm: Rgb
+  core: Rgb
+}
+
+/** The outline in the element's own space, centred on 0,0 */
+export interface Shape { w: number, h: number, r: number, perimeter: number }
+
+export interface Burst {
+  preset: PsychicPreset
+  /** Origin relative to the element's centre */
+  x: number
+  y: number
+  power: number
+  age: number
+  seed: number
+  /** Set by the engine once it has reacted to a moment in the burst */
+  mark: number
+}
+
+interface Pose { x: number, y: number, turn: number, scale: number }
+
+export interface Subject {
+  el: HTMLElement
+  css: string
+  ink: Ink
+  shape: Shape
+  /** Centre at rest, in canvas px */
+  x: number
+  y: number
+  /** How far the force has moved the element from there */
+  pose: Pose
+  bursts: Burst[]
+  aura: number
+  auraGoal: number
+  /** 0–1, how far the element floats */
+  lift: number
+  /** Calm light for reduced motion, 0–1 */
+  calm: number
+  reduced: boolean
+}
+
+export interface Frame { ctx: CanvasRenderingContext2D, dt: number, time: number, w: number, h: number, dpr: number }
+
+export interface Engine {
+  begin?: (s: Subject, b: Burst) => void
+  /** Draws one frame and says whether anything of its own is still alive */
+  draw: (f: Frame, subjects: Subject[]) => boolean
+  clear: () => void
+}
+
+export const VIOLET = '#8b5cf6'
+export const TAU = Math.PI * 2
+/** Seconds into a focus at which the light has gathered, and at which it lets go */
+export const GATHER = 0.62
+export const RELEASE = 0.86
+export const LENGTH = { pulse: 1.25, lift: 2.5, focus: 2.1 }
+
+export const rand = (a: number, b: number) => a + Math.random() * (b - a)
+export const clamp01 = (x: number) => x < 0 ? 0 : x > 1 ? 1 : x
+export const smooth = (a: number, b: number, x: number) => {
+  const t = clamp01((x - a) / (b - a))
+  return t * t * (3 - 2 * t)
+}
+export const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t })
+export const rgba = (c: Rgb, a: number) => `rgba(${c.r | 0},${c.g | 0},${c.b | 0},${clamp01(a).toFixed(3)})`
+
+/** Rise, hold and landing of a lift, 0–1 */
+export const liftAt = (t: number) => smooth(0, 0.5, t) * (1 - smooth(1.7, 2.3, t))
+/** How far a focus has gathered, 0–1, back to 0 at once on release */
+export const gatherAt = (t: number) => t >= RELEASE ? 0 : clamp01(t / GATHER) ** 2 * (3 - 2 * clamp01(t / GATHER))
+
+const HASH = new Float32Array(1024)
+for (let i = 0; i < 1024; i++) {
+  const v = Math.sin(i * 91.7 + 4.1) * 24634.6345
+  HASH[i] = v - Math.floor(v)
+}
+
+/** Smooth 2D value noise, -1 to 1 */
+export function noise(x: number, y: number) {
+  const xi = Math.floor(x)
+  const yi = Math.floor(y)
+  const fx = x - xi
+  const fy = y - yi
+  const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10)
+  const v = fy * fy * fy * (fy * (fy * 6 - 15) + 10)
+  const a = HASH[(xi + yi * 73) & 1023]!
+  const b = HASH[(xi + 1 + yi * 73) & 1023]!
+  const c = HASH[(xi + (yi + 1) * 73) & 1023]!
+  const d = HASH[(xi + 1 + (yi + 1) * 73) & 1023]!
+  return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1
+}
+
+/** Point and outward normal at arc length `s` on the outline, written into `out`; clockwise from the top left */
+export function edgeAt(g: Shape, s: number, out: { x: number, y: number, nx: number, ny: number }) {
+  const { w, h, r } = g
+  const arc = (Math.PI / 2) * r
+  const a = w - 2 * r
+  const b = h - 2 * r
+  const half = g.perimeter / 2
+  let d = ((s % g.perimeter) + g.perimeter) % g.perimeter
+  // The second half is the first one turned by 180°
+  const sign = d >= half ? -1 : 1
+  if (sign < 0) d -= half
+  let x: number
+  let y: number
+  let nx: number
+  let ny: number
+  if (d <= a) {
+    x = -a / 2 + d
+    y = -h / 2
+    nx = 0
+    ny = -1
+  }
+  else if (d > a + arc && d <= a + arc + b) {
+    x = w / 2
+    y = -b / 2 + d - a - arc
+    nx = 1
+    ny = 0
+  }
+  else {
+    const top = d <= a + arc
+    const t = (top ? -Math.PI / 2 : 0) + (r ? (d - a - (top ? 0 : arc + b)) / r : 0)
+    nx = Math.cos(t)
+    ny = Math.sin(t)
+    x = a / 2 + nx * r
+    y = (top ? -b / 2 : b / 2) + ny * r
+  }
+  out.x = x * sign
+  out.y = y * sign
+  out.nx = nx * sign
+  out.ny = ny * sign
+}
+
+/** Signed distance to the outline, negative inside */
+export function distance(g: Shape, x: number, y: number) {
+  const qx = Math.abs(x) - g.w / 2 + g.r
+  const qy = Math.abs(y) - g.h / 2 + g.r
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - g.r
+}
+
+/** Resolves any CSS colour (vars, oklch, …) to RGB by painting it */
+function resolve(host: Element, css: string): Rgb | undefined {
+  const probe = document.createElement('span')
+  probe.style.color = css
+  probe.style.display = 'none'
+  host.appendChild(probe)
+  const computed = getComputedStyle(probe).color
+  probe.remove()
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  if (!c || !computed) return undefined
+  c.fillStyle = computed
+  c.fillRect(0, 0, 1, 1)
+  const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data
+  return a ? { r: r!, g: g!, b: b! } : undefined
+}
+
+function mixInk(host: Element, css: string): Ink {
+  const bg = resolve(host, 'var(--ui-bg)')
+  const dark = getComputedStyle(host).getPropertyValue('--ui-bg') && bg
+    ? 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b < 128
+    : matchMedia('(prefers-color-scheme: dark)').matches
+  const base = resolve(host, css) ?? { r: 139, g: 92, b: 246 }
+  const from = `rgb(${base.r} ${base.g} ${base.b})`
+  const shade = (l: string, c: string, h: number) => resolve(host, `oklch(from ${from} ${l} ${c} calc(h + ${h}))`) ?? base
+  return dark
+    ? { css, dark, base, deep: shade('calc(l * 0.72)', 'c', -18), warm: shade('calc(l * 1.12)', 'c', 24), core: mix(base, { r: 255, g: 255, b: 255 }, 0.84) }
+    : { css, dark, base: shade('calc(l * 0.94)', 'c', 0), deep: shade('calc(l * 0.8)', 'c', -14), warm: shade('l', 'c', 26), core: shade('calc(l * 0.66)', 'c', -4) }
+}
+
+/** Moves an element on springs through one additive animation, so its own styles stay as they are */
+class Rig {
+  readonly pose: Pose = { x: 0, y: 0, turn: 0, scale: 1 }
+  private v: Pose = { x: 0, y: 0, turn: 0, scale: 0 }
+  private anim?: Animation
+
+  constructor(private el: HTMLElement) {}
+
+  kick(x: number, y: number, turn: number, scale: number) {
+    this.v.x += x
+    this.v.y += y
+    this.v.turn += turn
+    this.v.scale += scale
+  }
+
+  step(dt: number, goal: Pose) {
+    const { pose, v } = this
+    const n = Math.ceil(dt / 0.008)
+    const h = dt / n
+    let moving = 0
+    for (const key of ['x', 'y', 'turn', 'scale'] as const) {
+      for (let i = 0; i < n; i++) {
+        v[key] += ((goal[key] - pose[key]) * 190 - v[key] * 15) * h
+        pose[key] += v[key] * h
+      }
+      const unit = key === 'scale' ? 200 : 1
+      moving = Math.max(moving, Math.abs(pose[key] - (key === 'scale' ? 1 : 0)) * unit, Math.abs(v[key]) * unit * 0.1)
+    }
+    if (moving < 0.04) return this.release()
+    const transform = `translate(${pose.x.toFixed(3)}px, ${pose.y.toFixed(3)}px) rotate(${pose.turn.toFixed(4)}deg) scale(${pose.scale.toFixed(5)})`
+    if (this.anim) (this.anim.effect as KeyframeEffect).setKeyframes([{ transform }, { transform }])
+    else {
+      this.anim = this.el.animate([{ transform }, { transform }], { duration: 1, fill: 'both', composite: 'add' })
+      this.anim.pause()
+    }
+  }
+
+  get moving() {
+    return !!this.anim
+  }
+
+  release() {
+    this.anim?.cancel()
+    this.anim = undefined
+    Object.assign(this.pose, { x: 0, y: 0, turn: 0, scale: 1 })
+    Object.assign(this.v, { x: 0, y: 0, turn: 0, scale: 0 })
+  }
+}
+
+/**
+ * Everything around the drawing: canvas, loop, colours, the push on the element and the calm light for
+ * reduced motion. The engine only draws the force.
+ */
+export function usePsychicField(
+  canvas: Ref<HTMLCanvasElement | null | undefined>,
+  target: () => HTMLElement | null | undefined,
+  options: MaybeRefOrGetter<PsychicOptions>,
+  engine: Engine,
+) {
+  const active = ref(false)
+  const subjects: Subject[] = []
+  const rigs = new Map<HTMLElement, Rig>()
+  let raf = 0
+  let last = 0
+  let time = 0
+  let themes: MutationObserver | undefined
+  let sizes: ResizeObserver | undefined
+
+  function measure(s: Subject, host: DOMRect, rig: Rig) {
+    const rect = s.el.getBoundingClientRect()
+    // Turning and scaling keep the centre in place, so only the size has to wait for a still element
+    if (!rig.moving || !s.shape.w) {
+      const w = rect.width
+      const h = rect.height
+      const r = Math.min(parseFloat(getComputedStyle(s.el).borderTopLeftRadius) || 0, w / 2, h / 2)
+      s.shape = { w, h, r, perimeter: 2 * (w + h - 4 * r) + TAU * r }
+    }
+    s.x = rect.left + rect.width / 2 - host.left - s.pose.x
+    s.y = rect.top + rect.height / 2 - host.top - s.pose.y
+  }
+
+  function subjectFor(cv: HTMLCanvasElement, el: HTMLElement, css: string): Subject {
+    let rig = rigs.get(el)
+    if (!rig) rigs.set(el, rig = new Rig(el))
+    let s = subjects.find(o => o.el === el && o.css === css)
+    if (!s) {
+      s = {
+        el, css, ink: mixInk(cv.parentElement ?? el, css), shape: { w: 0, h: 0, r: 0, perimeter: 0 }, x: 0, y: 0,
+        pose: rig.pose, bursts: [], aura: 0, auraGoal: 0, lift: 0, calm: 0, reduced: false,
+      }
+      subjects.push(s)
+    }
+    s.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    measure(s, cv.getBoundingClientRect(), rig)
+    return s
+  }
+
+  /** Where the bursts want the element right now */
+  function push(s: Subject, rig: Rig, dt: number) {
+    const goal: Pose = { x: 0, y: 0, turn: 0, scale: 1 }
+    const room = Math.min(1, 60 / s.shape.h + 0.35)
+    s.lift = 0
+    for (const b of s.bursts) {
+      if (b.preset === 'lift') {
+        const l = liftAt(b.age)
+        s.lift = Math.max(s.lift, l)
+        goal.y -= l * (7.5 + Math.sin(b.age * 4.2) * 1.6) * Math.min(1.3, b.power)
+        goal.turn += l * Math.sin(b.age * 3.1 + b.seed) * 0.9 * room
+        goal.scale += l * 0.012
+      }
+      else if (b.preset === 'focus' && b.age < RELEASE) {
+        const g = gatherAt(b.age)
+        const tremble = smooth(GATHER * 0.6, RELEASE, b.age) * 0.7
+        goal.x += Math.sin(b.age * 118) * tremble
+        goal.y += Math.sin(b.age * 97 + 1) * tremble * 0.6
+        goal.scale -= g * 0.022 * room
+      }
+      const at = b.preset === 'focus' ? RELEASE : 0
+      if (b.preset !== 'lift' && b.age >= at && b.age - dt < at) {
+        const len = Math.hypot(b.x, b.y) || 1
+        const lever = Math.min(1, len / 24)
+        rig.kick(-b.x / len * 62 * lever * b.power, -b.y / len * 62 * lever * b.power, b.x * -b.y / (s.shape.w * s.shape.h) * 60 * room, (b.preset === 'focus' ? 0.62 : 0.4) * b.power * room)
+      }
+    }
+    rig.step(dt, goal)
+  }
+
+  function calmLight(ctx: CanvasRenderingContext2D, s: Subject, level: number) {
+    const { ink, shape: g } = s
+    ctx.globalCompositeOperation = ink.dark ? 'lighter' : 'source-over'
+    const passes: [number, number, Rgb][] = ink.dark
+      ? [[22, 0.05, ink.base], [14, 0.08, ink.base], [7, 0.16, ink.base], [3, 0.4, ink.base], [1.2, 0.8, ink.core]]
+      : [[18, 0.05, ink.base], [10, 0.08, ink.base], [5, 0.14, ink.base], [1.6, 0.85, ink.base]]
+    for (const [width, alpha, c] of passes) {
+      ctx.beginPath()
+      ctx.roundRect(s.x - g.w / 2, s.y - g.h / 2, g.w, g.h, g.r)
+      ctx.lineWidth = width
+      ctx.strokeStyle = rgba(c, alpha * level)
+      ctx.stroke()
+    }
+  }
+
+  function tick(now: number) {
+    raf = 0
+    const cv = canvas.value
+    const ctx = cv?.getContext('2d')
+    if (!cv || !ctx) return stop()
+    const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000))
+    last = now
+    time += dt
+    const host = cv.getBoundingClientRect()
+    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    const cw = Math.round(host.width * dpr)
+    const ch = Math.round(host.height * dpr)
+    if (cv.width !== cw || cv.height !== ch) {
+      cv.width = cw
+      cv.height = ch
+    }
+    let busy = false
+    for (let i = subjects.length - 1; i >= 0; i--) {
+      const s = subjects[i]!
+      const rig = rigs.get(s.el)!
+      for (let k = s.bursts.length - 1; k >= 0; k--) {
+        const b = s.bursts[k]!
+        b.age += dt
+        if (b.age > LENGTH[b.preset]) s.bursts.splice(k, 1)
+      }
+      // With two colours on one element, the one with a burst moves it
+      const idle = !s.bursts.length && subjects.some(o => o !== s && o.el === s.el && o.bursts.length)
+      if (!s.reduced && !idle) push(s, rig, dt)
+      measure(s, host, rig)
+      s.calm = Math.max(0, s.calm - dt / 0.7)
+      s.aura += (s.auraGoal - s.aura) * (1 - Math.exp(-dt * 4))
+      if (Math.abs(s.auraGoal - s.aura) < 0.004) s.aura = s.auraGoal
+      const still = s.reduced && !s.calm && s.aura === s.auraGoal
+      if (!still && (s.bursts.length || rig.moving || s.aura || s.auraGoal || s.calm)) busy = true
+      else if (!s.aura) subjects.splice(i, 1)
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.clearRect(0, 0, cw, ch)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    for (const s of subjects) {
+      if (s.reduced) calmLight(ctx, s, Math.max(smooth(0, 1, s.calm), s.aura * 0.75))
+    }
+    const lively = subjects.filter(s => !s.reduced)
+    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr }, lively)) busy = true
+    if (busy) raf = requestAnimationFrame(tick)
+    else if (!subjects.length) stop()
+  }
+
+  function run() {
+    active.value = true
+    if (!themes) {
+      // A theme switch recolours an aura that is already there
+      themes = new MutationObserver(() => {
+        const host = canvas.value?.parentElement
+        if (!host) return
+        for (const s of subjects) s.ink = mixInk(host, s.css)
+        run()
+      })
+      themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] })
+      sizes = new ResizeObserver(() => active.value && run())
+      if (canvas.value) sizes.observe(canvas.value)
+    }
+    if (!raf) {
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
+    }
+  }
+
+  function stop() {
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+    themes?.disconnect()
+    sizes?.disconnect()
+    themes = sizes = undefined
+    for (const rig of rigs.values()) rig.release()
+    rigs.clear()
+    subjects.length = 0
+    engine.clear()
+    active.value = false
+    // Release the backing store while idle
+    if (canvas.value) canvas.value.width = canvas.value.height = 0
+  }
+
+  /** Fires an effect. `origin` is in client coordinates; without one the force acts from the element's centre. */
+  function trigger(origin?: PsychicOrigin, burst: PsychicBurst = {}) {
+    const cv = canvas.value
+    const el = burst.target ?? target()
+    if (!cv || !el || typeof window === 'undefined') return
+    const opts = toValue(options)
+    const power = Math.max(0, Math.min(2, burst.intensity ?? opts.intensity ?? 1))
+    if (!power) return
+    const s = subjectFor(cv, el, burst.color ?? opts.color ?? VIOLET)
+    if (s.reduced) s.calm = 1
+    else {
+      const host = cv.getBoundingClientRect()
+      const b: Burst = {
+        preset: burst.preset ?? 'pulse',
+        x: origin ? Math.max(-s.shape.w / 2, Math.min(s.shape.w / 2, origin.x - host.left - s.x)) : 0,
+        y: origin ? Math.max(-s.shape.h / 2, Math.min(s.shape.h / 2, origin.y - host.top - s.y)) : 0,
+        power: 0.5 + power / 2,
+        age: 0,
+        seed: Math.random() * 100,
+        mark: 0,
+      }
+      // One lift or focus at a time; pulses may overlap
+      if (b.preset !== 'pulse') s.bursts = s.bursts.filter(o => o.preset !== b.preset)
+      if (s.bursts.length >= 4) s.bursts.shift()
+      s.bursts.push(b)
+      engine.begin?.(s, b)
+    }
+    run()
+  }
+
+  /** Holds a living aura on the element: 0 lets it die away, 1 is the strongest. Reduced motion keeps a still glow. */
+  function setAura(level: number, opts: Pick<PsychicBurst, 'color' | 'target'> = {}) {
+    const cv = canvas.value
+    const el = opts.target ?? target()
+    if (typeof window === 'undefined') return
+    for (const s of subjects) s.auraGoal = 0
+    if (cv && el && level > 0) subjectFor(cv, el, opts.color ?? toValue(options).color ?? VIOLET).auraGoal = clamp01(level)
+    if (subjects.length) run()
+  }
+
+  onBeforeUnmount(stop)
+
+  return { trigger, setAura, stop, active }
+}
