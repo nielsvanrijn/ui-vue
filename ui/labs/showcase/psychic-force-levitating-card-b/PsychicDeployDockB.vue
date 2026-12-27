@@ -78,7 +78,7 @@ const sockets = computed(() => props.environments.map((env, i) => {
   return {
     env, release, state, over, color: tint(env),
     line: state === 'busy' ? 'Deploying…' : state === 'failed' ? 'Failed' : release ? 'Live' : 'Empty',
-    aura: state === 'busy' ? 0.7 : over ? 0.55 : 0,
+    aura: state === 'busy' ? 0.45 : over ? 0.35 : 0,
   }
 }))
 
@@ -157,7 +157,7 @@ let relay: ReturnType<typeof setTimeout> | undefined
 function levitate() {
   const force = lifts[turn++ % 2]!.value
   if (!carry.value || !force) return
-  force.trigger(undefined, { preset: 'lift', intensity: 1.3 })
+  force.trigger(undefined, { preset: 'lift', intensity: 0.8 })
   relay = setTimeout(levitate, 1720)
 }
 
@@ -209,13 +209,13 @@ async function deploy(release: DockRelease, i: number) {
   emit('deploy', release, env)
   await nextTick()
   const at = root.value?.querySelector(`[data-well="${i}"]`)?.getBoundingClientRect()
-  if (at) wells[i]?.trigger({ x: at.left + at.width / 2, y: at.top + at.height / 2 }, { preset: 'focus', intensity: 1.2 })
+  if (at) wells[i]?.trigger({ x: at.left + at.width / 2, y: at.top + at.height / 2 }, { preset: 'focus', intensity: 0.75 })
   try {
     // The light needs its time to gather and burst, also when the deploy is instant
     await Promise.all([Promise.resolve(props.action?.(release, env)), wait(1500)])
     status[env.id] = undefined
     announcement.value = `${release.version} is live on ${env.name}.`
-    wells[i]?.trigger(undefined, { preset: 'pulse', intensity: 1.2 })
+    wells[i]?.trigger(undefined, { preset: 'pulse', intensity: 0.75 })
   }
   catch {
     live.value = { ...live.value, [env.id]: before }

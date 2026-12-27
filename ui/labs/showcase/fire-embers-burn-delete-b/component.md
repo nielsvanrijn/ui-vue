@@ -20,7 +20,7 @@ A one-time secret. Revealing it lights a fuse along the top edge of the note; wh
 | `secret` | required | Only in the DOM between revealing and the end of the fire |
 | `title` / `description` | `One-time secret` / `Opens once, then burns.` | |
 | `duration` | `12` | Seconds from revealing to the fire; 0 leaves out the fuse |
-| `intensity` | `1` | Strength of the fire, 0–2 |
+| `intensity` | `0.6` | Strength of the fire, 0–2 |
 | `color` | fire palette | Any CSS colour to tint the fire |
 | `revealLabel`, `burnLabel`, `timerLabel`, `goneTitle`, `goneText` | | Texts |
 

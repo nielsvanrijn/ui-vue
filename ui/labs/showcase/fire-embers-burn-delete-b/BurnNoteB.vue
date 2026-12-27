@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<{
   title: 'One-time secret',
   description: 'Opens once, then burns.',
   duration: 12,
-  intensity: 1,
+  intensity: 0.6,
   color: undefined,
   revealLabel: 'Reveal and light the fuse',
   burnLabel: 'Burn now',
@@ -107,7 +107,7 @@ async function reveal() {
   emit('reveal')
   await nextTick()
   note.value?.querySelector<HTMLElement>('[data-copy]')?.focus({ preventScroll: true })
-  fuse.value?.trigger(undefined, { preset: 'flare', intensity: 0.6 })
+  fuse.value?.trigger(undefined, { preset: 'flare', intensity: 0.4 })
 }
 
 async function copy() {

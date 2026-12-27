@@ -19,7 +19,7 @@ A file list where deleting burns the row. The fire starts at the bin and eats th
 | `v-model` | required | `{ id, name, meta?, icon? }[]`; the row leaves the array once it has burned |
 | `title` | `Files` | |
 | `duration` | `1.5` | Seconds the fire takes to cross a row |
-| `intensity` | `1.2` | Strength of the fire, 0–2 |
+| `intensity` | `0.7` | Strength of the fire, 0–2 |
 | `color` | fire palette | Any CSS colour to tint the fire |
 | `undo` | `6` | Seconds the undo stays; it waits while hovered or focused. 0 leaves it out |
 | `deleteLabel` | `Burn` | Accessible name of the bin, followed by the file name |

@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   title: 'Files',
   duration: 1.5,
-  intensity: 1.2,
+  intensity: 0.7,
   color: undefined,
   undo: 6,
   deleteLabel: 'Burn',
