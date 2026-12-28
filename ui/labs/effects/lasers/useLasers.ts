@@ -70,6 +70,7 @@ export function useLasers(
   const active = ref(false)
   const shots: Shot[] = []
   const box = { left: 0, top: 0, w: 0, h: 0 }
+  let moved = 0
   let fades: { x: number, y: number, w: number, h: number, paint: CanvasGradient }[] = []
   let raf = 0
   let last = 0
@@ -166,7 +167,7 @@ export function useLasers(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
-    const settled = shots.every(s => s.held && s.age > 1.2)
+    const settled = shots.every(s => s.held && s.age > 1.2) && now - moved > 300
     // A held beam only glitters, which a third of the frames are enough for
     if (settled && now - last < 40) return next()
     const dt = clamp((now - last) / 1000, 0, 0.05)
@@ -285,6 +286,20 @@ export function useLasers(
     refresh()
   }
 
+  /** Moves held beams so they pass through a new point, in client coordinates */
+  function steer(origin: LasersOrigin) {
+    const ctx = canvas.value?.getContext('2d')
+    if (!ctx) return
+    for (const s of shots) {
+      if (!s.held || s.hit) continue
+      const r = s.el.getBoundingClientRect()
+      s.at = { x: origin.x - r.left - r.width / 2, y: origin.y - r.top - r.height / 2 }
+      prepare(ctx, s)
+    }
+    moved = performance.now()
+    wake()
+  }
+
   /** Lets held beams fade */
   function release() {
     for (const s of shots) {
@@ -299,5 +314,5 @@ export function useLasers(
 
   onBeforeUnmount(stop)
 
-  return { trigger, release, refresh, stop, active }
+  return { trigger, aim: steer, release, refresh, stop, active }
 }

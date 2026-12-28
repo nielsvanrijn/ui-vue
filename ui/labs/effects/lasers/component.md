@@ -34,7 +34,7 @@ The point decides the direction: inside the element the light runs from it towar
 | `target` | first element | Selector inside the slot whose outline (and border radius) is the glass |
 | `disabled` | `false` | Ignore clicks and triggers; a held beam fades |
 
-Events `start` / `end`; exposed `trigger(origin?, { preset, color, intensity, target, angle })`, with `origin` in client coordinates (default: the last press within 800 ms), and `release()`.
+Events `start` / `end`; exposed `trigger(origin?, { preset, color, intensity, target, angle })`, with `origin` in client coordinates (default: the last press within 800 ms), `aim(origin)`, which moves a held beam so it passes through a new point (for a beam that sweeps, e.g. an engraver), and `release()`.
 
 ## Notes
 

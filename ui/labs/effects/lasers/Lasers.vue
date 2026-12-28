@@ -44,7 +44,7 @@ function targetEl() {
   return found ?? (el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el)
 }
 
-const { trigger: fire, release, refresh, active } = useLasers(canvas, targetEl, computed(() => ({
+const { trigger: fire, aim, release, refresh, active } = useLasers(canvas, targetEl, computed(() => ({
   color: props.color,
   intensity: props.intensity,
   angle: props.angle,
@@ -87,7 +87,7 @@ watch(active, (on) => {
   else emit('end')
 })
 
-defineExpose({ trigger, release })
+defineExpose({ trigger, aim, release })
 </script>
 
 <template>
