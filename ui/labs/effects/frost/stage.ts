@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface FrostOptions {
   /** Any CSS colour, `var(--ui-primary)` included; an icy blue by default */
@@ -391,15 +392,17 @@ export function useFrostStage(
   let time = 0
   let calm = false
   let seen = true
-  let clips: HTMLElement[] = []
+  const clips = createClips()
+  let zoom = 1
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
   let sight: IntersectionObserver | undefined
 
   /** Reads the element's place; true when its size changed */
   function measure(ice: Ice, cv: HTMLCanvasElement) {
-    const host = cv.getBoundingClientRect()
-    const rect = ice.el.getBoundingClientRect()
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    const rect = rectOf(ice.el, zoom)
     ice.x = rect.left + rect.width / 2 - host.left
     ice.y = rect.top + rect.height / 2 - host.top
     if (Math.abs(rect.width - ice.w) < 0.6 && Math.abs(rect.height - ice.h) < 0.6) return false
@@ -493,19 +496,6 @@ export function useFrostStage(
     ice.el.animate([to(0), { ...to(1), offset: 0.16 }, { ...to(-0.45), offset: 0.42 }, { ...to(0.15), offset: 0.7 }, to(0)], { duration: 420, easing: 'ease-out', composite: 'add' })
   }
 
-  function viewOf(cv: HTMLCanvasElement, w: number, h: number): Frame['view'] {
-    const host = cv.getBoundingClientRect()
-    const view: Frame['view'] = [-host.left, -Infinity, document.documentElement.clientWidth - host.left, Infinity]
-    for (const el of clips) {
-      const r = el.getBoundingClientRect()
-      view[0] = Math.max(view[0], r.left - host.left)
-      view[1] = Math.max(view[1], r.top - host.top)
-      view[2] = Math.min(view[2], r.right - host.left)
-      view[3] = Math.min(view[3], r.bottom - host.top)
-    }
-    return [Math.max(0, view[0]), Math.max(0, view[1]), Math.min(w, view[2]), Math.min(h, view[3])]
-  }
-
   function tick(now: number) {
     raf = 0
     const cv = canvas.value
@@ -522,7 +512,8 @@ export function useFrostStage(
     if (!ices.every(o => o.reduced)) time += dt
     const w = cv.offsetWidth
     const h = cv.offsetHeight
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const dpr = densityOf(zoom)
     const cw = Math.round(w * dpr)
     const ch = Math.round(h * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -536,7 +527,7 @@ export function useFrostStage(
     ctx.globalCompositeOperation = 'source-over'
     ctx.clearRect(0, 0, cw, ch)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (engine.draw({ ctx, dt, time, w, h, dpr, view: viewOf(cv, w, h) }, ices)) busy = true
+    if (engine.draw({ ctx, dt, time, w, h, dpr, view: openPart(rectOf(cv, zoom), clips.of(cv), zoom, w, h) }, ices)) busy = true
     calm = !busy
     const alive = busy || ices.some(o => !o.reduced && (o.cover > 0 || o.chill))
     // Out of sight, ice that only glints waits until it is scrolled back
@@ -548,10 +539,7 @@ export function useFrostStage(
     active.value = true
     calm = false
     if (!themes) {
-      clips = []
-      for (let el = canvas.value?.parentElement; el && el !== document.body; el = el.parentElement) {
-        if (getComputedStyle(el).overflowX !== 'visible') clips.push(el)
-      }
+      clips.reset()
       sight = new IntersectionObserver((entries) => {
         seen = !!entries.at(-1)?.isIntersecting
         if (seen && active.value) run()
@@ -568,6 +556,7 @@ export function useFrostStage(
       sizes = new ResizeObserver(() => {
         const cv = canvas.value
         if (!cv || !active.value) return
+        clips.reset()
         for (const ice of ices) if (measure(ice, cv) && ice.cover) engine.grow(ice)
         run()
       })
@@ -588,7 +577,6 @@ export function useFrostStage(
     sight?.disconnect()
     themes = sizes = sight = undefined
     seen = true
-    clips = []
     ices.length = 0
     engine.clear()
     active.value = false
@@ -606,10 +594,11 @@ export function useFrostStage(
     if (!power) return
     const ice = iceFor(cv, el, burst.color ?? opts.color ?? ICE)
     measure(ice, cv)
-    const host = cv.getBoundingClientRect()
-    const at = origin && {
-      x: clamp(origin.x - host.left - ice.x, -ice.w / 2, ice.w / 2),
-      y: clamp(origin.y - host.top - ice.y, -ice.h / 2, ice.h / 2),
+    const host = rectOf(cv, zoom)
+    const from = origin && pointOf(origin, zoom)
+    const at = from && {
+      x: clamp(from.x - host.left - ice.x, -ice.w / 2, ice.w / 2),
+      y: clamp(from.y - host.top - ice.y, -ice.h / 2, ice.h / 2),
     }
     const phase = burst.preset ?? 'freeze'
     // Ice that is already breaking or melting carries on

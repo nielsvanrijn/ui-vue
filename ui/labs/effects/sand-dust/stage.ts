@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface SandOptions {
   /** Any CSS colour; without one an element crumbles in its own colours and loose sand is #d6b47a */
@@ -207,8 +208,9 @@ function svgSource(svg: SVGSVGElement, style: CSSStyleDeclaration, w: number, h:
 
 /** Icons turn into images asynchronously, so this asks for them ahead of the first snapshot */
 export function prime(el: HTMLElement) {
+  const zoom = scaleOf(el)
   for (const svg of el.querySelectorAll('svg')) {
-    const box = svg.getBoundingClientRect()
+    const box = rectOf(svg, zoom)
     if (box.width) picture(svgSource(svg, getComputedStyle(svg), box.width, box.height))
   }
 }
@@ -229,7 +231,8 @@ function usable(img: CanvasImageSource) {
 
 /** Redraws an element from its boxes, borders, text and icons: close enough to crumble it in its own look */
 export function snapshot(el: HTMLElement, scale: number): HTMLCanvasElement {
-  const home = el.getBoundingClientRect()
+  const zoom = scaleOf(el)
+  const home = rectOf(el, zoom)
   const cv = document.createElement('canvas')
   cv.width = Math.max(1, Math.round(home.width * scale))
   cv.height = Math.max(1, Math.round(home.height * scale))
@@ -255,7 +258,7 @@ export function snapshot(el: HTMLElement, scale: number): HTMLCanvasElement {
     for (const word of value.matchAll(/\S+/g)) {
       range.setStart(node, word.index)
       range.setEnd(node, word.index + word[0].length)
-      const r = range.getBoundingClientRect()
+      const r = rectOf(range, zoom)
       if (!r.width) continue
       const shown = style.textTransform === 'uppercase' ? word[0].toUpperCase() : word[0]
       ctx.fillText(shown, r.left, r.top + rise)
@@ -265,7 +268,7 @@ export function snapshot(el: HTMLElement, scale: number): HTMLCanvasElement {
   function walk(node: Element, alpha: number) {
     const style = getComputedStyle(node)
     if (style.display === 'none' || (!veiled && style.visibility === 'hidden')) return
-    const r = node.getBoundingClientRect()
+    const r = rectOf(node, zoom)
     const a = alpha * Number(style.opacity)
     if (a < 0.02 || (r.width <= 1 && r.height <= 1 && style.position === 'absolute')) return
     ctx.globalAlpha = a
@@ -304,6 +307,13 @@ export function snapshot(el: HTMLElement, scale: number): HTMLCanvasElement {
       }
       return
     }
+    // What a box cuts off, like the end of a long line, is not there to crumble
+    const cut = style.overflowX !== 'visible'
+    if (cut) {
+      ctx.save()
+      box(r, radius)
+      ctx.clip()
+    }
     for (const child of node.childNodes) {
       if (child instanceof Text) {
         ctx.globalAlpha = a
@@ -311,6 +321,7 @@ export function snapshot(el: HTMLElement, scale: number): HTMLCanvasElement {
       }
       else if (child instanceof Element) walk(child, a)
     }
+    if (cut) ctx.restore()
   }
 
   if (home.width && home.height) walk(el, 1)
@@ -337,13 +348,15 @@ export function useSandStage(
   let raf = 0
   let last = 0
   let time = 0
+  let zoom = 1
+  const clips = createClips()
   let themes: MutationObserver | undefined
 
   /** No sand but plain CSS: by preference, or because there is nothing to draw on */
   const plain = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !canvas.value?.getContext('2d')
 
   function measure(b: Body, host: DOMRect) {
-    const r = b.el.getBoundingClientRect()
+    const r = rectOf(b.el, zoom)
     b.x = r.left - host.left
     b.y = r.top - host.top
     b.w = r.width
@@ -356,24 +369,14 @@ export function useSandStage(
     const ink = mixInk(cv.parentElement ?? el, css)
     if (!b) bodies.set(el, b = { el, x: 0, y: 0, w: 0, h: 0, r: 0, ink, veil: new Veil(el), state: 'solid' })
     b.ink = ink
-    measure(b, cv.getBoundingClientRect())
+    zoom = scaleOf(cv)
+    measure(b, rectOf(cv, zoom))
     return b
   }
 
   function viewOf(cv: HTMLCanvasElement, host: DOMRect) {
-    let l = 0
-    let t = -1e4
-    let r = document.documentElement.clientWidth
-    let b = 1e4
-    for (let el = cv.parentElement; el && el !== document.body; el = el.parentElement) {
-      if (getComputedStyle(el).overflowX === 'visible') continue
-      const box = el.getBoundingClientRect()
-      l = Math.max(l, box.left)
-      t = Math.max(t, box.top)
-      r = Math.min(r, box.right)
-      b = Math.min(b, box.bottom)
-    }
-    return { l: Math.max(0, l - host.left), t: Math.max(0, t - host.top), r: Math.min(host.width, r - host.left), b: Math.min(host.height, b - host.top) }
+    const [l, t, r, b] = openPart(host, clips.of(cv), zoom)
+    return { l, t, r, b }
   }
 
   function tick(now: number) {
@@ -383,8 +386,9 @@ export function useSandStage(
     const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000))
     last = now
     time += dt
-    const host = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    const dpr = densityOf(zoom, 2)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -435,6 +439,7 @@ export function useSandStage(
     themes?.disconnect()
     themes = undefined
     engine.clear()
+    clips.reset()
     for (const [el, b] of bodies) if (b.state === 'solid') bodies.delete(el)
     active.value = fades.size + glows.size > 0
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -499,9 +504,11 @@ export function useSandStage(
     if (preset === 'dissolve' ? away : preset === 'restore' ? !away : !power || state === 'gone') return
     const b = bodyFor(cv, el, burst.color ?? opts.color)
     if (plain()) return calmly(b, preset)
+    const host = rectOf(cv, zoom)
+    const from = origin && pointOf(origin, zoom)
     const act = {
-      x: origin ? Math.max(0, Math.min(b.w, origin.x - cv.getBoundingClientRect().left - b.x)) : b.w / 2,
-      y: origin ? Math.max(0, Math.min(b.h, origin.y - cv.getBoundingClientRect().top - b.y)) : b.h / 2,
+      x: from ? Math.max(0, Math.min(b.w, from.x - host.left - b.x)) : b.w / 2,
+      y: from ? Math.max(0, Math.min(b.h, from.y - host.top - b.y)) : b.h / 2,
       power: 0.4 + power * 0.6,
     }
     try {

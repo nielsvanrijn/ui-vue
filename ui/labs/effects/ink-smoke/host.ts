@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface InkOptions {
   /** Any CSS colour; `currentcolor` (the text colour) by default */
@@ -208,12 +209,13 @@ export function useInkHost(
   let raf = 0
   let last = 0
   let time = rand(0, 100)
-  let clips: HTMLElement[] = []
+  const clips = createClips()
+  let zoom = 1
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
 
   function measure(s: Subject, host: DOMRect) {
-    const rect = s.el.getBoundingClientRect()
+    const rect = rectOf(s.el, zoom)
     s.x = rect.left - host.left
     s.y = rect.top - host.top
     if (s.w === rect.width && s.h === rect.height) return
@@ -237,7 +239,8 @@ export function useInkHost(
     }
     s.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     s.veil = veils.get(el)
-    measure(s, cv.getBoundingClientRect())
+    zoom = scaleOf(cv)
+    measure(s, rectOf(cv, zoom))
     return s
   }
 
@@ -278,18 +281,6 @@ export function useInkHost(
     }
   }
 
-  function viewOf(host: DOMRect): Frame['view'] {
-    const view: Frame['view'] = [-host.left, -Infinity, document.documentElement.clientWidth - host.left, Infinity]
-    for (const el of clips) {
-      const r = el.getBoundingClientRect()
-      view[0] = Math.max(view[0], r.left - host.left)
-      view[1] = Math.max(view[1], r.top - host.top)
-      view[2] = Math.min(view[2], r.right - host.left)
-      view[3] = Math.min(view[3], r.bottom - host.top)
-    }
-    return [Math.max(0, view[0]), Math.max(0, view[1]), Math.min(host.width, view[2]), Math.min(host.height, view[3])]
-  }
-
   function tick(now: number) {
     raf = 0
     const cv = canvas.value
@@ -298,8 +289,9 @@ export function useInkHost(
     const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000))
     last = now
     time += dt
-    const host = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    const dpr = densityOf(zoom)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -325,7 +317,7 @@ export function useInkHost(
     ctx.clearRect(0, 0, cw, ch)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     for (const s of subjects) if (s.reduced) halo(ctx, s, Math.max(smooth(0, 1, s.calm), s.drift * 0.7))
-    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, view: viewOf(host) }, subjects)) busy = true
+    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, view: openPart(host, clips.of(cv), zoom) }, subjects)) busy = true
     if (busy) raf = requestAnimationFrame(tick)
     else if (!held) stop()
   }
@@ -333,10 +325,7 @@ export function useInkHost(
   function run() {
     active.value = true
     if (!themes) {
-      clips = []
-      for (let el = canvas.value?.parentElement; el && el !== document.body; el = el.parentElement) {
-        if (getComputedStyle(el).overflowX !== 'visible') clips.push(el)
-      }
+      clips.reset()
       // A theme switch recolours a drift that is already there
       themes = new MutationObserver(() => {
         const host = canvas.value?.parentElement
@@ -403,11 +392,12 @@ export function useInkHost(
     if (v && v.dir > 0 && v.p < 1 && preset === 'vanish') return
     const returned = end(el)
     const s = subjectFor(cv, el, burst.color ?? opts.color ?? 'currentcolor')
-    const host = cv.getBoundingClientRect()
+    const host = rectOf(cv, zoom)
+    const from = origin && pointOf(origin, zoom)
     const b: Burst = {
       preset,
-      x: clamp(origin ? origin.x - host.left : Infinity, s.x, s.x + s.w),
-      y: clamp(origin ? origin.y - host.top : Infinity, s.y, s.y + s.h),
+      x: clamp(from ? from.x - host.left : Infinity, s.x, s.x + s.w),
+      y: clamp(from ? from.y - host.top : Infinity, s.y, s.y + s.h),
       power,
       seed: Math.random() * 100,
     }

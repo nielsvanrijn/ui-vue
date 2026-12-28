@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
-import { createClipFade } from './clip'
+import { createClipFade } from '../clip'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { SparksBurst, SparksOptions, SparksOrigin, SparksPreset } from './useSparks'
 
 export interface Rgb { r: number, g: number, b: number }
@@ -238,10 +239,13 @@ export function useOverlay(
   let line: Held | undefined
   let raf = 0
   let last = 0
+  let zoom = 1
+  let dpr = 1
 
   function sizeCanvas(cv: HTMLCanvasElement) {
-    const host = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    dpr = densityOf(zoom)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -253,7 +257,7 @@ export function useOverlay(
   }
 
   function measure(el: HTMLElement, host: DOMRect): Geometry {
-    const rect = el.getBoundingClientRect()
+    const rect = rectOf(el, zoom)
     const w = rect.width
     const h = rect.height
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2)
@@ -311,7 +315,7 @@ export function useOverlay(
     last = now
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
-    ctx.clearRect(0, 0, cv.width, cv.height)
+    ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr)
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     const alive = scene.frame(ctx, dt, charge?.reduced ? undefined : charge, line)
@@ -367,8 +371,9 @@ export function useOverlay(
     const ink = inkFor(cv, el, burst.color ?? opts.color ?? 'var(--ui-primary)')
     const host = sizeCanvas(cv)
     const g = measure(el, host)
-    const x = origin ? origin.x - host.left : g.ox + g.w / 2
-    const y = origin ? origin.y - host.top : g.oy + g.h / 2
+    const from = origin && pointOf(origin, zoom)
+    const x = from ? from.x - host.left : g.ox + g.w / 2
+    const y = from ? from.y - host.top : g.oy + g.h / 2
     if (reduced) {
       calm.push({ g, ink, age: 0, life: 0.45, radius: preset === 'tick' ? 18 : 0, x, y })
     }

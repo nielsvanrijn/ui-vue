@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { clipsOf, densityOf, pointOf, rectOf, scaleOf } from '../space'
 import { WARM, tones } from './colour'
 import { develop } from './light'
 import { aim, trace, type Glass, type Point } from './optics'
@@ -75,6 +76,7 @@ export function useLasers(
   let raf = 0
   let last = 0
   let clock = 0
+  let zoom = 1
   let seen = true
   let reduced = false
   let theme: MutationObserver | undefined
@@ -83,9 +85,11 @@ export function useLasers(
 
   /** Covers the visible room round the element, so the canvas never widens the page, and fades out along its sides */
   function place(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
-    const host = cv.parentElement!.getBoundingClientRect()
+    const parent = cv.parentElement!
+    zoom = scaleOf(parent)
+    const host = rectOf(parent, zoom)
     const root = document.documentElement
-    const page = root.getBoundingClientRect()
+    const page = rectOf(root, zoom)
     const free = ROOM * 0.4
     let [l, t, r, b] = [host.left - ROOM, host.top - ROOM, host.right + ROOM, host.bottom + ROOM]
     let [fl, ft, fr, fb] = [free, free, free, free]
@@ -98,19 +102,18 @@ export function useLasers(
       if (top > t) [t, ft] = [top, soft(host.top - top)]
       if (bottom < b) [b, fb] = [bottom, soft(bottom - host.bottom)]
     }
-    cutX(0, root.clientWidth)
-    cutY(page.top, Math.max(page.bottom, innerHeight))
-    for (let el = cv.parentElement!.parentElement; el && el !== document.body; el = el.parentElement) {
-      const { overflowX, overflowY } = getComputedStyle(el)
-      const rect = el.getBoundingClientRect()
-      if (overflowX !== 'visible') cutX(rect.left, rect.right)
-      if (overflowY !== 'visible') cutY(rect.top, rect.bottom)
+    cutX(0, root.clientWidth / zoom)
+    cutY(page.top, Math.max(page.bottom, innerHeight / zoom))
+    for (const { el, x, y } of clipsOf(parent)) {
+      const rect = rectOf(el, zoom)
+      if (x) cutX(rect.left, rect.right)
+      if (y) cutY(rect.top, rect.bottom)
     }
     const w = Math.max(1, Math.round(r - l))
     const h = Math.max(1, Math.round(b - t))
     Object.assign(box, { left: l, top: t, w, h })
     Object.assign(cv.style, { left: `${l - host.left}px`, top: `${t - host.top}px`, width: `${w}px`, height: `${h}px` })
-    const dpr = Math.min(devicePixelRatio || 1, 3, Math.sqrt(PIXELS / (w * h)))
+    const dpr = Math.min(densityOf(zoom), Math.sqrt(PIXELS / (w * h)))
     const cw = Math.round(w * dpr)
     const ch = Math.round(h * dpr)
     if (cv.width !== cw) cv.width = cw
@@ -132,7 +135,7 @@ export function useLasers(
 
   function prepare(ctx: CanvasRenderingContext2D, s: Shot) {
     const host = ctx.canvas.parentElement!
-    const rect = s.el.getBoundingClientRect()
+    const rect = rectOf(s.el, zoom)
     s.draw = undefined
     if (!rect.width || !rect.height) return
     const radius = getComputedStyle(s.el).borderTopLeftRadius
@@ -267,14 +270,16 @@ export function useLasers(
     reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     const hit = burst.preset === 'hit'
     const held = !hit && !!opts.hold
-    const rect = el.getBoundingClientRect()
+    zoom = scaleOf(cv.parentElement)
+    const rect = rectOf(el, zoom)
+    const from = origin && pointOf(origin, zoom)
     if (!hit || reduced) {
       // A new beam takes over from the one that is still lit
       for (const s of shots) if (s.el === el && (!s.hit || reduced)) Object.assign(s, { held: false, end: Math.min(s.end, s.age) })
     }
     shots.push({
       el, hit, power, held, color: burst.color, angle: burst.angle,
-      at: origin && { x: origin.x - rect.left - rect.width / 2, y: origin.y - rect.top - rect.height / 2 },
+      at: from && { x: from.x - rect.left - rect.width / 2, y: from.y - rect.top - rect.height / 2 },
       seed: Math.random() * 2 ** 31, age: 0, end: held ? Infinity : hit && !reduced ? PULSED : LIT,
       nudge: hit && !reduced ? { x: 0, y: 0 } : undefined, draw: undefined,
     })
@@ -290,10 +295,11 @@ export function useLasers(
   function steer(origin: LasersOrigin) {
     const ctx = canvas.value?.getContext('2d')
     if (!ctx) return
+    const from = pointOf(origin, zoom)
     for (const s of shots) {
       if (!s.held || s.hit) continue
-      const r = s.el.getBoundingClientRect()
-      s.at = { x: origin.x - r.left - r.width / 2, y: origin.y - r.top - r.height / 2 }
+      const r = rectOf(s.el, zoom)
+      s.at = { x: from.x - r.left - r.width / 2, y: from.y - r.top - r.height / 2 }
       prepare(ctx, s)
     }
     moved = performance.now()

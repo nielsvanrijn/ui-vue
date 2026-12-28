@@ -1,5 +1,6 @@
 // The API types and canvas plumbing behind the effect.
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { clipsOf, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface StarlightOptions {
   /** Any CSS colour, `var(--ui-primary)` included; leave empty for starlight gold with blue and lilac */
@@ -289,10 +290,12 @@ export function useStarlightStage(
   let last = 0
   let time = 0
   let dark = true
+  let zoom = 1
 
   function size(cv: HTMLCanvasElement) {
-    const box = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const box = rectOf(cv, zoom)
+    const dpr = densityOf(zoom)
     const w = Math.round(cv.offsetWidth * dpr)
     const h = Math.round(cv.offsetHeight * dpr)
     if (cv.width !== w || cv.height !== h) {
@@ -303,25 +306,8 @@ export function useStarlightStage(
   }
 
   function roomOf(cv: HTMLCanvasElement, box: DOMRect): Room {
-    const room = { left: 0, top: 0, right: box.width, bottom: box.height }
-    for (let el = cv.parentElement; el && el !== document.body; el = el.parentElement) {
-      const { overflowX, overflowY } = getComputedStyle(el)
-      const clipX = overflowX !== 'visible'
-      const clipY = overflowY !== 'visible'
-      if (!clipX && !clipY) continue
-      const r = el.getBoundingClientRect()
-      if (clipX) {
-        room.left = Math.max(room.left, r.left - box.left)
-        room.right = Math.min(room.right, r.right - box.left)
-      }
-      if (clipY) {
-        room.top = Math.max(room.top, r.top - box.top)
-        room.bottom = Math.min(room.bottom, r.bottom - box.top)
-      }
-    }
-    room.left = Math.max(room.left, -box.left)
-    room.right = Math.min(room.right, document.documentElement.clientWidth - box.left)
-    return room
+    const [left, top, right, bottom] = openPart(box, clipsOf(cv), zoom)
+    return { left, top, right, bottom }
   }
 
   function tick(now: number) {
@@ -368,7 +354,7 @@ export function useStarlightStage(
     const power = clamp(burst.intensity ?? opts.intensity ?? 1, 0, 2)
     if (!power) return
     const box = size(cv)
-    const rect = el.getBoundingClientRect()
+    const rect = rectOf(el, zoom)
     if (!rect.width || !rect.height) return
     const light = lightOf(cv.parentElement ?? el, burst.color ?? opts.color)
     dark = light.dark
@@ -380,8 +366,9 @@ export function useStarlightStage(
       h: rect.height,
       r: Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, rect.width / 2, rect.height / 2),
     }
-    const at = origin
-      ? { x: origin.x - box.left, y: origin.y - box.top }
+    const from = origin && pointOf(origin, zoom)
+    const at = from
+      ? { x: from.x - box.left, y: from.y - box.top }
       : { x: shape.x + shape.w / 2, y: shape.y + shape.h / 2 }
     const preset = burst.preset ?? 'wish'
     const land = () => toValue(options).onLand?.(el)

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface PetalsOptions {
   /** Any CSS colour, `var(--ui-primary)` included */
@@ -212,7 +213,8 @@ export function usePetalsStage(
   let last = 0
   let time = Math.random() * 100
   let seen = true
-  let clips: HTMLElement[] = []
+  const clips = createClips()
+  let zoom = 1
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
   let sight: IntersectionObserver | undefined
@@ -220,7 +222,7 @@ export function usePetalsStage(
   let gust: ReturnType<typeof setTimeout> | undefined
 
   function measure(bed: Bed, host: DOMRect) {
-    const rect = bed.el.getBoundingClientRect()
+    const rect = rectOf(bed.el, zoom)
     bed.x = rect.left + rect.width / 2 - host.left
     bed.y = rect.top + rect.height / 2 - host.top
     if (Math.abs(rect.width - bed.w) < 0.6 && Math.abs(rect.height - bed.h) < 0.6) return false
@@ -245,20 +247,9 @@ export function usePetalsStage(
     }
     else if (bed.ink.css !== css) bed.ink = mixInk(host, css, engine.color)
     bed.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    measure(bed, cv.getBoundingClientRect())
+    zoom = scaleOf(cv)
+    measure(bed, rectOf(cv, zoom))
     return bed
-  }
-
-  function viewOf(host: DOMRect): Frame['view'] {
-    const view: Frame['view'] = [-host.left, -Infinity, document.documentElement.clientWidth - host.left, Infinity]
-    for (const el of clips) {
-      const r = el.getBoundingClientRect()
-      view[0] = Math.max(view[0], r.left - host.left)
-      view[1] = Math.max(view[1], r.top - host.top)
-      view[2] = Math.min(view[2], r.right - host.left)
-      view[3] = Math.min(view[3], r.bottom - host.top)
-    }
-    return [Math.max(0, view[0]), Math.max(0, view[1]), Math.min(host.width, view[2]), Math.min(host.height, view[3])]
   }
 
   /** Fades the still picture; true while it changes */
@@ -282,8 +273,9 @@ export function usePetalsStage(
     const dt = clamp((now - last) / 1000, 0.001, 0.045)
     last = now
     time += dt
-    const host = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    const dpr = densityOf(zoom, 2)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -298,7 +290,7 @@ export function usePetalsStage(
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, cw, ch)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const wait = engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, view: viewOf(host) }, beds)
+    const wait = engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, view: openPart(host, clips.of(cv), zoom) }, beds)
     if (engine.empty(true)) active.value = false
     if (engine.empty()) return stop()
     if (busy || wait <= 0) raf = requestAnimationFrame(tick)
@@ -312,10 +304,7 @@ export function usePetalsStage(
   function run() {
     if (!running) {
       running = true
-      clips = []
-      for (let el = canvas.value?.parentElement; el && el !== document.body; el = el.parentElement) {
-        if (getComputedStyle(el).overflowX !== 'visible') clips.push(el)
-      }
+      clips.reset()
       // A theme switch recolours flowers that are already there
       themes = new MutationObserver(() => {
         const host = canvas.value?.parentElement
@@ -324,7 +313,10 @@ export function usePetalsStage(
         run()
       })
       themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] })
-      sizes = new ResizeObserver(run)
+      sizes = new ResizeObserver(() => {
+        clips.reset()
+        run()
+      })
       for (const bed of beds) sizes.observe(bed.el)
       sight = new IntersectionObserver((entries) => {
         seen = !!entries.at(-1)?.isIntersecting
@@ -362,7 +354,6 @@ export function usePetalsStage(
     themes = sizes = sight = undefined
     running = false
     seen = true
-    clips = []
     beds.length = 0
     engine.clear()
     active.value = false
@@ -380,9 +371,10 @@ export function usePetalsStage(
     if (!power) return
     const preset = burst.preset ?? 'bloom'
     const bed = bedFor(cv, el, burst.color ?? opts.color ?? engine.color)
-    const host = cv.getBoundingClientRect()
+    const host = rectOf(cv, zoom)
+    const from = origin && pointOf(origin, zoom)
     bed.power = power
-    bed.from = origin ? { x: origin.x - host.left - bed.x, y: origin.y - host.top - bed.y } : { x: -bed.w * 0.4, y: bed.h }
+    bed.from = from ? { x: from.x - host.left - bed.x, y: from.y - host.top - bed.y } : { x: -bed.w * 0.4, y: bed.h }
     if (preset !== 'settle') bed.held = preset === 'bloom' && !!(burst.hold ?? opts.hold)
     if (bed.reduced) {
       // A scatter fades the still picture out; on a bare element it fades in first

@@ -158,7 +158,7 @@ export function useInkSmoke(
         return false
       }
       linger -= f.dt
-      if (fluid && (fluid.w !== f.w || fluid.h !== f.h || fluid.lost)) {
+      if (fluid && (Math.abs(fluid.w - f.w) > 0.5 || Math.abs(fluid.h - f.h) > 0.5 || fluid.lost)) {
         fluid.free()
         fluid = undefined
       }

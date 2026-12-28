@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
-import { createClipFade } from './clip'
+import { createClipFade } from '../clip'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
 
 interface Rgb { r: number, g: number, b: number }
@@ -212,12 +213,14 @@ export function useColourWaveFireworks(
   let width = 0
   let height = 0
   let laidOut = 0
+  let zoom = 1
   let raf = 0
   let last = 0
 
   function sizeCanvas(cv: HTMLCanvasElement) {
-    const host = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    const dpr = densityOf(zoom)
     width = host.width
     height = host.height
     laidOut = cv.clientWidth
@@ -328,15 +331,15 @@ export function useColourWaveFireworks(
 
   function outlineOf(cv: HTMLCanvasElement, { el, outline: shape }: Edge) {
     if (outline && outlined === (shape ?? el)) return outline
-    const host = cv.getBoundingClientRect()
+    const host = rectOf(cv, zoom)
     const matrix = shape?.getScreenCTM()
     if (shape && matrix) {
       outline = new Path2D()
-      outline.addPath(new Path2D(shape.getAttribute('d') ?? ''), new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, matrix.e - host.left, matrix.f - host.top]))
+      outline.addPath(new Path2D(shape.getAttribute('d') ?? ''), new DOMMatrix([matrix.a / zoom, matrix.b / zoom, matrix.c / zoom, matrix.d / zoom, matrix.e / zoom - host.left, matrix.f / zoom - host.top]))
       outlined = shape
       return outline
     }
-    const rect = el.getBoundingClientRect()
+    const rect = rectOf(el, zoom)
     const w = Math.max(0, rect.width - 1)
     const h = Math.max(0, rect.height - 1)
     outline = new Path2D()
@@ -493,7 +496,7 @@ export function useColourWaveFireworks(
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     // The wrapper can grow or shrink on the same press, e.g. with a new label
-    if (cv.clientWidth !== laidOut) sizeCanvas(cv)
+    if (cv.clientWidth !== laidOut || scaleOf(cv) !== zoom) sizeCanvas(cv)
     const busy = draw(ctx, dt)
     fade.apply(ctx)
     if (busy) raf = requestAnimationFrame(tick)
@@ -545,14 +548,15 @@ export function useColourWaveFireworks(
     bloom ??= createBloom()
 
     const hostRect = sizeCanvas(cv)
-    const rect = el.getBoundingClientRect()
+    const rect = rectOf(el, zoom)
     const ox = rect.left - hostRect.left
     const oy = rect.top - hostRect.top
-    const at = origin ? { x: origin.x - hostRect.left, y: origin.y - hostRect.top } : undefined
+    const from = origin && pointOf(origin, zoom)
+    const at = from ? { x: from.x - hostRect.left, y: from.y - hostRect.top } : undefined
     // The part of the canvas that is on screen, so no shell opens out of sight
     const clip = fade.room(cv)
     const left = Math.max(clip.left, -hostRect.left)
-    const right = Math.min(clip.right, window.innerWidth - hostRect.left)
+    const right = Math.min(clip.right, window.innerWidth / zoom - hostRect.left)
     const top = Math.min(Math.max(0, -hostRect.top), Math.max(0, oy - 60))
     const room = Math.max(24, oy - top)
     const size = 0.75 + 0.25 * intensity
@@ -560,7 +564,7 @@ export function useColourWaveFireworks(
     // `depth` is how far the light reaches past the nearest point of the element
     const lit = (x: number, y: number, depth: number, a: Rgb, b: Rgb): Edge | undefined => {
       if (burst.outline === false) return
-      const box = burst.outline?.getBoundingClientRect() ?? rect
+      const box = burst.outline ? rectOf(burst.outline, zoom) : rect
       const bx = box.left - hostRect.left
       const by = box.top - hostRect.top
       const dx = x - clamp(x, bx, bx + box.width)

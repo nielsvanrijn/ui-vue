@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
-import { createClipFade } from './clip'
+import { createClipFade } from '../clip'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
 export interface WaterSplashOptions {
   /** Any CSS colour, `var(--ui-info)` included */
@@ -270,6 +271,7 @@ export function useWaterSplash(
   let ch = 0
   let raf = 0
   let last = 0
+  let zoom = 1
   let clock = 0
   const surfaces: Surface[] = []
   const swells: Swell[] = []
@@ -792,8 +794,9 @@ export function useWaterSplash(
   }
 
   function sizeCanvas(cv: HTMLCanvasElement) {
-    const host = cv.getBoundingClientRect()
-    dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    dpr = densityOf(zoom)
     cw = host.width
     ch = host.height
     const pw = Math.round(cw * dpr)
@@ -806,7 +809,7 @@ export function useWaterSplash(
   }
 
   function measure(el: HTMLElement, host: DOMRect): Geometry {
-    const rect = el.getBoundingClientRect()
+    const rect = rectOf(el, zoom)
     const w = rect.width
     const h = rect.height
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2)
@@ -874,8 +877,9 @@ export function useWaterSplash(
     const hostRect = sizeCanvas(cv)
     const g = measure(el, hostRect)
     if (!g.w || !g.h) return
-    const x = origin ? origin.x - hostRect.left : g.ox + g.w / 2
-    const y = origin ? origin.y - hostRect.top : g.oy + g.h / 2
+    const from = origin && pointOf(origin, zoom)
+    const x = from ? from.x - hostRect.left : g.ox + g.w / 2
+    const y = from ? from.y - hostRect.top : g.oy + g.h / 2
 
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) sheens.push({ el, g, age: 0, life: 0.5, paint })
     else spawn(preset, el, g, x, y, !!origin, paint, intensity, burst.radius ?? opts.radius)

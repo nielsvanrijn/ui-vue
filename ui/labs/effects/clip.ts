@@ -1,22 +1,11 @@
-interface Clip { el: HTMLElement, x: boolean, y: boolean }
+import { createClips, rectOf, scaleOf } from './space'
 
 /** Width in px of the fade along a clipping edge */
 const SOFT = 16
 
 /** Fades a drawing out towards ancestors that clip the canvas, so it isn't cut off hard at their edge */
 export function createClipFade() {
-  let clips: Clip[] | undefined
-
-  function find(cv: HTMLCanvasElement) {
-    const found: Clip[] = []
-    for (let el = cv.parentElement; el && el !== document.body; el = el.parentElement) {
-      const { overflowX, overflowY } = getComputedStyle(el)
-      const x = overflowX !== 'visible'
-      const y = overflowY !== 'visible'
-      if (x || y) found.push({ el, x, y })
-    }
-    return found
-  }
+  const clips = createClips()
 
   /** Clears up to `at` and fades from there; `gap` is the room between that edge and the wrapper */
   function side(ctx: CanvasRenderingContext2D, across: boolean, at: number, gap: number, scale: number, way: 1 | -1) {
@@ -37,12 +26,12 @@ export function createClipFade() {
   return {
     /** Left and right end, in canvas px, of the part no ancestor clips */
     room(cv: HTMLCanvasElement) {
-      const box = cv.getBoundingClientRect()
+      const k = scaleOf(cv)
+      const box = rectOf(cv, k)
       const room = { left: 0, right: box.width }
-      clips ??= find(cv)
-      for (const { el, x } of clips) {
+      for (const { el, x } of clips.of(cv)) {
         if (!x) continue
-        const r = el.getBoundingClientRect()
+        const r = rectOf(el, k)
         room.left = Math.max(room.left, r.left - box.left)
         room.right = Math.min(room.right, r.right - box.left)
       }
@@ -51,17 +40,19 @@ export function createClipFade() {
     /** Call after drawing a frame */
     apply(ctx: CanvasRenderingContext2D) {
       const cv = ctx.canvas
-      const inner = cv.parentElement?.getBoundingClientRect()
-      const box = cv.getBoundingClientRect()
-      clips ??= find(cv)
-      if (!inner || !clips.length || !cv.width || !box.width) return
+      const found = clips.of(cv)
+      if (!cv.parentElement || !found.length || !cv.width) return
+      const k = scaleOf(cv)
+      const inner = rectOf(cv.parentElement, k)
+      const box = rectOf(cv, k)
+      if (!box.width) return
       const scale = cv.width / box.width
       ctx.save()
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.globalCompositeOperation = 'destination-out'
       ctx.globalAlpha = 1
-      for (const { el, x, y } of clips) {
-        const r = el.getBoundingClientRect()
+      for (const { el, x, y } of found) {
+        const r = rectOf(el, k)
         if (x) {
           side(ctx, true, r.left - box.left, inner.left - r.left, scale, 1)
           side(ctx, true, r.right - box.left, r.right - inner.right, scale, -1)
@@ -74,8 +65,6 @@ export function createClipFade() {
       ctx.restore()
     },
     /** Call when the effect ends, as the page may be different next time */
-    reset() {
-      clips = undefined
-    },
+    reset: clips.reset,
   }
 }

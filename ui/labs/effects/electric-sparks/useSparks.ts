@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
-import { createClipFade } from './clip'
+import { createClipFade } from '../clip'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
 export interface SparksOptions {
   /** Any CSS colour, `var(--ui-primary)` included */
@@ -226,10 +227,13 @@ export function useSparks(
   let raf = 0
   let frame = 0
   let last = 0
+  let zoom = 1
+  let dpr = 1
 
   function sizeCanvas(cv: HTMLCanvasElement) {
-    const host = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    dpr = densityOf(zoom)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -241,7 +245,7 @@ export function useSparks(
   }
 
   function measure(el: HTMLElement, host: DOMRect): Geometry {
-    const rect = el.getBoundingClientRect()
+    const rect = rectOf(el, zoom)
     const w = rect.width
     const h = rect.height
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2)
@@ -491,7 +495,7 @@ export function useSparks(
 
   function draw(ctx: CanvasRenderingContext2D, dt: number) {
     const cv = ctx.canvas
-    ctx.clearRect(0, 0, cv.width, cv.height)
+    ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr)
     ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
@@ -624,8 +628,9 @@ export function useSparks(
     // Sparks already in flight keep going
     const hostRect = sizeCanvas(cv)
     const g = measure(el, hostRect)
-    const local = origin
-      ? { x: origin.x - hostRect.left - g.ox, y: origin.y - hostRect.top - g.oy }
+    const from = origin && pointOf(origin, zoom)
+    const local = from
+      ? { x: from.x - hostRect.left - g.ox, y: from.y - hostRect.top - g.oy }
       : { x: g.w / 2, y: g.h / 2 }
 
     if (preset === 'tick') {

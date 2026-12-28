@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { SparksBurst, SparksOptions, SparksOrigin, SparksPreset } from './useSparks'
 
 interface Paint { css: string, dark: boolean, body: string, core: string, glow: CanvasGradient }
@@ -56,6 +57,7 @@ export function useFilamentSparks(
   let progress: Field | undefined
   let ctx: CanvasRenderingContext2D
   let dpr = 1
+  let zoom = 1
   let last = 0
   let raf = 0
   let dark = false
@@ -119,11 +121,12 @@ export function useFilamentSparks(
     if (!cv || typeof window === 'undefined') return
     const context = cv.getContext('2d')
     if (!context) return
-    const box = el.getBoundingClientRect()
-    const host = cv.getBoundingClientRect()
+    zoom = scaleOf(cv)
+    const box = rectOf(el, zoom)
+    const host = rectOf(cv, zoom)
     if (!box.width || !box.height || !host.width || !host.height) return
     ctx = context
-    dpr = Math.min(3, window.devicePixelRatio || 1)
+    dpr = densityOf(zoom)
     const w = Math.round(host.width * dpr)
     const h = Math.round(host.height * dpr)
     if (cv.width !== w) cv.width = w
@@ -397,9 +400,10 @@ export function useFilamentSparks(
     if (!field) return
     const { rim: g, paint, reduced } = field
     const preset = burst.preset ?? 'burst'
-    const box = ctx.canvas.getBoundingClientRect()
-    const px = origin ? origin.x - box.left : g.x + g.w / 2
-    const py = origin ? origin.y - box.top : g.y + g.h / 2
+    const box = rectOf(ctx.canvas, zoom)
+    const from = origin && pointOf(origin, zoom)
+    const px = from ? from.x - box.left : g.x + g.w / 2
+    const py = from ? from.y - box.top : g.y + g.h / 2
     const point = preset === 'tick'
     const quiet = reduced || preset === 'fizzle'
     if (preset !== 'zap' || reduced) {

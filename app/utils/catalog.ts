@@ -15,7 +15,7 @@ export interface SourceFile {
 // Layout: ui/<collection>/<category>/<slug>/{meta.ts, demo.vue, ...sources}
 const metas = import.meta.glob<ComponentMeta>('../../ui/*/*/*/meta.ts', { eager: true, import: 'default' })
 const demos = import.meta.glob<Component>('../../ui/*/*/*/demo.vue', { import: 'default' })
-const sources = import.meta.glob<string>('../../ui/*/*/*/*.{vue,ts}', { query: '?ui-source', import: 'default' })
+const sources = import.meta.glob<string>(['../../ui/*/*/*/*.{vue,ts}', '../../ui/*/*/*.{vue,ts}'], { query: '?ui-source', import: 'default' })
 
 export const catalog: CatalogEntry[] = Object.entries(metas)
   .filter(([, meta]) => !meta.hidden)
@@ -34,13 +34,51 @@ export function demoFor(entry: CatalogEntry) {
   return load ? defineAsyncComponent(load) : undefined
 }
 
-export async function sourcesFor(entry: CatalogEntry): Promise<SourceFile[]> {
-  const files = Object.keys(sources).filter(f => f.startsWith(`${entry.dir}/`) && !f.endsWith('/meta.ts'))
-  const loaded = await Promise.all(files.map(async f => ({ name: f.split('/').pop()!, code: await sources[f]!() })))
-  // Components first, the demo last
-  return loaded.sort((a, b) => Number(a.name === 'demo.vue') - Number(b.name === 'demo.vue') || a.name.localeCompare(b.name, 'en'))
+const IMPORT = /(?:\bfrom|\bimport|\bimport\s*\()\s*['"](\.{1,2}\/[^'"?]+)/g
+
+/** Resolves a relative import against a file to a key of `sources`, if it is one */
+function resolveImport(from: string, spec: string) {
+  const parts = from.split('/').slice(0, -1)
+  for (const seg of spec.split('/')) {
+    if (seg === '..') parts.pop()
+    else if (seg !== '.') parts.push(seg)
+  }
+  const base = parts.join('/')
+  return [base, `${base}.ts`, `${base}.vue`, `${base}/index.ts`].find(f => sources[f])
 }
 
+/** Path of `file` as seen from the entry's folder, e.g. `../space.ts` */
+function relativeName(dir: string, file: string) {
+  const a = dir.split('/')
+  const b = file.split('/')
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  return [...Array(a.length - i).fill('..'), ...b.slice(i)].join('/')
+}
+
+// The entry's own files, then every file elsewhere in ui/ they import (followed through), so a copy is complete
+export async function sourcesFor(entry: CatalogEntry): Promise<SourceFile[]> {
+  const own = Object.keys(sources).filter(f => f.startsWith(`${entry.dir}/`) && !f.includes('/', entry.dir.length + 1) && !f.endsWith('/meta.ts'))
+  const code = new Map<string, string>()
+  let queue = own
+  while (queue.length) {
+    const loaded = await Promise.all(queue.map(async f => [f, await sources[f]!()] as const))
+    const next = new Set<string>()
+    for (const [f, text] of loaded) {
+      code.set(f, text)
+      if (f.endsWith('/demo.vue') && f !== `${entry.dir}/demo.vue`) continue
+      for (const m of text.matchAll(IMPORT)) {
+        const dep = resolveImport(f, m[1]!)
+        if (dep && !code.has(dep) && !dep.endsWith('/meta.ts')) next.add(dep)
+      }
+    }
+    queue = [...next].filter(f => !code.has(f))
+  }
+  const files = [...code].map(([f, text]) => ({ name: relativeName(entry.dir, f), code: text }))
+  // Own components first, then the demo, then imported files from elsewhere
+  const rank = (name: string) => (name.startsWith('../') ? 2 : name === 'demo.vue' ? 1 : 0)
+  return files.sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, 'en'))
+}
 
 export const REPO_URL = 'https://github.com/nielsvanrijn/ui-vue'
 

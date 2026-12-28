@@ -42,6 +42,8 @@ Copy its folder into your project. It needs Nuxt UI:
 - **Nuxt**: `@nuxt/ui` in `modules`.
 - **Vue + Vite**: the `ui()` plugin from `@nuxt/ui/vite` and `app.use(ui)` from `@nuxt/ui/vue-plugin`.
 
+Files it imports from elsewhere in `ui/` (shown as `../…` in the docs' Code tab, such as the labs effects' shared `space.ts` and `clip.ts`) go along, at the same relative paths.
+
 Add the folder to Tailwind's sources (`@source "../path/to/ui";`) so its classes are generated.
 
 Import [`ui/icons.css`](./ui/icons.css) once after Nuxt UI's CSS: components set their icons' stroke width through it. In Nuxt, set `icon: { mode: 'svg' }` so icons render as inline SVG, as they do in plain Vue.

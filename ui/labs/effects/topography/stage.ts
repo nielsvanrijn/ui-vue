@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import { clamp, Land, type Box } from './land'
 import { plainMap, View } from './view'
 
@@ -135,12 +136,13 @@ export function useTopographyStage(
   function survey() {
     const el = host()
     if (!el || !land) return
-    const from = canvas.value!.getBoundingClientRect()
+    const zoom = scaleOf(canvas.value!)
+    const from = rectOf(canvas.value!, zoom)
     const boxes: Box[] = []
     const range = document.createRange()
     for (const o of opt().clear ? el.querySelectorAll(opt().clear!) : []) {
       range.selectNodeContents(o)
-      const r = range.getBoundingClientRect()
+      const r = rectOf(range, zoom)
       if (r.width && r.height) boxes.push({ x: r.left + r.width / 2 - from.left, y: r.top + r.height / 2 - from.top, hw: r.width / 2, hh: r.height / 2 })
     }
     land.setCalm(boxes)
@@ -165,7 +167,7 @@ export function useTopographyStage(
     const speed = reduced ? 0 : Math.max(0, o.speed ?? 1)
     // Without a time step everything is at its place at once
     map.step(reduced ? 0 : dt, speed, levels)
-    const dpr = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(MAX_PIXELS / (map.w * map.h)))
+    const dpr = Math.min(densityOf(1), Math.sqrt(MAX_PIXELS / (map.w * map.h)))
     const cw = Math.round(map.w * dpr)
     const ch = Math.round(map.h * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -285,10 +287,6 @@ export function useTopographyStage(
     land = undefined
   })
 
-  const place = (x: number, y: number) => {
-    const r = canvas.value!.getBoundingClientRect()
-    return { x: x - r.left, y: y - r.top }
-  }
 
   /** Fires a preset. `origin` is in client coordinates; without one or a target a peak finds an open spot. */
   function trigger(origin?: TopographyOrigin, burst: TopographyBurst = {}) {
@@ -300,8 +298,11 @@ export function useTopographyStage(
       tint = burst.color
       paint()
     }
-    const r = target?.getBoundingClientRect()
-    const at = r ? place(r.left + r.width / 2, r.top + r.height / 2) : origin ? place(origin.x, origin.y) : preset === 'rise' ? land.open() : { x: land.w / 2, y: land.h / 2 }
+    const zoom = scaleOf(canvas.value)
+    const host = rectOf(canvas.value, zoom)
+    const place = (p: { x: number, y: number }) => ({ x: p.x - host.left, y: p.y - host.top })
+    const r = target && rectOf(target, zoom)
+    const at = r ? place({ x: r.left + r.width / 2, y: r.top + r.height / 2 }) : origin ? place(pointOf(origin, zoom)) : preset === 'rise' ? land.open() : { x: land.w / 2, y: land.h / 2 }
     if (preset === 'rise') {
       // The peak is a little smaller than its target, so its rings come out from under it round
       const box = { ...at, hw: r ? r.width * 0.3 : 0, hh: r ? r.height * 0.3 : 0 }

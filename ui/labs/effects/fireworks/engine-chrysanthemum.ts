@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
-import { createClipFade } from './clip'
+import { createClipFade } from '../clip'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
 
 interface Rgb { r: number, g: number, b: number }
@@ -287,16 +288,18 @@ export function useChrysanthemumFireworks(
     dark = isDark(host)
     const css = burst.color ?? opts.color ?? 'var(--ui-primary)'
     const theme = (value: string) => paintOf(resolveColor(host, value) ?? { r: 96, g: 165, b: 250 }, dark)
-    const bounds = cv.getBoundingClientRect()
-    const rect = el.getBoundingClientRect()
+    const zoom = scaleOf(cv)
+    const bounds = rectOf(cv, zoom)
+    const rect = rectOf(el, zoom)
     const left = rect.left - bounds.left
     const top = Math.max(0, rect.top - bounds.top)
     const w = rect.width
-    const x = origin ? origin.x - bounds.left : left + w / 2
-    const y = origin ? origin.y - bounds.top : top + rect.height / 2
+    const from = origin && pointOf(origin, zoom)
+    const x = from ? from.x - bounds.left : left + w / 2
+    const y = from ? from.y - bounds.top : top + rect.height / 2
     const size = 0.76 + 0.24 * intensity
     const room = fade.room(cv)
-    dpr = Math.min(window.devicePixelRatio || 1, 3)
+    dpr = densityOf(zoom)
     const width = Math.round(bounds.width * dpr)
     const height = Math.round(bounds.height * dpr)
     if (cv.width !== width || cv.height !== height) {

@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
-import { createClipFade } from './clip'
+import { createClipFade } from '../clip'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
 export interface PsychicOptions {
   /** Any CSS colour, `var(--ui-primary)` included; a violet by default */
@@ -283,11 +284,12 @@ export function usePsychicField(
   let raf = 0
   let last = 0
   let time = 0
+  let zoom = 1
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
 
   function measure(s: Subject, host: DOMRect, rig: Rig) {
-    const rect = s.el.getBoundingClientRect()
+    const rect = rectOf(s.el, zoom)
     // Turning and scaling keep the centre in place, so only the size has to wait for a still element
     if (!rig.moving || !s.shape.w) {
       const w = rect.width
@@ -311,7 +313,8 @@ export function usePsychicField(
       subjects.push(s)
     }
     s.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    measure(s, cv.getBoundingClientRect(), rig)
+    zoom = scaleOf(cv)
+    measure(s, rectOf(cv, zoom), rig)
     return s
   }
 
@@ -368,8 +371,9 @@ export function usePsychicField(
     const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000))
     last = now
     time += dt
-    const host = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    const dpr = densityOf(zoom)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -463,11 +467,12 @@ export function usePsychicField(
       s.held ||= hold
     }
     else {
-      const host = cv.getBoundingClientRect()
+      const host = rectOf(cv, zoom)
+      const from = origin && pointOf(origin, zoom)
       const b: Burst = {
         preset: burst.preset ?? 'pulse',
-        x: origin ? Math.max(-s.shape.w / 2, Math.min(s.shape.w / 2, origin.x - host.left - s.x)) : 0,
-        y: origin ? Math.max(-s.shape.h / 2, Math.min(s.shape.h / 2, origin.y - host.top - s.y)) : 0,
+        x: from ? Math.max(-s.shape.w / 2, Math.min(s.shape.w / 2, from.x - host.left - s.x)) : 0,
+        y: from ? Math.max(-s.shape.h / 2, Math.min(s.shape.h / 2, from.y - host.top - s.y)) : 0,
         power: 0.5 + power / 2,
         age: 0,
         land: hold ? Infinity : LAND,

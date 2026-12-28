@@ -66,7 +66,8 @@ watch(full, (v) => {
     <div
       ref="stage"
       data-preview-stage
-      class="relative overflow-hidden rounded-[18px] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)]"
+      class="relative rounded-[18px] bg-(--aui-stage) shadow-[inset_0_0_0_1px_var(--ui-border)]"
+      :class="!full && 'overflow-hidden'"
       :style="{ aspectRatio: `${W} / ${H}` }"
     >
       <div

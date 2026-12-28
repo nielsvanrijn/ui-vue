@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
-import { createClipFade } from './clip'
+import { createClipFade } from '../clip'
+import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
 export interface FireworksOptions {
   /** Any CSS colour, `var(--ui-primary)` included */
@@ -135,10 +136,13 @@ export function useFireworks(
   let dark = true
   let raf = 0
   let last = 0
+  let zoom = 1
+  let dpr = 1
 
   function sizeCanvas(cv: HTMLCanvasElement) {
-    const host = cv.getBoundingClientRect()
-    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    zoom = scaleOf(cv)
+    const host = rectOf(cv, zoom)
+    dpr = densityOf(zoom)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -261,7 +265,7 @@ export function useFireworks(
 
   function draw(ctx: CanvasRenderingContext2D, dt: number) {
     const cv = ctx.canvas
-    ctx.clearRect(0, 0, cv.width, cv.height)
+    ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr)
     ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
     ctx.lineCap = 'round'
 
@@ -389,7 +393,7 @@ export function useFireworks(
     const paint = paintOf(resolveColor(host, css) ?? fallback)
 
     const hostRect = sizeCanvas(cv)
-    const rect = el.getBoundingClientRect()
+    const rect = rectOf(el, zoom)
     const ox = rect.left - hostRect.left
     const oy = rect.top - hostRect.top
     const w = rect.width
@@ -397,8 +401,9 @@ export function useFireworks(
     const { left, right } = fade.room(cv)
     // Room above the element, where the shells burst
     const room = Math.max(24, oy)
-    const at = origin
-      ? { x: origin.x - hostRect.left, y: origin.y - hostRect.top }
+    const from = origin && pointOf(origin, zoom)
+    const at = from
+      ? { x: from.x - hostRect.left, y: from.y - hostRect.top }
       : undefined
     const size = 0.75 + 0.25 * intensity
 
