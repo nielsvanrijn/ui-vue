@@ -55,6 +55,8 @@ export const items = {
   'agentui/settings-subscription': frame(400, 0, 800),
   'agentui/workflow-builder': frame(560, 40, 700),
 
+  // The picture is complete after about six seconds
+  'librariesdev/image-generation': { settle: 7000 },
   'untitledui/loading-indicator': { minFrame: 400, pad: 24 },
   'untitledui/pagination-dots': { minFrame: 360, pad: 24 },
   'untitledui/rating-badge': { minFrame: 360, pad: 24 },

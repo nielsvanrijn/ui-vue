@@ -15,7 +15,7 @@ export interface SourceFile {
 // Layout: ui/<collection>/<category>/<slug>/{meta.ts, demo.vue, ...sources}
 const metas = import.meta.glob<ComponentMeta>('../../ui/*/*/*/meta.ts', { eager: true, import: 'default' })
 const demos = import.meta.glob<Component>('../../ui/*/*/*/demo.vue', { import: 'default' })
-const sources = import.meta.glob<string>(['../../ui/*/*/*/*.{vue,ts}', '../../ui/*/*/*.{vue,ts}'], { query: '?ui-source', import: 'default' })
+const sources = import.meta.glob<string>(['../../ui/*/*/*/**/*.{vue,ts}', '../../ui/*/*/*.{vue,ts}'], { query: '?ui-source', import: 'default' })
 
 export const catalog: CatalogEntry[] = Object.entries(metas)
   .filter(([, meta]) => !meta.hidden)

@@ -54,6 +54,7 @@ Import [`ui/icons.css`](./ui/icons.css) once after Nuxt UI's CSS: components set
 | --- | --- |
 | [`agentui`](./ui/agentui) | Components for agent and AI interfaces, plus general inputs, cards and navigation. An unofficial remake of [affectUI](https://www.affectui.com) by Florian Höller, see the notice below |
 | [`untitledui`](./ui/untitledui) | The distinctive pieces of [Untitled UI React](https://github.com/untitleduico/react) that Nuxt UI lacks: featured icons, patterns, illustrations, badge groups, charts, mockups. Unofficial remake, see the notice below |
+| [`librariesdev`](./ui/librariesdev) | The open-source UI effects of [Libraries.dev](https://github.com/Jakubantalik/Libraries.dev) by Jakub Antalik, for Vue: distortion waves, liquid metal, gooey, border beam, thinking orbs, bot avatars, voice visuals, image reveals. Unofficial port, see the notice below |
 | [`labs`](./ui/labs) | Own experiments, designed and built here: interaction effects such as electric sparks |
 
 The home page lists the collections; `/<collection>` shows one collection's categories and items with a text filter, and `/<collection>/<slug>` one item. The search button in the header (Cmd/Ctrl+K) finds items in every collection by name, collection, category, group and description.
@@ -64,9 +65,11 @@ The home page lists the collections; `/<collection>` shows one collection's cate
 
 `untitledui` is an unofficial, AI-made remake of components from the open-source [Untitled UI React](https://github.com/untitleduico/react) repository, rebuilt for Vue and Nuxt UI. It is not affiliated with or endorsed by Untitled UI. It is ported under that repository's MIT license (© 2025 Untitled UI); Untitled UI PRO is not used.
 
+`librariesdev` is an unofficial, AI-made Vue port of the open-source React libraries of [Libraries.dev](https://github.com/Jakubantalik/Libraries.dev) by Jakub Antalik. It is not affiliated with or endorsed by Libraries.dev. It is ported under that repository's MIT license (© 2026 Jakub Antalik); the Pro content, the Studio and the on-device models are not used. Liquid metal also contains shaders from [Paper Shaders](https://github.com/paper-design/shaders), © Paper Design, Inc., under the Apache License 2.0; see [`NOTICE`](./ui/librariesdev/surfaces/liquid-metal/NOTICE).
+
 ## License
 
-My own code is MIT, see [`LICENSE`](./LICENSE); that includes everything in `ui/labs/`. `ui/agentui/` also contains ports of MIT-licensed code by Florian Höller; that code stays under its own MIT license, see [`ui/agentui/LICENSE`](./ui/agentui/LICENSE). `ui/untitledui/` likewise contains MIT-licensed code by Untitled UI, see [`ui/untitledui/LICENSE`](./ui/untitledui/LICENSE).
+My own code is MIT, see [`LICENSE`](./LICENSE); that includes everything in `ui/labs/`. `ui/agentui/` also contains ports of MIT-licensed code by Florian Höller; that code stays under its own MIT license, see [`ui/agentui/LICENSE`](./ui/agentui/LICENSE). `ui/untitledui/` likewise contains MIT-licensed code by Untitled UI, see [`ui/untitledui/LICENSE`](./ui/untitledui/LICENSE), and `ui/librariesdev/` code by Jakub Antalik, see [`ui/librariesdev/LICENSE`](./ui/librariesdev/LICENSE) (its liquid metal shaders are Paper Design's, Apache-2.0).
 
 ## Demo site
 

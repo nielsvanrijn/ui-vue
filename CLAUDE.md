@@ -34,4 +34,11 @@ A collection of Vue components on Nuxt UI v4, with a Nuxt docs site in `app/`. S
 - Icons: `@untitledui/icons` is not MIT (its LICENSE forbids redistribution), so use the closest `i-lucide-*` icon; stroke widths through `--icon-stroke` as elsewhere (Untitled's are 2, `sm` featured icons 2.25). Brand marks only as `i-logos-*` / `i-simple-icons-*`.
 - Use the original's markup sizes as they are; pseudo-elements and masks go in the component's `<style>` block with a short prefix.
 
+## Porting librariesdev
+
+- `ui/librariesdev/` is an unofficial Vue port of the nine MIT libraries in https://github.com/Jakubantalik/Libraries.dev (© 2026 Jakub Antalik). Port from that repo's `packages/<name>/src` only. Never use the on-device models or their kits (Magnetic UI, Voice position, Mood recognition: a separate Model License), Pro or Studio content, or their logo and site artwork. Credit by name and link is fine; never imply it is official. Keep `ui/librariesdev/LICENSE` and liquid metal's `LICENSE-APACHE` and `NOTICE` (Paper Shaders, Apache-2.0) as they are.
+- Copy the framework-free engine files as they are, with their own formatting and comments, so they can be diffed against the original; change only what TypeScript or Vue needs. Rewrite only the React files, in this repo's style.
+- `children` and node props become slots, refs become `defineExpose`, callbacks become emits; other props keep their names and defaults (give optional booleans an explicit `undefined` default).
+- Demos show our own content, not copies of the original's scenes. The plan and status are in `ui/librariesdev/TODO.md`; `component.md` lists the props and every difference from the original.
+
 Run `pnpm typecheck` after changes.

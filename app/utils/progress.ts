@@ -1,4 +1,5 @@
 import todo from '../../TODO.md?raw'
+import librariesdevTodo from '../../ui/librariesdev/TODO.md?raw'
 import untitleduiTodo from '../../ui/untitledui/TODO.md?raw'
 
 export type ItemStatus = 'done' | 'partial' | 'open' | 'not-planned'
@@ -76,7 +77,11 @@ export function parseTodo(md: string) {
 export type CatalogProgress = ReturnType<typeof parseTodo>
 
 /** Progress per collection: agentui in the root TODO.md, others in their own folder */
-const progressByCollection: Record<string, CatalogProgress> = { agentui: parseTodo(todo), untitledui: parseTodo(untitleduiTodo) }
+const progressByCollection: Record<string, CatalogProgress> = {
+  agentui: parseTodo(todo),
+  librariesdev: parseTodo(librariesdevTodo),
+  untitledui: parseTodo(untitleduiTodo),
+}
 
 export function progressOf(collection: string): CatalogProgress | undefined {
   return progressByCollection[collection]
