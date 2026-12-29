@@ -19,7 +19,8 @@ const toMs = (t?: number | Date) => (t instanceof Date ? t.getTime() : t)
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 
 const props = withDefaults(defineProps<{
   steps: SessionStep[]
@@ -44,14 +45,10 @@ const props = withDefaults(defineProps<{
 
 // The server renders the clocks too; the client corrects them (data-allow-mismatch)
 const now = ref<number | null>(Date.now())
-let timer: ReturnType<typeof setInterval> | undefined
-function tick() {
-  clearInterval(timer)
-  now.value = Date.now()
-  if (props.status === 'running') timer = setInterval(() => (now.value = Date.now()), 100)
-}
+const root = ref<HTMLElement>()
+const tick = () => (now.value = Date.now())
 onMounted(() => watch(() => props.status, tick, { immediate: true }))
-onBeforeUnmount(() => clearInterval(timer))
+useTicker(root, tick, { fps: 10, active: () => props.status === 'running' })
 
 const runClock = computed(() => {
   const start = toMs(props.startedAt)
@@ -83,7 +80,7 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
 </script>
 
 <template>
-  <div class="lsp" :data-status="status">
+  <div ref="root" class="lsp" :data-status="status">
     <header class="lsp-head">
       <span class="lsp-spark" aria-hidden="true">
         <svg viewBox="0 0 14 14"><path d="M7 1.2C7.4 4.1 8.9 5.6 11.8 6 8.9 6.4 7.4 7.9 7 10.8 6.6 7.9 5.1 6.4 2.2 6 5.1 5.6 6.6 4.1 7 1.2Z" fill="currentColor" /><circle cx="11.6" cy="11.4" r="1.1" fill="currentColor" opacity=".55" /></svg>

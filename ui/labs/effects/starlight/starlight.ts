@@ -1,5 +1,6 @@
 // The API types and canvas plumbing behind the effect.
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { clipsOf, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface StarlightOptions {
@@ -70,6 +71,8 @@ export interface Engine {
   sweep: (el?: HTMLElement) => void
   /** Advances and draws one frame on a cleared canvas in CSS px; returns false once nothing is left */
   frame: (ctx: CanvasRenderingContext2D, dt: number, time: number) => boolean
+  /** Reports the stars that are still on their way as landed */
+  settle: () => void
   clear: () => void
 }
 
@@ -287,6 +290,7 @@ export function useStarlightStage(
   const active = ref(false)
   const calm: Calm[] = []
   let raf = 0
+  let sight: (() => void) | undefined
   let last = 0
   let time = 0
   let dark = true
@@ -338,6 +342,8 @@ export function useStarlightStage(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
     calm.length = 0
     engine.clear()
     active.value = false
@@ -379,6 +385,12 @@ export function useStarlightStage(
     }
     else engine.play({ preset, shape, room: roomOf(cv, box), light, at, power, land })
     active.value = true
+    // Out of view it ends at once; a star still in the air counts as landed
+    sight ??= watchOnScreen(cv, (on) => {
+      if (on) return
+      engine.settle()
+      stop()
+    })
     if (!raf) {
       last = performance.now()
       raf = requestAnimationFrame(tick)

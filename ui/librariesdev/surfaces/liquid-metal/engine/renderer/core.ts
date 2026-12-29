@@ -248,10 +248,10 @@ export function ensureSharedRenderer(): SharedRenderer {
 
   const dpr = Math.min(GL_DPR_CAP, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   const size = Math.round(CANONICAL_GL_SIZE * dpr);
-  const useOffscreen = typeof OffscreenCanvas !== 'undefined';
+  let useOffscreen = typeof OffscreenCanvas !== 'undefined';
 
-  let glCanvas: HTMLCanvasElement | OffscreenCanvas;
-  let gl: WebGL2RenderingContext | null;
+  let glCanvas!: HTMLCanvasElement | OffscreenCanvas;
+  let gl: WebGL2RenderingContext | null = null;
 
   // WebGL2 is required, not preferred: Paper's shaders are `#version 300 es`
   // and use textureSize/fwidth/textureGrad. There is no WebGL1 fallback path.
@@ -260,7 +260,10 @@ export function ensureSharedRenderer(): SharedRenderer {
     gl = glCanvas.getContext('webgl2', {
       alpha: true, premultipliedAlpha: true, antialias: false,
     }) as WebGL2RenderingContext | null;
-  } else {
+  }
+  // Safari 16 has OffscreenCanvas, but only for 2D.
+  if (!gl) {
+    useOffscreen = false;
     const htmlCanvas = document.createElement('canvas');
     htmlCanvas.width = size;
     htmlCanvas.height = size;

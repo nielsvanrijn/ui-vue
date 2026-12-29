@@ -61,7 +61,7 @@ The presets are exported too: `sizePresets`, `sizeThemePresets` and `themeColors
 - Only the beam's own animations count as faded in or out, not a `fade-out` animation inside the content.
 - A fade-out with no animation to end on (reduced motion, a hidden element) ends at once. In the original the beam stays stuck.
 - With only text in the slot, the preset's radius is used.
-- The files of `dither/` are `dither.ts`, `dither-engine.ts` and `dither-presets.ts`. Apart from the colours above, the engine files only have type assertions, import paths and the React types changed.
+- The files of `dither/` are `dither.ts`, `dither-engine.ts` and `dither-presets.ts`. The dither's loop stops when no instance is in view (`loop` and the observer in `dither-engine.ts`); the original's keeps asking for frames. Apart from that and the colours above, the engine files only have type assertions, import paths and the React types changed.
 
 ## Limits
 

@@ -28,6 +28,7 @@ const PROMPT_LINES = 6
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea } from '../app-shell/shell'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -261,26 +262,23 @@ const promptOpen = ref(false)
 watch(selected, () => (promptOpen.value = false))
 const longPrompt = computed(() => (current.value?.prompt?.length ?? 0) > PROMPT_LINES * 44)
 
-let clockTimer: ReturnType<typeof setInterval> | undefined
+useTicker(root, () => {
+  const t = Date.now()
+  if (running.value || t - now.value >= 1000 || t >= nextStart.value) now.value = t
+}, { fps: 10 })
+
 let ro: ResizeObserver | undefined
 onMounted(() => {
   now.value = Date.now()
   sample.value = sampleSchedules(now.value)
   mounted.value = true
-  clockTimer = setInterval(() => {
-    const t = Date.now()
-    if (running.value || t - now.value >= 1000 || t >= nextStart.value) now.value = t
-  }, 100)
   ro = new ResizeObserver(([e]) => { if (e) width.value = Math.max(240, e.contentRect.width) })
   watch(chartEl, (el, old) => {
     if (old) ro?.unobserve(old)
     if (el) ro?.observe(el)
   }, { immediate: true })
 })
-onBeforeUnmount(() => {
-  clearInterval(clockTimer)
-  ro?.disconnect()
-})
+onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>

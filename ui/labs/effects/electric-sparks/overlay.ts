@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { SparksBurst, SparksOptions, SparksOrigin, SparksPreset } from './useSparks'
@@ -71,6 +72,8 @@ interface Calm {
 }
 
 export const JOLT = 0.45
+/** Seconds an afterglow gets to settle */
+const SETTLE = 0.6
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
@@ -238,6 +241,10 @@ export function useOverlay(
   let charge: Held | undefined
   let line: Held | undefined
   let raf = 0
+  let sight: (() => void) | undefined
+  let seen = true
+  /** Seconds in which nothing but the afterglow has changed */
+  let quiet = 0
   let last = 0
   let zoom = 1
   let dpr = 1
@@ -308,9 +315,17 @@ export function useOverlay(
   }
 
   function tick(now: number) {
+    raf = 0
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    // Out of sight the sparks are gone at once, and what is held waits
+    if (!seen) {
+      calm = []
+      scene.clear()
+      if (!charge && !line) stop()
+      return
+    }
     const dt = Math.max(0.001, Math.min(0.05, (now - last) / 1000 || 0.016))
     last = now
     ctx.globalCompositeOperation = 'source-over'
@@ -321,12 +336,22 @@ export function useOverlay(
     const alive = scene.frame(ctx, dt, charge?.reduced ? undefined : charge, line)
     drawCalm(ctx, dt)
     fade.apply(ctx)
-    if (alive || charge || line || calm.length) raf = requestAnimationFrame(tick)
-    else stop()
+    if (!charge && !line && !alive && !calm.length) return stop()
+    // A closed line and the glow for reduced motion stand still, so once the afterglow has settled they need no loop
+    const moving = alive || calm.length || (charge && !charge.reduced) || (line && !line.reduced && line.level < 1)
+    quiet = moving ? 0 : quiet + dt
+    if (quiet < SETTLE) raf = requestAnimationFrame(tick)
   }
 
   function run() {
     active.value = true
+    quiet = 0
+    if (canvas.value) {
+      sight ??= watchOnScreen(canvas.value, (on) => {
+        seen = on
+        if (on) run()
+      })
+    }
     if (raf) return
     last = performance.now()
     raf = requestAnimationFrame(tick)
@@ -335,6 +360,9 @@ export function useOverlay(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
+    seen = true
     calm = []
     shakes = []
     charge = undefined
@@ -404,14 +432,14 @@ export function useOverlay(
   function setCharge(level: number, opts: Pick<SparksBurst, 'color' | 'target'> = {}) {
     if (typeof window === 'undefined') return
     charge = hold(charge, level, opts)
-    if (charge) run()
+    if (charge || active.value) run()
   }
 
   /** Draws a calm progress outline from the top centre down both sides, closed at 1; 0 removes it. */
   function setProgress(level: number, opts: Pick<SparksBurst, 'color' | 'target'> = {}) {
     if (typeof window === 'undefined') return
     line = hold(line, level, opts)
-    if (line) run()
+    if (line || active.value) run()
   }
 
   onBeforeUnmount(stop)

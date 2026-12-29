@@ -25,6 +25,7 @@ const LAYER: CSSProperties = { position: 'absolute', inset: 0, width: '100%', he
 
 <script setup lang="ts">
 import { computed, provide, reactive, useId, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import { LIQUID } from './context'
 import { LiquidFilter } from './filter'
 import { useInPage } from './hooks'
@@ -54,6 +55,8 @@ const size = reactive({ w: 0, h: 0 })
 let element: HTMLDivElement | null = null
 const engine = new ObserveEngine(() => element ?? root.value)
 watch(() => props.blur, (blur) => { engine.gooBlur = blur }, { immediate: true })
+const onScreen = useOnScreen(root)
+watch(onScreen, on => engine.rest(!on))
 
 const layoutListeners = new Set<() => void>()
 provide(LIQUID, {

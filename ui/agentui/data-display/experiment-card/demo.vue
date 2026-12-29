@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ExperimentCard, { type ExperimentMetric, type ExperimentVariant } from './ExperimentCard.vue'
 
 const metrics: ExperimentMetric[] = [
@@ -27,9 +28,12 @@ const steps: (() => void)[] = [
   () => (open.value = false),
 ]
 let step = 0
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let first: ReturnType<typeof setTimeout> | undefined
 let cycle: ReturnType<typeof setInterval> | undefined
 function next() {
+  if (!onScreen.value) return
   steps[step]!()
   step = (step + 1) % steps.length
 }
@@ -47,7 +51,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="mx-auto flex min-h-[320px] w-full max-w-[340px] flex-col items-center gap-3" @pointerdown="stop" @pointerenter="stop" @keydown="stop">
+  <div ref="root" class="mx-auto flex min-h-[320px] w-full max-w-[340px] flex-col items-center gap-3" @pointerdown="stop" @pointerenter="stop" @keydown="stop">
     <ExperimentCard
       v-model:open="open"
       v-model:metric="metric"

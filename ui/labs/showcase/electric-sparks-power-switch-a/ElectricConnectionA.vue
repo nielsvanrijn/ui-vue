@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { SPARKS_ENGINES, useElectric, type SparksEngine } from '../../effects/electric-sparks/useElectric'
 
 const props = withDefaults(defineProps<{
@@ -75,18 +76,29 @@ const { trigger, setCharge, next, canvasRef, room } = useElectric(
   computed(() => ({ engine: props.engine })),
 )
 
-let raf = 0
 let attempt = 0
 let timers: ReturnType<typeof setTimeout>[] = []
 const after = (ms: number, run: () => void) => timers.push(setTimeout(run, ms))
 
 function halt() {
   attempt++
-  cancelAnimationFrame(raf)
   timers.forEach(clearTimeout)
   timers = []
   setCharge(0)
 }
+
+/** Ms the plugs have hung in front of each other, and when the next spark jumps */
+let hung = 0
+let spit = 0
+let calm = false
+// Current builds in the gap
+useTicker(card, (dt) => {
+  hung += dt
+  setCharge(0.1 + 0.35 * Math.min(1, hung / 900))
+  if (hung < spit || calm) return
+  spit = hung + 110 + Math.random() * 200
+  trigger(undefined, { preset: 'tick', intensity: 0.7 })
+}, { active: () => phase.value === 'connecting' })
 
 function toggle(on: boolean) {
   if (on) void connect()
@@ -99,19 +111,9 @@ async function connect() {
   next()
   phase.value = 'connecting'
 
-  // Current builds in the gap while the plugs hang in front of each other
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const began = performance.now()
-  let spit = began + 260
-  const crackle = (now: number) => {
-    setCharge(0.1 + 0.35 * Math.min(1, (now - began) / 900))
-    if (now > spit && !calm) {
-      spit = now + 110 + Math.random() * 200
-      trigger(undefined, { preset: 'tick', intensity: 0.7 })
-    }
-    raf = requestAnimationFrame(crackle)
-  }
-  raf = requestAnimationFrame(crackle)
+  calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  hung = 0
+  spit = 260
 
   try {
     await Promise.all([props.action?.(), new Promise(resolve => after(props.duration, () => resolve(undefined)))])
@@ -168,7 +170,6 @@ watch(connected, (on) => {
 
 onBeforeUnmount(() => {
   attempt++
-  cancelAnimationFrame(raf)
   timers.forEach(clearTimeout)
 })
 </script>

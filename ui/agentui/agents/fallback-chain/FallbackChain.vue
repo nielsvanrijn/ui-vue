@@ -17,6 +17,7 @@ const STATE_LABEL: Record<FallbackStatus, string> = {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { formatCost, formatDuration, type ChainEnd, type FallbackAttempt, type FallbackStatus } from './fallback-chain'
 
 export interface FallbackChainProps {
@@ -65,20 +66,12 @@ onBeforeUnmount(() => ro?.disconnect())
 
 const tick = ref(0)
 const clock = computed(() => props.now ?? tick.value)
-let raf = 0
-function loop() {
-  tick.value = Date.now()
-  raf = requestAnimationFrame(loop)
-}
 const live = computed(() => props.attempts.some(a => a.status === 'trying'))
-onMounted(() => {
-  tick.value = Date.now()
-  watch([live, () => props.now], ([on, now]) => {
-    cancelAnimationFrame(raf)
-    if (on && now == null) loop()
-  }, { immediate: true })
-})
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+onMounted(() => (tick.value = Date.now()))
+const onScreen = useTicker(root, () => (tick.value = Date.now()), { fps: 10, active: () => live.value && props.now == null })
+// The highlight on the branch is an SVG animation, which CSS can't pause
+const branches = ref<SVGSVGElement>()
+watch(onScreen, on => (on ? branches.value?.unpauseAnimations() : branches.value?.pauseAnimations()))
 
 /* ---------- State ---------- */
 
@@ -225,7 +218,7 @@ const responseSub = computed(() => {
           </div>
         </div>
 
-        <svg class="fbc-links" :width="LINK_W" :height="height" :viewBox="`0 0 ${LINK_W} ${height}`" aria-hidden="true">
+        <svg ref="branches" class="fbc-links" :width="LINK_W" :height="height" :viewBox="`0 0 ${LINK_W} ${height}`" aria-hidden="true">
           <g v-for="l in links" :key="`${l.key}-${l.status}`" class="fbc-branch" :data-status="l.status">
             <path class="fbc-link" :data-status="l.status" :d="l.inD" pathLength="1" />
             <template v-if="l.status === 'trying'">

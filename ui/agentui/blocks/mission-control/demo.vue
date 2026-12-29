@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ZoomFrame from '../_shared/ZoomFrame.vue'
 import MissionControl from './MissionControl.vue'
 import type { MissionAgent, MissionEvent, MissionStatus } from './mission'
@@ -22,10 +23,14 @@ const ago = (m: number) => T0 - m * M
 const S = 5 / 60
 
 const now = ref(T0)
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let timer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
-  timer = setInterval(() => (now.value += 1000), 1000)
+  timer = setInterval(() => {
+    if (onScreen.value) now.value += 1000
+  }, 1000)
 })
 onBeforeUnmount(() => {
   clearInterval(timer)
@@ -87,7 +92,7 @@ onBeforeUnmount(() => resets.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="px-6 py-10">
+  <div ref="root" class="px-6 py-10">
     <!-- Laid out at 1100px and zoomed to the preview, like the original; narrow previews keep the stacked layout at full size -->
     <ZoomFrame :width="1100" :stack-below="760" class="pb-1.5">
       <MissionControl

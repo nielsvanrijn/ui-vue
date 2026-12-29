@@ -54,6 +54,7 @@ const SETTLE = 30
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface InspectAgentCardProps {
   /** The card: name, model, avatar, tools, task, status, cost and time */
@@ -96,16 +97,23 @@ function measure() {
   frame.value = { top: row.offsetTop - PAD, height: row.offsetHeight + PAD * 2, width: Math.round(row.offsetWidth) }
 }
 
+const onScreen = useOnScreen(card)
+let waiting = false
 let timers: ReturnType<typeof setTimeout>[] = []
 function clear() {
   timers.forEach(clearTimeout)
   timers = []
+  waiting = false
 }
 function later(fn: () => void, ms: number) {
   timers.push(setTimeout(fn, ms))
 }
 
+// Out of view it finishes its row and waits to start the next one
 function step() {
+  timers = []
+  waiting = !onScreen.value
+  if (waiting) return
   measure()
   // The frame moves to the new row while hidden, then fades in a moment later
   later(() => {
@@ -133,6 +141,7 @@ function run() {
 }
 
 onMounted(run)
+watch(onScreen, () => waiting && step())
 watch(() => [props.playing, props.hold, props.delay], run)
 onBeforeUnmount(clear)
 </script>

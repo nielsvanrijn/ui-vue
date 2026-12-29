@@ -15,6 +15,7 @@ function clock(s: number) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface VoiceCaptureProps {
   /** Runs the voice, the glow and the time; `false` holds a still frame */
@@ -29,11 +30,10 @@ const canvas = ref<HTMLCanvasElement>()
 const seconds = ref(props.start)
 const time = computed(() => clock(Math.max(0, Math.floor(seconds.value))))
 const still = ref(!props.playing)
+const running = ref(false)
 
-let raf = 0
-let ticker: ReturnType<typeof setInterval> | undefined
 let observer: ResizeObserver | undefined
-let t0 = 0
+let t = 0
 
 // Each bar rises and falls with the loudness, neighbours a little out of step
 function level(t: number, i: number) {
@@ -81,26 +81,18 @@ function draw(t: number) {
   g.globalAlpha = 1
 }
 
-function frame(now: number) {
-  draw((now - t0) / 1000)
-  raf = requestAnimationFrame(frame)
-}
-
-function stop() {
-  cancelAnimationFrame(raf)
-  clearInterval(ticker)
-  raf = 0
-  ticker = undefined
-}
+useTicker(canvas, (dt) => {
+  t += dt / 1000
+  seconds.value = props.start + Math.floor(t)
+  draw(t)
+}, { active: running })
 
 function run() {
-  stop()
+  t = 0
   seconds.value = props.start
   still.value = !props.playing || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (still.value) return draw(0)
-  t0 = performance.now()
-  raf = requestAnimationFrame(frame)
-  ticker = setInterval(() => (seconds.value += 1), 1000)
+  running.value = !still.value
+  if (still.value) draw(0)
 }
 
 onMounted(() => {
@@ -109,10 +101,7 @@ onMounted(() => {
   if (canvas.value) observer.observe(canvas.value)
 })
 watch(() => [props.playing, props.start], run)
-onBeforeUnmount(() => {
-  stop()
-  observer?.disconnect()
-})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>

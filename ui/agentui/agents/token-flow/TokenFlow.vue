@@ -37,6 +37,7 @@ const SCALE_TAU = 1
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
 import TokenFlowGlyph from './TokenFlowGlyph.vue'
 
@@ -119,12 +120,10 @@ const scaleTarget = computed(() => {
   return { tokens: FLOW / Math.max(1, tok, p?.tokens ?? 0), cost: FLOW / Math.max(1e-6, cost, p?.cost ?? 0) }
 })
 const scale = reactive({ ...scaleTarget.value })
-let raf = 0
-let last = 0
+const flowing = ref(false)
 let reduced = false
-function frame(now: number) {
-  const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016
-  last = now
+function frame(ms: number) {
+  const dt = Math.min(0.1, ms / 1000)
   const a = 1 - Math.exp(-dt / TAU)
   let moving = false
   for (const [k, t] of targets.value) {
@@ -148,8 +147,7 @@ function frame(now: number) {
   const m = unit.value === 'cost' ? 1 : 0
   if (Math.abs(m - mix.value) > 0.002) { mix.value += (m - mix.value) * (1 - Math.exp(-dt / 0.12)); moving = true }
   else mix.value = m
-  if (moving) raf = requestAnimationFrame(frame)
-  else { raf = 0; last = 0 }
+  flowing.value = moving
 }
 function kick() {
   if (reduced) {
@@ -159,7 +157,7 @@ function kick() {
     Object.assign(scale, scaleTarget.value)
     return
   }
-  if (!raf && typeof window !== 'undefined') raf = requestAnimationFrame(frame)
+  flowing.value = true
 }
 watch([targets, unit, scaleTarget], kick)
 
@@ -216,6 +214,8 @@ const labelOf = (id: string) => props.sources.find(x => x.id === id)?.label ?? m
 
 // ---- Layout -------------------------------------------------------------
 const root = ref<HTMLElement | null>(null)
+// The bands swell slowly; only the switch between units needs every frame
+useTicker(root, frame, { active: flowing, fps: () => (mix.value === (unit.value === 'cost' ? 1 : 0) ? 30 : 60) })
 const width = ref(724)
 const compact = computed(() => width.value < 600)
 const oneLine = (n: number) => n > 7
@@ -428,7 +428,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
-  cancelAnimationFrame(raf)
   document.removeEventListener('pointerdown', onDocPointer)
 })
 </script>

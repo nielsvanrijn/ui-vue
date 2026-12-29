@@ -14,6 +14,7 @@ const SOFT = 60
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import PixelMark from '../_shared/PixelMark.vue'
 import { rolledPattern } from '../_shared/pixel-patterns'
 import CardFacts from '../agent-task-card/CardFacts.vue'
@@ -74,30 +75,27 @@ const now = ref(props.time)
 const round = ref(0)
 let base = props.time
 let since = 0
-let frame = 0
-let reduced = false
+const reduced = ref(false)
 
 function tick() {
-  const t = base + (performance.now() - since) / 1000
-  // Folded, or without motion, a few steps a second are enough
-  const step = reduced ? 0.5 : isOpen.value ? 0 : 0.2
-  if (Math.abs(t - now.value) >= step) now.value = t
-  frame = requestAnimationFrame(tick)
+  now.value = base + (performance.now() - since) / 1000
 }
 function sync() {
-  cancelAnimationFrame(frame)
   if (props.time < now.value - 1) round.value++
   base = props.time
   since = performance.now()
   now.value = props.time
-  if (props.running) frame = requestAnimationFrame(tick)
 }
+
+const card = ref<InstanceType<typeof FoldCard>>()
+// The lanes slide slowly; folded, or without motion, a few steps a second are enough
+useTicker(() => card.value?.$el, tick, { active: () => props.running, fps: () => (reduced.value ? 2 : isOpen.value ? 30 : 5) })
 
 const area = ref<HTMLElement>()
 const width = ref(319)
 let sizes: ResizeObserver | undefined
 let motion: MediaQueryList | undefined
-const onMotion = () => (reduced = !!motion?.matches)
+const onMotion = () => (reduced.value = !!motion?.matches)
 onMounted(() => {
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   onMotion()
@@ -113,7 +111,6 @@ onMounted(() => {
   watch(() => [props.time, props.running], sync)
 })
 onBeforeUnmount(() => {
-  cancelAnimationFrame(frame)
   sizes?.disconnect()
   motion?.removeEventListener('change', onMotion)
 })
@@ -241,6 +238,7 @@ const wires = computed(() => links.value.map(({ from, to }) => {
 <template>
   <FoldCard
     class="asw"
+    ref="card"
     :title="title"
     :icon="icon"
     :color="color"

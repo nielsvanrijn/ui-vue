@@ -24,6 +24,7 @@ const TICK = 1000
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Button from '../../buttons/button/Button.vue'
@@ -120,17 +121,21 @@ function run(step: Omit<ToolCall, 'id' | 'at' | 'run'>, id: string) {
 let clock: ReturnType<typeof setInterval> | undefined
 let steps: ReturnType<typeof setInterval> | undefined
 let stepIndex = 0
+const screen = ref<HTMLElement>()
+const onScreen = useOnScreen(screen)
 let made = 0
 onMounted(() => {
   if (!props.live) return
   const t0 = performance.now()
-  clock = setInterval(() => (now.value = start + (performance.now() - t0)), TICK)
+  clock = setInterval(() => {
+    if (onScreen.value) now.value = start + (performance.now() - t0)
+  }, TICK)
   if (!sample.value || props.empty) return
   const first = own.value.find(c => c.id === 'c15')
   if (first?.status === 'running') later(Math.max(300, SAMPLE_FIRST_DONE.ms - (now.value - first.at)), () => patch('c15', { status: 'done', ...SAMPLE_FIRST_DONE }))
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const next = () => {
-    if (paused.value) return
+    if (paused.value || !onScreen.value) return
     run(SAMPLE_STEPS[stepIndex++ % SAMPLE_STEPS.length]!, `live${made++}`)
   }
   later(FIRST_STEP, () => {
@@ -252,7 +257,6 @@ function tabKey(e: KeyboardEvent) {
   nextTick(() => (e.currentTarget as HTMLElement)?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus())
 }
 
-const screen = ref<HTMLElement>()
 const runH = ref(320)
 const folded = ref(false)
 // The calls drawer starts at 240px on a chart area of 640px or less, 320px otherwise, until it is dragged

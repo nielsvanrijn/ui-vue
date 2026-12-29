@@ -245,8 +245,12 @@ class Forge {
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE)
   }
 
+  get lost() {
+    return !!this.gl?.isContextLost()
+  }
+
   get ok() {
-    return !!this.gl && !this.gl.isContextLost()
+    return !!this.gl && !this.lost
   }
 
   draw(bead: Bead, pic: Picture, look: Look) {
@@ -289,7 +293,7 @@ class Forge {
 let forge: Forge | undefined
 
 export function joinForge() {
-  if (!forge || (!forge.ok && !forge.users)) forge = new Forge()
+  if (!forge || (!forge.ok && !forge.users) || forge.lost) forge = new Forge()
   forge.users++
   return forge
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import RootCauseTree from './RootCauseTree.vue'
 import type { CauseStatus, Failure } from './root-cause'
 
@@ -89,40 +90,33 @@ const failure = computed<Failure>(() => ({
   ],
 }))
 
-let start = 0
-let raf = 0
+const host = ref<HTMLElement>()
+const playing = ref(true)
+let t = 0
 let next = 0
 
 function reset() {
   for (const id of Object.keys(state) as Id[]) state[id] = { status: 'open' }
   next = 0
-  start = performance.now()
+  t = 0
 }
 
-function tick(now: number) {
-  const t = now - start
+useTicker(host, (dt) => {
+  t += dt
   while (next < SCRIPT.length && SCRIPT[next]!.t <= t) {
     const s = SCRIPT[next++]!
     state[s.id] = { status: s.status, at: s.at }
   }
   if (t >= LOOP) reset()
-  raf = requestAnimationFrame(tick)
-}
+}, { active: playing, fps: 10 })
 
 function stop() {
-  cancelAnimationFrame(raf)
-  raf = 0
+  playing.value = false
 }
-
-onMounted(() => {
-  reset()
-  raf = requestAnimationFrame(tick)
-})
-onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[728px] px-6 py-8" @pointerdown="stop" @keydown="stop">
+  <div ref="host" class="mx-auto w-full max-w-[728px] px-6 py-8" @pointerdown="stop" @keydown="stop">
     <RootCauseTree :failure="failure" @action="() => {}">
       <template #icon="{ cause }">
         <span v-if="cause.icon === 'stripe'" class="grid size-[11px] place-items-center rounded-[2.5px] bg-[#635bff]">

@@ -73,7 +73,8 @@ watch(() => props.status, (status, prev) => {
   }
 })
 
-const measured = useStopwatch(() => props.status === 'running', () => props.startedAt, false)
+const root = ref<HTMLElement>()
+const measured = useStopwatch(root, () => props.status === 'running', () => props.startedAt, false)
 const ms = computed(() => (props.status === 'running' ? (measured.value ?? 0) : (props.duration ?? measured.value)))
 const timeLabel = computed(() => {
   if (props.status === 'error') return 'Failed'
@@ -88,7 +89,7 @@ const announce = computed(() => {
 </script>
 
 <template>
-  <div class="tcc" :data-status="status" :data-open="isOpen || undefined">
+  <div ref="root" class="tcc" :data-status="status" :data-open="isOpen || undefined">
     <span class="tcc-sr" role="status" aria-live="polite">{{ announce }}</span>
 
     <button type="button" class="tcc__head" :aria-expanded="isOpen" :aria-controls="bodyId" @click="toggle">

@@ -189,6 +189,10 @@ export function useBubbleButton(
   }
 
   function draw() {
+    if (painter?.lost) {
+      painter.leave()
+      painter = joinPainter()
+    }
     const cv = canvas.value
     const host = button()
     const ctx = cv?.getContext('2d')

@@ -275,8 +275,12 @@ export class Painter {
   private strip?: { vao: WebGLVertexArrayObject, buffer: WebGLBuffer, room: number }
   private loose?: { w: number, h: number, fbo: WebGLFramebuffer, tex: WebGLTexture }
 
+  get lost() {
+    return !!this.gl?.isContextLost()
+  }
+
   get ok() {
-    return !!this.gl && !this.gl.isContextLost()
+    return !!this.gl && !this.lost
   }
 
   private program(name: string, vertex: string, fragment: string) {
@@ -503,7 +507,7 @@ export class Painter {
 
 let painter: Painter | undefined
 export function sharedPainter() {
-  if (!painter || (!painter.ok && !painter.users)) painter = new Painter()
+  if (!painter || (!painter.ok && !painter.users) || painter.lost) painter = new Painter()
   return painter
 }
 

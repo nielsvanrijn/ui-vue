@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ZoomFrame from '../_shared/ZoomFrame.vue'
 import AgentOverview from './AgentOverview.vue'
 import type { ActivityDay, ActivityTool } from '../../agents/tool-activity/ToolActivity.vue'
@@ -10,6 +11,9 @@ import type { LatencyPoint } from '../../agents/latency-range/LatencyRange.vue'
 // Every card runs the same live loop as on its own page
 const open = () => {}
 const timers: ReturnType<typeof setTimeout>[] = []
+const frame = ref<{ $el: HTMLElement }>()
+const onScreen = useOnScreen(() => frame.value?.$el)
+const every = (ms: number, fn: () => void) => setInterval(() => onScreen.value && fn(), ms)
 
 // --- Tool activity: today's calls come in batches of four; after a busy day it starts over
 const tools: ActivityTool[] = [
@@ -35,6 +39,10 @@ const CYCLE = ['search', 'search', 'code', 'search', 'db', 'code', 'search', 'br
 const TICKS = 90
 let tick = 0
 function callStep() {
+  if (!onScreen.value) {
+    timers[0] = setTimeout(callStep, 700)
+    return
+  }
   if (tick === TICKS) {
     tick = 0
     days.value = freshDays()
@@ -122,10 +130,12 @@ const START = 0.01
 const progressAt = (s: number) => START + 0.0585 * s + 0.00103 * s * s
 const progress = ref(START)
 const landed = ref(false)
+const TRANSIT_STEP = 200
+let t = 0
 let transitT0 = 0
 let landedAt = 0
 function transitTick() {
-  const t = performance.now()
+  t += TRANSIT_STEP
   if (landed.value) {
     if (t - landedAt < HOLD) return
     transitT0 = t
@@ -147,14 +157,13 @@ const win = ref<[number, number]>([9 * 60, 10 * 60])
 const now = ref(FROM)
 
 onMounted(() => {
-  transitT0 = performance.now()
   timers[0] = setTimeout(callStep, 700)
   timers.push(
-    setInterval(splitTick, 1400),
-    setInterval(() => (runs.value = [...runs.value.slice(1), budgetRun(runCursor++)]), 2200),
-    setInterval(() => (points.value = [...points.value.slice(1), hour(nextHour++)]), 2800),
-    setInterval(transitTick, 200),
-    setInterval(() => (now.value = now.value >= TO ? FROM : now.value + 1), 200),
+    every(1400, splitTick),
+    every(2200, () => (runs.value = [...runs.value.slice(1), budgetRun(runCursor++)])),
+    every(2800, () => (points.value = [...points.value.slice(1), hour(nextHour++)])),
+    every(TRANSIT_STEP, transitTick),
+    every(200, () => (now.value = now.value >= TO ? FROM : now.value + 1)),
   )
 })
 onBeforeUnmount(() => {
@@ -187,7 +196,7 @@ const runWindow = computed(() => ({
 
 <template>
   <!-- Laid out at 1012px and zoomed to the preview, as the original does; narrow previews stack the cards at full size -->
-  <ZoomFrame :width="1012" :fit="774" :inset="60" pad="36px 0px" :stack-below="760" stack-pad="20px 16px" narrow-stack-pad="96px 16px 20px">
+  <ZoomFrame ref="frame" :width="1012" :fit="774" :inset="60" pad="36px 0px" :stack-below="760" stack-pad="20px 16px" narrow-stack-pad="96px 16px 20px">
     <AgentOverview
       :activity="{ title: 'Tool calls', tools, days, onAction: open }"
       :time-split="{ title: 'Time this week', slices, live: !waiting, onAction: open }"

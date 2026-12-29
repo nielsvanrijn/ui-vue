@@ -77,7 +77,8 @@ const SPEED = 1.92 // hours per second
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import WorkflowRunTimeline from './WorkflowRunTimeline.vue'
 import { HOUR } from './workflow-run-timeline'
 
@@ -111,26 +112,23 @@ const runs = computed<WorkflowRun[]>(() => PLANS
   .filter(r => r.phases.length))
 
 // The clock runs fast through two days, then starts over
-let timer: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
 let hold = 0
-onMounted(() => {
-  timer = setInterval(() => {
-    if (hours.value >= END) {
-      hold += 50
-      if (hold > 3500) {
-        hold = 0
-        hours.value = START
-      }
-      return
+useTicker(host, (dt) => {
+  if (hours.value >= END) {
+    hold += dt
+    if (hold > 3500) {
+      hold = 0
+      hours.value = START
     }
-    hours.value = Math.min(END, hours.value + (SPEED * 50) / 1000)
-  }, 50)
-})
-onBeforeUnmount(() => clearInterval(timer))
+    return
+  }
+  hours.value = Math.min(END, hours.value + (SPEED * dt) / 1000)
+}, { fps: 20 })
 </script>
 
 <template>
-  <div class="flex h-[430px] w-full items-center-safe justify-center">
+  <div ref="host" class="flex h-[430px] w-full items-center-safe justify-center">
     <div class="w-full max-w-[756px]">
       <WorkflowRunTimeline
         :runs="runs"

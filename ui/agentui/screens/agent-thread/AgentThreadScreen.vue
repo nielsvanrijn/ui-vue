@@ -1605,6 +1605,9 @@ button.ath-file:hover { background: var(--as-chip-hover); }
 .ath-dockwrap { display: grid; grid-template-rows: 0fr; margin-bottom: -8px; opacity: 0; transition: grid-template-rows 420ms cubic-bezier(0.23, 1, 0.32, 1), margin-bottom 420ms cubic-bezier(0.23, 1, 0.32, 1), opacity 260ms ease; }
 .ath-dockwrap[data-open] { grid-template-rows: 1fr; margin-bottom: 0; opacity: 1; }
 .ath-dockwrap > div { overflow: clip; overflow-clip-margin: 12px; }
+@supports not (overflow-clip-margin: 12px) {
+  .ath-dockwrap > div { overflow: visible; clip-path: inset(-12px); }
+}
 .ath-drop-enter-active, .ath-drop-leave-active { transition: opacity 200ms, transform 260ms var(--as-ease); }
 .ath-drop-enter-from, .ath-drop-leave-to { opacity: 0; transform: translateY(-8px); }
 .ath-rise-enter-active, .ath-rise-leave-active { transition: opacity 200ms, translate 260ms var(--as-ease); }

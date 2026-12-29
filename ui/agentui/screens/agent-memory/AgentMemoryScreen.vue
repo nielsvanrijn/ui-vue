@@ -9,6 +9,8 @@ const GROUPS: ShellGroup[] = [{ label: 'Workspace', items: [{ label: 'Settings',
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { vAutosize } from '../../../autosize'
+import { useOnScreen } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea } from '../app-shell/shell'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
@@ -392,6 +394,7 @@ function onSearchKey(e: KeyboardEvent) {
   }
 }
 
+const onScreen = useOnScreen(rootEl)
 let ticker: ReturnType<typeof setInterval> | undefined
 let recaller: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
@@ -402,7 +405,7 @@ onMounted(() => {
     clock.value = sample.value ? clock.value + (t - last) : Date.now()
     last = t
   }, 15_000)
-  if (sample.value && !props.empty) recaller = setInterval(sampleRecall, 3200)
+  if (sample.value && !props.empty) recaller = setInterval(() => onScreen.value && sampleRecall(), 3200)
   window.addEventListener('keydown', onGlobalKey)
   placeFill()
   tabsObserver = new ResizeObserver(placeFill)
@@ -610,6 +613,7 @@ function cameFromLine(m: AgentMemory) {
         </p>
         <textarea
           v-model="draft"
+          v-autosize
           rows="1"
           class="amm-title -mx-1 w-[calc(100%+8px)] resize-none rounded-md px-1 py-0.5 text-[15px]/[22px] font-medium text-(--as-ink) outline-none"
           aria-label="What it remembers"

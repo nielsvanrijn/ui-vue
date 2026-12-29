@@ -97,6 +97,7 @@ let rim: RimHandles | null = null
 let ownRadius = 0
 let stopObserving: (() => void) | undefined
 let stopAuto: (() => void) | undefined
+let showTimer: ReturnType<typeof setTimeout> | undefined
 
 // ─── Measuring ───────────────────────────────────────────────────────────
 
@@ -310,9 +311,12 @@ function start() {
   stopObserving = observe(box)
   attachCursorLight()
   light()
+  // A context that is lost before the first frame must not keep the element hidden
+  showTimer = setTimeout(() => { ready.value = true }, 600)
 }
 
 function stop() {
+  clearTimeout(showTimer)
   if (!inst) return
   unlight()
   if (stopObserving) detachCursorLight()

@@ -65,7 +65,8 @@ const PLAN: Plan[] = Array.from({ length: 240 }, (_, i) => {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import FanoutGrid from './FanoutGrid.vue'
 import type { FanoutTask } from './fan-out'
 
@@ -102,20 +103,17 @@ const tasks = computed(() => {
   return PLAN.map(p => taskAt(p, k, spend, total))
 })
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  const t0 = performance.now()
-  timer = setInterval(() => {
-    const ms = performance.now() - t0
-    loop.value = Math.floor(ms / (LOOP_TICKS * TICK))
-    now.value = Math.round(ms % (LOOP_TICKS * TICK))
-  }, TICK)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+let ms = 0
+useTicker(host, (dt) => {
+  ms += dt
+  loop.value = Math.floor(ms / (LOOP_TICKS * TICK))
+  now.value = Math.round(ms % (LOOP_TICKS * TICK))
+}, { fps: 1000 / TICK })
 </script>
 
 <template>
-  <div class="fog-stage stage-bleed flex min-h-[460px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
+  <div ref="host" class="fog-stage stage-bleed flex min-h-[460px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <!-- A new key per loop, so the cells come in again like a fresh job -->
     <FanoutGrid
       :key="loop"

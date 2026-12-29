@@ -15,6 +15,7 @@ const SETTLE = 30
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface InspectComposerProps {
   /** The message in the composer */
@@ -90,15 +91,22 @@ function measure() {
   }
 }
 
+const onScreen = useOnScreen(main)
+let waiting = false
 let timers: ReturnType<typeof setTimeout>[] = []
 function clear() {
   timers.forEach(clearTimeout)
   timers = []
+  waiting = false
 }
 function later(fn: () => void, ms: number) {
   timers.push(setTimeout(fn, ms))
 }
+// Out of view it finishes its row and waits to start the next one
 function step() {
+  timers = []
+  waiting = !onScreen.value
+  if (waiting) return
   measure()
   // The frame moves to the new row while hidden, then fades in a moment later
   later(() => {
@@ -125,6 +133,7 @@ function run() {
 }
 
 onMounted(run)
+watch(onScreen, () => waiting && step())
 watch(() => [props.playing, props.hold, props.delay, props.above], run)
 onBeforeUnmount(clear)
 </script>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useFireEmbers, type FireBurst, type FireOrigin, type FirePreset } from './useFireEmbers'
 
 const props = withDefaults(defineProps<{
@@ -58,20 +58,9 @@ function trigger(origin?: FireOrigin, burst?: FireBurst) {
   fire(origin ?? recent, { preset: props.preset, ...burst })
 }
 
-// The smoulder only burns while the element is on screen
-const visible = ref(false)
-let observer: IntersectionObserver | undefined
-onMounted(() => {
-  observer = new IntersectionObserver(([entry]) => {
-    visible.value = !!entry?.isIntersecting
-  })
-  if (root.value) observer.observe(root.value)
-})
-onBeforeUnmount(() => observer?.disconnect())
-
-watch(() => [props.smoulder, props.disabled, visible.value, props.color] as const, ([level, disabled, shown]) => {
-  setSmoulder(disabled || !shown ? 0 : level)
-})
+const smoulderNow = () => setSmoulder(props.disabled ? 0 : props.smoulder)
+onMounted(smoulderNow)
+watch(() => [props.smoulder, props.disabled, props.color], smoulderNow)
 watch(() => props.triggerOn, () => trigger())
 watch(active, (on) => {
   if (on) emit('start')

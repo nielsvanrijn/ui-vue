@@ -33,6 +33,7 @@ function address(href: string) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface ThinkingStateProps {
   /** Searches and thinking steps, revealed in order */
@@ -111,7 +112,13 @@ function start() {
 
 // A loop starts on a fresh panel, so everything plays its entrance again
 const run = ref(0)
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 function restart() {
+  if (!onScreen.value) {
+    loopTimer = setTimeout(restart, 1000)
+    return
+  }
   run.value++
   start()
 }
@@ -144,7 +151,7 @@ const chipDelay = (i: number, j: number, step: ThinkingStep) => {
 </script>
 
 <template>
-  <div :key="run" class="ths relative min-w-0 text-[13px] leading-5 text-[var(--ths-strong)]">
+  <div :key="run" ref="root" class="ths relative min-w-0 text-[13px] leading-5 text-[var(--ths-strong)]">
     <button
       type="button"
       class="ths-head group flex h-9 max-w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 outline-none pointer-coarse:h-11"

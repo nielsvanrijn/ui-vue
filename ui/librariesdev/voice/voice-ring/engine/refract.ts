@@ -106,6 +106,7 @@ function makeLens(): Lens | null {
  * coordinates. Returns false when it could not (no WebGL).
  */
 export function refractEdge(ctx: CanvasRenderingContext2D, side: number, x: number, L: OrbLens): boolean {
+  if (lens?.gl.isContextLost()) lens = undefined;
   if (lens === undefined) lens = makeLens();
   if (!lens) return false;
   const { gl, canvas, source, tex, u } = lens;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import DiffTimeline, { type DiffEdit } from './DiffTimeline.vue'
 
 const edits: DiffEdit[] = [
@@ -74,36 +75,30 @@ const elapsed = ref(0)
 const live = ref(true)
 
 // Replays the run from its first edit at eighteen times real speed, then rests on the result and starts over
-let raf = 0
+const host = ref<HTMLElement>()
+const moving = ref(false)
 let timer = 0
-let start = 0
-function tick(t: number) {
-  if (!start) start = t
-  elapsed.value = Math.min(END, edits[0]!.at + ((t - start) / 1000) * SPEED)
-  if (elapsed.value < END) {
-    raf = requestAnimationFrame(tick)
-    return
-  }
+useTicker(host, (dt) => {
+  elapsed.value = Math.min(END, elapsed.value + (dt / 1000) * SPEED)
+  if (elapsed.value < END) return
+  moving.value = false
   live.value = false
   timer = window.setTimeout(play, HOLD)
-}
+}, { active: moving })
 function play() {
-  start = 0
   elapsed.value = 0
   live.value = true
   timer = window.setTimeout(() => {
-    raf = requestAnimationFrame(tick)
+    elapsed.value = edits[0]!.at
+    moving.value = true
   }, WAIT)
 }
 onMounted(play)
-onBeforeUnmount(() => {
-  cancelAnimationFrame(raf)
-  clearTimeout(timer)
-})
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[580px] py-8">
+  <div ref="host" class="mx-auto w-full max-w-[580px] py-8">
     <DiffTimeline
       :agent="{ id: 'frontend', name: 'Frontend agent' }"
       context="PR #214"

@@ -21,6 +21,7 @@ const GRACE = 500
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import MercuryBeads from '../../effects/mercury-beads/MercuryBeads.vue'
 
 const props = withDefaults(defineProps<{
@@ -128,25 +129,35 @@ function onInput(e: Event) {
   amount.value = read(text.value)
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
+let timer: ReturnType<typeof setTimeout> | undefined
 let until = 0
 let shownAt = 0
 let untouched = 0
 let run = 0
 
 function stop() {
-  clearInterval(timer)
+  clearTimeout(timer)
   timer = undefined
 }
 
+const root = useTemplateRef<HTMLElement>('root')
+const ring = useTemplateRef<SVGElement>('ring')
+// The ring is so small that twenty steps a second look smooth
+const onScreen = useTicker(root, () => {
+  ring.value?.style.setProperty('stroke-dashoffset', `${100 - (until - performance.now()) / props.hold / 10}`)
+}, { fps: 20, active: () => status.value === 'open' })
+
 function count() {
-  left.value = Math.max(0, Math.ceil((until - performance.now()) / 1000))
-  if (left.value) return
-  stop()
+  const rest = until - performance.now()
+  left.value = Math.max(0, Math.ceil(rest / 1000))
+  if (left.value) {
+    timer = setTimeout(count, rest - (left.value - 1) * 1000)
+    return
+  }
   refused.value = false
   if (offer.value) emit('expired', offer.value)
   // Nobody is looking, so the price waits until someone is
-  if (document.hidden || untouched >= props.renewals) status.value = 'expired'
+  if (!onScreen.value || untouched >= props.renewals) status.value = 'expired'
   else {
     untouched++
     renew()
@@ -177,10 +188,9 @@ async function renew() {
   status.value = 'open'
   shownAt = performance.now()
   until = shownAt + props.hold * 1000
-  left.value = props.hold
-  timer = setInterval(count, 200)
   said.value = `${turn.value > 1 ? 'New price. ' : ''}You get ${total.value}, held for ${props.hold} seconds`
   emit('quoted', offer.value)
+  count()
 }
 
 async function take() {
@@ -213,18 +223,14 @@ function press() {
 
 const touched = () => untouched = 0
 
-function onVisible() {
-  if (!document.hidden && status.value === 'expired' && untouched < props.renewals) renew()
-}
-
-onMounted(() => {
-  renew()
-  document.addEventListener('visibilitychange', onVisible)
+watch(onScreen, (on) => {
+  if (on && status.value === 'expired' && untouched < props.renewals) renew()
 })
+
+onMounted(renew)
 onBeforeUnmount(() => {
   run++
   stop()
-  document.removeEventListener('visibilitychange', onVisible)
 })
 
 defineExpose({ renew })
@@ -232,6 +238,7 @@ defineExpose({ renew })
 
 <template>
   <section
+    ref="root"
     class="mqa w-full rounded-3xl border border-default p-5 min-[480px]:p-7"
     :aria-labelledby="`${id}-title`"
     @pointerdown="touched"
@@ -293,7 +300,7 @@ defineExpose({ renew })
       <p v-else-if="status === 'open'" class="flex items-center gap-2 text-muted tabular-nums">
         <svg viewBox="0 0 16 16" class="size-4 -rotate-90" aria-hidden="true">
           <circle cx="8" cy="8" r="6.5" fill="none" stroke-width="2" class="stroke-(--ui-border-accented)" />
-          <circle :key="turn" cx="8" cy="8" r="6.5" fill="none" stroke-width="2" stroke-linecap="round" pathLength="100" class="mqa-ring stroke-(--ui-text-highlighted)" :style="{ animationDuration: `${hold}s` }" />
+          <circle ref="ring" :key="turn" cx="8" cy="8" r="6.5" fill="none" stroke-width="2" stroke-linecap="round" pathLength="100" class="mqa-ring stroke-(--ui-text-highlighted)" />
         </svg>
         Holds for {{ left }} s
       </p>
@@ -359,11 +366,6 @@ defineExpose({ renew })
 
 .mqa-ring {
   stroke-dasharray: 100 200;
-  animation: mqa-ring linear forwards;
-}
-
-@keyframes mqa-ring {
-  to { stroke-dashoffset: 100; }
 }
 
 .mqa-price-enter-active {

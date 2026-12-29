@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import type { Ref } from 'vue'
 
 export type ArdKind = 'llm' | 'tool' | 'agent'
 
@@ -102,9 +103,9 @@ export const SAMPLE_RUN: ArdRun = {
 
 /**
  * Plays a run in real time from `from` seconds: steps appear as they begin. When it is done it
- * holds for `hold` seconds and starts again. Stop freezes it where it is; Rerun starts it over.
+ * holds for `hold` seconds and starts again. It stands still while `active` is false. Stop freezes it where it is; Rerun starts it over.
  */
-export function usePlayback(run: ArdRun, opts: { from?: number, hold?: number } = {}) {
+export function usePlayback(run: ArdRun, opts: { from?: number, hold?: number, active?: Readonly<Ref<boolean>> } = {}) {
   const total = run.total ?? Math.max(...run.steps.map(s => s.start + (s.duration ?? 0)))
   const elapsed = ref<number | undefined>(opts.from ?? 0)
   let t0 = 0
@@ -118,6 +119,10 @@ export function usePlayback(run: ArdRun, opts: { from?: number, hold?: number } 
     elapsed.value = from
     // Half-second ticks; the bars and the now line glide between them
     timer = setInterval(() => {
+      if (opts.active?.value === false) {
+        t0 += 500
+        return
+      }
       const e = Math.floor((performance.now() - t0) / 500) / 2
       if (e < total) {
         elapsed.value = e

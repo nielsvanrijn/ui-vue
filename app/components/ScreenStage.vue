@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue'
 import { portalTargetInjectionKey } from '@nuxt/ui/composables'
+import { useOnScreen } from '../../ui/motion'
+import { useRest } from '../utils/rest'
 
 // Screens are laid out on a fixed 1440 × 900 canvas and scaled down to the stage's width, so they
 // render as on a desktop. Full screen drops the scaling and gives the screen the whole viewport.
@@ -11,6 +13,8 @@ const stage = useTemplateRef<HTMLElement>('stage')
 const portal = useTemplateRef<HTMLElement>('portal')
 const scale = ref(0)
 const full = ref(false)
+const onScreen = useOnScreen(stage)
+useRest(stage, () => !onScreen.value && !full.value)
 let observer: ResizeObserver | undefined
 
 // Menus, popovers, tooltips and modals of the screen teleport into the canvas, so they scale with it

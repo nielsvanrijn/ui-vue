@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ModelPull, { type PullLayer, type PullPhase } from './ModelPull.vue'
 
 const START: PullLayer[] = [
@@ -23,7 +24,15 @@ const loaded = ref(0)
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let alive = true
-const wait = (ms: number) => new Promise<void>((r) => { timer = setTimeout(r, ms) })
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
+// Out of view the pull waits at its next step
+const wait = (ms: number) => new Promise<void>((r) => {
+  timer = setTimeout(() => {
+    if (onScreen.value) r()
+    else watch(onScreen, () => r(), { once: true })
+  }, ms)
+})
 const set = (i: number, patch: Partial<PullLayer>) => {
   layers.value = layers.value.map((l, j) => (j === i ? { ...l, ...patch } : l))
 }
@@ -80,7 +89,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[520px] py-[46px]">
+  <div ref="root" class="mx-auto w-full max-w-[520px] py-[46px]">
     <ModelPull
       :model="{ name: 'Qwen 2.5 Coder 7B', icon: 'i-simple-icons-qwen', color: '#6950ef' }"
       :layers="layers"

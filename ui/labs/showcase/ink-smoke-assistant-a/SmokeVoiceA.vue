@@ -4,6 +4,7 @@ export type VoiceState = 'idle' | 'listening' | 'thinking' | 'answered'
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
 
 const props = withDefaults(defineProps<{
@@ -34,6 +35,7 @@ const state = defineModel<VoiceState>('state', { default: 'idle' })
 const smoke = useTemplateRef<InstanceType<typeof InkSmoke>>('smoke')
 const orb = useTemplateRef<HTMLButtonElement>('orb')
 const cloud = useTemplateRef<HTMLElement>('cloud')
+const onScreen = useOnScreen(orb)
 /** Round shapes, so the smoke starts out as a cloud: x, y and size as a share of the width */
 const PUFFS = [[0.5, 0.34, 0.42], [0.27, 0.24, 0.32], [0.72, 0.2, 0.34], [0.42, 0.1, 0.26], [0.62, 0.44, 0.24]] as const
 
@@ -72,7 +74,7 @@ function enter(now: VoiceState) {
   if (now === 'thinking') {
     // The smoke keeps winding round the button until there is an answer
     curl(1.1)
-    turning = setInterval(() => curl(1.1), 850)
+    turning = setInterval(() => onScreen.value && curl(1.1), 850)
   }
   if (now === 'answered' && orb.value) {
     // Empty shapes go up in smoke where the answer will be, and the words settle out of that

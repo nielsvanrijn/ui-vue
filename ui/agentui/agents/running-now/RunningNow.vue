@@ -433,7 +433,7 @@ function toggle(t: RunningTask) {
 .rnw[data-align="start"] .rnw-pop { inset-inline-start: 0; transform-origin: top left; }
 @keyframes rnw-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 
-.rnw-list { max-height: min(286px, calc(100vh - 160px)); }
+.rnw-list { max-height: min(286px, calc(100dvh - 160px)); }
 .rnw-li { height: 52px; }
 .rnw-li:hover { background: var(--ui-rnw-hover); }
 .rnw-row { cursor: pointer; outline: none; }

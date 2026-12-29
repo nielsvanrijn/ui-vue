@@ -14,7 +14,8 @@ const SPEED = 600
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import PermissionRequest from './PermissionRequest.vue'
 
 type Key = 'push' | 'mail' | 'refund'
@@ -56,32 +57,24 @@ function step(at: number) {
   if (at >= REFUNDED_AT && !cards.refund.decision) cards.refund.decision = { allow: true, scope: 'once', at: now.value }
 }
 
-let frame = 0
-onMounted(() => {
-  let t0 = performance.now()
-  start.value = Date.now()
-  const tick = () => {
-    frame = requestAnimationFrame(tick)
-    if (touched.value) return
-    let next = (performance.now() - t0) / 1000
-    if (next >= LOOP) {
-      t0 += LOOP * 1000
-      next -= LOOP
-      reset()
-    }
-    t.value = next
-    step(next)
+const host = ref<HTMLElement>()
+onMounted(() => (start.value = Date.now()))
+useTicker(host, (dt) => {
+  let next = t.value + dt / 1000
+  if (next >= LOOP) {
+    next -= LOOP
+    reset()
   }
-  frame = requestAnimationFrame(tick)
-})
-onBeforeUnmount(() => cancelAnimationFrame(frame))
+  t.value = next
+  step(next)
+}, { fps: 10, active: () => !touched.value })
 
 // Once someone takes over, the run stops and the clock goes real
 const liveNow = computed(() => (touched.value ? undefined : now.value))
 </script>
 
 <template>
-  <div class="prc-stage stage-bleed flex min-h-[530px] justify-center rounded-lg px-6 pt-16 pb-12 sm:px-[45px]" @pointerdown="touched = true" @keydown="touched = true">
+  <div ref="host" class="prc-stage stage-bleed flex min-h-[530px] justify-center rounded-lg px-6 pt-16 pb-12 sm:px-[45px]" @pointerdown="touched = true" @keydown="touched = true">
     <div class="grid w-full max-w-[420px] content-start gap-2.5">
       <div v-if="visible.includes('push')" :key="`push-${run}`" class="prc-zoom">
         <PermissionRequest

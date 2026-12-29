@@ -30,3 +30,10 @@
 body {
   background-color: var(--aui-page);
 }
+
+/* Set by app/utils/rest.ts on endless animations whose stage is out of view */
+[data-rest],
+[data-rest]::before,
+[data-rest]::after {
+  animation-play-state: paused !important;
+}

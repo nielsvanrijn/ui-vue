@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { shade, type Bytes } from '../shades'
 import { clipsOf, densityOf, pointOf, rectOf, scaleOf } from '../space'
 import { getBench, resolve, type Bench, type Plate, type Rgb } from './bench'
 
@@ -261,11 +262,11 @@ export function useCausticsStage(
     const host = canvas.value!.parentElement!
     const from = engine.beside ? host.parentElement ?? host : w.el
     const base = resolve(host, css) ?? resolve(host, engine.color)!
-    const plain = `rgb(${base.slice(0, 3).map(v => Math.round(v * 255)).join(' ')})`
-    const shade = (l: string, c: string) => (resolve(host, `oklch(from ${plain} ${l} ${c} h)`) ?? base).slice(0, 3) as Rgb
+    const plain = base.slice(0, 3).map(v => Math.round(v * 255)) as Bytes
+    const tone = (l: (l: number) => number, c: (c: number) => number) => shade(plain, l, c).map(v => v / 255) as Rgb
     w.dark = onDark(from)
-    w.glow = shade('max(l, 0.8)', 'min(c, 0.13)')
-    w.tint = shade('0.8', 'min(c, 0.115)')
+    w.glow = tone(l => Math.max(l, 0.8), c => Math.min(c, 0.13))
+    w.tint = tone(() => 0.8, c => Math.min(c, 0.115))
   }
 
   /** Without WebGL: the same rays, counted once per point on a small picture */
@@ -346,6 +347,7 @@ export function useCausticsStage(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv?.parentElement || !ctx) return stop()
+    if (bench?.lost) return refresh()
     const busy = waters.some(w => w.rings.length || w.level < 1 || Math.abs(w.wish - w.bright) > 0.01)
     // Calm water looks the same at 30 frames a second, and a ring needs no more than 60
     if (now - last < (busy ? 12 : 28)) return next()
@@ -380,7 +382,8 @@ export function useCausticsStage(
   }
 
   function next() {
-    if (!raf && seen && !reduced && bench?.ok) raf = requestAnimationFrame(frame)
+    // A lost context gets one more frame, which takes a new one
+    if (!raf && seen && !reduced && (bench?.ok || bench?.lost)) raf = requestAnimationFrame(frame)
   }
 
   /** Measures, takes the colours again and draws */
@@ -392,6 +395,8 @@ export function useCausticsStage(
       bench = getBench()
       bench.users++
       for (const w of waters) w.plate = undefined
+      // There is no loop without one, so what isn't held needs another end
+      if (!bench.ok && !waters.some(w => w.held)) still = setTimeout(leave, PLAY * 1000)
     }
     placed = layout(cv)
     place(cv)

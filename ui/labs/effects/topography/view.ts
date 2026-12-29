@@ -76,8 +76,12 @@ export class View {
     })
   }
 
+  get lost() {
+    return !!this.gl?.isContextLost()
+  }
+
   get ok() {
-    return !!this.gl && !this.gl.isContextLost()
+    return !!this.gl && !this.lost
   }
 
   private program(fragment: string): Program | undefined {

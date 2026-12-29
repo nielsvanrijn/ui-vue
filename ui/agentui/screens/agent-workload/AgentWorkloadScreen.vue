@@ -15,6 +15,7 @@ const TICKS = [0, 6, 12, 18]
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea } from '../app-shell/shell'
 import AgentMark from '../../agents/agent-board/AgentMark.vue'
@@ -182,11 +183,14 @@ function rowLabel(r: (typeof rows.value)[number]) {
   return `${r.agent.name} – ${Math.round(r.now * 100)} % of its limit now, at its limit for ${hours(r.atLimit)} today, peak at ${r.peak}, ${r.runs.toLocaleString('en-US')} runs${openId.value === r.agent.id && wa.panelOpen.value ? ', open' : ''}`
 }
 
+const onScreen = useOnScreen(mapEl)
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   clock.value = Date.now()
   mounted.value = true
-  timer = setInterval(() => (clock.value = Date.now()), 1000)
+  timer = setInterval(() => {
+    if (onScreen.value) clock.value = Date.now()
+  }, 1000)
 })
 onBeforeUnmount(() => clearInterval(timer))
 </script>
@@ -428,9 +432,9 @@ onBeforeUnmount(() => clearInterval(timer))
   pointer-events: none;
   background: linear-gradient(var(--as-main), transparent);
   opacity: 0;
-  animation: awl-head-fade linear both;
-  animation-timeline: --awl-scroll;
-  animation-range: 0 24px;
+}
+@supports (animation-timeline: scroll()) {
+  .awl-head::after { animation: awl-head-fade linear both; animation-timeline: --awl-scroll; animation-range: 0 24px; }
 }
 @keyframes awl-head-fade { from { opacity: 0; } to { opacity: 1; } }
 .awl-card { background: var(--as-main); box-shadow: inset 0 0 0 1px var(--as-line); }

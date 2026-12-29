@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import WorkflowMonitor from './WorkflowMonitor.vue'
 import type { UseCursor, UseStep } from '../../agents/computer-use/ComputerUse.vue'
 import type { PhaseKind, WorkflowPhase, WorkflowRun } from '../../agents/workflow-run-timeline/workflow-run-timeline'
@@ -72,10 +73,11 @@ const BASE = new Date(2026, 0, 12, 9, 41).getTime()
 const runs = ref<WorkflowRun[]>([])
 const now = ref(BASE)
 const to = computed(() => BASE + Math.max(13_000, Math.ceil((now.value - BASE) / 1000) * 1000 + 1000))
-let began = 0
-let raf = 0
 let seq = 0
-const clock = () => BASE + (began ? performance.now() - began : 0)
+const root = ref<HTMLElement>()
+// The story and its clock stand still together while out of view
+const onScreen = useTicker(root, dt => (now.value += dt), { fps: 30 })
+const clock = () => now.value
 const current = () => runs.value[runs.value.length - 1]
 function closeOpen(t = clock()) {
   current()?.phases.forEach((p) => {
@@ -98,6 +100,7 @@ let run = 0
 const sleep = (ms: number, id: number) => new Promise<void>((resolve, reject) => {
   const tick = () => {
     if (id !== run) return reject(new Error('stopped'))
+    if (!onScreen.value) return watch(onScreen, tick, { once: true })
     if (control.value === 'you') return setTimeout(tick, 120)
     resolve()
   }
@@ -131,7 +134,7 @@ async function play(id: number) {
   status.value = 'running'
   at.value = 0
   runs.value = []
-  began = performance.now()
+  now.value = BASE
   move('rest')
   await sleep(350, id)
   url.value = 'app.lumen.ai/setup'
@@ -208,10 +211,6 @@ async function play(id: number) {
   play(id).catch(() => {})
 }
 
-function frame() {
-  now.value = clock()
-  raf = requestAnimationFrame(frame)
-}
 onMounted(() => {
   ro = new ResizeObserver(() => {
     const el = page.value
@@ -222,12 +221,10 @@ onMounted(() => {
   if (page.value) ro.observe(page.value)
   run++
   play(run).catch(() => {})
-  raf = requestAnimationFrame(frame)
 })
 onBeforeUnmount(() => {
   run++
   ro?.disconnect()
-  cancelAnimationFrame(raf)
 })
 
 // Taking over ends the agent's stretch on the page and starts yours; handing back starts a new one
@@ -244,7 +241,7 @@ function handBack() {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[768px] px-3 py-5 min-[641px]:px-6 min-[641px]:py-8">
+  <div ref="root" class="mx-auto w-full max-w-[768px] px-3 py-5 min-[641px]:px-6 min-[641px]:py-8">
     <WorkflowMonitor
       title="New signup → workspace setup"
       :agent="{

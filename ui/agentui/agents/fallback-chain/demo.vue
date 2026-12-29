@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import FallbackChain from './FallbackChain.vue'
 import type { ChainEnd, FallbackAttempt } from './fallback-chain'
 
@@ -68,16 +69,12 @@ const attempts = computed<FallbackAttempt[]>(() => {
   })
 })
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  const t0 = performance.now()
-  timer = setInterval(() => { t.value = (performance.now() - t0) % LOOP }, 50)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+useTicker(host, dt => (t.value = (t.value + dt) % LOOP), { fps: 10 })
 </script>
 
 <template>
-  <div class="fbc-stage stage-bleed flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
+  <div ref="host" class="fbc-stage stage-bleed flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <FallbackChain
       class="mx-auto w-full max-w-[740px]"
       title="Summarize support ticket"

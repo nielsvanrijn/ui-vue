@@ -32,6 +32,8 @@ const SKELETON_COUNT = [3, 5, 4, 4, 3]
 
 <script setup lang="ts">
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { vAutosize } from '../../../autosize'
+import { useOnScreen } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea } from '../app-shell/shell'
@@ -359,10 +361,13 @@ watch([list, unfolded], () => {
   deal = false
 }, { flush: 'post' })
 
+const onScreen = useOnScreen(root)
 let tick: ReturnType<typeof setInterval> | undefined
 let observer: ResizeObserver | undefined
 onMounted(() => {
-  tick = setInterval(() => (now.value = Date.now()), 1000)
+  tick = setInterval(() => {
+    if (onScreen.value) now.value = Date.now()
+  }, 1000)
   observer = new ResizeObserver(([entry]) => {
     if (entry?.contentRect.width) width.value = entry.contentRect.width
   })
@@ -420,7 +425,7 @@ onBeforeUnmount(() => {
             The lead agent splits it into tasks and hands them out.
           </p>
           <div class="acd-field relative w-full max-w-[520px] shrink-0 rounded-[14px]">
-            <textarea ref="field" v-model="draft" rows="2" class="acd-textarea block w-full resize-none rounded-[14px] bg-transparent py-3.5 ps-4 pe-14 text-sm/[22px] text-(--as-ink) outline-none" placeholder="Describe one goal" aria-label="Goal" @keydown="onFieldKey" />
+            <textarea ref="field" v-model="draft" v-autosize rows="2" class="acd-textarea block w-full resize-none rounded-[14px] bg-transparent py-3.5 ps-4 pe-14 text-sm/[22px] text-(--as-ink) outline-none" placeholder="Describe one goal" aria-label="Goal" @keydown="onFieldKey" />
             <button type="button" class="acd-send absolute end-2.5 bottom-2.5 grid size-[30px] place-items-center rounded-full" aria-label="Start" :disabled="!draft.trim()" @click="start()">
               <UIcon name="i-hugeicons-arrow-up-02" class="size-4" />
             </button>

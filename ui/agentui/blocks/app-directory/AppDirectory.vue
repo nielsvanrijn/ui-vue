@@ -500,6 +500,9 @@ onBeforeUnmount(() => {
 .adc__app, .adc__btn { transition: box-shadow 0.16s; }
 .adc__app:hover, .adc__btn:hover, .adc__btn[aria-expanded="true"], .adc__connect:not([data-on]):hover { box-shadow: var(--adc-lift); }
 .adc__morph { overflow: clip; overflow-clip-margin: 16px; transition: height 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+@supports not (overflow-clip-margin: 16px) {
+  .adc__morph { overflow: visible; clip-path: inset(-16px); }
+}
 .adc__connect:focus-visible { box-shadow: var(--adc-hair), 0 0 0 2px var(--adc-accent); }
 .adc__connect[data-busy] { cursor: progress; color: var(--adc-soft); }
 .adc__connect[data-on] { color: var(--adc-good); background: var(--adc-good-bg); box-shadow: none; }

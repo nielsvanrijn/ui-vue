@@ -5,7 +5,8 @@ const EFFORTS = [1, 2, 3, 4]
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import ReasonCollapse from './ReasonCollapse.vue'
 import ReasonMark from './ReasonMark.vue'
 import {
@@ -59,12 +60,9 @@ function kindOf(key: string): ReasonKind {
 // A running step without ms counts from when it showed up – on the client only
 const now = ref(0)
 const startedAt = new Map<string, number>()
-let raf = 0
+const root = ref<HTMLElement>()
 const isRunning = (s: ReasonStep, i: number) => !!s.running || (s.ms == null && props.running && i === props.steps.length - 1)
-function tick() {
-  now.value = performance.now()
-  raf = props.steps.some(isRunning) ? requestAnimationFrame(tick) : 0
-}
+useTicker(root, () => (now.value = performance.now()), { fps: 10, active: () => props.steps.some(isRunning) })
 function track() {
   const t = performance.now()
   const live = new Set<string>()
@@ -75,7 +73,6 @@ function track() {
   })
   // A step that finished, or left, starts counting afresh if it runs again
   for (const id of startedAt.keys()) if (!live.has(id)) startedAt.delete(id)
-  if (!raf && props.steps.some(isRunning)) raf = requestAnimationFrame(tick)
 }
 
 function msOf(s: ReasonStep, i: number) {
@@ -208,11 +205,11 @@ function onKey(e: KeyboardEvent) {
 
 onMounted(track)
 watch(() => [props.steps, props.running], track, { deep: true })
-onBeforeUnmount(() => cancelAnimationFrame(raf))
 </script>
 
 <template>
   <section
+    ref="root"
     class="rsm @container relative min-w-0 overflow-hidden rounded-xl bg-(--rsm-bg) text-[13px] leading-5 tabular-nums text-(--rsm-text) shadow-(--rsm-shadow)"
     aria-label="Reasoning summary"
     @keydown="onKey"
@@ -241,7 +238,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
         />
         <span
           v-if="left > 0 || (running && !steps.length)"
-          class="min-w-0 basis-0 rounded-[2px] bg-(--rsm-track)"
+          class="rsm-rest min-w-0 basis-0 rounded-[2px] bg-(--rsm-track)"
           :style="{ flexGrow: left || 1 }"
           aria-hidden="true"
         />
@@ -497,7 +494,9 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .rsm-logo { background: var(--rsm-bg); box-shadow: var(--rsm-shadow); color: var(--rsm-strong); }
 .rsm-effort { background: var(--rsm-off); }
 
-.rsm-seg { transition: opacity 200ms ease; }
+/* Glides between the ten updates a second of the clock */
+.rsm-seg { transition: opacity 200ms ease, flex-grow 120ms linear; }
+.rsm-rest { transition: flex-grow 120ms linear; }
 .rsm-in { animation: rsm-in 360ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 /* The step being worked on: a sheen sweeping along it over a slow glow */
 .rsm-seg--live { overflow: hidden; min-width: 4px; }
@@ -533,6 +532,8 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 }
 @media (prefers-reduced-motion: reduce) {
   .rsm-in { animation: none; }
+  .rsm-seg { transition: opacity 200ms ease; }
+  .rsm-rest { transition: none; }
   .rsm-seg--live::before, .rsm-seg--live::after { display: none; }
   .rsm-shimmer { animation: none; color: var(--rsm-muted); background: none; }
 }

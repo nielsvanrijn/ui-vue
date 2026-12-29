@@ -46,6 +46,7 @@ function isTyping(el: EventTarget | null) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, useId, watch } from 'vue'
+import { vAutosize } from '../../../autosize'
 import ReviewDiff from './ReviewDiff.vue'
 import ReviewText from './ReviewText.vue'
 import { changes, FLAGS, flagsOf, plain, urgency, waited, type ReviewFlag } from './review-center'
@@ -614,6 +615,7 @@ function rowLeave(el: Element, done: () => void) {
                       <input
                         v-if="mode === 'edit'"
                         v-model="draft.fields[f.label]"
+                        v-autosize
                         :data-edit="fi === 0 || undefined"
                         class="rvc-input -mx-1.5 h-5.5 rounded-md px-1.5 [field-sizing:content] min-w-16"
                         :aria-label="f.label"
@@ -633,6 +635,7 @@ function rowLeave(el: Element, done: () => void) {
                   <textarea
                     v-if="mode === 'edit'"
                     v-model="draft.text"
+                    v-autosize
                     :data-edit="!current.fields?.length || undefined"
                     class="rvc-input rvc-area -mx-2 -my-1.5 rounded-lg px-2 py-1.5 text-[13px]/5.5 text-(--rvc-fg) [field-sizing:content] resize-none"
                     :aria-label="current.bodyLabel ?? 'Proposal'"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentMonitor, { type AgentGlyph, type AgentRunState, type AgentRunStep } from './AgentMonitor.vue'
 
 const linear = { name: 'i-simple-icons-linear', color: '#5e6ad2' }
@@ -78,7 +79,6 @@ const error = ref<string>()
 
 let plan: Beat[] = []
 let timer: ReturnType<typeof setTimeout> | undefined
-let costTimer: ReturnType<typeof setInterval> | undefined
 let index = 0
 let left = 0
 let stepStarted = 0
@@ -206,16 +206,15 @@ onMounted(() => {
     timer = setTimeout(start, 600)
   })
   if (host.value) seen.observe(host.value)
-  costTimer = setInterval(() => {
-    if (cost.value == null) return
-    if (state.value === 'running') cost.value += scenario.value.rate / 10
-    else if (state.value === 'waiting') cost.value += 0.00008
-  }, 100)
 })
+useTicker(host, () => {
+  if (cost.value == null) return
+  if (state.value === 'running') cost.value += scenario.value.rate / 10
+  else if (state.value === 'waiting') cost.value += 0.00008
+}, { fps: 10 })
 onBeforeUnmount(() => {
   seen?.disconnect()
   clearTimeout(timer)
-  clearInterval(costTimer)
 })
 </script>
 

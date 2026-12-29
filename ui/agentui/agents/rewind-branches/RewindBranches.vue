@@ -17,6 +17,7 @@ function tickStep(d: number) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import RewindMark from './RewindMark.vue'
 import { clock, HOLD, PALETTE, segmentsOf, stateAt, tokens, type PlayState, type RewindBranch, type RewindCheckpoint } from './rewind'
 
@@ -69,36 +70,17 @@ const still = computed(() => !props.autoPlay || reduced.value)
 const endState = computed<PlayState>(() => ({ k: list.value.length - 1, phase: 'done', p: 0, t: duration.value }))
 const state = computed<PlayState>(() => (still.value ? endState.value : stateAt(segs.value, elapsed.value)))
 
-let raf = 0
-let last = 0
-function frame(now: number) {
-  if (last) {
-    const next = elapsed.value + (now - last)
-    elapsed.value = next >= totalMs.value ? 0 : next
-  }
-  last = now
-  raf = requestAnimationFrame(frame)
-}
-function start() {
-  cancelAnimationFrame(raf)
-  last = 0
-  raf = requestAnimationFrame(frame)
-}
-function stop() {
-  cancelAnimationFrame(raf)
-  last = 0
-}
 function toggle() {
   if (still.value) return
   playing.value = !playing.value
-  if (playing.value) {
-    if (state.value.phase === 'done') elapsed.value = 0
-    start()
-  }
-  else stop()
+  if (playing.value && state.value.phase === 'done') elapsed.value = 0
 }
 
 const plot = ref<HTMLElement>()
+useTicker(plot, (dt) => {
+  const next = elapsed.value + dt
+  elapsed.value = next >= totalMs.value ? 0 : next
+}, { active: () => playing.value && !still.value, fps: () => (state.value.phase === 'done' ? 10 : 60) })
 const width = ref(DEFAULT_W)
 let ro: ResizeObserver | undefined
 onMounted(() => {
@@ -108,12 +90,8 @@ onMounted(() => {
     ro = new ResizeObserver(() => (width.value = plot.value?.clientWidth || DEFAULT_W))
     ro.observe(plot.value)
   }
-  if (playing.value && !still.value) start()
 })
-onBeforeUnmount(() => {
-  stop()
-  ro?.disconnect()
-})
+onBeforeUnmount(() => ro?.disconnect())
 
 /* ---------- Where things stand ---------- */
 const k = computed(() => state.value.k)

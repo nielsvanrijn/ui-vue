@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import ContextMap, { type ContextAgent, type ContextBlock, type ContextCompaction } from './ContextMap.vue'
 
 const agents: ContextAgent[] = [
@@ -36,16 +37,15 @@ const SQUEEZE = 13.75
 const CHAT2_FROM = 15.6
 const CHAT2_RATE = 1410
 
-let start = 0
-let timer: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
+const playing = ref(true)
+let t = 0
 let phase = ''
 let before: ContextBlock[] = []
 function step() {
-  const t = (performance.now() - start) / 1000
   if (t >= LOOP) {
-    start += LOOP * 1000
+    t -= LOOP
     phase = ''
-    return step()
   }
   if (t < SQUEEZE) {
     if (phase !== 'grow') {
@@ -103,17 +103,16 @@ function step() {
     view.value = 'after'
   }
 }
-onMounted(() => {
-  start = performance.now()
+onMounted(step)
+useTicker(host, (dt) => {
+  t += dt / 1000
   step()
-  timer = setInterval(step, 100)
-})
-onBeforeUnmount(() => clearInterval(timer))
-const stop = () => clearInterval(timer)
+}, { fps: 10, active: playing })
+const stop = () => (playing.value = false)
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[680px] py-[34px]" @pointerdown="stop">
+  <div ref="host" class="mx-auto w-full max-w-[680px] py-[34px]" @pointerdown="stop">
     <ContextMap v-model:view="view" :blocks="blocks" :agents="agents" :compaction="compaction" :status="status" />
   </div>
 </template>

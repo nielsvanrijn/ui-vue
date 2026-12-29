@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { useOnScreen } from '../../../motion'
 import PsychicShieldB, { type ShieldNotification } from './PsychicShieldB.vue'
 
 const MESSAGES = [
@@ -13,6 +14,9 @@ const MESSAGES = [
 const quiet = ref(false)
 const notifications = ref<ShieldNotification[]>([{ id: 0, ...MESSAGES[4]! }])
 
+const root = useTemplateRef<HTMLElement>('root')
+const onScreen = useOnScreen(root)
+
 let next = 0
 let timer: ReturnType<typeof setInterval> | undefined
 
@@ -23,14 +27,14 @@ function send() {
 
 onMounted(() => {
   timer = setInterval(() => {
-    if (quiet.value && !document.hidden) send()
+    if (quiet.value && onScreen.value) send()
   }, 2200)
 })
 onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="mx-auto flex h-96 w-full max-w-88 flex-col pt-20">
+  <div ref="root" class="mx-auto flex h-96 w-full max-w-88 flex-col pt-20">
     <PsychicShieldB v-model="quiet" until="14:30" :notifications="notifications" />
   </div>
 </template>

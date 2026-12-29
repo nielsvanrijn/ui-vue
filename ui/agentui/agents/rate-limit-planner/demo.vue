@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useTicker } from '../../../motion'
 import RateLimitPlanner, { type PlannedRun } from './RateLimitPlanner.vue'
 import { DAY, curve, normalize, sum } from './rate-limit'
 
@@ -20,33 +21,25 @@ const plan = sum(runs.value.map((r, i) => curve(normalize(r, i, 6))))
 const actual = Array.from({ length: NOW - 6 * 60 + 1 }, (_, m) => plan[m]! * (1.12 + 0.065 * Math.sin(m / 6.7 + 5.35)))
 
 // Drags Lead research back and forth through the afternoon until someone takes over
-let playing = true
-let raf = 0
-let t0 = 0
+const host = ref<HTMLElement>()
+const playing = ref(true)
+let ran = 0
 const LEG = 5300
 const HOLD = 1600
-function frame(now: number) {
-  if (!playing) return
-  if (!t0) t0 = now
-  const t = (now - t0) % (2 * (LEG + HOLD))
+useTicker(host, (dt) => {
+  ran += dt
+  const t = ran % (2 * (LEG + HOLD))
   const leg = t < LEG + HOLD ? t : t - LEG - HOLD
   const k = Math.min(1, Math.max(0, (leg - HOLD) / LEG))
   const p = t < LEG + HOLD ? k : 1 - k
   const at = Math.round((FROM + (TO - FROM) * p) / 5) * 5
   if (runs.value[1]!.at !== at) runs.value = runs.value.map(r => (r.id === 'research' ? { ...r, at: at % DAY } : r))
-  raf = requestAnimationFrame(frame)
-}
-function stop() {
-  playing = false
-  cancelAnimationFrame(raf)
-}
-
-onMounted(() => (raf = requestAnimationFrame(frame)))
-onBeforeUnmount(stop)
+}, { active: playing })
+const stop = () => (playing.value = false)
 </script>
 
 <template>
-  <div class="w-full max-w-[760px]" @pointerenter="stop" @pointerdown="stop" @focusin="stop" @keydown="stop">
+  <div ref="host" class="w-full max-w-[760px]" @pointerenter="stop" @pointerdown="stop" @focusin="stop" @keydown="stop">
     <RateLimitPlanner
       v-model:runs="runs"
       v-model:selected="selected"

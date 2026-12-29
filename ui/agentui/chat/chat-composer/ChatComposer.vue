@@ -55,6 +55,7 @@ interface Row {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { vAutosize } from '../../../autosize'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 
 export interface ChatComposerProps {
@@ -124,13 +125,6 @@ const canSend = computed(() => text.value.trim().length > 0)
 
 // Message field
 const field = ref<HTMLTextAreaElement>()
-function grow() {
-  const el = field.value
-  if (!el) return
-  el.style.height = 'auto'
-  el.style.height = `${Math.min(el.scrollHeight, 200)}px`
-}
-watch(text, () => nextTick(grow))
 function send() {
   if (!canSend.value || recording.value || props.busy) return
   emit('send', text.value.trim(), { model: model.value })
@@ -446,6 +440,7 @@ const origin = computed(() => {
           <textarea
             ref="field"
             v-model="text"
+            v-autosize
             rows="2"
             class="chc-field block max-h-[200px] min-h-10 w-full resize-none bg-transparent outline-none"
             :class="recording && 'invisible'"

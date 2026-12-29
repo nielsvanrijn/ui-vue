@@ -23,6 +23,7 @@ const INKS: CoverInk[] = [
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
 
 const props = withDefaults(defineProps<{
@@ -126,6 +127,7 @@ function dry() {
   const area = paper.value?.getBoundingClientRect()
   const from = wet?.getBoundingClientRect()
   if (!wet?.width || !to || !area || !from) {
+    drops.value = []
     cover.value = 'wash'
     return
   }
@@ -151,6 +153,14 @@ async function edit() {
   await nextTick()
   titleField.value?.focus({ preventScroll: true })
 }
+
+// Out of sight the ink is gone at once, so the cover dries as it lies
+const onScreen = useOnScreen(paper)
+watch(onScreen, (on) => {
+  if (on || cover.value !== 'wet') return
+  halt()
+  dry()
+})
 
 watch(published, (on) => {
   if (on) return pour()

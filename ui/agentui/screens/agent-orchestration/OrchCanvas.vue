@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import AoChip from './AoChip.vue'
@@ -306,14 +307,11 @@ function setFlow(id: string, part: 'path' | 'line' | 'grad', el: unknown) {
 }
 const SEG = 46
 const PERIOD = 1700
-let raf = 0
 let clockT = 0
-let last = 0
 let reduced = false
-function frame(t: number) {
-  raf = requestAnimationFrame(frame)
-  if (props.flowing) clockT += Math.min(64, t - (last || t))
-  last = t
+const animated = ref(false)
+useTicker(vp, (dt) => {
+  if (props.flowing) clockT += Math.min(64, dt)
   let i = 0
   for (const [, f] of flowEls.value) {
     if (!f.path || !f.line || !f.grad) continue
@@ -331,7 +329,7 @@ function frame(t: number) {
     f.grad.setAttribute('y2', String(pb.y + 0.01))
     f.line.setAttribute('stroke-dasharray', `0 ${a} ${Math.max(0, b - a)} ${L + SEG}`)
   }
-}
+}, { active: animated })
 
 let ro: ResizeObserver | undefined
 let placed = false
@@ -349,12 +347,11 @@ onMounted(() => {
     }
   })
   ro.observe(el)
-  if (!reduced) raf = requestAnimationFrame(frame)
+  animated.value = !reduced
 })
 onBeforeUnmount(() => {
   vp.value?.removeEventListener('wheel', onWheel)
   ro?.disconnect()
-  cancelAnimationFrame(raf)
   clearTimeout(glideTimer)
 })
 // A new tree (another run, loading → data) opens at its start view

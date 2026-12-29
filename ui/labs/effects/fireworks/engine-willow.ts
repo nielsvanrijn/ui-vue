@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
@@ -220,6 +221,7 @@ export function useWillowFireworks(
   let laidOut = 0
   let zoom = 1
   let raf = 0
+  let sight: (() => void) | undefined
   let last = 0
 
   function sizeCanvas(cv: HTMLCanvasElement) {
@@ -514,6 +516,8 @@ export function useWillowFireworks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
     threads = []
     rockets = []
     flashes = []
@@ -598,6 +602,8 @@ export function useWillowFireworks(
       if (reduced) flashes.push({ x: tx, y: ty, radius: Math.min(radius * 1.7, ty), age: 0, life: 0.8, soft: true, paint })
       else launch(x, oy, tx, ty, { radius, count: Math.round(58 * (0.4 + 0.6 * intensity)) }, paint, 0)
     }
+    // Out of view it ends at once
+    sight ??= watchOnScreen(cv, on => on || stop())
     start()
   }
 

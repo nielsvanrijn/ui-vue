@@ -324,6 +324,7 @@ function select(a: TreeAgent, e?: KeyboardEvent) {
             <path
               class="agt-link"
               :class="fresh.has(l.id) && 'agt-draw'"
+              :d="l.d"
               :style="{ d: `path('${l.d}')`, animationDelay: `${(fresh.get(l.id) ?? 0) * 110}ms` }"
               pathLength="1"
             />

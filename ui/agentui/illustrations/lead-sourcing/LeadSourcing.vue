@@ -13,7 +13,8 @@ const GMAIL = ['M44.2255 5.76727H56.4051V41.0239C56.4051 43.148 54.683 44.8701 5
 </script>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface LeadSourcingProps {
   /** Accessible description of the scene */
@@ -36,11 +37,15 @@ onMounted(() => {
   media.addEventListener('change', onMedia)
 })
 onBeforeUnmount(() => media?.removeEventListener('change', onMedia))
+
+const art = ref<SVGSVGElement>()
+const onScreen = useOnScreen(art)
+watch(onScreen, on => (on ? art.value?.unpauseAnimations() : art.value?.pauseAnimations()))
 </script>
 
 <template>
   <div class="lds" role="img" :aria-label="label">
-    <svg class="lds-art" viewBox="0 0 320 240" aria-hidden="true">
+    <svg ref="art" class="lds-art" viewBox="0 0 320 240" aria-hidden="true">
       <defs>
         <!-- Drop shadow plus a thin light-grey inner edge at the bottom of each tile -->
         <filter :id="`${id}-tile`" x="-30%" y="-30%" width="160%" height="160%">

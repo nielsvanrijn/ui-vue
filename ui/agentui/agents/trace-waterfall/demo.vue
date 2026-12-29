@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import TraceWaterfall from './TraceWaterfall.vue'
 import type { TraceSpan } from './trace'
 
@@ -115,33 +116,27 @@ function direct(time: number) {
   if (open !== openId.value) openId.value = open
 }
 
-let raf = 0
-let begin = 0
-function frame(now: number) {
-  raf = requestAnimationFrame(frame)
-  const elapsed = Math.max(0, now - begin) * SPEED
+const host = ref<HTMLElement>()
+let elapsed = 0
+useTicker(host, (dt) => {
+  elapsed += dt * SPEED
   if (elapsed <= run.end + HOLD * SPEED) {
     t.value = Math.min(run.end, elapsed)
     direct(t.value)
   }
   else {
-    begin = now
+    elapsed = 0
     cycle.value++
     collapsed.value = []
     openId.value = null
     t.value = 0
   }
-}
-onMounted(() => {
-  begin = performance.now()
-  raf = requestAnimationFrame(frame)
-})
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+}, { fps: 10 })
 </script>
 
 <template>
   <!-- Room for the tallest state, so the stage keeps its height while the trace grows -->
-  <div class="mx-auto min-h-[654px] w-full max-w-[756px] py-6" @pointerdown="scripted = false" @keydown="scripted = false">
+  <div ref="host" class="mx-auto min-h-[654px] w-full max-w-[756px] py-6" @pointerdown="scripted = false" @keydown="scripted = false">
     <TraceWaterfall v-model:collapsed="collapsed" v-model:open-id="openId" :root="root" :now="t">
       <template #icon="{ span, size }">
         <UIcon v-if="span.icon && ICONS[span.icon]" :name="ICONS[span.icon]!.name" :style="{ width: `${size}px`, height: `${size}px`, color: ICONS[span.icon]!.color, '--icon-stroke': ICONS[span.icon]!.stroke }" />

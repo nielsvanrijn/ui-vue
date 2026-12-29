@@ -19,6 +19,7 @@ const easeOut = (x: number) => 1 - (1 - x) ** 3
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { SAMPLE_MS, fmtMs, partColor, shares } from './voice-session'
 
 const props = defineProps<{
@@ -41,9 +42,9 @@ const width = ref(0)
 // Sample history: absolute index = base + position
 let samples: Sample[] = []
 let base = 0
+// The lanes' own time in ms: it stands still while paused, ended or out of view
+let time = 0
 let lastT = 0
-let frozenAt: number | null = null
-let pausedAt: number | null = null
 const count = () => base + samples.length
 
 const pauses = reactive<Pause[]>([])
@@ -64,18 +65,10 @@ function trim() {
 }
 
 // Samples follow the clock, so a busy main thread doesn't slow the lanes down
-function tick() {
-  const now = performance.now()
-  if (props.paused || props.status === 'ended') {
-    pausedAt ??= now
-    return
-  }
-  if (pausedAt != null) {
-    lastT += now - pausedAt
-    pausedAt = null
-  }
-  if (now - lastT > SAMPLE_MS * 8) lastT = now - SAMPLE_MS
-  while (now - lastT >= SAMPLE_MS) {
+function tick(dt: number) {
+  time += dt
+  if (time - lastT > SAMPLE_MS * 8) lastT = time - SAMPLE_MS
+  while (time - lastT >= SAMPLE_MS) {
     lastT += SAMPLE_MS
     samples.push({
       p: props.levels?.person ?? 0,
@@ -85,10 +78,16 @@ function tick() {
     })
   }
   trim()
+  draw()
 }
+
+const still = computed(() => props.paused || props.status === 'ended')
+const onScreen = useTicker(wrap, tick, { active: () => !still.value, fps: () => (props.reduced ? 12 : 60) })
 
 watch(() => props.status, (s, prev) => {
   if (s === 'thinking' && prev !== 'thinking') {
+    // Out of view the lanes stand still, so there is no pause to mark
+    if (!onScreen.value) return
     // The pause starts where the person last made a sound
     let start = count()
     for (let i = samples.length - 1; i >= Math.max(0, samples.length - 30); i--) {
@@ -150,8 +149,6 @@ function draw() {
   const cv = canvas.value
   const ctx = cv?.getContext('2d')
   if (!cv || !ctx || !width.value) return
-  const now = props.paused || props.status === 'ended' ? (frozenAt ??= performance.now()) : performance.now()
-  if (!props.paused && props.status !== 'ended') frozenAt = null
   const W = width.value
   const dpr = window.devicePixelRatio || 1
   if (cv.width !== Math.round(W * dpr)) {
@@ -161,7 +158,7 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, W, HEIGHT)
 
-  const frac = props.reduced ? 0 : Math.min(1, Math.max(0, (now - lastT) / SAMPLE_MS))
+  const frac = props.reduced ? 0 : Math.min(1, Math.max(0, (time - lastT) / SAMPLE_MS))
   const n = count()
   const xOf = (k: number) => W - BAR - (n - 1 - k) * PITCH - frac * PITCH
 
@@ -169,7 +166,7 @@ function draw() {
     const s = samples[i]!
     const x = xOf(base + i)
     if (x < -PITCH) continue
-    const grow = props.reduced ? 1 : easeOut(Math.min(1, (now - s.t) / GROW_MS))
+    const grow = props.reduced ? 1 : easeOut(Math.min(1, (time - s.t) / GROW_MS))
     for (const [lv, y, color, a0, a1] of [[s.p, PERSON_Y, colors.person, 0.3, 0.5], [s.a, AGENT_Y, colors.agent, 0.3, 0.52]] as const) {
       if (lv >= QUIET) {
         const h = Math.max(2, Math.min(1, lv) * MAX_H * grow)
@@ -184,7 +181,7 @@ function draw() {
         // A breath inside speech shows as a dot in the speaker's colour
         ctx.fillStyle = thinking || lv > 0 ? color : colors.dots
         ctx.globalAlpha = thinking
-          ? (props.reduced ? 0.7 : 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(x / 9 - now / 130)))
+          ? (props.reduced ? 0.7 : 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(x / 9 - time / 130)))
           : lv > 0 ? 0.45 : 1
         ctx.fillRect(x + 0.25, y - 1, 1.5, 2)
       }
@@ -210,19 +207,18 @@ function draw() {
   }
 }
 
-let interval: ReturnType<typeof setInterval> | undefined
-let colorTimer: ReturnType<typeof setInterval> | undefined
-let raf = 0
 let ro: ResizeObserver | undefined
-function loop() {
+let mo: MutationObserver | undefined
+function onTheme() {
+  readColors()
   draw()
-  raf = requestAnimationFrame(loop)
 }
+// Standing still, it only draws what changes
+watch([still, width, () => props.reduced], draw, { flush: 'post' })
 onMounted(() => {
   if (props.initialLevels?.length) {
-    samples = props.initialLevels.map(l => ({ p: l.person ?? 0, a: l.agent ?? 0, t: 0, think: false }))
+    samples = props.initialLevels.map(l => ({ p: l.person ?? 0, a: l.agent ?? 0, t: -GROW_MS, think: false }))
   }
-  lastT = performance.now()
   ro = new ResizeObserver(() => {
     width.value = wrap.value?.clientWidth ?? 0
     trim()
@@ -230,15 +226,14 @@ onMounted(() => {
   if (wrap.value) ro.observe(wrap.value)
   width.value = wrap.value?.clientWidth ?? 0
   readColors()
-  colorTimer = setInterval(readColors, 400)
-  interval = setInterval(tick, 30)
-  raf = requestAnimationFrame(loop)
+  mo = new MutationObserver(onTheme)
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] })
+  const card = wrap.value?.closest('.vsn')
+  if (card) mo.observe(card, { attributes: true, attributeFilter: ['class', 'style'] })
 })
 onBeforeUnmount(() => {
-  clearInterval(interval)
-  clearInterval(colorTimer)
-  cancelAnimationFrame(raf)
   ro?.disconnect()
+  mo?.disconnect()
 })
 </script>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { formatDuration, KIND_ICON, KIND_LABEL, queueOrder, type QueueJob, type QueueRateLimit, type QueueWorker } from './queue'
 
 export interface AgentQueueProps {
@@ -54,15 +55,11 @@ const jobEls = new Map<string, HTMLElement>()
 // Own clock only when none is passed; it starts on mount so server and client agree on the first render
 const ownNow = ref(0)
 const clock = computed(() => props.now ?? ownNow.value)
-let tick: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  if (props.now !== undefined) return
-  ownNow.value = Date.now()
-  tick = setInterval(() => {
-    if (props.jobs.some(j => j.status === 'running' || j.status === 'queued')) ownNow.value = Date.now()
-  }, 250)
+onMounted(() => (ownNow.value = Date.now()))
+useTicker(root, () => (ownNow.value = Date.now()), {
+  fps: 4,
+  active: () => props.now === undefined && props.jobs.some(j => j.status === 'running' || j.status === 'queued'),
 })
-onBeforeUnmount(() => clearInterval(tick))
 
 const queued = computed(() => props.jobs.filter(j => j.status === 'queued').sort(queueOrder))
 const runningByWorker = computed(() => {

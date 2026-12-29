@@ -23,6 +23,7 @@ const STEP_MS = 2600
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import AgentBoard from '../../agents/agent-board/AgentBoard.vue'
 import AgentMark from '../../agents/agent-board/AgentMark.vue'
@@ -103,9 +104,10 @@ function tick() {
   const p = projectList.value.find(x => x.id === s.project)
   announce.value = `${a?.name ?? s.agent}: ${s.text} in ${p?.name ?? s.project}`
 }
+const onScreen = useOnScreen(() => root.value)
 function startLive() {
   clearInterval(timer)
-  if (props.live && !props.updates && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(tick, STEP_MS)
+  if (props.live && !props.updates && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => onScreen.value && tick(), STEP_MS)
 }
 onMounted(() => {
   startLive()
@@ -444,9 +446,9 @@ onBeforeUnmount(() => shellRo?.disconnect())
   pointer-events: none;
   background: linear-gradient(var(--as-main), transparent);
   opacity: 0;
-  animation: ahq-head-fade linear both;
-  animation-timeline: --ahq-scroll;
-  animation-range: 0 24px;
+}
+@supports (animation-timeline: scroll()) {
+  .ahq-head::after { animation: ahq-head-fade linear both; animation-timeline: --ahq-scroll; animation-range: 0 24px; }
 }
 @keyframes ahq-head-fade { from { opacity: 0; } to { opacity: 1; } }
 .as-root[data-narrow] .ahq-head { padding-left: calc(20px + var(--as-lead, 0px)); }

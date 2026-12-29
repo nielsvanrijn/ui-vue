@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentLanes, { type LaneAgent, type LaneTask } from './AgentLanes.vue'
 
 const MIN = 60_000
@@ -65,13 +66,13 @@ function script(t0: number, m: number): LaneTask[] {
 const t0 = ref(Date.now())
 const now = ref(t0.value)
 const tasks = ref<LaneTask[]>(script(t0.value, 0))
-let raf = 0
-let began = 0
+const host = ref<HTMLElement>()
+let ran = 0
 let phase = -1
 
-function frame(ts: number) {
-  if (!began) began = ts
-  const m = (((ts - began) * SPEED) % LOOP) / MIN
+useTicker(host, (dt) => {
+  ran = (ran + dt * SPEED) % LOOP
+  const m = ran / MIN
   if (m < 0.05 && phase > 0) phase = -1
   now.value = t0.value + m * MIN
   const p = m < 4 ? 0 : m < 9 ? 1 : m < 13 ? 2 : 3
@@ -79,15 +80,12 @@ function frame(ts: number) {
     phase = p
     tasks.value = script(t0.value, m)
   }
-  raf = requestAnimationFrame(frame)
-}
-onMounted(() => (raf = requestAnimationFrame(frame)))
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+}, { fps: 30 })
 </script>
 
 <template>
   <!-- Shown slightly enlarged, like the original preview -->
-  <div class="mx-auto max-w-[724px]" style="zoom: 1.05">
+  <div ref="host" class="mx-auto max-w-[724px]" style="zoom: 1.05">
     <AgentLanes :agents="agents" :tasks="tasks" :now="now" @open="() => {}" />
   </div>
 </template>

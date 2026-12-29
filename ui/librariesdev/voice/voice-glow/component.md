@@ -74,7 +74,8 @@ CSS variables on the wrapper: `--voice-stroke-opacity`, `--voice-inner-opacity`,
 - Animations inside the slot whose name contains `fade-out` no longer switch the glow off.
 - The generated stylesheet sits inside the wrapper, so the component has one root element.
 - The Pro looks (mosaic, dots, lines) and the Pro processing state are not included; their public hooks (`look` objects, `motion`, the surface props) are.
-- The engine files are the original's, with only type assertions (`!`) added; `types.ts` lost its React types.
+- `audio.ts` resumes the `AudioContext` from every state but `running`; the original only from `suspended`, and iOS also has `interrupted`, after a call or a locked screen.
+- The other engine files are the original's, with only type assertions (`!`) added; `types.ts` lost its React types.
 
 ## Limits
 

@@ -29,7 +29,8 @@ const saved = ref(['cima-bianca'])
 const hikes = ref<LoggedHike[]>([...logged])
 const fresh = ref<string>()
 
-const { trail, part, reached, paused, minutes, elevation, atTop, start, pause, stop } = useHike()
+const root = useTemplateRef<HTMLElement>('root')
+const { trail, part, reached, paused, minutes, elevation, atTop, start, pause, stop } = useHike(root)
 
 /** The clock runs on after a hike, also when that is saved */
 const passed = ref(0)
@@ -92,7 +93,6 @@ watch(stage, (to) => {
 })
 
 // Two phones side by side; a narrow screen only has room for the app itself
-const root = useTemplateRef<HTMLElement>('root')
 const size = ref({ w: 1440, h: 848 })
 const scale = computed(() => Math.min(1.1, size.value.h / 888, size.value.w / 442))
 const wide = computed(() => size.value.w > 860 * scale.value)

@@ -27,6 +27,7 @@ const cents = (n: number) => Math.round(n * 100) / 100
 
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, useId, watch } from 'vue'
+import { vAutosize } from '../../../autosize'
 
 const props = withDefaults(defineProps<{
   seller?: InvoiceParty
@@ -323,6 +324,7 @@ function edit() {
                 <label class="ivc-amount" :data-disabled="issued || !picked[r.id] || undefined">
                   <span class="text-(--ivc-muted)">{{ symbol }}</span>
                   <input
+                    v-autosize
                     :value="draftOf(r.id)"
                     inputmode="decimal"
                     :aria-label="`Credit amount for ${r.name}, up to ${money(r.total)}`"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import AppShell from '../../../agentui/screens/app-shell/AppShell.vue'
 import type { ShellGroup, ShellNavItem } from '../../../agentui/screens/app-shell/shell'
 import Button from '../../../agentui/buttons/button/Button.vue'
@@ -19,7 +19,8 @@ const props = withDefaults(defineProps<{
 
 const HOME = 'Operations'
 const page = ref(HOME)
-const ops = useOps(props.scenario)
+const shell = useTemplateRef<InstanceType<typeof AppShell>>('shell')
+const ops = useOps(props.scenario, () => shell.value?.$el)
 const { now, live, spent, release, approvals, agents, rate, usual, samples, log } = ops
 
 const nav = computed<ShellNavItem[]>(() => [
@@ -49,6 +50,8 @@ const series = computed(() => [
 ])
 const CHART = 212
 const PEAK = 75
+// Constant, so the chart does not start over on every render
+const TICKS = [0, 25, 50, PEAK]
 const perHour = (n: number) => `${money(n)} / hour`
 const factor = computed(() => rate.value / usual)
 const high = computed(() => factor.value > 1.25)
@@ -124,6 +127,7 @@ function rollback() {
 
 <template>
   <AppShell
+    ref="shell"
     :active="page"
     :workspace="workspace"
     :nav="nav"
@@ -189,7 +193,7 @@ function rollback() {
                 :series="series"
                 variant="area"
                 :height="CHART"
-                :ticks="[0, 25, 50, PEAK]"
+                :ticks="TICKS"
                 :format="perHour"
                 :axis-format="n => `$${n}`"
                 label="Spend per hour over the last two minutes, all agents against the usual"

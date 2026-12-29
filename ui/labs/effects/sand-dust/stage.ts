@@ -1,4 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
+import { shade } from '../shades'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface SandOptions {
@@ -59,6 +61,8 @@ export interface Frame {
   canvas: HTMLCanvasElement
   dt: number
   time: number
+  /** A step on the way to this frame's picture: moves everything, draws nothing */
+  blind: boolean
   w: number
   h: number
   dpr: number
@@ -81,6 +85,8 @@ export interface Engine {
   gust: (body: Body, act: Act) => void
   /** Steps and draws one frame and says whether anything is still alive */
   draw: (f: Frame, pour?: Pour) => boolean
+  /** Brings every element to the end of its way at once; a pile stays */
+  finish: () => void
   clear: () => void
 }
 
@@ -88,6 +94,9 @@ export const SAND = '#d6b47a'
 /** Px the pour falls by default */
 export const FALL = 74
 export const TAU = Math.PI * 2
+/** Longest step in seconds the sand stays steady at, and how many a slow frame may take */
+const STEP = 0.034
+const STEPS = 3
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
 export const clamp01 = (x: number) => x < 0 ? 0 : x > 1 ? 1 : x
@@ -129,6 +138,7 @@ export function distance(b: { w: number, h: number, r: number }, x: number, y: n
 function resolve(host: Element, css: string): Rgb | undefined {
   const probe = document.createElement('span')
   probe.style.color = css
+  if (!probe.style.color) return undefined
   probe.style.display = 'none'
   host.appendChild(probe)
   const computed = getComputedStyle(probe).color
@@ -145,7 +155,8 @@ function mixInk(host: Element, css?: string): Ink {
   const bg = resolve(host, 'var(--ui-bg)')
   const dark = bg ? 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b < 128 : matchMedia('(prefers-color-scheme: dark)').matches
   const base = resolve(host, css ?? SAND) ?? { r: 214, g: 180, b: 122 }
-  const sand = dark ? base : resolve(host, `oklch(from rgb(${base.r} ${base.g} ${base.b}) calc(l * 0.88) calc(c * 1.2) calc(h - 5))`) ?? base
+  const [r, g, b] = shade([base.r, base.g, base.b], l => l * 0.88, c => c * 1.2, -5)
+  const sand = dark ? base : { r, g, b }
   return { dark, sand, page: bg ?? (dark ? { r: 10, g: 10, b: 10 } : { r: 255, g: 255, b: 255 }), own: !css }
 }
 
@@ -349,6 +360,8 @@ export function useSandStage(
   let last = 0
   let time = 0
   let zoom = 1
+  let seen = true
+  let sight: (() => void) | undefined
   const clips = createClips()
   let themes: MutationObserver | undefined
 
@@ -383,26 +396,33 @@ export function useSandStage(
     raf = 0
     const cv = canvas.value
     if (!cv) return stop()
-    const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000))
+    const passed = Math.min(STEP * STEPS, Math.max(0.001, (now - last) / 1000))
     last = now
-    time += dt
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
     const dpr = densityOf(zoom, 2)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
+    // Nothing to draw on while a parent is hidden
+    if (!cw || !ch) return void (raf = requestAnimationFrame(tick))
     if (cv.width !== cw || cv.height !== ch) {
       cv.width = cw
       cv.height = ch
     }
     for (const b of bodies.values()) measure(b, host)
-    if (pour) {
-      pour.level += (pour.goal - pour.level) * (1 - Math.exp(-dt * 5))
-      if (Math.abs(pour.goal - pour.level) < 0.004) pour.level = pour.goal
-    }
+    const steps = Math.ceil(passed / STEP)
+    const dt = passed / steps
+    const view = viewOf(cv, host)
     let alive = false
     try {
-      alive = engine.draw({ canvas: cv, dt, time, w: host.width, h: host.height, dpr, view: viewOf(cv, host) }, pour)
+      for (let i = 1; i <= steps; i++) {
+        time += dt
+        if (pour) {
+          pour.level += (pour.goal - pour.level) * (1 - Math.exp(-dt * 5))
+          if (Math.abs(pour.goal - pour.level) < 0.004) pour.level = pour.goal
+        }
+        alive = engine.draw({ canvas: cv, dt, time, blind: i < steps, w: host.width, h: host.height, dpr, view }, pour)
+      }
     }
     catch {
       // Whatever goes wrong with the drawing, elements end up hidden or whole
@@ -426,16 +446,39 @@ export function useSandStage(
       })
       themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] })
     }
+    if (canvas.value) sight ??= watchOnScreen(canvas.value, look)
+    if (!seen) return leave()
     if (!raf) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
     }
   }
 
+  function look(on: boolean) {
+    seen = on
+    if (on) run()
+    else leave()
+  }
+
+  /** Out of view elements are gone or whole at once; a pour waits and goes on later */
+  function leave() {
+    engine.finish()
+    if (!pour?.goal) {
+      pour = undefined
+      return rest()
+    }
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+    if (canvas.value) canvas.value.width = canvas.value.height = 0
+  }
+
   /** Lets go of the canvas and the loop; elements that dissolved stay hidden */
   function rest() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
+    seen = true
     themes?.disconnect()
     themes = undefined
     engine.clear()
@@ -534,6 +577,7 @@ export function useSandStage(
     still = undefined
     if (!cv || !el || level <= 0) {
       if (pour) pour.goal = 0
+      if (!seen) leave()
       return
     }
     const color = opts.color ?? toValue(options).color

@@ -36,6 +36,7 @@ function clock(ms: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface AgentInboxProps {
   tasks: AgentTask[]
@@ -185,11 +186,10 @@ watch([placed, currentView], async () => {
   })
 }, { flush: 'pre' })
 
-let tick: ReturnType<typeof setInterval> | undefined
+useTicker(root, () => (now.value = Date.now()), { fps: 4 })
 let ro: ResizeObserver | undefined
 onMounted(() => {
   now.value = Date.now()
-  tick = setInterval(() => (now.value = Date.now()), 250)
   reduced.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (root.value && typeof ResizeObserver !== 'undefined') {
     ro = new ResizeObserver(([e]) => {
@@ -199,7 +199,6 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
-  clearInterval(tick)
   ro?.disconnect()
   moveTimers.forEach(clearTimeout)
 })

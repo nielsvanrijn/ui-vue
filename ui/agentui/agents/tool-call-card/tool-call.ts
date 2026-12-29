@@ -1,4 +1,5 @@
-import { onMounted, onScopeDispose, ref, toValue, watch, type InjectionKey, type MaybeRefOrGetter } from 'vue'
+import { onMounted, ref, toValue, watch, type InjectionKey, type MaybeRefOrGetter } from 'vue'
+import { useTicker } from '../../../motion'
 
 export type ToolCallStatus = 'running' | 'success' | 'error'
 
@@ -12,23 +13,20 @@ export const toolCallGroupKey: InjectionKey<{
 
 /**
  * Live ms while running, the final value after. accumulate = add up several running stretches.
- * Starts on mount, so nothing ticks during SSR.
+ * Starts on mount, so nothing ticks during SSR, and rests while `target` is out of view.
  */
-export function useStopwatch(running: MaybeRefOrGetter<boolean>, startedAt: MaybeRefOrGetter<number | undefined>, accumulate: boolean) {
+export function useStopwatch(target: MaybeRefOrGetter<HTMLElement | undefined>, running: MaybeRefOrGetter<boolean>, startedAt: MaybeRefOrGetter<number | undefined>, accumulate: boolean) {
   const ms = ref<number | null>(null)
   let start: number | null = null
   let base = 0
-  let timer: ReturnType<typeof setInterval> | undefined
-  const stop = () => {
-    clearInterval(timer)
-    timer = undefined
+  const tick = () => {
+    if (start !== null) ms.value = base + Date.now() - start
   }
 
   onMounted(() => {
     watch(
       [() => toValue(running), () => toValue(startedAt)],
       ([isRunning, since]) => {
-        stop()
         if (!isRunning) {
           if (start !== null) {
             base += Date.now() - start
@@ -39,14 +37,12 @@ export function useStopwatch(running: MaybeRefOrGetter<boolean>, startedAt: Mayb
         }
         if (!accumulate) base = 0
         start = since ?? Date.now()
-        const tick = () => (ms.value = base + Date.now() - (start ?? Date.now()))
         tick()
-        timer = setInterval(tick, 100)
       },
       { immediate: true },
     )
   })
-  onScopeDispose(stop)
+  useTicker(target, tick, { fps: 10, active: running })
   return ms
 }
 

@@ -30,6 +30,7 @@ const STATUS_LABEL = { working: 'Working', idle: 'Idle', paused: 'Paused' } as c
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea, type WorkAreaTab } from '../app-shell/shell'
@@ -153,7 +154,9 @@ function create(n: NewAgent) {
 const STEP_MS = 2600
 let stepTimer: ReturnType<typeof setInterval> | undefined
 let turn = 0
+const onScreen = useOnScreen(scopesEl)
 function nextStep() {
+  if (!onScreen.value) return
   const live = list.value.filter(a => a.status === 'working' && (a.steps?.length ?? 0) > 1)
   const a = live[turn++ % Math.max(1, live.length)]
   if (!a) return

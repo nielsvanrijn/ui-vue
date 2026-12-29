@@ -20,6 +20,7 @@ const SKELETON_ROWS = [[90, 0, 39], [140, 39, 92], [110, 78, 64], [100, 117, 43]
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import { useWorkArea, type ShellUser, type WorkAreaTab } from '../app-shell/shell'
 import AgentMark from '../../agents/handoff-swimlanes/AgentMark.vue'
@@ -58,7 +59,6 @@ const emit = defineEmits<{
 const ready = ref(false)
 const live = ref(true)
 const clockNow = ref(0)
-let timer: ReturnType<typeof setInterval> | undefined
 let sample: ReturnType<typeof createSample> | undefined
 const sampleRuns = ref<AexRun[]>([])
 const isSample = computed(() => !props.runs)
@@ -77,9 +77,9 @@ onMounted(() => {
   sample = createSample(mountedAt - SAMPLE_OFFSET * 1000)
   tick()
   ready.value = true
-  timer = setInterval(() => live.value && tick(), TICK_MS)
 })
-onBeforeUnmount(() => clearInterval(timer))
+const scroller = useTemplateRef<HTMLElement>('scroller')
+useTicker(scroller, tick, { fps: 1000 / TICK_MS, active: () => ready.value && live.value })
 
 const now = computed(() => props.now ?? clockNow.value)
 const agents = computed(() => props.agents ?? SAMPLE_AGENTS)
@@ -188,7 +188,6 @@ function bar(r: AexRun): Bar {
 const nowX = computed(() => NOW_AT * trackW.value)
 
 // --- Rows, virtualised past VIRTUAL_FROM
-const scroller = useTemplateRef<HTMLElement>('scroller')
 const listEl = useTemplateRef<HTMLElement>('listEl')
 const scrollTop = ref(0)
 const viewH = ref(900)

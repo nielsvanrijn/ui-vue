@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
@@ -135,6 +136,7 @@ export function useFireworks(
   let blooms: Bloom[] = []
   let dark = true
   let raf = 0
+  let sight: (() => void) | undefined
   let last = 0
   let zoom = 1
   let dpr = 1
@@ -366,6 +368,8 @@ export function useFireworks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
     particles = []
     blooms = []
     fade.reset()
@@ -445,6 +449,8 @@ export function useFireworks(
       else launch(x, y, tx, ty, { shape: 'peony', radius, count: Math.round(44 * intensity) + 6, paint, crackle: true }, 0)
     }
     active.value = true
+    // Out of view it ends at once
+    sight ??= watchOnScreen(cv, on => on || stop())
     if (!raf) {
       last = performance.now()
       raf = requestAnimationFrame(tick)

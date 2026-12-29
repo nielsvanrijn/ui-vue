@@ -5,6 +5,7 @@ const STILL = 60
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import RunAvatar from './RunAvatar.vue'
 import { formatRunTime, plural, runIcon, type AgentRun, type RunAgent, type RunStat, type RunState } from './run'
 
@@ -69,17 +70,16 @@ const still = new Set(everyone.value.length > STILL ? props.runs.flatMap(r => [r
 /* ---------- Clock ---------- */
 
 const now = ref<number>()
-let clock: ReturnType<typeof setInterval> | undefined
+const root = ref<HTMLElement>()
 const elapsed = computed(() => {
   if (props.startedAt == null) return 0
   const end = props.endedAt != null ? +props.endedAt : now.value ?? +props.startedAt
   return end - +props.startedAt
 })
 function wind() {
-  clearInterval(clock)
   now.value = Date.now()
-  if (running.value && props.startedAt != null && props.endedAt == null) clock = setInterval(() => (now.value = Date.now()), 100)
 }
+useTicker(root, wind, { fps: 10, active: () => running.value && props.startedAt != null && props.endedAt == null })
 
 /* ---------- Following the newest work ---------- */
 
@@ -178,7 +178,6 @@ watch(() => props.runs.length, async (n, before) => {
   follow()
 })
 onBeforeUnmount(() => {
-  clearInterval(clock)
   halt()
   sizes?.disconnect()
 })
@@ -188,7 +187,7 @@ const hasButton = computed(() => !!(over.value ? props.onRestart : props.onStop)
 </script>
 
 <template>
-  <section class="mar" :aria-labelledby="`${uid}-title`">
+  <section ref="root" class="mar" :aria-labelledby="`${uid}-title`">
     <header class="mar-head">
       <span class="mar-headline">
         <h3 :id="`${uid}-title`" class="mar-title" dir="auto" :title="title">{{ title }}</h3>

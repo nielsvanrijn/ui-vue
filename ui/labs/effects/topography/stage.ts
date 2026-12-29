@@ -76,7 +76,7 @@ const MAX_PIXELS = 7_000_000
 
 let shared: View | undefined
 function sharedView() {
-  if (!shared || (!shared.ok && !shared.users)) shared = new View()
+  if (!shared || (!shared.ok && !shared.users) || shared.lost) shared = new View()
   return shared
 }
 
@@ -176,6 +176,10 @@ export function useTopographyStage(
     }
     const f: Frame = { ctx, land: map, ink, dt, dpr, levels, width: Math.max(0.25, o.lineWidth ?? 1.25), speed, reduced }
     const moving = engine.advance?.(f)
+    if (view?.lost) {
+      view.leave()
+      view = undefined
+    }
     if (!view) {
       view = sharedView()
       view.users++

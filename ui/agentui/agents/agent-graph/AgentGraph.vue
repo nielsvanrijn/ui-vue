@@ -15,6 +15,7 @@ const easeInOutSine = (p: number) => (1 - Math.cos(Math.PI * p)) / 2
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { dollars, initials, place, route, type GraphCall, type GraphNode, type Placed, type Point } from './graph'
 
 export interface AgentGraphProps {
@@ -72,7 +73,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect()
   clearInterval(tick)
-  cancelAnimationFrame(frame)
   cancelAnimationFrame(glideFrame)
 })
 
@@ -200,11 +200,12 @@ type Pulse = { id: string, key: string, back: boolean, lands: string, tone: Tone
 type Ripple = { id: string, x: number, y: number, size: number, tone: Tone, start: number, r: number, op: number }
 const pulses = shallowRef<Pulse[]>([])
 const ripples = shallowRef<Ripple[]>([])
-let frame = 0
 let seq = 0
+const onScreen = useTicker(box, (_, now) => step(now), { active: () => pulses.value.length + ripples.value.length > 0 })
 const asks = new Set<string>()
 
 function send(c: GraphCall, answer: boolean, tone: Tone) {
+  if (!onScreen.value) return
   const p = paths.value.find(x => x.key === keyOf(c.from, c.to))
   const a = placed.value.get(c.from)
   const b = placed.value.get(c.to)
@@ -214,13 +215,11 @@ function send(c: GraphCall, answer: boolean, tone: Tone) {
   const dur = Math.max(520, Math.hypot(a.x - b.x, a.y - b.y) * 3.85)
   if (reduced) return land(answer ? c.from : c.to, tone)
   pulses.value = [...pulses.value, { id: `p${++seq}`, key: p.key, back: from !== p.a, lands: answer ? c.from : c.to, tone, start: performance.now(), dur, landed: false, d: '', g: [0, 0, 0, 0], op: 0 }]
-  if (!frame) frame = requestAnimationFrame(step)
 }
 function land(id: string, tone: Tone) {
   const p = placed.value.get(id)
   if (!p) return
   ripples.value = [...ripples.value, { id: `r${++seq}`, x: p.x, y: p.y, size: p.size, tone, start: performance.now(), r: p.size / 2, op: 0 }]
-  if (!frame) frame = requestAnimationFrame(step)
 }
 function step(t: number) {
   const live: Pulse[] = []
@@ -246,7 +245,6 @@ function step(t: number) {
     const f = 1 - (1 - Math.max(0, t - x.start) / 550) ** 2
     return { ...x, r: x.size / 2 + 14 * f, op: 0.6 * (1 - f) }
   })
-  frame = pulses.value.length || ripples.value.length ? requestAnimationFrame(step) : 0
 }
 
 const lastStatus = new Map<string, GraphCall['status']>()

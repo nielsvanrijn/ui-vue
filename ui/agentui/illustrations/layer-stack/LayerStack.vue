@@ -39,6 +39,7 @@ const TOP = 109
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface LayerStackProps {
   /** Up to five entries, top layer first */
@@ -67,6 +68,7 @@ const active = ref(Math.max(0, Math.min(props.defaultIndex, list.value.length - 
 const paused = ref(false)
 const touched = ref(false)
 const menu = ref<HTMLElement>()
+const onScreen = useOnScreen(menu)
 
 let timer: ReturnType<typeof setInterval> | undefined
 let mounted = false
@@ -74,7 +76,7 @@ let mounted = false
 function sync() {
   clearInterval(timer)
   timer = undefined
-  if (!mounted || paused.value || touched.value || list.value.length < 2) return
+  if (!mounted || !onScreen.value || paused.value || touched.value || list.value.length < 2) return
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   timer = setInterval(() => { active.value = (active.value + 1) % list.value.length }, props.interval)
 }
@@ -84,7 +86,7 @@ onMounted(() => {
   sync()
 })
 onBeforeUnmount(() => clearInterval(timer))
-watch([paused, () => props.interval, () => list.value.length], sync)
+watch([paused, onScreen, () => props.interval, () => list.value.length], sync)
 
 function pick(i: number) {
   touched.value = true

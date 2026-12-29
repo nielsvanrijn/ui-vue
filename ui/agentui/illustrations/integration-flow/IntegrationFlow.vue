@@ -80,7 +80,8 @@ const blobs = BLOBS.map(([left, top, w, h, rot, dx, dy, r1, delay, lo, hi, fdur,
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface IntegrationFlowProps {
   /** Integrations that rotate through the pills; 5 or more look best */
@@ -106,6 +107,7 @@ const pillCharged = ref(false)
 const hubCharged = ref(false)
 const sweep = ref(0)
 const still = ref(false)
+const onScreen = useOnScreen(root)
 
 const mod = (a: number, n: number) => ((a % n) + n) % n
 
@@ -122,13 +124,17 @@ const pills = computed(() => {
 
 let resize: ResizeObserver | undefined
 let timers: ReturnType<typeof setTimeout>[] = []
+let waiting = false
 
 function at(ms: number, fn: () => void) {
   timers.push(setTimeout(fn, ms))
 }
 
+// Out of view it finishes its cycle and waits to start the next one
 function cycle() {
   timers = []
+  waiting = !onScreen.value
+  if (waiting) return
   at(CHARGE, () => { pillCharged.value = true })
   at(SWEEP, () => {
     pillCharged.value = false
@@ -145,6 +151,8 @@ function cycle() {
     })
   })
 }
+
+watch(onScreen, () => waiting && cycle())
 
 onMounted(() => {
   if (!root.value) return

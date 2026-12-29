@@ -4,6 +4,7 @@ export type BurnNoteState = 'sealed' | 'open' | 'burning' | 'burned'
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import FireEmbers from '../../effects/fire-embers/FireEmbers.vue'
 import { burnEdge, type BurnEdge } from './burn'
 
@@ -96,10 +97,21 @@ function run(length: number, step: (t: number) => void, done: () => void) {
   raf = requestAnimationFrame(tick)
 }
 
+let start = 0
 function light() {
   left.value = 1
-  if (timed.value) run(props.duration, t => (left.value = 1 - t), burn)
+  if (!timed.value) return
+  start = performance.now()
+  timer = setTimeout(() => {
+    left.value = 0
+    burn()
+  }, props.duration * 1000)
 }
+
+// Only the picture of the fuse waits while it is out of view, the time does not
+const onScreen = useTicker(root, (_, now) => {
+  left.value = Math.min(1, Math.max(0, 1 - (now - start) / (props.duration * 1000)))
+}, { fps: 60, active: () => state.value === 'open' && timed.value })
 
 async function reveal() {
   if (state.value !== 'sealed') return
@@ -139,6 +151,7 @@ function placeFront(e: BurnEdge, w: number, h: number) {
 function consume() {
   const el = note.value
   if (!el) return
+  if (!onScreen.value) return finish()
   const { offsetWidth: w, offsetHeight: h } = el
   if (still()) {
     fire.value?.trigger(undefined, { target: el, preset: 'ignite' })
@@ -170,6 +183,13 @@ function finish() {
   if (held) nextTick(() => gone.value?.focus({ preventScroll: true }))
   held = false
 }
+
+// Out of view there is no fire to wait for
+watch(onScreen, (on) => {
+  if (on || state.value !== 'burning') return
+  halt()
+  finish()
+})
 
 watch(state, (now) => {
   halt()

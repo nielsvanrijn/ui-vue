@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentQueue from './AgentQueue.vue'
 import { queueOrder, type QueueJob, type QueueJobKind, type QueueRateLimit, type QueueWorker } from './queue'
 
@@ -122,11 +123,8 @@ function step(dt: number) {
 for (let t = 0; t < HISTORY; t += 250) step(250)
 totals.value = { done: 133, failed: 3 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  timer = setInterval(() => step(200), 200)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+useTicker(host, () => step(200), { fps: 5 })
 
 const workers = computed(() => ALL_WORKERS.slice(0, concurrency.value))
 
@@ -139,7 +137,7 @@ function cancel(job: QueueJob) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[756px]">
+  <div ref="host" class="mx-auto max-w-[756px]">
     <AgentQueue
       v-model:paused="paused"
       name="agent-jobs"

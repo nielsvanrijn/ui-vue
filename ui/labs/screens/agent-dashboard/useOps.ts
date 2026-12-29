@@ -1,11 +1,12 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type MaybeRefOrGetter } from 'vue'
+import { useOnScreen } from '../../../motion'
 import {
   AGENTS, APPROVALS, LOG, LOOP_RATE, LOOP_TOOL, RELEASE, REPORTS, SAMPLES, SAMPLE_SECONDS, TRACE, seeded,
   type Approval, type FleetAgent, type LogEntry, type Scenario,
 } from './data'
 
 /** The fleet's mock state: a one-second clock that moves the agents, plus everything the operator can do */
-export function useOps(scenario: Scenario) {
+export function useOps(scenario: Scenario, screen: MaybeRefOrGetter<Element | null | undefined>) {
   const random = seeded(7)
   let ids = 0
 
@@ -87,8 +88,13 @@ export function useOps(scenario: Scenario) {
     }
   }
 
+  // The numbers wait while nobody sees them
+  const onScreen = useOnScreen(screen)
   let timer: ReturnType<typeof setInterval> | undefined
-  onMounted(() => (timer = setInterval(tick, 1000)))
+  onMounted(() => watch(onScreen, (on) => {
+    clearInterval(timer)
+    timer = on ? setInterval(tick, 1000) : undefined
+  }, { immediate: true }))
   onBeforeUnmount(() => clearInterval(timer))
 
   function freeze(id: string) {

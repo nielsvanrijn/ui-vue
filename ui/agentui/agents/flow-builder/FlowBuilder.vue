@@ -5,6 +5,7 @@ const newId = (base: string) => `${base}-${Date.now().toString(36)}-${++seq}`
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import FlowSteps from './FlowSteps.vue'
 import {
   DEFAULT_TEMPLATES,
@@ -104,11 +105,7 @@ const running = computed(() => !!runningStep.value)
 // Each step's time, measured from when the status you feed changes
 const times = ref<Record<string, { start: number, end?: number }>>({})
 const now = ref(0)
-let raf = 0
-function tick() {
-  now.value = performance.now()
-  raf = requestAnimationFrame(tick)
-}
+useTicker(root, () => (now.value = performance.now()), { fps: 10, active: running })
 watch(() => ({ ...props.status }), (next, prev) => {
   const t = performance.now()
   const map = { ...times.value }
@@ -122,11 +119,6 @@ watch(() => ({ ...props.status }), (next, prev) => {
   times.value = map
   now.value = t
 })
-watch(running, (on) => {
-  cancelAnimationFrame(raf)
-  if (on) tick()
-})
-onBeforeUnmount(() => cancelAnimationFrame(raf))
 
 function elapsed(id: string) {
   const t = times.value[id]

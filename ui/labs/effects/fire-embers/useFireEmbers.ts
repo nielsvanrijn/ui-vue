@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
@@ -79,6 +80,8 @@ interface Fire {
   /** Eased smoulder level */
   heat: number
   reduced: boolean
+  /** The last step changed nothing, so neither will the next */
+  still: boolean
 }
 
 const TAU = Math.PI * 2
@@ -238,6 +241,8 @@ function burnOutline(f: Fire, dt: number, time: number) {
   const { g, n } = f
   f.heat += (f.level - f.heat) * (1 - Math.exp(-dt * 3))
   if (f.level === 0 && f.heat < 0.01) f.heat = 0
+  if (Math.abs(f.level - f.heat) < 0.002) f.heat = f.level
+  let changed = f.heat !== f.level
   for (let k = f.burns.length - 1; k >= 0; k--) {
     const b = f.burns[k]!
     b.age += dt
@@ -268,8 +273,11 @@ function burnOutline(f: Fire, dt: number, time: number) {
     const patch = noise(s * 0.11, 3)
     const shimmer = f.reduced ? 0.5 : noise(s * 0.06 + 9, time * 1.1)
     const hold = f.heat * (0.32 + 0.38 * f.heat + 0.3 * shimmer * f.heat) * (0.55 + 0.45 * clamp01(0.5 - f.ny[i]! * 0.5))
-    f.coal[i] = Math.max(f.coal[i]! * Math.exp(-dt * (1.5 + 2.2 * patch)), hold, Math.min(1, fuel * 1.15))
+    const was = f.coal[i]!
+    f.coal[i] = Math.max(was * Math.exp(-dt * (1.5 + 2.2 * patch)), hold, Math.min(1, fuel * 1.15))
+    if (f.coal[i] !== was) changed = true
   }
+  f.still = f.reduced && !changed
 }
 
 /** Is anything left to show on this outline? */
@@ -737,6 +745,10 @@ export function useFireEmbers(
   let dark = true
   let raf = 0
   let last = 0
+  let seen = true
+  let sight: (() => void) | undefined
+  /** Watches for what a still picture has to follow */
+  let sizes: ResizeObserver | undefined
   let zoom = 1
   let time = 0
 
@@ -949,9 +961,10 @@ export function useFireEmbers(
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     let f = fires.find(o => o.el === el && o.css === css)
     if (!f) {
+      if (sizes) unhold()
       const none = new Float32Array(0)
       zoom = scaleOf(cv)
-      f = { el, css, look, g: measure(el, rectOf(cv, zoom)), n: 0, step: 1, x: none, y: none, nx: none, ny: none, fuel: none, coal: none, burns: [], level: 0, heat: 0, reduced }
+      f = { el, css, look, g: measure(el, rectOf(cv, zoom)), n: 0, step: 1, x: none, y: none, nx: none, ny: none, fuel: none, coal: none, burns: [], level: 0, heat: 0, reduced, still: false }
       sampleOutline(f)
       fires.push(f)
     }
@@ -970,6 +983,7 @@ export function useFireEmbers(
   }
 
   function tick(now: number) {
+    raf = 0
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
@@ -977,6 +991,8 @@ export function useFireEmbers(
     last = now
     time += dt
     const host = sizeCanvas(cv)
+    // Nothing to draw on while a parent is hidden
+    if (!cv.width || !cv.height) return void (raf = requestAnimationFrame(tick))
     for (let i = fires.length - 1; i >= 0; i--) {
       const f = fires[i]!
       track(f, host)
@@ -991,21 +1007,52 @@ export function useFireEmbers(
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     const busy = draw(ctx, dt, host.width, host.height)
     fade.apply(ctx)
-    if (busy || fires.length) raf = requestAnimationFrame(tick)
+    if (busy || fires.some(f => !f.still)) raf = requestAnimationFrame(tick)
+    else if (fires.length) hold(cv)
     else stop()
+  }
+
+  /** A still smoulder is only drawn again when its place or size changes */
+  function hold(cv: HTMLCanvasElement) {
+    if (sizes) return
+    sizes = new ResizeObserver(run)
+    sizes.observe(cv)
+    for (const f of fires) sizes.observe(f.el)
+    document.addEventListener('scroll', run, { capture: true, passive: true })
+  }
+
+  function unhold() {
+    sizes?.disconnect()
+    sizes = undefined
+    document.removeEventListener('scroll', run, true)
   }
 
   function run() {
     active.value = true
-    if (!raf) {
+    if (canvas.value) sight ??= watchOnScreen(canvas.value, look)
+    if (!raf && seen) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
     }
   }
 
+  /** Out of view a smoulder waits; bursts without one end at once */
+  function look(on: boolean) {
+    seen = on
+    if (on) return run()
+    if (!fires.some(f => f.level > 0)) return stop()
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+    if (canvas.value) canvas.value.width = canvas.value.height = 0
+  }
+
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
+    seen = true
+    if (sizes) unhold()
     fires.length = 0
     clear()
     fade.reset()
@@ -1066,7 +1113,11 @@ export function useFireEmbers(
     if (!cv || !el || typeof window === 'undefined') return
     const css = opts.color ?? toValue(options).color ?? ''
     for (const f of fires) f.level = 0
-    if (level <= 0) return
+    if (level <= 0) {
+      if (!seen) stop()
+      else if (fires.length) run()
+      return
+    }
     fireFor(cv, el, css).level = Math.min(1, level)
     run()
   }

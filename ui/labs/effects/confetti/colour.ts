@@ -1,3 +1,5 @@
+import { shade, type Bytes } from '../shades'
+
 export type Rgb = [number, number, number]
 
 /** Resolves CSS colours (vars, oklch, …) to 0–1 RGB by painting them */
@@ -35,14 +37,16 @@ export function papers(host: Element, colors: string[] | undefined, color: strin
   let found: Rgb[] = []
   if (colors?.length) found = colors.map(at.of).filter(c => !!c)
   else if (color && at.of(color)) {
-    const shade = (l: string, c: string, h = 0) => at.of(`oklch(from ${color} ${l} ${c} calc(h + ${h}))`)
+    const base = at.of(color)!
+    const plain = base.map(v => Math.round(v * 255)) as Bytes
+    const tone = (l: (l: number) => number, c: (c: number) => number, turn = 0) => shade(plain, l, c, turn).map(v => v / 255) as Rgb
     found = [
-      at.of(color),
-      shade('calc(l + (1 - l) * 0.42)', 'calc(c * 0.7)'),
-      shade('calc(l * 0.8)', 'c', -6),
-      shade('calc(l + (1 - l) * 0.12)', 'c', 14),
-      shade('0.95', 'calc(c * 0.18)'),
-    ].filter(c => !!c)
+      base,
+      tone(l => l + (1 - l) * 0.42, c => c * 0.7),
+      tone(l => l * 0.8, c => c, -6),
+      tone(l => l + (1 - l) * 0.12, c => c, 14),
+      tone(() => 0.95, c => c * 0.18),
+    ]
   }
   if (!found.length) found = fallback.map(at.of).filter(c => !!c)
   at.done()

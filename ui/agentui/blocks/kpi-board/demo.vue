@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ZoomFrame from '../_shared/ZoomFrame.vue'
 import KpiBoard, { type KpiBoardData } from './KpiBoard.vue'
 
@@ -66,19 +67,22 @@ const segments = [
 // The ranges take turns until someone reaches for the board
 const range = ref('30d')
 const order = ['30d', '90d', '7d']
+const frame = ref<{ $el: HTMLElement }>()
+const onScreen = useOnScreen(() => frame.value?.$el)
 let timer: ReturnType<typeof setInterval> | undefined
 const stop = () => clearInterval(timer)
 
-
 onMounted(() => {
-  timer = setInterval(() => (range.value = order[(order.indexOf(range.value) + 1) % order.length]!), 3500)
+  timer = setInterval(() => {
+    if (onScreen.value) range.value = order[(order.indexOf(range.value) + 1) % order.length]!
+  }, 3500)
 })
 onBeforeUnmount(stop)
 </script>
 
 <template>
   <!-- Laid out at 960px and zoomed to the preview like a page-wide dashboard; narrow previews stack at full size -->
-  <ZoomFrame :width="960" :fit="726" :inset="84" pad="36px 0px" :stack-below="760" stack-pad="20px 16px" narrow-stack-pad="96px 16px 20px" @pointerdown="stop" @focusin="stop">
+  <ZoomFrame ref="frame" :width="960" :fit="726" :inset="84" pad="36px 0px" :stack-below="760" stack-pad="20px 16px" narrow-stack-pad="96px 16px 20px" @pointerdown="stop" @focusin="stop">
     <KpiBoard
       v-model:range="range"
       title="Dashboard"

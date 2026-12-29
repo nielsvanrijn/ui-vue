@@ -21,6 +21,7 @@ export function pixelPattern(id: string): boolean[] {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface ProgressPillProps {
   /** What the agent is making */
@@ -71,6 +72,8 @@ const done = computed(() => at.value >= list.value.length)
 const label = computed(() => (done.value ? 'Report ready' : list.value[at.value]))
 const pct = computed(() => Math.round(progress.value * 100))
 
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let ticker: ReturnType<typeof setInterval> | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
 let ticks = 0
@@ -104,6 +107,13 @@ function tick() {
   progress.value = Math.max(progress.value, (at.value + ticks / p) / n)
 }
 
+function play() {
+  stop()
+  if (!onScreen.value || !animated()) return
+  ticker = setInterval(tick, TICK)
+  timer = setTimeout(next, props.hold)
+}
+
 function run() {
   stop()
   if (!animated()) {
@@ -114,17 +124,17 @@ function run() {
   at.value = 0
   progress.value = 0
   ticks = 0
-  ticker = setInterval(tick, TICK)
-  timer = setTimeout(next, props.hold)
+  play()
 }
 
 onMounted(run)
+watch(onScreen, play)
 watch(() => [props.playing, props.step, props.hold, list.value.length], run)
 onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="ui-ppl" aria-hidden="true">
+  <div ref="root" class="ui-ppl" aria-hidden="true">
     <div class="ui-ppl__stack">
       <span class="ui-ppl__under">
         <span class="ui-ppl__glow" />

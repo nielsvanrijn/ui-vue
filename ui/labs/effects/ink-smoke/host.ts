@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface InkOptions {
@@ -187,6 +188,13 @@ function resolve(host: Element, css: string): Rgb | undefined {
   return a ? { r: r!, g: g!, b: b! } : undefined
 }
 
+/** Chrome before 120 only knows the prefixed mask, which an animation can't set */
+function oldMask(el: HTMLElement, image: string) {
+  if (CSS.supports('mask-image', 'none')) return
+  el.style.webkitMaskImage = image
+  el.style.webkitMaskComposite = image && 'source-in'
+}
+
 function isDark(host: Element) {
   const bg = getComputedStyle(host).getPropertyValue('--ui-bg').trim() ? resolve(host, 'var(--ui-bg)') : undefined
   return bg ? 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b < 128 : matchMedia('(prefers-color-scheme: dark)').matches
@@ -213,6 +221,8 @@ export function useInkHost(
   let zoom = 1
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
+  let sight: (() => void) | undefined
+  let seen = true
 
   function measure(s: Subject, host: DOMRect) {
     const rect = rectOf(s.el, zoom)
@@ -247,9 +257,14 @@ export function useInkHost(
   /** Shows what is left of the element, through an animation so its own styles stay as they are */
   function showVeil(s: Subject, v: Veil) {
     let frame: Keyframe
+    let mask = ''
     if (v.p >= 1) frame = { opacity: 0, visibility: 'hidden' }
     else if (v.dir < 0 || s.reduced) frame = { opacity: 1 - v.p, filter: s.reduced ? 'none' : `blur(${(v.p * 7).toFixed(2)}px)` }
-    else frame = { maskImage: engine.mask(v), maskComposite: 'intersect' }
+    else {
+      mask = engine.mask(v)
+      frame = { maskImage: mask, maskComposite: 'intersect' }
+    }
+    oldMask(s.el, mask)
     const { anim } = v
     v.anim = s.el.animate([frame, frame], { duration: 1, fill: 'both' })
     v.anim.pause()
@@ -286,6 +301,7 @@ export function useInkHost(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (!seen) return settle()
     const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000))
     last = now
     time += dt
@@ -322,6 +338,17 @@ export function useInkHost(
     else if (!held) stop()
   }
 
+  /** Out of sight nothing is drawn: elements are gone or back at once, and only a drift waits */
+  function settle() {
+    for (const s of subjects) {
+      if (s.veil) stepVeil(s, s.veil, Infinity)
+      s.drift = s.veil ? 0 : s.driftGoal
+      s.calm = 0
+    }
+    engine.clear()
+    if (!subjects.some(s => s.drift)) stop()
+  }
+
   function run() {
     active.value = true
     if (!themes) {
@@ -335,7 +362,13 @@ export function useInkHost(
       })
       themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] })
       sizes = new ResizeObserver(() => active.value && run())
-      if (canvas.value) sizes.observe(canvas.value)
+      if (canvas.value) {
+        sizes.observe(canvas.value)
+        sight = watchOnScreen(canvas.value, (on) => {
+          seen = on
+          if (on) run()
+        })
+      }
     }
     if (!raf) {
       last = performance.now()
@@ -349,7 +382,9 @@ export function useInkHost(
     raf = 0
     themes?.disconnect()
     sizes?.disconnect()
-    themes = sizes = undefined
+    sight?.()
+    themes = sizes = sight = undefined
+    seen = true
     subjects.length = 0
     engine.clear()
     active.value = false
@@ -431,7 +466,10 @@ export function useInkHost(
   onBeforeUnmount(() => {
     stop()
     engine.dispose?.()
-    for (const v of veils.values()) v.anim?.cancel()
+    for (const [el, v] of veils) {
+      v.anim?.cancel()
+      oldMask(el, '')
+    }
     veils.clear()
   })
 

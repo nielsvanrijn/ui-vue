@@ -257,8 +257,12 @@ class Painter {
     this.gl = this.cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false })
   }
 
+  get lost() {
+    return !!this.gl?.isContextLost()
+  }
+
   get ok() {
-    return !!this.gl && !this.gl.isContextLost()
+    return !!this.gl && !this.lost
   }
 
   private program(name: string, vertex: string, fragment: string) {
@@ -474,7 +478,7 @@ class Painter {
 
 let painter: Painter | undefined
 export function sharedPainter() {
-  if (!painter || (!painter.ok && !painter.users)) painter = new Painter()
+  if (!painter || (!painter.ok && !painter.users) || painter.lost) painter = new Painter()
   return painter
 }
 export type { Painter }

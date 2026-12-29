@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import MultiAgentRun from './MultiAgentRun.vue'
 import type { AgentRun, RunIcon, RunState } from './run'
 
@@ -30,35 +31,30 @@ const clock = ref(0)
 const state = ref<RunState>('running')
 const startedAt = ref<number>()
 const endedAt = ref<number>()
-let timer: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
 let again: ReturnType<typeof setTimeout> | undefined
 
 function halt(at: number, how: RunState) {
-  clearInterval(timer)
   clock.value = at
   endedAt.value = startedAt.value! + at * 1000
   state.value = how
 }
 function start() {
-  clearInterval(timer)
   clearTimeout(again)
   clock.value = 0
   state.value = 'running'
   startedAt.value = Date.now()
   endedAt.value = undefined
-  timer = setInterval(() => {
-    clock.value = (Date.now() - startedAt.value!) / 1000
-    if (clock.value < END) return
-    halt(END, 'done')
-    again = setTimeout(start, REST)
-  }, 100)
 }
+useTicker(host, () => {
+  clock.value = (Date.now() - startedAt.value!) / 1000
+  if (clock.value < END) return
+  halt(END, 'done')
+  again = setTimeout(start, REST)
+}, { fps: 10, active: () => startedAt.value != null && endedAt.value == null })
 const stop = () => halt(clock.value, 'stopped')
 onMounted(start)
-onBeforeUnmount(() => {
-  clearInterval(timer)
-  clearTimeout(again)
-})
+onBeforeUnmount(() => clearTimeout(again))
 
 const runs = computed<AgentRun[]>(() => PARTS.filter(p => clock.value >= p.at).map(p => ({
   id: p.id,
@@ -73,7 +69,7 @@ const stats = computed(() => [{ label: 'Tokens', icon: 'i-lucide-coins', value: 
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[380px]">
+  <div ref="host" class="mx-auto w-full max-w-[380px]">
     <MultiAgentRun
       title="Autumn release"
       :runs="runs"

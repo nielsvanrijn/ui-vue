@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentFlameGraph from './AgentFlameGraph.vue'
 import type { FlameNode } from './flame'
 
@@ -146,22 +147,20 @@ function upTo(n: FlameNode, t: number): FlameNode | null {
 const root = computed(() => upTo(FULL, clock.value)!)
 
 // The clock runs a little faster than real time, holds the finished run, then plays again
-let timer: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
 let hold = 0
-onMounted(() => {
-  timer = setInterval(() => {
-    if (clock.value < END) {
-      clock.value = Math.min(END, clock.value + 125)
-      return
-    }
-    if (++hold > 59) {
-      hold = 0
-      retried.value = new Set()
-      clock.value = START
-    }
-  }, 100)
-})
-onBeforeUnmount(() => clearInterval(timer))
+useTicker(host, (dt) => {
+  if (clock.value < END) {
+    clock.value = Math.min(END, clock.value + dt * 1.25)
+    return
+  }
+  hold += dt
+  if (hold > 6000) {
+    hold = 0
+    retried.value = new Set()
+    clock.value = START
+  }
+}, { fps: 10 })
 
 function retry(block: FlameNode) {
   retried.value = new Set([...retried.value, block.id])
@@ -169,7 +168,7 @@ function retry(block: FlameNode) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[756px]">
+  <div ref="host" class="mx-auto max-w-[756px]">
     <AgentFlameGraph title="Ship v2.4" :root="root" :now="clock" @retry="retry">
       <template #icon="{ node }">
         <span v-if="node.icon === 'shell'" class="grid size-3 shrink-0 place-items-center">

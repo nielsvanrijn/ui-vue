@@ -283,8 +283,12 @@ class Painter {
   private drops: { vao: WebGLVertexArrayObject, buffer: WebGLBuffer, room: number } | undefined
   users = 0
 
+  get lost() {
+    return !!this.gl?.isContextLost()
+  }
+
   get ok() {
-    return !!this.gl && !this.gl.isContextLost()
+    return !!this.gl && !this.lost
   }
 
   private use(vertex: string, fragment: string) {
@@ -395,7 +399,7 @@ class Painter {
 let painter: Painter | undefined
 
 export function joinPainter() {
-  if (!painter || (!painter.ok && !painter.users)) painter = new Painter()
+  if (!painter || (!painter.ok && !painter.users) || painter.lost) painter = new Painter()
   painter.users++
   return painter
 }

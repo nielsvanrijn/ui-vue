@@ -72,6 +72,7 @@ function initialDelay(given: number | [number, number] | undefined) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import { createCycle, type Cycle } from './cycle'
 import { samplePaletteFromCanvas, type SampledPalette } from './palette'
 import { PRESETS } from './presets'
@@ -128,6 +129,7 @@ const mode = computed(() => PRESETS[churnPreset.value ?? props.preset].modes[res
 const surface = computed(() => tint.value?.cardBg ?? props.cardBg ?? (resolvedTheme.value && PRESETS[props.preset].modes[resolvedTheme.value].cardBg))
 const imageList = computed(() => (typeof props.images === 'string' ? [props.images] : [...props.images]).filter(Boolean))
 
+const onScreen = useOnScreen(root)
 let instance: Instance | null = null
 let cycle: Cycle | null = null
 let stops: (() => void)[] = []
@@ -217,6 +219,7 @@ onMounted(() => {
     },
     excludeSrcs: () => props.excludeSrcs?.(),
   })
+  cycle.setResting(!onScreen.value)
   applyAuto()
   applyLook()
   applyStrength()
@@ -250,6 +253,7 @@ watch(() => props.paused, (paused) => {
   if (instance) setInstancePaused(instance, paused)
   cycle?.setPaused(paused)
 })
+watch(onScreen, on => cycle?.setResting(!on))
 watch(() => props.autoReveal, applyAuto)
 watch(() => props.borderRadius, measure)
 watch(imageList, list => cycle?.setImages(list))

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentLoop, { type LoopArtifact, type LoopBack, type LoopStep, type LoopStepStatus } from './AgentLoop.vue'
 
 const CLAUDE = 'i-logos-claude-icon'
@@ -88,7 +89,16 @@ function goBack(from: string, reason: string) {
 }
 
 let timers: ReturnType<typeof setTimeout>[] = []
-let tick: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
+const phase = shallowRef<{ ms: number, step: (p: number) => void, end: () => void }>()
+let elapsed = 0
+useTicker(host, (dt) => {
+  const ph = phase.value!
+  elapsed += dt
+  if (elapsed < ph.ms) return ph.step(elapsed / ph.ms)
+  phase.value = undefined
+  ph.end()
+}, { active: () => !!phase.value, fps: 1000 / TICK })
 function later(fn: () => void, ms: number) {
   timers.push(setTimeout(fn, ms))
 }
@@ -113,32 +123,26 @@ function runPhase(i: number) {
   const baseTokens = s.tokens ?? 0
   const ms = ph.secs * 1000 / SPEED
   patch(ph.step, { status: 'running', summary: ph.doing, progress: 0 })
-  let elapsed = 0
-  tick = setInterval(() => {
-    elapsed += TICK
-    const p = Math.min(1, elapsed / ms)
-    patch(ph.step, { progress: p, time: baseTime + ph.secs * 1000 * p, tokens: baseTokens + ph.tokens * p })
-  }, TICK)
-  later(() => {
-    clearInterval(tick)
-    patch(ph.step, { status: ph.ends ?? 'done', summary: ph.did, progress: undefined, time: baseTime + ph.secs * 1000, tokens: baseTokens + ph.tokens })
-    ph.after?.()
-    runPhase(i + 1)
-  }, ms)
+  elapsed = 0
+  phase.value = {
+    ms,
+    step: p => patch(ph.step, { progress: p, time: baseTime + ph.secs * 1000 * p, tokens: baseTokens + ph.tokens * p }),
+    end: () => {
+      patch(ph.step, { status: ph.ends ?? 'done', summary: ph.did, progress: undefined, time: baseTime + ph.secs * 1000, tokens: baseTokens + ph.tokens })
+      ph.after?.()
+      runPhase(i + 1)
+    },
+  }
 }
 
 onMounted(() => runPhase(0))
-onBeforeUnmount(() => {
-  timers.forEach(clearTimeout)
-  timers = []
-  clearInterval(tick)
-})
+onBeforeUnmount(() => timers.forEach(clearTimeout))
 
 const style = computed(() => ({ opacity: shown.value ? 1 : 0 }))
 </script>
 
 <template>
-  <div class="w-full transition-opacity duration-400" :style="style">
+  <div ref="host" class="w-full transition-opacity duration-400" :style="style">
     <AgentLoop
       title="Dev loop"
       subtitle="shop · feat/coupons"

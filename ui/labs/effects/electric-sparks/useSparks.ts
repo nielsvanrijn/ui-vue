@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
@@ -225,6 +226,8 @@ export function useSparks(
   let line: Line | undefined
   let dark = true
   let raf = 0
+  let sight: (() => void) | undefined
+  let seen = true
   let frame = 0
   let last = 0
   let zoom = 1
@@ -572,25 +575,52 @@ export function useSparks(
     arcs = arcs.filter(a => a.age <= a.delay + a.life)
     edges = edges.filter(e => e.age <= e.life)
     glows = glows.filter(p => p.age <= p.life)
-    return !!charge || !!line || sparks.length + arcs.length + edges.length + glows.length > 0
+    return sparks.length + arcs.length + edges.length + glows.length > 0
   }
 
   function tick(now: number) {
+    raf = 0
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    // Out of sight the sparks are gone at once, and what is held waits
+    if (!seen) {
+      sparks = []
+      arcs = []
+      edges = []
+      glows = []
+      if (!charge && !line) stop()
+      return
+    }
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     frame++
     const busy = draw(ctx, dt)
     fade.apply(ctx)
-    if (busy) raf = requestAnimationFrame(tick)
-    else stop()
+    // A closed line and the glow for reduced motion stand still, so they need no loop
+    if (busy || (charge && !charge.reduced) || (line && !line.reduced && line.level < 1)) raf = requestAnimationFrame(tick)
+    else if (!charge && !line) stop()
+  }
+
+  function wake() {
+    active.value = true
+    if (canvas.value) {
+      sight ??= watchOnScreen(canvas.value, (on) => {
+        seen = on
+        if (on) wake()
+      })
+    }
+    if (raf) return
+    last = performance.now()
+    raf = requestAnimationFrame(tick)
   }
 
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
+    seen = true
     sparks = []
     arcs = []
     edges = []
@@ -665,11 +695,7 @@ export function useSparks(
       edges.push({ g, el, kind: 'flicker', age: 0, life: FLICKER, shake: 0, paint })
       spawnBurst(g, paint, origin ? nearestEdge(g, local.x, local.y) : undefined, intensity)
     }
-    active.value = true
-    if (!raf) {
-      last = performance.now()
-      raf = requestAnimationFrame(tick)
-    }
+    wake()
   }
 
   /**
@@ -682,6 +708,7 @@ export function useSparks(
     if (!cv || !el || typeof window === 'undefined') return
     if (level <= 0) {
       charge = undefined
+      if (active.value) wake()
       return
     }
     const css = opts.color ?? toValue(options).color ?? 'var(--ui-primary)'
@@ -702,11 +729,7 @@ export function useSparks(
       carryArcs: charge?.carryArcs ?? 0,
       carrySparks: charge?.carrySparks ?? 0,
     }
-    active.value = true
-    if (!raf) {
-      last = performance.now()
-      raf = requestAnimationFrame(tick)
-    }
+    wake()
   }
 
   /**
@@ -719,6 +742,7 @@ export function useSparks(
     if (!cv || !el || typeof window === 'undefined') return
     if (level <= 0) {
       line = undefined
+      if (active.value) wake()
       return
     }
     const css = opts.color ?? toValue(options).color ?? 'var(--ui-primary)'
@@ -737,11 +761,7 @@ export function useSparks(
       reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
       carry: line?.carry ?? 0,
     }
-    active.value = true
-    if (!raf) {
-      last = performance.now()
-      raf = requestAnimationFrame(tick)
-    }
+    wake()
   }
 
   onBeforeUnmount(stop)

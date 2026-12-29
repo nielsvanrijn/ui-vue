@@ -553,6 +553,7 @@ export class ObserveEngine {
 
   private items = new Set<Item>()
   private awake = false
+  private resting = false
   private clean = 0
   private raf = 0
   private sourcesReady = false
@@ -656,9 +657,18 @@ export class ObserveEngine {
 
   wake = (): void => {
     this.clean = 0
-    if (this.awake || this.items.size === 0) return
+    if (this.awake || this.resting || this.items.size === 0) return
     this.awake = true
     this.raf = requestAnimationFrame(this.loop)
+  }
+
+  /** Out of view nothing is measured or drawn; back in view it picks up. */
+  rest(on: boolean): void {
+    this.resting = on
+    if (!on) return this.wake()
+    cancelAnimationFrame(this.raf)
+    this.awake = false
+    this.lastNow = 0
   }
 
   dispose(): void {
@@ -2217,7 +2227,7 @@ export class ObserveEngine {
     // Safety net for motion the wake sources can't see (e.g. WAAPI):
     // a cheap silent check 3x/second while asleep.
     this.interval = setInterval(() => {
-      if (!this.awake && this.measureAll()) this.wake()
+      if (!this.awake && !this.resting && this.measureAll()) this.wake()
     }, 300)
   }
 }

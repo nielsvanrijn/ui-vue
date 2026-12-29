@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import CostWaterfall from './CostWaterfall.vue'
 import type { CostMode, CostStep } from './waterfall'
 
@@ -69,23 +70,20 @@ const touched = ref(false)
 // Live through the short gaps between steps, until the last one is saved
 const run = ref<'running' | 'done'>('running')
 
-let timer: ReturnType<typeof setInterval> | undefined
-let t0 = 0
-let last = 0
+const host = ref<HTMLElement>()
+let t = 0.3
 function tick() {
   if (touched.value) {
     steps.value = at(LOOP, plan)
     run.value = 'done'
-    clearInterval(timer)
     return
   }
-  const t = ((performance.now() - t0) / 1000) % LOOP
-  if (t < last) {
+  if (t >= LOOP) {
+    t %= LOOP
     mode.value = 'cost'
     collapsed.value = []
     openId.value = null
   }
-  last = t
   steps.value = at(t, plan)
   run.value = t < 11.05 ? 'running' : 'done'
   if (t >= 5.36 && !collapsed.value.length) collapsed.value = ['research']
@@ -94,16 +92,16 @@ function tick() {
   mode.value = t >= 14.24 && t < 16.71 ? 'tokens' : 'cost'
 }
 
-onMounted(() => {
-  t0 = performance.now() - 300
+onMounted(tick)
+useTicker(host, (dt) => {
+  t += dt / 1000
   tick()
-  timer = setInterval(tick, 100)
-})
-onBeforeUnmount(() => clearInterval(timer))
+}, { fps: 10, active: () => !touched.value })
+watch(touched, tick)
 </script>
 
 <template>
-  <div class="mx-auto min-h-[582px] w-full max-w-[756px] py-8" @pointerdown="touched = true" @keydown="touched = true">
+  <div ref="host" class="mx-auto min-h-[582px] w-full max-w-[756px] py-8" @pointerdown="touched = true" @keydown="touched = true">
     <CostWaterfall
       v-model:mode="mode"
       v-model:collapsed="collapsed"

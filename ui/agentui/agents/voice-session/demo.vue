@@ -80,7 +80,8 @@ const INITIAL: VoiceLevels[] = Array.from({ length: 84 }, (_, i) => {
 </script>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import VoiceSession from './VoiceSession.vue'
 import type { VoiceSettingsSection, VoiceStatus } from './voice-session'
 import { woman10 } from '../../portraits'
@@ -226,22 +227,13 @@ function bargeIn() {
   interrupt(turns.value[turns.value.length - 1]!.spoken ?? 0)
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-let last = 0
-onMounted(() => {
-  startedAt.value = Date.now() - 96_000
-  last = performance.now()
-  timer = setInterval(() => {
-    const now = performance.now()
-    if (!paused.value) step(now - last)
-    last = now
-  }, 15)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+onMounted(() => (startedAt.value = Date.now() - 96_000))
+useTicker(host, step, { active: () => !paused.value })
 </script>
 
 <template>
-  <div class="flex w-full justify-center py-10">
+  <div ref="host" class="flex w-full justify-center py-10">
     <div class="w-full max-w-[480px]">
       <VoiceSession
         :key="session"

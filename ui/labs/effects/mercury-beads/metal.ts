@@ -251,8 +251,12 @@ class Painter {
   private failed = false
   users = 0
 
+  get lost() {
+    return !!this.gl?.isContextLost()
+  }
+
   get ok() {
-    return !!this.gl && !this.failed && !this.gl.isContextLost()
+    return !!this.gl && !this.failed && !this.lost
   }
 
   private open(gl: WebGL2RenderingContext) {
@@ -332,7 +336,7 @@ class Painter {
 let painter: Painter | undefined
 
 export function joinPainter() {
-  if (!painter || (!painter.ok && !painter.users)) painter = new Painter()
+  if (!painter || (!painter.ok && !painter.users) || painter.lost) painter = new Painter()
   painter.users++
   return painter
 }

@@ -20,6 +20,7 @@ const PANEL_W = 388
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import DropdownMenu from '../../navigation/dropdown-menu/DropdownMenu.vue'
 import type { DropdownMenuItem } from '../../navigation/dropdown-menu/menu'
@@ -89,20 +90,9 @@ function reset() {
 watch(() => [props.agents, props.elapsed, props.empty] as const, reset)
 
 const ticking = computed(() => !paused.value && !stopped.value && !props.loading && !props.empty)
-let timer: ReturnType<typeof setInterval> | undefined
-let lastTick = 0
-onMounted(() => {
-  lastTick = performance.now()
-  timer = setInterval(() => {
-    const t = performance.now()
-    if (ticking.value) now.value += t - lastTick
-    lastTick = t
-  }, 100)
-})
-onBeforeUnmount(() => {
-  clearInterval(timer)
-  clearTimeout(toastTimer)
-})
+const root = ref<HTMLElement>()
+useTicker(root, dt => (now.value += dt), { fps: 10, active: ticking })
+onBeforeUnmount(() => clearTimeout(toastTimer))
 
 function figuresOf(a: AoAgent): AoFigures {
   const ms = a.start != null && a.status !== 'queued' ? Math.max(0, (a.end ?? now.value) - a.start) : null
@@ -286,7 +276,6 @@ const menuOpen = ref<'project' | 'run' | null>(null)
 const tab = ref<AoTab>(props.defaultTab)
 const runHeight = ref(256)
 // The run panel opens 24px lower on a narrow stage, until it is resized by hand
-const root = ref<HTMLElement>()
 let autoHeight = true
 let setting = false
 let rootRo: ResizeObserver | undefined

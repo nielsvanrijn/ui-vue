@@ -37,8 +37,12 @@ function flatten(root: TraceSpan): Row[] {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { formatDollars, formatDuration, formatTick, formatTokens, KIND_LABEL, niceRange, STATUS_LABEL, tickStep } from './trace'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
+import { traceAxisKey } from './axis'
+import TraceAxis from './TraceAxis.vue'
+import TracePart from './TracePart.vue'
+import { formatDollars, formatDuration, formatTokens, KIND_LABEL, niceRange, STATUS_LABEL, tickStep } from './trace'
 
 export interface TraceWaterfallProps {
   /** The whole run as a tree – pass it again whenever something changes */
@@ -92,19 +96,39 @@ const running = computed(() => rows.value.some(r => r.span.status === 'running')
 
 // Clock
 const tick = ref<number | null>(null)
-let raf = 0
+const body = ref<HTMLElement>()
 const lastEnd = computed(() => Math.max(0, ...rows.value.map(r => r.span.end ?? r.span.start)))
 const now = computed(() => props.now ?? (running.value && tick.value != null ? tick.value : lastEnd.value))
-function startClock() {
-  cancelAnimationFrame(raf)
-  if (props.now !== undefined || props.startedAt === undefined || !running.value) return
-  const frame = () => {
-    tick.value = Date.now() - props.startedAt!
-    raf = requestAnimationFrame(frame)
+// Ten times a second for the texts; the bars glide in between
+useTicker(body, () => (tick.value = Date.now() - props.startedAt!), {
+  fps: 10,
+  active: () => props.now === undefined && props.startedAt !== undefined && running.value,
+})
+
+// The drawn clock: takes as long to reach a new time as that took to come in
+const at = ref(now.value)
+const from = ref<number | null>(null)
+let fedAt = 0
+let passed = 0
+let length = 0
+const onScreen = useTicker(body, (dt) => {
+  passed += dt
+  const k = Math.min(1, passed / length)
+  at.value = from.value! + (now.value - from.value!) * k
+  if (k === 1) from.value = null
+}, { active: () => from.value !== null })
+watch(now, (to) => {
+  const t = performance.now()
+  length = t - fedAt
+  fedAt = t
+  passed = 0
+  // A slow clock, a jump back or reduced motion goes there at once
+  if (reduced || !onScreen.value || length > 300 || to < at.value) {
+    from.value = null
+    at.value = to
   }
-  frame()
-}
-watch([running, () => props.startedAt, () => props.now === undefined], startClock)
+  else from.value = at.value
+})
 
 const endOf = (s: TraceSpan) => (s.end ?? Math.max(s.start, now.value))
 const dur = (s: TraceSpan) => endOf(s) - s.start
@@ -135,7 +159,7 @@ const ticks = computed(() => {
   for (let t = 0; t < targetRange.value - step * 0.2; t += step) out.push(t)
   return out
 })
-const pct = (ms: number) => `${(ms / range.value) * 100}%`
+provide(traceAxisKey, { at, from, to: now, range, run: computed(() => props.root.id) })
 
 // Folding – controlled or not
 const innerCollapsed = ref<string[]>([...props.defaultCollapsed])
@@ -259,7 +283,6 @@ function closeDetails() {
 
 // The details window sits below its row, or above it once there is room for a typical window
 const DIALOG_ROOM = 234
-const body = ref<HTMLElement>()
 const dialog = ref<HTMLElement>()
 const dialogPos = ref<Record<string, string>>({})
 function placeDialog() {
@@ -300,13 +323,9 @@ function onBeforeLeave(el: Element) {
 
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  startClock()
   placeDialog()
 })
-onBeforeUnmount(() => {
-  cancelAnimationFrame(raf)
-  cancelAnimationFrame(rangeRaf)
-})
+onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
 </script>
 
 <template>
@@ -333,15 +352,7 @@ onBeforeUnmount(() => {
     </dl>
 
     <div ref="body" class="trwc-body relative pb-[18px]">
-      <!-- Ticks, grid lines and the now line -->
-      <div class="trwc-axis pointer-events-none absolute inset-y-0" aria-hidden="true">
-        <TransitionGroup name="trwc-tick">
-          <span v-for="t in ticks" :key="t" class="trwc-tick" :data-zero="t === 0 || undefined" :style="{ left: pct(t) }">
-            <span class="trwc-tick-label">{{ formatTick(t) }}</span>
-          </span>
-        </TransitionGroup>
-        <span v-if="running" class="trwc-now" :style="{ left: pct(now) }" />
-      </div>
+      <TraceAxis :ticks="ticks" :running="running" />
 
       <div class="flex h-[30px] items-center border-b border-(--trwc-line) ps-4">
         <span class="trwc-label trwc-span-label">Span</span>
@@ -395,25 +406,30 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="trwc-lane relative h-[30px] min-w-0">
-            <span
+            <TracePart
               class="trwc-bar"
+              :start="r.span.start"
+              :end="r.span.end"
+              :run="root.id"
               :data-kind="r.span.kind === 'subagent' ? 'agent' : r.span.kind"
               :data-status="r.span.status"
               :data-folded="collapsedIds.has(r.span.id) || undefined"
-              :style="{ left: pct(r.span.start), width: `max(2px, ${pct(dur(r.span))})` }"
             />
-            <span
+            <TracePart
               v-for="m in r.marks"
               :key="m.id"
+              :start="m.start"
+              :end="m.end"
+              :run="root.id"
               class="trwc-mark"
+              :rest="!collapsedIds.has(r.span.id)"
               :data-on="collapsedIds.has(r.span.id) || undefined"
               :data-kind="m.status === 'failed' ? 'failed' : m.kind"
-              :style="{ left: pct(m.start), width: `max(2px, ${pct(dur(m))})` }"
             />
-            <span class="trwc-chip" :style="{ left: `calc(${pct(endOf(r.span))} + 2px)` }">
+            <TracePart class="trwc-chip" :start="r.span.start" :end="r.span.end" :run="root.id" tail>
               <span class="text-xs tabular-nums" :class="[r.span.status === 'failed' ? 'text-(--trwc-red-text)' : 'text-(--trwc-soft)', r.span.status === 'running' && 'trwc-shine']">{{ meta(r) }}</span>
               <span v-if="slowest === r.span.id" class="trwc-slowest">Slowest</span>
-            </span>
+            </TracePart>
           </div>
         </div>
       </TransitionGroup>

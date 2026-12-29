@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import InferenceTrace from './InferenceTrace.vue'
 import type { TraceStep } from './inference-trace'
 
@@ -27,12 +28,13 @@ const steps = computed<TraceStep[]>(() => plan.map(s => ({
   end: s.end <= now.value ? s.end : undefined,
 })))
 
-let raf = 0
+const root = ref<HTMLElement>()
+let t = 0
 let t0 = 0
 let lastSpeed = 0
-function frame(t: number) {
-  const elapsed = t - t0
-  if (elapsed > DONE + 3600) t0 = t
+useTicker(root, (dt) => {
+  t += dt
+  if (t - t0 > DONE + 3600) t0 = t
   // The clock ticks in 50 ms steps
   now.value = Math.min(DONE, Math.max(0, Math.floor((t - t0) / 50) * 50))
   if (now.value < DONE && t - lastSpeed > 700) {
@@ -40,17 +42,11 @@ function frame(t: number) {
     speed.value = 41.5 + Math.random() * 1.7
   }
   if (now.value >= DONE) speed.value = 43.1
-  raf = requestAnimationFrame(frame)
-}
-onMounted(() => {
-  t0 = performance.now()
-  raf = requestAnimationFrame(frame)
-})
-onBeforeUnmount(() => cancelAnimationFrame(raf))
+}, { fps: 20 })
 </script>
 
 <template>
-  <div class="itr-stage flex justify-center py-6">
+  <div ref="root" class="itr-stage flex justify-center py-6">
     <InferenceTrace
       class="w-full max-w-[580px]"
       :model="{ name: 'Llama 3.1 8B', detail: 'Q4_K_M · MacBook Pro M3 Max', icon: 'i-simple-icons-meta', iconColor: '#0467df' }"

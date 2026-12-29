@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
 
 const props = withDefaults(defineProps<{
@@ -46,6 +47,8 @@ const publishButton = useTemplateRef<HTMLButtonElement>('publishButton')
 const undoButton = useTemplateRef<HTMLButtonElement>('undoButton')
 const field = useTemplateRef<HTMLTextAreaElement>('field')
 
+const onScreen = useOnScreen(sheet)
+
 const left = computed(() => props.maxLength - text.value.length)
 const ready = computed(() => !!text.value.trim() && left.value >= 0)
 /** Published from the start, so its paper never dissolved */
@@ -77,7 +80,8 @@ function copyInk() {
   const step = (now: number) => {
     const t = (now - start) / 1000
     const follow = t < WET ? 1 : 1 - (t - WET) / (DRY - WET)
-    if (follow <= 0) return
+    // Out of sight there is no ink to copy, so the marbling stays as it is
+    if (follow <= 0 || !onScreen.value) return
     raf = requestAnimationFrame(step)
     if (!from?.width) return
     const b = from.getBoundingClientRect()

@@ -58,12 +58,12 @@ defineSlots<{
 
 const sand = useTemplateRef<InstanceType<typeof SandDust>>('sand')
 const end = computed(() => props.endsAt === undefined ? undefined : new Date(props.endsAt).getTime())
-/** Seconds to go; unknown until mounted, as the server's clock is another one */
+/** Whole seconds to go; unknown until mounted, as the server's clock is another one */
 const left = ref<number>()
 const expired = ref(false)
 
 const units = computed(() => {
-  const s = left.value === undefined ? undefined : Math.ceil(left.value)
+  const s = left.value
   const pad = (n: number) => s === undefined ? '--' : String(n).padStart(2, '0')
   const v = s ?? 0
   const all = [
@@ -89,7 +89,7 @@ function tick() {
     return
   }
   if (claimed.value && left.value !== undefined) return
-  left.value = Math.max(0, (end.value - Date.now()) / 1000)
+  left.value = Math.max(0, Math.ceil((end.value - Date.now()) / 1000))
   if (left.value > 0 || expired.value || claimed.value) return
   expired.value = true
   // The grains are taken from the DOM, which has to show the zeros first

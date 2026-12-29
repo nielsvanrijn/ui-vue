@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentGraph from './AgentGraph.vue'
 import type { GraphCall, GraphNode, GraphNodeStatus } from './graph'
 
@@ -96,16 +97,22 @@ const nodes = ref<GraphNode[]>(fresh())
 const calls = ref<GraphCall[]>([])
 const now = ref(Date.UTC(2026, 11, 15, 9, 0, 0))
 let seq = 0
-const timers = new Set<ReturnType<typeof setTimeout>>()
-let clock: ReturnType<typeof setInterval> | undefined
-
+// The script runs on its own time, which stands still out of view
+const host = ref<HTMLElement>()
+let time = 0
+let queue: { at: number, fn: () => void }[] = []
 function later(ms: number, fn: () => void) {
-  const t = setTimeout(() => {
-    timers.delete(t)
-    fn()
-  }, ms)
-  timers.add(t)
+  queue.push({ at: time + ms, fn })
 }
+useTicker(host, (dt) => {
+  time += dt
+  const due = queue.filter(q => q.at <= time).sort((a, b) => a.at - b.at)
+  if (!due.length) return
+  queue = queue.filter(q => q.at > time)
+  for (const q of due) q.fn()
+}, { fps: 30 })
+// Only the calls in the last minute depend on it
+useTicker(host, () => (now.value = Date.now()), { fps: 1 })
 function setStatus(id: string, status: GraphNodeStatus) {
   nodes.value = nodes.value.map(n => (n.id === id ? { ...n, status } : n))
 }
@@ -131,20 +138,15 @@ function run() {
 
 onMounted(() => {
   now.value = Date.now()
-  clock = setInterval(() => (now.value = Date.now()), 250)
   // You asked for the launch – the answer comes at the end of the first run
   calls.value = [{ id: 'ask', from: 'you', to: 'lead', label: 'Plan the pricing launch', at: Date.now(), status: 'pending' }]
   later(1600 + 11_700, () => (calls.value = calls.value.map(c => (c.id === 'ask' ? { ...c, status: 'ok', ms: 13_300 } : c))))
   later(1600, run)
 })
-onBeforeUnmount(() => {
-  clearInterval(clock)
-  timers.forEach(clearTimeout)
-})
 </script>
 
 <template>
-  <div class="mx-auto max-w-189">
+  <div ref="host" class="mx-auto max-w-189">
     <AgentGraph :nodes="nodes" :calls="calls" :edges="EDGES" :now="now">
       <template #icon="{ node }">
         <!-- You: two overlapping squares -->

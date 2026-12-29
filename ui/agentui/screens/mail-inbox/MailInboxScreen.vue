@@ -31,6 +31,7 @@ function first(name: string) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { vAutosize } from '../../../autosize'
 import AppShell from '../app-shell/AppShell.vue'
 import { initials, useWorkArea } from '../app-shell/shell'
 import type { WorkAreaTab } from '../app-shell/shell'
@@ -574,6 +575,7 @@ const live = computed(() => (sel.value.size ? `${sel.value.size} selected` : '')
               <textarea
                 :key="landed[mail.id] ?? 0"
                 v-model="replies[mail.id]"
+                v-autosize
                 dir="auto"
                 class="mbx-reply-box"
                 :class="{ 'mbx-blur-in': landed[mail.id] || mail.draft }"

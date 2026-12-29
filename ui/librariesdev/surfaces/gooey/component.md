@@ -74,11 +74,12 @@ All raw options are in `tuning.ts` (`DissolveOptions`) and `observer.ts` (`Evolv
 - A `melt` item without a partner stays visible. In the original it disappears, since its card is hidden and nothing paints it. A changed `src` is picked up.
 - Dissolving pictures are masked by the liquid's alpha. The original masks by brightness, so on a dark `fill` they turn into a dark smudge.
 - Items placed with `x` and `y` always draw a path, where the original uses a rect for equal corners. That shifts some anti-aliasing at the edge.
-- The engine files (`observer.ts`, `spring.ts`, `geometry.ts`, `shadow.ts`) are the original's, with only type assertions (`!`) added.
+- Out of view and in a hidden tab a group rests, and `melt` stops measuring; the original goes on. `observer.ts` got a `rest()` method for it, checked in `wake()` and in its interval. Visibility comes from `ui/motion.ts`.
+- The engine files (`observer.ts`, `spring.ts`, `geometry.ts`, `shadow.ts`) are otherwise the original's, with only type assertions (`!`) added.
 
 ## Limits
 
-- `melt` works in pairs: the first two items in a group. It measures them every frame while both are there.
+- `melt` works in pairs: the first two items in a group. It measures them every frame while both are there and the group is in view.
 - `dissolve` needs images from your own origin, or with CORS, to scale them down; others are used at full size. It uses the picture that was there when the item was measured.
 - Rotation is not followed, and a group inside a scaled element draws the shapes that follow an element at the wrong size.
 - With reduced motion `x`, `y` and `scale` jump to their end. `move`, `bend` and `melt` follow the motion you give them, so tone that down yourself.

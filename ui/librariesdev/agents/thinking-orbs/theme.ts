@@ -23,6 +23,42 @@ function systemDark(): boolean {
   return typeof matchMedia === 'undefined' || matchMedia('(prefers-color-scheme: dark)').matches
 }
 
+interface Follower { host: Element, resolve: () => void }
+
+// One media query and one observer for every orb on the page
+const followers = new Set<Follower>()
+let unwatch: (() => void) | undefined
+
+function watchTheme() {
+  // live OS/browser theme switches
+  const mq = matchMedia('(prefers-color-scheme: dark)')
+  const all = () => followers.forEach(f => f.resolve())
+  mq.addEventListener('change', all)
+
+  // live app-level toggles: watch class/data-theme flips on ancestors
+  const mo = new MutationObserver((records) => {
+    const changed = new Set(records.map(r => r.target))
+    for (const f of followers) if ([...changed].some(node => node.contains(f.host))) f.resolve()
+  })
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'], subtree: true })
+
+  return () => {
+    mq.removeEventListener('change', all)
+    mo.disconnect()
+  }
+}
+
+function followTheme(follower: Follower) {
+  followers.add(follower)
+  unwatch ??= watchTheme()
+  return () => {
+    followers.delete(follower)
+    if (followers.size) return
+    unwatch?.()
+    unwatch = undefined
+  }
+}
+
 /** Resolve the effective dark/light substrate for a mounted element. */
 export function useResolvedDark(theme: MaybeRefOrGetter<OrbTheme>, host: Readonly<Ref<Element | null>>): Ref<boolean> {
   const dark = ref(true)
@@ -41,26 +77,7 @@ export function useResolvedDark(theme: MaybeRefOrGetter<OrbTheme>, host: Readonl
       dark.value = ancestorTheme(host.value) ?? systemDark()
     }
     resolve()
-
-    // live OS/browser theme switches
-    const mq = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-color-scheme: dark)') : null
-    mq?.addEventListener('change', resolve)
-
-    // live app-level toggles: watch class/data-theme flips on ancestors
-    let mo: MutationObserver | null = null
-    if (typeof MutationObserver !== 'undefined' && host.value) {
-      mo = new MutationObserver(resolve)
-      mo.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class', 'data-theme'],
-        subtree: true,
-      })
-    }
-
-    stop = () => {
-      mq?.removeEventListener('change', resolve)
-      mo?.disconnect()
-    }
+    if (host.value) stop = followTheme({ host: host.value, resolve })
   }
 
   onMounted(() => {

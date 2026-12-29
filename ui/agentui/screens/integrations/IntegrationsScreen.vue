@@ -517,4 +517,8 @@ onBeforeUnmount(() => {
 .as-root[data-tight] .int-section[data-first] {
   margin-top: 28px;
 }
+@media (prefers-reduced-motion: reduce) {
+  .int-rise, .int-icon-pop { animation: none; }
+  .int-pop-enter-active, .int-add, .int-more { transition: none; }
+}
 </style>

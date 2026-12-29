@@ -37,6 +37,7 @@ export function sortValue(c: NetworkCall, key: SortKey, now: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import {
   AGENT_PALETTE,
   MARKS,
@@ -466,16 +467,13 @@ const LEGEND = [
 /* lifecycle */
 const root = ref<HTMLElement>()
 let ro: ResizeObserver | null = null
-let clockTimer: ReturnType<typeof setInterval> | null = null
+useTicker(root, () => (ownClock.value = Date.now() - (props.startedAt ?? mountedAt.value)), { fps: 5, active: () => props.now === undefined && isLive.value })
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   known = new Set(props.calls.map(c => c.id))
   mountedAt.value = Date.now()
   ro = new ResizeObserver(() => { if (strip.value) stripW.value = strip.value.clientWidth })
   if (strip.value) ro.observe(strip.value)
-  clockTimer = setInterval(() => {
-    if (props.now === undefined && isLive.value) ownClock.value = Date.now() - (props.startedAt ?? mountedAt.value)
-  }, 200)
   const el = scroller.value
   if (el && sortKey.value === 'start') {
     el.scrollTop = el.scrollHeight
@@ -484,7 +482,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
-  if (clockTimer) clearInterval(clockTimer)
   cancelAnimationFrame(raf)
   timers.forEach(clearTimeout)
 })

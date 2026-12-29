@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentTaskCard from './AgentTaskCard.vue'
 import type { CardIcon, TaskActivity, TaskAgent, TaskSubtask } from './task-card'
 
@@ -35,12 +36,8 @@ const TOTAL = STEPS.length * EACH
 const REST = 4
 
 const clock = ref(0)
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  const start = performance.now()
-  timer = setInterval(() => (clock.value = ((performance.now() - start) / 1000) % (TOTAL + REST)), 200)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+useTicker(host, dt => (clock.value = (clock.value + dt / 1000) % (TOTAL + REST)), { fps: 5 })
 
 const subtasks = computed<TaskSubtask[]>(() => STEPS.map((s, i) => {
   const at = clock.value / EACH - i
@@ -67,7 +64,7 @@ const menu = [
 </script>
 
 <template>
-  <div class="mx-auto min-h-[440px] w-full max-w-[392px] px-4 pt-7 sm:min-h-[430px] sm:pt-12">
+  <div ref="host" class="mx-auto min-h-[440px] w-full max-w-[392px] px-4 pt-7 sm:min-h-[430px] sm:pt-12">
     <AgentTaskCard
       title="Onboarding Flow"
       :agents="agents"

@@ -71,6 +71,7 @@ It turns itself off with reduced motion, forced colours, touch and page zoom, an
 ## Differences from the original
 
 - The component and the two hooks in `theme.ts` (`useResolvedDark`, `useReducedMotion`) are rewritten for Vue. `canvas` is exposed; the original keeps its ref to itself.
+- All orbs share one frame loop and one theme observer (`theme.ts`). They draw at most 60 times a second, and 30 times at sizes 32 and 20, except `solving` and `connecting`, a `speed` above 1 and a `frame` of your own. The original draws every orb on every frame of the display. The loop comes from `ui/motion.ts`.
 - The engine, the presets and `gravity.ts` are the original's, with only type assertions (`!`) added. `types.ts` drops the React canvas attributes.
 - The original has no pointer picture in the package. The demo uses an arrow drawn for this page, so the pointer changes a little when gravity takes over. Use a picture of the platform's own pointer in an app.
 

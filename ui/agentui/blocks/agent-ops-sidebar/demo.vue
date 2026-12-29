@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AgentOpsSidebar, { type AgentOpsAgent } from './AgentOpsSidebar.vue'
 import { woman68 } from '../../portraits'
 
@@ -36,10 +37,13 @@ function setOn(id: string, on: boolean) {
 }
 
 // Every few seconds a run comes in from an agent that is on; the hour fills up, then empties again
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let timer: ReturnType<typeof setInterval> | undefined
 let step = 0
 onMounted(() => {
   timer = setInterval(() => {
+    if (!onScreen.value) return
     const on = agents.value.filter(a => a.on)
     if (!on.length) return
     const id = on[step++ % on.length]!.id
@@ -54,7 +58,7 @@ const noop = () => {}
 </script>
 
 <template>
-  <div class="aosb-demo">
+  <div ref="root" class="aosb-demo">
     <div class="aosb-demo-app">
       <AgentOpsSidebar
         v-model:current="current"

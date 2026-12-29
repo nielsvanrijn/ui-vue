@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { useOnScreen } from '../../ui/motion'
+import { useRest } from '../utils/rest'
 import type { StageMeta } from '../../ui/types'
 
 const props = defineProps<StageMeta>()
@@ -30,6 +32,8 @@ const vars = computed(() => {
 // and hairlines. Nudge both onto whole pixels with layout offsets (a transform would resample and blur).
 const stage = useTemplateRef<HTMLElement>('stage')
 const content = useTemplateRef<HTMLElement>('content')
+const onScreen = useOnScreen(stage)
+useRest(stage, () => !onScreen.value)
 let observer: ResizeObserver | undefined
 
 function snapTo(el: HTMLElement, x: 'marginLeft' | 'left') {
@@ -69,7 +73,7 @@ onBeforeUnmount(() => observer?.disconnect())
     :class="[align === 'start' ? 'place-items-[start_center]' : 'place-items-center', clip && 'min-[641px]:h-(--stage-h-t) min-[861px]:h-(--stage-h)']"
     :style="vars"
   >
-    <div ref="content" class="relative w-[round(down,100%,2px)] min-w-0">
+    <div ref="content" class="relative w-full supports-[width:round(down,1px,1px)]:w-[round(down,100%,2px)] min-w-0">
       <slot />
     </div>
   </div>

@@ -4,6 +4,7 @@ const MIN_ZOOM = 0.62
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { arcPath, CARD_H, CARD_W, markCells, PAD_BOTTOM, PAD_TOP, PAD_X, PALETTE, PLACE, WAVE, xOf, yOf, type PetriPhase, type PetriPlace, type PetriTransition } from './petri'
 
 export interface PetriNetProps {
@@ -175,18 +176,8 @@ function step(dt: number) {
   }
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-let last = 0
-onMounted(() => {
-  last = performance.now()
-  timer = setInterval(() => {
-    const now = performance.now()
-    const dt = Math.min(200, now - last)
-    last = now
-    if (!paused.value) step(dt)
-  }, 16)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const root = ref<HTMLElement>()
+useTicker(root, dt => step(Math.min(200, dt)), { fps: 30, active: () => !paused.value })
 
 function restart() {
   reset()
@@ -271,7 +262,7 @@ const initials = (name: string) => name.split(/\s+/).map(w => w.charAt(0)).join(
 </script>
 
 <template>
-  <section class="pnc" :data-compact="compact || undefined" :aria-labelledby="name ? `${uid}-name` : undefined">
+  <section ref="root" class="pnc" :data-compact="compact || undefined" :aria-labelledby="name ? `${uid}-name` : undefined">
     <header class="pnc-head">
       <span class="pnc-brand">
         <span class="pnc-logo" :data-on="running || undefined" aria-hidden="true">

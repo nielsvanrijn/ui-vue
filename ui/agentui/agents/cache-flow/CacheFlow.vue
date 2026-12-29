@@ -27,6 +27,7 @@ const percent = (n: number, digits = 1) => `${(n * 100).toFixed(digits)}%`
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
 import PixelMark from '../_shared/PixelMark.vue'
+import { addTicker } from '../../../motion'
 import { rolledPattern } from '../_shared/pixel-patterns'
 import RangeSwitch, { DEFAULT_RANGES, firstRange } from './RangeSwitch.vue'
 import RollingText from './RollingText.vue'
@@ -267,8 +268,7 @@ function draw() {
   g.globalAlpha = 1
 }
 
-let raf = 0
-let last = 0
+let halt: (() => void) | undefined
 let visible = false
 let motion: MediaQueryList | undefined
 /** Moves everything that is shown toward its number; true while something still moves */
@@ -291,26 +291,24 @@ function settle(dt: number) {
   }
   return busy
 }
-function frame(now: number) {
-  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016
-  last = now
+function frame(ms: number) {
+  const dt = Math.min(0.05, ms / 1000)
   clock += dt
   settle(dt)
   draw()
-  raf = requestAnimationFrame(frame)
 }
 function wake() {
   const run = visible && !document.hidden && !motion?.matches
-  if (run && !raf) { last = 0; raf = requestAnimationFrame(frame) }
-  if (!run) {
-    cancelAnimationFrame(raf)
-    raf = 0
+  if (run) halt ??= addTicker(frame)
+  else {
+    halt?.()
+    halt = undefined
     settle(Infinity)
     draw()
   }
 }
 function still() {
-  if (raf) return
+  if (halt) return
   settle(Infinity)
   draw()
 }
@@ -345,7 +343,7 @@ onMounted(() => {
 })
 watch([nodes, models, width, lit], still, { flush: 'post' })
 onBeforeUnmount(() => {
-  cancelAnimationFrame(raf)
+  halt?.()
   ro?.disconnect()
   io?.disconnect()
   mo?.disconnect()

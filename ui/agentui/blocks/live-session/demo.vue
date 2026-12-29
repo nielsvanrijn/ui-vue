@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ZoomFrame from '../_shared/ZoomFrame.vue'
 import LiveSession, { type SessionContext } from './LiveSession.vue'
 import type { SessionStep } from './SessionPlan.vue'
@@ -91,7 +92,13 @@ const files = ref(FILES)
 
 let timers: ReturnType<typeof setTimeout>[] = []
 let n = FIRST
-const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms))
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
+// Out of view the script waits at its next step
+const later = (fn: () => void, ms: number) => timers.push(setTimeout(() => {
+  if (onScreen.value) fn()
+  else watch(onScreen, () => fn(), { once: true })
+}, ms))
 
 function setStep(id: string, patch: Partial<SessionStep>) {
   steps.value = steps.value.map(s => (s.id === id ? { ...s, ...patch } : s))
@@ -192,7 +199,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="px-6 py-10">
+  <div ref="root" class="px-6 py-10">
     <!-- Laid out at 1016px and zoomed to the preview, like the original; narrow previews keep the stacked layout at full size -->
     <ZoomFrame :width="1016" :stack-below="760" class="pb-1.5">
       <LiveSession

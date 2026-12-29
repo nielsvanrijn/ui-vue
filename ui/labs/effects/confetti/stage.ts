@@ -175,6 +175,11 @@ export function useConfettiStage(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv?.parentElement || !ctx || !painter) return stop()
+    if (painter.lost) {
+      painter.leave()
+      painter = sharedPainter()
+      painter.users++
+    }
     lag += clamp((now - last) / 1000, 0, 0.05)
     last = now
     const dpr = place(cv)

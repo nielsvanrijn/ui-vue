@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentTaskQueue, { type TaskQueueJob } from './AgentTaskQueue.vue'
 
 const POOL: TaskQueueJob[] = [
@@ -28,7 +29,7 @@ const done = ref(7)
 const held = ref(false)
 let next = 0
 let beat = 0
-let timer: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
 
 function tick() {
   if (!jobs.value[0]) return
@@ -46,14 +47,11 @@ function tick() {
   beat = 0
 }
 
-onMounted(() => {
-  timer = setInterval(tick, TICK)
-})
-onBeforeUnmount(() => clearInterval(timer))
+useTicker(host, tick, { fps: 1000 / TICK })
 </script>
 
 <template>
-  <div class="stage-bleed flex min-h-[400px] items-start justify-center px-4 pt-[47px] sm:min-h-[520px] sm:pt-[71px]">
+  <div ref="host" class="stage-bleed flex min-h-[400px] items-start justify-center px-4 pt-[47px] sm:min-h-[520px] sm:pt-[71px]">
     <AgentTaskQueue
       label="Support queue"
       :agent="{ id: 'lumen', name: 'Lumen' }"

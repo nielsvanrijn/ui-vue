@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import UsageMeter, { type UsageDay, type UsageLimit, type UsagePart } from './UsageMeter.vue'
 
 const DAY = 86_400_000
@@ -40,10 +41,13 @@ const period = ref('month')
 const current = computed(() => data[period.value]!)
 
 // Plays through the periods until someone takes over
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let timer: ReturnType<typeof setInterval> | undefined
 const stop = () => clearInterval(timer)
 onMounted(() => {
   timer = setInterval(() => {
+    if (!onScreen.value) return
     const i = periods.findIndex(p => p.id === period.value)
     period.value = periods[(i + 1) % periods.length]!.id
   }, 3200)
@@ -52,7 +56,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[460px] py-6" @pointerdown="stop" @focusin="stop">
+  <div ref="root" class="mx-auto w-full max-w-[460px] py-6" @pointerdown="stop" @focusin="stop">
     <UsageMeter
       v-model:period="period"
       title="Acme AI"

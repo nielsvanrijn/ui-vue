@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentFindings, { type Finding, type FindingAgent } from './AgentFindings.vue'
 
 const START: FindingAgent[] = [
@@ -36,21 +37,21 @@ const LOOP = 26.07
 const agents = ref<FindingAgent[]>(START)
 const findings = ref<Finding[]>([])
 
-let timer: ReturnType<typeof setInterval> | undefined
-let loopStart = 0
+const host = ref<HTMLElement>()
+let t = 0
 let lastT = 0
 let run = 0
 
 function reset() {
   run++
-  loopStart = performance.now()
+  t = 0
   lastT = -1
   agents.value = START.map(a => ({ ...a }))
   findings.value = [{ id: `f0-${run}`, agentId: 'gas', title: 'Constant could be immutable', severity: 'note', location: 'Pool.sol:12', at: Date.now() - 40_000 }]
 }
 
-function advance() {
-  const t = (performance.now() - loopStart) / 1000
+function advance(dt: number) {
+  t += dt / 1000
   if (t >= LOOP) return reset()
   const passed = (at: number) => at > lastT && at <= t
   let changed = false
@@ -67,15 +68,12 @@ function advance() {
   lastT = t
 }
 
-onMounted(() => {
-  reset()
-  timer = setInterval(advance, 50)
-})
-onBeforeUnmount(() => clearInterval(timer))
+onMounted(reset)
+useTicker(host, advance, { fps: 20 })
 </script>
 
 <template>
-  <div class="mx-auto max-w-[40rem]">
+  <div ref="host" class="mx-auto max-w-[40rem]">
     <AgentFindings :agents="agents" :findings="findings">
       <template #avatar="{ agent }">
         <UIcon

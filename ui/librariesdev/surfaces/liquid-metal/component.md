@@ -95,6 +95,8 @@ Page-wide tuning, all in `index.ts`: `setBendConfig`, `setGlowConfig`, `setRefle
 - The server renders the ring's own markup, hidden until the first frame, so hydration matches. If the renderer cannot start, the wrapped element shows as it is.
 - Metal that mounts right after the last metal on the page has gone keeps running. In the original the old WebGL context's late `webglcontextlost` event stops the new renderer.
 - The styles are in the components, not added to the page from JavaScript, and the demo's debug hook is left out.
+- A WebGL context that is lost before the first frame no longer keeps the element hidden: after 0.6 seconds it shows without the metal.
+- Where `OffscreenCanvas` has no WebGL 2 (Safari 16), `engine/renderer/core.ts` uses the ordinary canvas path that the original keeps for browsers without `OffscreenCanvas`. The original throws there.
 - Engine: type assertions (`!`), the Paper shader in its own file, the body of `useMetalBend` in `engine/bend/bend.ts`, the text rim in `engine/textRim.ts`, and `paintTextRun` collapses white space.
 
 ## Limits
@@ -105,4 +107,4 @@ Page-wide tuning, all in `index.ts`: `setBendConfig`, `setGlowConfig`, `setRefle
 - Reflections reach neighbours up to 32px away, and `input`, `textarea` and `select` cannot catch one. One element can reflect one `MetalFx`.
 - Inside an ancestor with a CSS `transform: scale()` the sizes are measured scaled, as in the original.
 - Compared frame by frame with the original in Chromium, dark and light, at rest and bent: identical. Demo checked in dark and light at 1280 and dark at 390 wide.
-- Not tested: Safari and Firefox, the pointer sprite, browser zoom, a lost WebGL context, `applyTo: 'all'`.
+- Not tested: Safari and Firefox, the pointer sprite, browser zoom, a WebGL context lost while running, `applyTo: 'all'`.

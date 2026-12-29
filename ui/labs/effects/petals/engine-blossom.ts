@@ -162,6 +162,10 @@ function createBlossom(): Engine {
   const mid: Vec = [0, 0, 0]
 
   function paint() {
+    if (own?.lost) {
+      own.leave()
+      own = undefined
+    }
     if (!own) {
       own = sharedPainter()
       own.users++

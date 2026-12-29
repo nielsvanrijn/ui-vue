@@ -17,6 +17,7 @@ function clock(s: number) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import VoiceLanes from './VoiceLanes.vue'
 import VoiceMark from './VoiceMark.vue'
 import VoiceMenu from './VoiceMenu.vue'
@@ -64,6 +65,7 @@ const props = withDefaults(defineProps<VoiceSessionProps>(), {
 const emit = defineEmits<{ 'update:paused': [paused: boolean] }>()
 
 const uid = useId()
+const root = ref<HTMLElement>()
 const pausedState = ref(false)
 const isPaused = computed(() => props.paused ?? pausedState.value)
 function togglePause() {
@@ -96,22 +98,16 @@ const measuring = computed(() => status.value === 'thinking')
 const liveMs = ref(0)
 let thinkStart = 0
 let lastSound = 0
-let liveTimer: ReturnType<typeof setInterval> | undefined
 watch(() => props.levels?.person ?? 0, (lv) => {
   if (lv >= 0.05) lastSound = performance.now()
 })
 watch(status, (s, prev) => {
-  clearInterval(liveTimer)
-  if (s !== 'thinking') return
-  if (prev !== 'thinking') {
-    const now = performance.now()
-    thinkStart = now - lastSound < 1500 ? lastSound : now
-    liveMs.value = Math.round(now - thinkStart)
-  }
-  liveTimer = setInterval(() => {
-    if (!isPaused.value) liveMs.value = Math.round(performance.now() - thinkStart)
-  }, 47)
+  if (s !== 'thinking' || prev === 'thinking') return
+  const now = performance.now()
+  thinkStart = now - lastSound < 1500 ? lastSound : now
+  liveMs.value = Math.round(now - thinkStart)
 })
+useTicker(root, () => (liveMs.value = Math.round(performance.now() - thinkStart)), { fps: 20, active: () => measuring.value && !isPaused.value })
 
 const bigNumber = computed(() => (measuring.value ? liveMs.value : shownTotal.value))
 const delta = computed(() => shownTotal.value - props.budgetMs)
@@ -154,7 +150,6 @@ const barLabel = computed(() => shown.value?.latency
 const elapsed = ref(0)
 let pausedFor = 0
 let pausedSince: number | null = null
-let clockTimer: ReturnType<typeof setInterval> | undefined
 function updateClock() {
   if (!props.startedAt) return
   const now = Date.now()
@@ -169,11 +164,9 @@ watch(isPaused, (p) => {
   }
 })
 watch(status, (s) => {
-  if (s === 'ended') {
-    updateClock()
-    clearInterval(clockTimer)
-  }
+  if (s === 'ended') updateClock()
 })
+useTicker(root, updateClock, { fps: 4, active: () => status.value !== 'ended' })
 
 // Each turn is read out once it is over, never word by word
 const announce = ref('')
@@ -199,11 +192,8 @@ onMounted(() => {
   onMq()
   mq.addEventListener('change', onMq)
   updateClock()
-  if (status.value !== 'ended') clockTimer = setInterval(updateClock, 250)
 })
 onBeforeUnmount(() => {
-  clearInterval(clockTimer)
-  clearInterval(liveTimer)
   cancelAnimationFrame(tweenRaf)
   mq?.removeEventListener('change', onMq)
 })
@@ -214,6 +204,7 @@ const initial = computed(() => props.personName.trim().charAt(0).toUpperCase() |
 
 <template>
   <section
+    ref="root"
     class="vsn @container w-full min-w-0 overflow-visible tabular-nums"
     :style="agent.color ? { '--vsn-voice': agent.color } : undefined"
     :aria-label="`Voice call with ${agent.name}`"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentFleet from './AgentFleet.vue'
 import type { FleetAgent, FleetResolveAction } from './fleet'
 
@@ -87,7 +88,7 @@ function build(base: number): FleetAgent[] {
 const agents = ref<FleetAgent[]>(build(T0))
 const now = ref(T0)
 const open = ref<string | null>('launch')
-let timer: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
 let cycle: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
@@ -95,24 +96,21 @@ onMounted(() => {
   const base = Date.now()
   agents.value = build(base)
   now.value = base
-  timer = setInterval(() => {
-    now.value = Date.now()
-    const bump = (a: FleetAgent): FleetAgent => ({
-      ...a,
-      cost: a.status === 'running' ? (a.cost ?? 0) + (RATE[a.id] ?? 0.005) / 5 : a.cost,
-      children: a.children?.map(bump),
-    })
-    agents.value = agents.value.map(bump)
-  }, 200)
   cycle = setInterval(() => {
     const i = agents.value.findIndex(a => a.id === open.value)
     open.value = agents.value[(i + 1) % agents.value.length]!.id
   }, 4200)
 })
-onBeforeUnmount(() => {
-  clearInterval(timer)
-  clearInterval(cycle)
-})
+useTicker(host, () => {
+  now.value = Date.now()
+  const bump = (a: FleetAgent): FleetAgent => ({
+    ...a,
+    cost: a.status === 'running' ? (a.cost ?? 0) + (RATE[a.id] ?? 0.005) / 5 : a.cost,
+    children: a.children?.map(bump),
+  })
+  agents.value = agents.value.map(bump)
+}, { fps: 5 })
+onBeforeUnmount(() => clearInterval(cycle))
 
 // A click takes over from the tour
 function pick(id: string | null) {
@@ -134,7 +132,7 @@ function resolve(agent: FleetAgent, action: FleetResolveAction) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[616px]">
+  <div ref="host" class="mx-auto max-w-[616px]">
     <AgentFleet :open="open" title="Fleet" :agents="agents" :now="now" @update:open="pick" @resolve="resolve">
       <template #avatar="{ agent }">
         <UIcon :name="agent.avatar ?? 'i-lucide-bot'" class="size-[13px]" :class="agent.avatar === GEMINI && 'fleet-gemini'" />

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
@@ -137,6 +138,7 @@ export function useChrysanthemumFireworks(
   const stars: Star[] = []
   const flashes: Flash[] = []
   let raf = 0
+  let sight: (() => void) | undefined
   let dark = true
   let dpr = 1
 
@@ -270,6 +272,8 @@ export function useChrysanthemumFireworks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
     stars.length = flashes.length = 0
     fade.reset()
     active.value = false
@@ -342,6 +346,8 @@ export function useChrysanthemumFireworks(
       }
     }
     active.value = true
+    // Out of view it ends at once
+    sight ??= watchOnScreen(cv, on => on || stop())
     if (!raf) raf = requestAnimationFrame(tick)
   }
 

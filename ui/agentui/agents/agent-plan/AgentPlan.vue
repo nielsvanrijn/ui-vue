@@ -31,7 +31,8 @@ function took(ms: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, reactive, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUpdate, onMounted, onUpdated, reactive, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface AgentPlanProps {
   /** Controlled steps, for v-model:steps */
@@ -84,7 +85,8 @@ const activeSince = reactive<Record<string, number>>({})
 const measured = reactive<Record<string, number>>({})
 const runStart = ref<number | null>(null)
 const runEnd = ref<number | null>(null)
-let tick: ReturnType<typeof setInterval> | undefined
+const root = ref<HTMLElement>()
+useTicker(root, () => (now.value = Date.now()), { fps: 10 })
 
 function track() {
   const t = Date.now()
@@ -115,9 +117,7 @@ onMounted(() => {
     if (status === 'draft') runStart.value = runEnd.value = null
   }, { immediate: true })
   now.value = Date.now()
-  tick = setInterval(() => (now.value = Date.now()), 100)
 })
-onBeforeUnmount(() => clearInterval(tick))
 
 const doneCount = computed(() => list.value.filter(s => s.status === 'done').length)
 const failedIndex = computed(() => list.value.findIndex(s => s.status === 'failed'))
@@ -344,6 +344,7 @@ function run() {
 
 <template>
   <section
+    ref="root"
     class="apl relative w-full max-w-[440px] rounded-[10px] text-[13px] leading-5"
     :data-status="status"
     :aria-label="title ?? 'Plan'"

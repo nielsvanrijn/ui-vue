@@ -273,7 +273,7 @@ defineExpose({ toggle, close: () => close(false) })
   min-width: 168px;
   /* Fits its content up to 320px – long items shorten with … instead of stretching it; the width prop lifts the cap */
   max-width: min(320px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
   margin: 0;
   padding: 4px;
   border: 0;

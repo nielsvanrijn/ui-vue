@@ -427,7 +427,8 @@ let raf = 0;
 let last = 0;
 
 function loop(ts) {
-  if (!instances.size) {
+  // Out of view the loop stops; the observer below starts it again.
+  if (![...instances].some((inst) => inst.visible)) {
     raf = 0;
     return;
   }
@@ -459,6 +460,7 @@ const io =
           for (const e of entries) {
             const inst = e.target.__beamDither;
             if (inst) inst.visible = e.isIntersecting;
+            if (inst?.visible) startLoop();
           }
         },
         { rootMargin: '120px' }

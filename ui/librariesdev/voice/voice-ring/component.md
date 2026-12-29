@@ -57,7 +57,9 @@ The original also exports the component underneath, and so does this port. `Voic
 - `onLevel` is the `level` event. `directionBounds` takes an element, a component or a function instead of a React ref.
 - `useMicrophone` returns refs. A permission granted after `stop()` or after unmount is handed back at once, where the original leaves the microphone on.
 - The Voice position and Mood recognition models are not used: `direction` and `emotion` are plain props.
-- The engine files are the original's, with only type assertions (`!`) added; `types.ts` lost its React types.
+- `audio.ts` resumes the `AudioContext` from every state but `running`; the original only from `suspended`, and iOS also has `interrupted`, after a call or a locked screen.
+- `engine/refract.ts` makes a new lens after a lost WebGL context; the original goes on with the empty one, which wipes the ring at the edge.
+- The other engine files are the original's, with only type assertions (`!`) added; `types.ts` lost its React types.
 
 ## Limits
 

@@ -31,6 +31,7 @@ function parseTint(color: string | undefined): OrbTint | undefined {
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { paintFrame } from './engine/core'
 import { scaleCounts, scaleRadii } from './engine/profiles'
 import { MODE_FRAMES } from './engine/registry'
@@ -56,17 +57,16 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const dark = useResolvedDark(() => props.theme, canvas)
 const reduced = useReducedMotion()
 
-let stopOrb: (() => void) | undefined
+let draw: (() => void) | undefined
 let detach: (() => void) | undefined
 
 function startOrb() {
-  stopOrb?.()
-  stopOrb = undefined
+  draw = undefined
   const el = canvas.value
   const ctx = el?.getContext('2d')
   if (!el || !ctx) return
 
-  const { size, paused } = props
+  const { size } = props
   const dpr = Math.min(2, window.devicePixelRatio || 1)
   el.width = Math.round(size * dpr)
   el.height = Math.round(size * dpr)
@@ -93,47 +93,13 @@ function startOrb() {
   }
 
   // One clock for every orb on the page, so they resume in phase
-  const now = () => (performance.now() / 1000) * rate
-  let raf = 0
-  let running = false
-  let visible = true
-  const loop = () => {
-    paint(now())
-    if (running) raf = requestAnimationFrame(loop)
-  }
-  const start = () => {
-    if (running || paused) return
-    running = true
-    raf = requestAnimationFrame(loop)
-  }
-  const stop = () => {
-    running = false
-    cancelAnimationFrame(raf)
-  }
-
-  paint(now())
-
-  const io = typeof IntersectionObserver !== 'undefined'
-    ? new IntersectionObserver(([entry]) => {
-        visible = entry!.isIntersecting
-        if (visible && document.visibilityState !== 'hidden') start()
-        else stop()
-      })
-    : null
-  io?.observe(el)
-  const onVisibility = () => {
-    if (document.visibilityState === 'hidden') stop()
-    else if (visible) start()
-  }
-  document.addEventListener('visibilitychange', onVisibility)
-  if (!io) start()
-
-  stopOrb = () => {
-    stop()
-    io?.disconnect()
-    document.removeEventListener('visibilitychange', onVisibility)
-  }
+  draw = () => paint((performance.now() / 1000) * rate)
+  draw()
 }
+
+// On a small orb a dot moves less than half a pixel in a thirtieth of a second, except in the two quick states
+const slow = () => props.size <= 32 && props.speed <= 1 && !props.frame && props.state !== 'solving' && props.state !== 'connecting'
+useTicker(canvas, () => draw?.(), { fps: () => slow() ? 30 : 60, active: () => !props.paused && !reduced.value })
 
 function attach() {
   detach?.()
@@ -143,16 +109,13 @@ function attach() {
 // Objects are compared by content, so an inline literal does not restart the orb on every render
 onMounted(() => {
   watch(
-    [() => props.state, () => props.size, dark, () => props.speed, () => props.paused, reduced, () => props.color, () => props.dots, () => props.dotSize, () => JSON.stringify(props.opts), () => props.frame],
+    [() => props.state, () => props.size, dark, () => props.speed, reduced, () => props.color, () => props.dots, () => props.dotSize, () => JSON.stringify(props.opts), () => props.frame],
     startOrb,
     { immediate: true, flush: 'post' },
   )
   watch(() => JSON.stringify(props.gravity), attach, { immediate: true, flush: 'post' })
 })
-onBeforeUnmount(() => {
-  stopOrb?.()
-  detach?.()
-})
+onBeforeUnmount(() => detach?.())
 
 defineExpose({ canvas })
 </script>

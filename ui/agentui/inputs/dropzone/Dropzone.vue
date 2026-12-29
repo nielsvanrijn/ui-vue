@@ -61,6 +61,7 @@ const nextId = () => `dz-${++seq}`
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface DropzoneProps {
   /** Allowed extensions, e.g. [".pdf", ".png"]; any file when left out */
@@ -220,14 +221,6 @@ function pick() {
   input.value?.click()
 }
 
-let clock: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  now.value = Date.now()
-  clock = setInterval(() => {
-    now.value = Date.now()
-  }, 100)
-})
-
 function eta(item: UploadItem) {
   const run = runs.get(item.id)
   const elapsed = run && now.value ? (now.value - run.startedAt) / 1000 : 0
@@ -238,6 +231,8 @@ function eta(item: UploadItem) {
 }
 
 const uploading = computed(() => items.value.filter(i => i.status === 'uploading'))
+const root = ref<HTMLElement>()
+useTicker(root, () => (now.value = Date.now()), { fps: 10, active: () => uploading.value.length > 0 })
 const doneCount = computed(() => items.value.filter(i => i.status === 'done').length)
 const summary = computed(() => {
   const up = uploading.value
@@ -265,7 +260,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   timers.forEach(clearTimeout)
-  clearInterval(clock)
   runs.forEach(r => clearInterval(r.timer))
 })
 
@@ -278,6 +272,7 @@ function color(name: string) {
 
 <template>
   <div
+    ref="root"
     class="dz w-full max-w-[520px] rounded-[10px] text-[13px]/5"
     @dragenter="onDragEnter"
     @dragover="onDragOver"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import GuardrailFunnel from './GuardrailFunnel.vue'
 import type { GuardrailStage } from './guardrail-funnel'
 
@@ -77,23 +78,20 @@ const stages = computed<GuardrailStage[]>(() => {
 })
 
 // Live: a few requests arrive every second and some get caught on the way
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  timer = setInterval(() => {
-    const l = { ...live.value }
-    const n = Math.floor(Math.random() * 3)
-    l.requests += n
-    for (let i = 0; i < n; i++) {
-      const x = Math.random()
-      if (x < 0.088) l.input++
-      else if (x < 0.138) l.tool++
-      else if (x < 0.166) l.output++
-      if (Math.random() < 0.17) l.pii++
-    }
-    live.value = l
-  }, 900)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+useTicker(host, () => {
+  const l = { ...live.value }
+  const n = Math.floor(Math.random() * 3)
+  l.requests += n
+  for (let i = 0; i < n; i++) {
+    const x = Math.random()
+    if (x < 0.088) l.input++
+    else if (x < 0.138) l.tool++
+    else if (x < 0.166) l.output++
+    if (Math.random() < 0.17) l.pii++
+  }
+  live.value = l
+}, { fps: 1000 / 900 })
 
 function changeRange(r: string) {
   range.value = r
@@ -102,7 +100,7 @@ function changeRange(r: string) {
 </script>
 
 <template>
-  <div class="gdf-stage flex justify-center py-6">
+  <div ref="host" class="gdf-stage flex justify-center py-6">
     <GuardrailFunnel
       class="w-full max-w-[520px]"
       :stages="stages"

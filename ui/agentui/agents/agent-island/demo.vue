@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentIsland, { type IslandStatus, type IslandStep } from './AgentIsland.vue'
 
 const SCRIPT: [number, IslandStep][] = [
@@ -12,19 +13,17 @@ const SCRIPT: [number, IslandStep][] = [
 ]
 const DONE_AT = 13.2
 const LOOP = 17.4
-const TICK = 100
 
 const steps = ref<IslandStep[]>([SCRIPT[0]![1]])
 const status = ref<IslandStatus>('working')
 const elapsed = ref(0)
 // The demo's own clock – it stands still while the run is paused
 let clock = 0
-let timer: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
 let restart: ReturnType<typeof setTimeout> | undefined
 
-function step() {
-  if (status.value === 'paused' || status.value === 'idle') return
-  clock += TICK / 1000
+function step(dt: number) {
+  clock += dt / 1000
   if (clock >= LOOP) clock = 0
   const shown = SCRIPT.filter(([at]) => at <= clock).map(([, s]) => s)
   if (shown.length !== steps.value.length) steps.value = shown
@@ -32,14 +31,8 @@ function step() {
   elapsed.value = Math.min(clock, DONE_AT)
 }
 
-onMounted(() => {
-  step()
-  timer = setInterval(step, TICK)
-})
-onBeforeUnmount(() => {
-  clearInterval(timer)
-  clearTimeout(restart)
-})
+useTicker(host, step, { fps: 10, active: () => status.value !== 'paused' && status.value !== 'idle' })
+onBeforeUnmount(() => clearTimeout(restart))
 
 function pauseChange(paused: boolean) {
   status.value = paused ? 'paused' : 'working'
@@ -57,7 +50,7 @@ function stop() {
 </script>
 
 <template>
-  <div class="stage-bleed flex min-h-[400px] justify-center px-4 pt-[61px] sm:min-h-[520px] sm:pt-[85px]">
+  <div ref="host" class="stage-bleed flex min-h-[400px] justify-center px-4 pt-[61px] sm:min-h-[520px] sm:pt-[85px]">
     <AgentIsland
       :agent="{ id: 'lumen', name: 'Lumen' }"
       :steps="steps"

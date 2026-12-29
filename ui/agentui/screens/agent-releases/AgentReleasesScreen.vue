@@ -19,6 +19,7 @@ const JITTER_MS = 1400
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea } from '../app-shell/shell'
@@ -177,43 +178,35 @@ watch(failing, (ids, was) => {
 
 /* ---------- Clock ---------- */
 
-let ticker: ReturnType<typeof setInterval> | undefined
+let due = 0
+let sinceJitter = 0
 onMounted(() => {
   if (!sample.value) clock.value = Date.now()
-  let last = performance.now()
-  let due = 0
-  let sinceJitter = 0
-  ticker = setInterval(() => {
-    const t = performance.now()
-    const dt = t - last
-    last = t
-    clock.value = sample.value && props.now == null ? clock.value + dt * SIM_SPEED : Date.now()
-    if (!sample.value) return
-    const f = featured.value
-    if (!f) return
-    const s = f.status === 'live' ? 1 : f.status === 'rolled-back' ? 0 : f.share ?? 0
-    due += (RUNS_PER_SEC * dt) / 1000
-    if (due >= 1) {
-      let stable = 0
-      let canary = 0
-      for (; due >= 1; due--) {
-        if (Math.random() < s) canary++
-        else stable++
-      }
-      simRuns.value = { stable: simRuns.value.stable + stable, canary: simRuns.value.canary + canary }
-    }
-    sinceJitter += dt
-    if (sinceJitter >= JITTER_MS && f.status !== 'rolled-back') {
-      sinceJitter = 0
-      jitter.value = Object.fromEntries(metricList.value.map(m => [m.id, (Math.random() - 0.5) * 2]))
-    }
-    if (f.status === 'canary' && autoNext.value && clock.value >= autoNext.value) promote(true)
-  }, 50)
 })
-onBeforeUnmount(() => {
-  clearInterval(ticker)
-  clearTimeout(toastTimer)
-})
+useTicker(() => rowsEl.value, (dt) => {
+  clock.value = sample.value && props.now == null ? clock.value + dt * SIM_SPEED : Date.now()
+  if (!sample.value) return
+  const f = featured.value
+  if (!f) return
+  const s = f.status === 'live' ? 1 : f.status === 'rolled-back' ? 0 : f.share ?? 0
+  due += (RUNS_PER_SEC * dt) / 1000
+  if (due >= 1) {
+    let stable = 0
+    let canary = 0
+    for (; due >= 1; due--) {
+      if (Math.random() < s) canary++
+      else stable++
+    }
+    simRuns.value = { stable: simRuns.value.stable + stable, canary: simRuns.value.canary + canary }
+  }
+  sinceJitter += dt
+  if (sinceJitter >= JITTER_MS && f.status !== 'rolled-back') {
+    sinceJitter = 0
+    jitter.value = Object.fromEntries(metricList.value.map(m => [m.id, (Math.random() - 0.5) * 2]))
+  }
+  if (f.status === 'canary' && autoNext.value && clock.value >= autoNext.value) promote(true)
+}, { fps: 20 })
+onBeforeUnmount(() => clearTimeout(toastTimer))
 
 /* ---------- Releases and the work area ---------- */
 
@@ -526,7 +519,10 @@ const status = ref('')
   --arl-blue-soft: color-mix(in srgb, #4fb0fe 16%, var(--as-card));
 }
 .arl-scroll { scroll-timeline: --arl-scroll y; }
-.arl-head::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 20px; pointer-events: none; background: linear-gradient(var(--as-main), transparent); opacity: 0; animation: arl-head-fade linear both; animation-timeline: --arl-scroll; animation-range: 0 24px; }
+.arl-head::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 20px; pointer-events: none; background: linear-gradient(var(--as-main), transparent); opacity: 0; }
+@supports (animation-timeline: scroll()) {
+  .arl-head::after { animation: arl-head-fade linear both; animation-timeline: --arl-scroll; animation-range: 0 24px; }
+}
 .arl-ring:focus { outline: none; }
 .arl-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 .arl-btn { background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-shadow-card); }

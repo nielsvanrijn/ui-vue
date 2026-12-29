@@ -76,6 +76,7 @@ function pointAt(deg: number) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface ModelOrbitProps {
   /** The models on the rim, in order around it; up to twelve */
@@ -174,54 +175,49 @@ const tipNode = computed(() => (dragging.value ? undefined : nodes.value.find(n 
 /* Sparks: short streaks that run along random beams toward the hub, fading from the head to the tail */
 const sparkPaths: (SVGPathElement | null)[] = []
 const sparkGrads: (SVGLinearGradientElement | null)[] = []
-let frame = 0
+const sparking = ref(false)
+// Each spark waits a random moment, then runs one beam in 0.9–1.6 s
+const sparks = Array.from({ length: POOL }, () => ({ beam: 0, start: Math.random() * 2500, dur: 1200 }))
+let now = 0
 
-onMounted(() => {
-  if (reduced()) return
-  // Each spark waits a random moment, then runs one beam in 0.9–1.6 s
-  const sparks = Array.from({ length: POOL }, () => ({ beam: 0, start: performance.now() + Math.random() * 2500, dur: 1200 }))
-  const tick = (now: number) => {
-    const list = nodes.value
-    sparks.forEach((sp, k) => {
-      const path = sparkPaths[k]
-      const grad = sparkGrads[k]
-      if (!path || !grad || !list.length) return
-      if (now < sp.start) {
-        path.style.opacity = '0'
-        return
-      }
-      const p = (now - sp.start) / sp.dur
-      if (p >= 1) {
-        // Rest a little, then pick a new beam
-        sp.beam = Math.floor(Math.random() * list.length)
-        sp.start = now + 300 + Math.random() * 2200
-        sp.dur = 900 + Math.random() * 700
-        path.style.opacity = '0'
-        return
-      }
-      const { beam: b, near } = list[Math.min(sp.beam, list.length - 1)]!
-      const head = Math.min(1, p * 1.25)
-      const tail = Math.max(0, head - 0.28)
-      const pts = Array.from({ length: 9 }, (_, j) => along(b, tail + ((head - tail) * j) / 8))
-      path.setAttribute('d', `M${pts.map(q => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' L')}`)
-      const a = pts[0]!
-      const z = pts[pts.length - 1]!
-      grad.setAttribute('x1', a.x.toFixed(1))
-      grad.setAttribute('y1', a.y.toFixed(1))
-      grad.setAttribute('x2', z.x.toFixed(1))
-      grad.setAttribute('y2', z.y.toFixed(1))
-      // Fades in as it leaves the tile, out as it reaches the hub; paler at the back
-      const edge = Math.min(1, p / 0.12, (1 - p) / 0.18)
-      path.style.opacity = String(Math.max(0, edge) * (0.35 + near * 0.65))
-    })
-    frame = requestAnimationFrame(tick)
-  }
-  frame = requestAnimationFrame(tick)
-})
-onBeforeUnmount(() => {
-  cancelAnimationFrame(frame)
-  cancelAnimationFrame(glide)
-})
+useTicker(box, (dt) => {
+  now += dt
+  const list = nodes.value
+  sparks.forEach((sp, k) => {
+    const path = sparkPaths[k]
+    const grad = sparkGrads[k]
+    if (!path || !grad || !list.length) return
+    if (now < sp.start) {
+      path.style.opacity = '0'
+      return
+    }
+    const p = (now - sp.start) / sp.dur
+    if (p >= 1) {
+      // Rest a little, then pick a new beam
+      sp.beam = Math.floor(Math.random() * list.length)
+      sp.start = now + 300 + Math.random() * 2200
+      sp.dur = 900 + Math.random() * 700
+      path.style.opacity = '0'
+      return
+    }
+    const { beam: b, near } = list[Math.min(sp.beam, list.length - 1)]!
+    const head = Math.min(1, p * 1.25)
+    const tail = Math.max(0, head - 0.28)
+    const pts = Array.from({ length: 9 }, (_, j) => along(b, tail + ((head - tail) * j) / 8))
+    path.setAttribute('d', `M${pts.map(q => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' L')}`)
+    const a = pts[0]!
+    const z = pts[pts.length - 1]!
+    grad.setAttribute('x1', a.x.toFixed(1))
+    grad.setAttribute('y1', a.y.toFixed(1))
+    grad.setAttribute('x2', z.x.toFixed(1))
+    grad.setAttribute('y2', z.y.toFixed(1))
+    // Fades in as it leaves the tile, out as it reaches the hub; paler at the back
+    const edge = Math.min(1, p / 0.12, (1 - p) / 0.18)
+    path.style.opacity = String(Math.max(0, edge) * (0.35 + near * 0.65))
+  })
+}, { active: sparking })
+onMounted(() => (sparking.value = !reduced()))
+onBeforeUnmount(() => cancelAnimationFrame(glide))
 </script>
 
 <template>

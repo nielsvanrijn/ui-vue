@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import MeteringChart, { compact, type MeteringDay, type MeteringPart } from './MeteringChart.vue'
 
 const BASE = [1870, 2290, 2860, 2860, 3230, 2290, 2550, 2700, 2700, 1880, 1080, 3230, 2990, 1730, 2550, 2550, 1880, 2200, 2640, 3110]
@@ -37,8 +38,11 @@ const past = ref([...BASE])
 const start = ref(0)
 const live = ref(520)
 let timer: ReturnType<typeof setInterval> | undefined
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 onMounted(() => {
   timer = setInterval(() => {
+    if (!onScreen.value) return
     if (live.value >= 3150) {
       past.value = [...past.value.slice(1), live.value]
       start.value++
@@ -64,7 +68,7 @@ const period = computed(() => `${day(start.value)} – ${day(start.value + 20)}`
 </script>
 
 <template>
-  <div class="mtr-stage stage-bleed grid min-h-[430px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]">
+  <div ref="root" class="mtr-stage stage-bleed grid min-h-[430px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <div class="w-full max-w-[520px]">
       <MeteringChart title="API calls" live :period="period" :data="data" :totals="totals" />
     </div>

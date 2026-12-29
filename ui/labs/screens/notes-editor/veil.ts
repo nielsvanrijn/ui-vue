@@ -41,6 +41,12 @@ export function pieces(lines: Box[], size: number): Box[] {
   })
 }
 
+/** Chrome before 120 only knows the prefixed name */
+function mask(el: HTMLElement, image: string) {
+  el.style.webkitMaskImage = image
+  el.style.maskImage = image
+}
+
 const EDGE = 110
 /** Ms per layout px the front travels, and how long the smoke gets to rise before the text gives way */
 export const PACE = 1.1
@@ -62,16 +68,16 @@ export function wipe(el: HTMLElement, from: Point, open: boolean, done: () => vo
     const t = Math.max(0, now - start - (open ? 0 : LEAD))
     const edge = t / (open ? 0.6 : PACE)
     if (edge - EDGE > far) {
-      el.style.maskImage = ''
+      mask(el, '')
       done()
       return
     }
-    el.style.maskImage = `radial-gradient(circle at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${inner} ${Math.max(0, edge - EDGE).toFixed(1)}px, ${outer} ${edge.toFixed(1)}px)`
+    mask(el, `radial-gradient(circle at ${x.toFixed(1)}px ${y.toFixed(1)}px, ${inner} ${Math.max(0, edge - EDGE).toFixed(1)}px, ${outer} ${edge.toFixed(1)}px)`)
     raf = requestAnimationFrame(step)
   }
   step(start)
   return () => {
     cancelAnimationFrame(raf)
-    el.style.maskImage = ''
+    mask(el, '')
   }
 }

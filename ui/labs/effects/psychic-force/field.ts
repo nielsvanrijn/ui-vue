@@ -1,5 +1,7 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
+import { shade } from '../shades'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
 export interface PsychicOptions {
@@ -69,6 +71,8 @@ export interface Subject {
   css: string
   ink: Ink
   shape: Shape
+  /** When the corners were last read */
+  read: number
   /** Centre at rest, in canvas px */
   x: number
   y: number
@@ -193,6 +197,7 @@ export function distance(g: Shape, x: number, y: number) {
 function resolve(host: Element, css: string): Rgb | undefined {
   const probe = document.createElement('span')
   probe.style.color = css
+  if (!probe.style.color) return undefined
   probe.style.display = 'none'
   host.appendChild(probe)
   const computed = getComputedStyle(probe).color
@@ -211,11 +216,13 @@ function mixInk(host: Element, css: string): Ink {
     ? 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b < 128
     : matchMedia('(prefers-color-scheme: dark)').matches
   const base = resolve(host, css) ?? { r: 139, g: 92, b: 246 }
-  const from = `rgb(${base.r} ${base.g} ${base.b})`
-  const shade = (l: string, c: string, h: number) => resolve(host, `oklch(from ${from} ${l} ${c} calc(h + ${h}))`) ?? base
+  const tone = (l: (l: number) => number, c: (c: number) => number, turn = 0): Rgb => {
+    const [r, g, b] = shade([base.r, base.g, base.b], l, c, turn)
+    return { r, g, b }
+  }
   return dark
-    ? { css, dark, base, deep: shade('calc(l * 0.72)', 'c', -18), warm: shade('calc(l * 1.12)', 'c', 24), core: mix(base, { r: 255, g: 255, b: 255 }, 0.84) }
-    : { css, dark, base: shade('calc(l * 0.94)', 'c', 0), deep: shade('calc(l * 0.8)', 'c', -14), warm: shade('l', 'c', 26), core: shade('calc(l * 0.66)', 'c', -4) }
+    ? { css, dark, base, deep: tone(l => l * 0.72, c => c, -18), warm: tone(l => l * 1.12, c => c, 24), core: mix(base, { r: 255, g: 255, b: 255 }, 0.84) }
+    : { css, dark, base: tone(l => l * 0.94, c => c), deep: tone(l => l * 0.8, c => c, -14), warm: tone(l => l, c => c, 26), core: tone(l => l * 0.66, c => c, -4) }
 }
 
 /** Moves an element on springs through one additive animation, so its own styles stay as they are */
@@ -287,6 +294,8 @@ export function usePsychicField(
   let zoom = 1
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
+  let sight: (() => void) | undefined
+  let seen = true
 
   function measure(s: Subject, host: DOMRect, rig: Rig) {
     const rect = rectOf(s.el, zoom)
@@ -294,8 +303,12 @@ export function usePsychicField(
     if (!rig.moving || !s.shape.w) {
       const w = rect.width
       const h = rect.height
-      const r = Math.min(parseFloat(getComputedStyle(s.el).borderTopLeftRadius) || 0, w / 2, h / 2)
-      s.shape = { w, h, r, perimeter: 2 * (w + h - 4 * r) + TAU * r }
+      // The corners can change without the size, but reading them every frame costs a style pass
+      if (w !== s.shape.w || h !== s.shape.h || Math.abs(time - s.read) > 0.25) {
+        const r = Math.min(parseFloat(getComputedStyle(s.el).borderTopLeftRadius) || 0, w / 2, h / 2)
+        s.shape = { w, h, r, perimeter: 2 * (w + h - 4 * r) + TAU * r }
+        s.read = time
+      }
     }
     s.x = rect.left + rect.width / 2 - host.left - s.pose.x
     s.y = rect.top + rect.height / 2 - host.top - s.pose.y
@@ -307,7 +320,7 @@ export function usePsychicField(
     let s = subjects.find(o => o.el === el && o.css === css)
     if (!s) {
       s = {
-        el, css, ink: mixInk(cv.parentElement ?? el, css), shape: { w: 0, h: 0, r: 0, perimeter: 0 }, x: 0, y: 0,
+        el, css, ink: mixInk(cv.parentElement ?? el, css), shape: { w: 0, h: 0, r: 0, perimeter: 0 }, read: 0, x: 0, y: 0,
         pose: rig.pose, bursts: [], aura: 0, auraGoal: 0, lift: 0, calm: 0, held: false, reduced: false,
       }
       subjects.push(s)
@@ -368,6 +381,7 @@ export function usePsychicField(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (!seen) return settle()
     const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000))
     last = now
     time += dt
@@ -416,6 +430,18 @@ export function usePsychicField(
     else if (!subjects.length) stop()
   }
 
+  /** Out of sight nothing is drawn: bursts are over at once, and what is held waits */
+  function settle() {
+    for (let i = subjects.length - 1; i >= 0; i--) {
+      const s = subjects[i]!
+      s.bursts = s.bursts.filter(b => b.land === Infinity)
+      s.aura = s.auraGoal
+      s.calm = s.held ? CALM_HELD : 0
+      if (!s.bursts.length && !s.aura && !s.held) subjects.splice(i, 1)
+    }
+    if (!subjects.length) stop()
+  }
+
   function run() {
     active.value = true
     if (!themes) {
@@ -428,7 +454,13 @@ export function usePsychicField(
       })
       themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] })
       sizes = new ResizeObserver(() => active.value && run())
-      if (canvas.value) sizes.observe(canvas.value)
+      if (canvas.value) {
+        sizes.observe(canvas.value)
+        sight = watchOnScreen(canvas.value, (on) => {
+          seen = on
+          if (on) run()
+        })
+      }
     }
     if (!raf) {
       last = performance.now()
@@ -441,7 +473,9 @@ export function usePsychicField(
     raf = 0
     themes?.disconnect()
     sizes?.disconnect()
-    themes = sizes = undefined
+    sight?.()
+    themes = sizes = sight = undefined
+    seen = true
     for (const rig of rigs.values()) rig.release()
     rigs.clear()
     subjects.length = 0

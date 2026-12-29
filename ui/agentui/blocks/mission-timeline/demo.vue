@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ZoomFrame from '../_shared/ZoomFrame.vue'
 import MissionTimeline, { type MissionAgent, type MissionEvent } from './MissionTimeline.vue'
 
@@ -8,6 +9,8 @@ const MIN = 60_000
 const t0 = Date.UTC(2026, 11, 15, 17, 14, 0)
 const ago = (m: number) => t0 - m * MIN
 const now = ref(t0)
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let timer: ReturnType<typeof setInterval> | undefined
 
 const hubspot = { icon: 'i-simple-icons-hubspot', color: '#ff7a59' }
@@ -68,7 +71,9 @@ const events: MissionEvent[] = [
 ]
 
 onMounted(() => {
-  timer = setInterval(() => (now.value += 1000), 1000)
+  timer = setInterval(() => {
+    if (onScreen.value) now.value += 1000
+  }, 1000)
 })
 onBeforeUnmount(() => {
   clearInterval(timer)
@@ -76,7 +81,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="px-6 py-10">
+  <div ref="root" class="px-6 py-10">
     <!-- Laid out at 1100px and zoomed to the stage, like the original preview; narrow previews stack at full size -->
     <ZoomFrame :width="1100" :stack-below="760" class="pb-1.5">
       <MissionTimeline :agents="agents" :events="events" :since="ago(45)" :now="now" />

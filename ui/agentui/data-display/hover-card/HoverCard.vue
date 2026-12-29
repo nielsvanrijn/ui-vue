@@ -366,7 +366,7 @@ const cardStyle = computed(() => [
   box-sizing: border-box;
   width: max-content;
   max-width: min(320px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
   margin: 0;
   padding: 14px;
   border: 0;

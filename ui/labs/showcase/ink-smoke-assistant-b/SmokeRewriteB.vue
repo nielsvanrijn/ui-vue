@@ -8,6 +8,7 @@ export interface RewriteTone {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { useOnScreen } from '../../../motion'
 import InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
 
 const props = withDefaults(defineProps<{
@@ -82,7 +83,8 @@ onBeforeUnmount(() => {
   rising.forEach(clearTimeout)
 })
 
-const curl = () => spark.value && smoke.value?.trigger(undefined, { preset: 'swirl', target: spark.value, intensity: 1.2 * props.intensity })
+const onScreen = useOnScreen(spark)
+const curl = () => spark.value && onScreen.value && smoke.value?.trigger(undefined, { preset: 'swirl', target: spark.value, intensity: 1.2 * props.intensity })
 
 async function ask(t: RewriteTone) {
   if (phase.value !== 'idle' || !text.value.trim()) return

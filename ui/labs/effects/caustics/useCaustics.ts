@@ -176,7 +176,9 @@ function bessel(x: number) {
 }
 
 const swell = new Float32Array(STEPS * 4)
-let table: { reach: number, size: number, waves: Float32Array } | undefined
+/** Standing waves per size of element; the oldest makes way */
+const tables = new Map<string, Float32Array>()
+const TABLES = 8
 
 /**
  * Rings at their age: a small round hump, taken apart into standing waves that each keep their own time.
@@ -185,14 +187,17 @@ let table: { reach: number, size: number, waves: Float32Array } | undefined
 function spread(w: Water, reach: number, size: number) {
   const drop = DROP * size
   const step = 4.2 / drop / TONES
-  if (table?.reach !== reach || table.size !== size) {
-    const waves = new Float32Array(TONES * STEPS)
+  const key = `${reach} ${size}`
+  let waves = tables.get(key)
+  if (!waves) {
+    waves = new Float32Array(TONES * STEPS)
     for (let j = 0; j < TONES; j++) {
       const k = (j + 0.5) * step
       const share = -k * k * Math.exp(-k * k * drop * drop / 2) * step
       for (let i = 0; i < STEPS; i++) waves[j * STEPS + i] = share * bessel(k * i / (STEPS - 1) * reach)
     }
-    table = { reach, size, waves }
+    if (tables.size >= TABLES) tables.delete(tables.keys().next().value!)
+    tables.set(key, waves)
   }
   swell.fill(0)
   w.rings.forEach(({ age }, row) => {
@@ -202,7 +207,7 @@ function spread(w: Water, reach: number, size: number) {
       const k = (j + 0.5) * step
       const x = k * drop
       const turn = Math.cos(PACE * size * k * Math.sqrt(1 + 0.07 * x * x) * age) * Math.exp(-0.09 * x * x * age) * gain
-      for (let i = 0; i < STEPS; i++) swell[row * STEPS + i]! += table!.waves[j * STEPS + i]! * turn
+      for (let i = 0; i < STEPS; i++) swell[row * STEPS + i]! += waves![j * STEPS + i]! * turn
     }
   })
   return swell

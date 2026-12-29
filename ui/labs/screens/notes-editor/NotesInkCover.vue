@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
 import type { NoteInk } from './data'
 import { calm } from './veil'
@@ -77,6 +78,14 @@ function dry() {
   print.value = to.toDataURL('image/png')
   cover.value = 'dry'
 }
+
+// Out of sight the ink is gone at once, so the cover dries as it lies
+const onScreen = useOnScreen(paper)
+watch(onScreen, (on) => {
+  if (on || cover.value !== 'wet') return
+  halt()
+  dry()
+})
 
 watch(() => props.published, (on) => {
   if (on) return

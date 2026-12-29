@@ -32,6 +32,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import LiquidPool from '../../effects/liquid-pool/LiquidPool.vue'
 import type { LiquidName } from '../../effects/liquid-pool/liquids'
 
@@ -99,11 +100,15 @@ let turn = 0
 let fade = 0
 let gone = false
 
+/** False where only the buttons on the device set the volume, as on iOS */
+let fades = true
+
 /** Brings the volume to `to`; the clock is a timer, as frames stop in a tab out of sight */
 function ramp(to: number, seconds: number, then?: () => void) {
   clearInterval(fade)
   const el = audio.value
   if (!el) return
+  if (!fades) return then?.()
   const from = el.volume
   const start = performance.now()
   fade = window.setInterval(() => {
@@ -129,6 +134,8 @@ async function play() {
     if (loaded !== index) {
       el.pause()
       loaded = undefined
+      // Loading inside the press itself lets iOS play a sound that is only fetched after it
+      if (typeof chosen.src !== 'string') el.load()
       const src = typeof chosen.src === 'string' ? chosen.src : await chosen.src()
       if (gone || mine !== turn) return
       const from = at.value
@@ -231,10 +238,10 @@ let spin: Animation | undefined
 let easing = 0
 
 /** Brings the label up to speed, or to a stop, along with the film */
-function turnTo(speed: number) {
+function turnTo(speed: number, now?: number) {
   cancelAnimationFrame(easing)
   if (!spin || matchMedia('(prefers-reduced-motion: reduce)').matches) return spin?.pause()
-  const from = spin.playState === 'running' ? spin.playbackRate : 0
+  const from = now ?? (spin.playState === 'running' ? spin.playbackRate : 0)
   const start = performance.now()
   spin.playbackRate = from
   spin.play()
@@ -251,8 +258,19 @@ function turnTo(speed: number) {
 onMounted(() => {
   spin = label.value?.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: TURN, iterations: Infinity })
   spin?.pause()
+  // iOS takes a new volume at first and puts it back a moment later
+  const probe = new Audio()
+  probe.volume = 0
+  setTimeout(() => (fades = probe.volume === 0), 100)
 })
-watch(() => status.value === 'playing', playing => turnTo(playing ? 1 : 0))
+const onScreen = useOnScreen(label)
+watch([() => status.value === 'playing', onScreen] as const, ([playing, seen], [, saw]) => {
+  if (seen && saw) return turnTo(playing ? 1 : 0)
+  cancelAnimationFrame(easing)
+  spin?.pause()
+  // Back in view it turns as if it had never stopped
+  if (seen && playing) turnTo(1, 1)
+})
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(easing)

@@ -47,7 +47,8 @@ const since = computed(() =>
     undefined,
   ),
 )
-const measured = useStopwatch(running, since, true)
+const root = ref<HTMLElement>()
+const measured = useStopwatch(root, running, since, true)
 const ms = computed(() => {
   if (running.value) return measured.value
   const all = calls.value
@@ -61,7 +62,7 @@ const icons = computed(() => calls.value.slice(-3).map((c, i) => ({ key: calls.v
 </script>
 
 <template>
-  <div class="tcc-group" :data-running="running || undefined" :data-open="isOpen || undefined">
+  <div ref="root" class="tcc-group" :data-running="running || undefined" :data-open="isOpen || undefined">
     <span class="tcc-sr" role="status" aria-live="polite">
       {{ running ? runningLabel : `${count}${failed ? `, ${failed} failed` : ''}` }}
     </span>

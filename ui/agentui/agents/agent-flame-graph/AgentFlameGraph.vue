@@ -12,6 +12,7 @@ const KIND_LABEL = { agent: 'Agent', llm: 'LLM call', tool: 'Tool call' } as con
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
 import FlamePixelMark from './FlamePixelMark.vue'
 import { dollars, endOf, find, fmtTick, fmtTime, fmtTokens, isRunning, layout, niceCeil, sum, ticks, type FlameBlock, type FlameMetric, type FlameNode } from './flame'
@@ -78,15 +79,10 @@ function setQuery(q: string) {
 
 // Clock: given, or our own from startedAt (started on mount)
 const ownClock = ref<number | null>(null)
-let tick: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  watch(() => props.startedAt, (since) => {
-    clearInterval(tick)
-    if (since == null) return
-    ownClock.value = Date.now() - since
-    tick = setInterval(() => (ownClock.value = Date.now() - since), 250)
-  }, { immediate: true })
-})
+const graph = ref<HTMLElement>()
+const readClock = () => (ownClock.value = Date.now() - props.startedAt!)
+onMounted(() => watch(() => props.startedAt, since => since != null && readClock(), { immediate: true }))
+useTicker(graph, readClock, { fps: 4, active: () => props.startedAt != null })
 const clock = computed(() => props.now ?? ownClock.value)
 const live = computed(() => isRunning(props.root))
 
@@ -128,7 +124,6 @@ onMounted(() => {
   ro.observe(plot.value)
 })
 onBeforeUnmount(() => {
-  clearInterval(tick)
   ro?.disconnect()
   clearTimeout(leaveTimer)
   clearTimeout(glideTimer)
@@ -308,7 +303,7 @@ const searchId = useId()
 </script>
 
 <template>
-  <section class="ui-afg @container relative min-w-0 rounded-[14px] text-[13px] leading-5" @keydown="onRootKey">
+  <section ref="graph" class="ui-afg @container relative min-w-0 rounded-[14px] text-[13px] leading-5" @keydown="onRootKey">
     <header class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
       <div class="grid min-w-0 flex-1">
         <div class="flex items-center gap-2">

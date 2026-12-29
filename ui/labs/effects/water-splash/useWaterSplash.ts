@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 
@@ -270,6 +271,7 @@ export function useWaterSplash(
   let cw = 0
   let ch = 0
   let raf = 0
+  let sight: (() => void) | undefined
   let last = 0
   let zoom = 1
   let clock = 0
@@ -853,6 +855,8 @@ export function useWaterSplash(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
     clear()
     fade.reset()
     active.value = false
@@ -885,6 +889,7 @@ export function useWaterSplash(
     else spawn(preset, el, g, x, y, !!origin, paint, intensity, burst.radius ?? opts.radius)
 
     active.value = true
+    sight ??= watchOnScreen(cv, on => on || stop())
     if (!raf) {
       last = performance.now()
       raf = requestAnimationFrame(tick)

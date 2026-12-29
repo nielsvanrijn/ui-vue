@@ -77,7 +77,6 @@ const original = computed(() => props.turns.find(t => t.id === box.value?.id)?.p
 const changed = computed(() => !!box.value && box.value.text.trim() !== '' && box.value.text !== original.value)
 
 const listEl = ref<HTMLOListElement>()
-const inputEl = ref<HTMLInputElement>()
 const focusRow = ref(-1)
 const activeRow = computed(() => (focusRow.value >= 0 && focusRow.value < rows.value.length ? focusRow.value : view.value.head))
 
@@ -102,8 +101,9 @@ function activate(i: number) {
   editing.value = { id: r.turn.id, text: r.turn.prompt }
   focusRow.value = i
   nextTick(() => {
-    inputEl.value?.focus()
-    inputEl.value?.select()
+    const input = listEl.value?.querySelector<HTMLInputElement>('.prh-input')
+    input?.focus()
+    input?.select()
   })
 }
 
@@ -243,7 +243,6 @@ onMounted(() => requestAnimationFrame(() => (mounted.value = true)))
             @submit.prevent="send"
           >
             <input
-              ref="inputEl"
               :value="box.text"
               :readonly="!editing"
               aria-label="Edit the prompt"

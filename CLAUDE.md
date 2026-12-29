@@ -9,6 +9,7 @@ A collection of Vue components on Nuxt UI v4, with a Nuxt docs site in `app/`. S
 - Icons are Iconify names (`i-lucide-*`), as an `icon` prop with a slot to override.
 - Icon stroke widths: set `--icon-stroke` in the component's style (see `ui/icons.css`), not hand-written SVGs.
 - Timers, observers and DOM measuring start in `onMounted` (SSR-safe) and stop on unmount.
+- Endless loops and clocks use `ui/motion.ts` (`useTicker`, `useOnScreen`): they rest out of view and tick no faster than what they show. The site pauses endless CSS keyframes itself.
 - Prop defaults that need helpers: put the helpers in a separate `<script lang="ts">` block.
 - Controlled state follows Vue: `defaultOpen` plus `v-model:open` (`open` defaults to `undefined`).
 - Every folder has a `meta.ts` and a `demo.vue`; demos import components relatively.

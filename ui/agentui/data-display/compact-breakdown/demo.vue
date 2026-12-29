@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import CompactBreakdown, { type BreakdownItem } from './CompactBreakdown.vue'
 
 const DATA: Record<string, { items: BreakdownItem[], delta: number }> = {
@@ -43,11 +44,13 @@ const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 // Cycles through the periods until someone takes over
 const touched = ref(false)
 const hovered = ref(false)
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   timer = setInterval(() => {
     if (touched.value) return clearInterval(timer)
-    if (hovered.value) return
+    if (hovered.value || !onScreen.value) return
     const i = periods.findIndex(p => p.id === period.value)
     period.value = periods[(i + 1) % periods.length]!.id
   }, 2800)
@@ -56,7 +59,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-[360px] justify-center py-10" @pointerdown="touched = true" @keydown="touched = true" @pointerenter="hovered = true" @pointerleave="hovered = false">
+  <div ref="root" class="mx-auto flex w-full max-w-[360px] justify-center py-10" @pointerdown="touched = true" @keydown="touched = true" @pointerenter="hovered = true" @pointerleave="hovered = false">
     <CompactBreakdown
       v-model:period="period"
       title="Revenue by channel"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import PromptLibrary, { type PromptTemplate } from './PromptLibrary.vue'
 
 const templates: PromptTemplate[] = [
@@ -46,6 +47,8 @@ const SCRIPT: { id: string, fill: [string, string][] }[] = [
 ]
 const timers: ReturnType<typeof setTimeout>[] = []
 let playing = true
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 const at = (ms: number, fn: () => void) => timers.push(setTimeout(() => playing && fn(), ms))
 
 function play(step: number, start: number, wait: number) {
@@ -60,7 +63,11 @@ function play(step: number, start: number, wait: number) {
     }
   }
   at(t + 3600, () => run.value++)
-  at(t + 4500, () => play(step + 1, 0, 520))
+  // Out of view the next template waits
+  at(t + 4500, () => {
+    if (onScreen.value) play(step + 1, 0, 520)
+    else watch(onScreen, () => playing && play(step + 1, 0, 520), { once: true })
+  })
 }
 
 function stop() {
@@ -73,7 +80,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="mx-auto flex min-h-[330px] w-full max-w-[620px] items-start py-10" @pointerdown="stop" @keydown="stop">
+  <div ref="root" class="mx-auto flex min-h-[330px] w-full max-w-[620px] items-start py-10" @pointerdown="stop" @keydown="stop">
     <PromptLibrary :key="run" ref="lib" v-model="chosen" :templates="templates" />
   </div>
 </template>

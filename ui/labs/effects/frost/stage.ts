@@ -1,4 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
+import { shade } from '../shades'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface FrostOptions {
@@ -161,6 +163,7 @@ export function distance(g: { w: number, h: number, r: number }, x: number, y: n
 function resolve(host: Element, css: string): Rgb | undefined {
   const probe = document.createElement('span')
   probe.style.color = css
+  if (!probe.style.color) return undefined
   probe.style.display = 'none'
   host.appendChild(probe)
   const computed = getComputedStyle(probe).color
@@ -179,11 +182,13 @@ function mixInk(host: Element, css: string): Ink {
     ? 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b < 128
     : matchMedia('(prefers-color-scheme: dark)').matches
   const color = resolve(host, css) ?? { r: 125, g: 211, b: 252 }
-  const from = `rgb(${color.r} ${color.g} ${color.b})`
-  const shade = (l: string, c: string, h: number) => resolve(host, `oklch(from ${from} ${l} ${c} calc(h + ${h}))`) ?? color
+  const tone = (l: (l: number) => number, c: (c: number) => number, turn = 0): Rgb => {
+    const [r, g, b] = shade([color.r, color.g, color.b], l, c, turn)
+    return { r, g, b }
+  }
   return dark
-    ? { css, dark, base: color, deep: shade('calc(l * 0.62)', 'calc(c * 1.1)', 10), core: mix(color, WHITE, 0.88) }
-    : { css, dark, base: shade('calc(l * 0.83)', 'calc(c * 1.25)', 4), deep: shade('calc(l * 0.58)', 'calc(c * 1.2)', 12), core: WHITE }
+    ? { css, dark, base: color, deep: tone(l => l * 0.62, c => c * 1.1, 10), core: mix(color, WHITE, 0.88) }
+    : { css, dark, base: tone(l => l * 0.83, c => c * 1.25, 4), deep: tone(l => l * 0.58, c => c * 1.2, 12), core: WHITE }
 }
 
 /** A drop of water lit as a small lens, to be scaled to size */
@@ -396,7 +401,7 @@ export function useFrostStage(
   let zoom = 1
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
-  let sight: IntersectionObserver | undefined
+  let sight: (() => void) | undefined
 
   /** Reads the element's place; true when its size changed */
   function measure(ice: Ice, cv: HTMLCanvasElement) {
@@ -501,6 +506,7 @@ export function useFrostStage(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (!seen) return settle()
     // Resting ice only glints, which half the frames are enough for
     if (calm && now - last < 30) {
       raf = requestAnimationFrame(tick)
@@ -530,9 +536,14 @@ export function useFrostStage(
     if (engine.draw({ ctx, dt, time, w, h, dpr, view: openPart(rectOf(cv, zoom), clips.of(cv), zoom, w, h) }, ices)) busy = true
     calm = !busy
     const alive = busy || ices.some(o => !o.reduced && (o.cover > 0 || o.chill))
-    // Out of sight, ice that only glints waits until it is scrolled back
-    if (alive) raf = busy || seen ? requestAnimationFrame(tick) : 0
+    if (alive) raf = requestAnimationFrame(tick)
     else if (!ices.some(o => o.chill || o.held)) stop()
+  }
+
+  /** Out of sight nothing is drawn: every ice jumps to where it ends up and waits there */
+  function settle() {
+    for (let left = 500; left && ices.filter(o => advance(o, 0.04)).length; left--);
+    if (!ices.some(o => o.chill || o.held)) stop()
   }
 
   function run() {
@@ -540,11 +551,12 @@ export function useFrostStage(
     calm = false
     if (!themes) {
       clips.reset()
-      sight = new IntersectionObserver((entries) => {
-        seen = !!entries.at(-1)?.isIntersecting
-        if (seen && active.value) run()
-      })
-      if (canvas.value) sight.observe(canvas.value)
+      if (canvas.value) {
+        sight = watchOnScreen(canvas.value, (on) => {
+          seen = on
+          if (on) run()
+        })
+      }
       // A theme switch recolours ice that is already there
       themes = new MutationObserver(() => {
         const host = canvas.value?.parentElement
@@ -574,7 +586,7 @@ export function useFrostStage(
     raf = 0
     themes?.disconnect()
     sizes?.disconnect()
-    sight?.disconnect()
+    sight?.()
     themes = sizes = sight = undefined
     seen = true
     ices.length = 0

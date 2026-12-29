@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { onMounted, ref, useTemplateRef } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentLedger, { type LedgerEntry } from './AgentLedger.vue'
 
 type Seed = Omit<LedgerEntry, 'at'>
@@ -47,16 +48,13 @@ function step() {
   tick++
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  step()
-  timer = setInterval(step, TICK)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+onMounted(step)
+useTicker(host, step, { fps: 1000 / TICK })
 </script>
 
 <template>
-  <div class="mx-auto min-h-[490px] w-full max-w-[640px] pt-2">
+  <div ref="host" class="mx-auto min-h-[490px] w-full max-w-[640px] pt-2">
     <AgentLedger ref="ledger" v-model:undone="undone" :entries="entries" :now="now" :point-at="pointAt" agent="Launch agent">
       <template #icon="{ entry }">
         <!-- Stripe's mark sits on its own rounded tile -->

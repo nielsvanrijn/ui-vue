@@ -214,6 +214,10 @@ function createEngine(): Engine {
     flash(at.x, at.y, 0.8, 0.25)
   }
 
+  function settle() {
+    for (const o of [...skippers]) if (!o.hop && o.still < 0) o.land()
+  }
+
   /** The powder lifts off at once; a star still on its way there goes out */
   function sweep(el?: HTMLElement) {
     const here = (s: Shape) => !el || s.el === el
@@ -632,7 +636,7 @@ function createEngine(): Engine {
     ctx.globalAlpha = 1
   }
 
-  return { play, frame, clear, sweep }
+  return { play, frame, settle, clear, sweep }
 }
 
 /**

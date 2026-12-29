@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ElectricSparks from '../../effects/electric-sparks/ElectricSparks.vue'
 import type { SparksEngine } from '../../effects/electric-sparks/useElectric'
 
@@ -114,9 +115,10 @@ function zapLater() {
     zapLater()
   }, (650 - 450 * near) * (0.6 + Math.random() * 0.8))
 }
-watch([hot, mounted], () => {
+const onScreen = useOnScreen(slot)
+watch([hot, mounted, onScreen], () => {
   clearTimeout(zapTimer)
-  if (hot.value && mounted.value) zapLater()
+  if (hot.value && mounted.value && onScreen.value) zapLater()
 })
 
 onMounted(() => {

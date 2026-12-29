@@ -37,6 +37,9 @@ onBeforeUnmount(() => ro?.disconnect())
 .rsm-collapse { overflow: hidden; }
 /* Open, focus rings of what is inside may reach past its edge */
 .rsm-collapse[data-open] { overflow: clip; overflow-clip-margin: 4px; }
+@supports not (overflow-clip-margin: 4px) {
+  .rsm-collapse[data-open] { overflow: visible; clip-path: inset(-4px); }
+}
 .rsm-collapse[data-ready] { transition: height 360ms cubic-bezier(0.32, 0.72, 0.24, 1); }
 @media (prefers-reduced-motion: reduce) {
   .rsm-collapse[data-ready] { transition: none; }

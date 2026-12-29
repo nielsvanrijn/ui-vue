@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import ToolCallsNetwork from './ToolCallsNetwork.vue'
 import type { NetworkAgent, NetworkCall } from './tool-calls-network'
 
@@ -170,8 +171,8 @@ const START = 58_000
 const SPEED = 1.5
 const END = Math.max(...FULL.map(c => c.end!))
 const now = ref(START)
-let raf = 0
-let t0 = 0
+const host = ref<HTMLElement>()
+useTicker(host, dt => (now.value = Math.min(END, now.value + dt * SPEED)), { active: () => now.value < END, fps: 30 })
 
 const calls = computed(() => FULL
   .filter(c => c.start <= now.value)
@@ -192,22 +193,12 @@ const calls = computed(() => FULL
   }))
 
 onMounted(() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    now.value = END
-    return
-  }
-  const step = (t: number) => {
-    if (!t0) t0 = t
-    now.value = Math.min(END, START + (t - t0) * SPEED)
-    if (now.value < END) raf = requestAnimationFrame(step)
-  }
-  raf = requestAnimationFrame(step)
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) now.value = END
 })
-onBeforeUnmount(() => cancelAnimationFrame(raf))
 </script>
 
 <template>
-  <div class="w-full max-w-[756px]">
+  <div ref="host" class="w-full max-w-[756px]">
     <ToolCallsNetwork title="Ship v2.4 – tool calls" :calls="calls" :agents="agents" :now="now" :live="now < END">
       <template #icon="{ call, size }">
         <span v-if="call.name.startsWith('shell')" class="flex items-center justify-center rounded-[2px] bg-[#3a3a3c] text-white" :style="{ width: `${size * 0.8}px`, height: `${size * 0.66}px` }">

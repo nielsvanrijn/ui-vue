@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import RunInspector, { type RunIcon, type RunSpan } from './RunInspector.vue'
 
 // The whole run, in seconds on its clock; the demo shows it as it grows
@@ -95,12 +96,11 @@ const supervisor = computed(() => at(INSPECTOR, t.value) ?? undefined)
 const selected = ref<string | null>(null)
 const call = ref<string | null>(null)
 
-let raf = 0
-let began = 0
+const box = ref<HTMLElement>()
+let real = 0
 let phase = 0
-function frame(ts: number) {
-  if (!began) began = ts
-  const real = (ts - began) / 1000
+useTicker(box, (dt) => {
+  real += dt / 1000
   const loop = END / SPEED + HOLD
   t.value = Math.min(END, ((real % loop) * SPEED) || 0.1)
   // Once the tests fail, the demo picks the Coder and opens the failed call, then lets go
@@ -110,14 +110,12 @@ function frame(ts: number) {
     selected.value = p === 1 ? 'coder' : null
     call.value = p === 1 ? 'c4' : null
   }
-  raf = requestAnimationFrame(frame)
-}
+}, { fps: 10 })
 
 // Laid out at 1100px and scaled to the stage, like the original preview; narrow previews stack at full size
 const W = 1100
 // The same fit in CSS, so the server-rendered first frame is already scaled
 const FIT = `min(1, tan(atan2(100cqw, ${W}px)))`
-const box = ref<HTMLElement>()
 const canvas = ref<HTMLElement>()
 const scale = ref(1)
 const height = ref<number>()
@@ -132,12 +130,8 @@ onMounted(() => {
   if (box.value) ro.observe(box.value)
   if (canvas.value) ro.observe(canvas.value)
   fit()
-  raf = requestAnimationFrame(frame)
 })
-onBeforeUnmount(() => {
-  ro?.disconnect()
-  cancelAnimationFrame(raf)
-})
+onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>

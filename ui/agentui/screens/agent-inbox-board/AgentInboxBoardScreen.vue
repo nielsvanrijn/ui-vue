@@ -25,7 +25,8 @@ const SETTLE = 900
 </script>
 
 <script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea } from '../app-shell/shell'
@@ -220,12 +221,8 @@ function cardLabel(t: BoardTask) {
   return `${t.title} – ${STATUS_WORD[t.status]}, ${agentOf(t.agent)?.name ?? t.agent}`
 }
 
-let tick: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  tick = setInterval(() => (now.value = Date.now()), 1000)
-})
+useTicker(root, () => (now.value = Date.now()), { fps: 1 })
 onBeforeUnmount(() => {
-  clearInterval(tick)
   timers.forEach(clearTimeout)
   clearTimeout(toastTimer)
 })

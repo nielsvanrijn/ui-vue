@@ -312,6 +312,10 @@ export function useSoapBubbles(
   }
 
   function draw(cv: HTMLCanvasElement, dpr: number) {
+    if (painter?.lost) {
+      painter.leave()
+      painter = joinPainter()
+    }
     const ctx = cv.getContext('2d')
     if (!ctx || !painter) return
     // The canvas has its own top left; between two steps a bubble glides on

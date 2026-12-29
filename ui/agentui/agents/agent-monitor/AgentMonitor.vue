@@ -62,6 +62,7 @@ function words(ms: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface AgentMonitorProps {
   state?: AgentRunState
@@ -121,17 +122,15 @@ function setFolded(next: boolean) {
 /* ---------- Time ---------- */
 const now = ref(0)
 const frozen = ref<number | null>(null)
-let tick: ReturnType<typeof setInterval> | undefined
+useTicker(() => root.value ?? bar.value, () => (now.value = Date.now()), { fps: 4 })
 const still = (s: AgentRunState) => s !== 'running' && s !== 'waiting'
 onMounted(() => {
   now.value = Date.now()
   if (still(props.state)) frozen.value = now.value
-  tick = setInterval(() => (now.value = Date.now()), 250)
   watch(() => props.state, (s) => {
     frozen.value = still(s) ? Date.now() : null
   })
 })
-onBeforeUnmount(() => clearInterval(tick))
 const at = computed(() => frozen.value ?? now.value)
 const elapsed = computed(() => {
   if (props.since == null || !now.value) return 0

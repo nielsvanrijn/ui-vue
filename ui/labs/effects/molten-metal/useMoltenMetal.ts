@@ -160,6 +160,10 @@ export function useMoltenMetal(
   }
 
   function draw() {
+    if (forge?.lost) {
+      forge.leave()
+      forge = joinForge()
+    }
     const cv = canvas.value
     const wrap = root()
     const ctx = cv?.getContext('2d')
@@ -194,7 +198,7 @@ export function useMoltenMetal(
     wrap.style.setProperty('--mmt-ink', turns && change < 0.5 ? inks[0] : inks[1])
   }
 
-  const calm = () => (reduced || !!toValue(options).disabled || !forge?.ok) && !moving && !flash && change >= 1 && page === ground
+  const calm = () => (reduced || !!toValue(options).disabled || !(forge?.ok || forge?.lost)) && !moving && !flash && change >= 1 && page === ground
 
   function step(dt: number) {
     if (change < 1 && from && to) {

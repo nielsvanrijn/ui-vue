@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import TokenFlow, { type TokenLink, type TokenModel, type TokenOutcome, type TokenSource } from './TokenFlow.vue'
 import { woman72 } from '../../portraits'
 
@@ -44,7 +45,9 @@ const LOOP = 32.4
 const t = ref(0)
 const streaming = computed(() => t.value < RUN)
 const grow = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 1.65
-const links = computed<TokenLink[]>(() => LINKS.map(([from, to, tokens, s, d]) => ({ from, to, tokens: Math.round(tokens * grow((t.value - s) / d)) })))
+// The diagram eases to each new count, so ten a second is enough
+const beat = computed(() => Math.floor(t.value * 10) / 10)
+const links = computed<TokenLink[]>(() => LINKS.map(([from, to, tokens, s, d]) => ({ from, to, tokens: Math.round(tokens * grow((beat.value - s) / d)) })))
 
 // The diagram breathes once the answers start landing: [time (s), extra height (px)]
 const SWELL: [number, number][] = [[0, 0], [8, 0], [8.5, 5], [9, 15], [9.6, 29], [10.1, 19], [10.9, 15], [12.2, 10], [13.5, 8], [16, 8], [19, 11], [RUN, 11], [RUN + 1.5, 10], [LOOP, 10]]
@@ -56,19 +59,12 @@ const height = computed(() => {
   return 436 + h0 + ((h1 - h0) * (t.value - t0)) / (t1 - t0)
 })
 
-let start = 0
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  start = performance.now()
-  timer = setInterval(() => {
-    t.value = ((performance.now() - start) / 1000) % LOOP
-  }, 50)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+useTicker(host, dt => (t.value = (t.value + dt / 1000) % LOOP), { fps: 30 })
 </script>
 
 <template>
-  <div class="flex min-h-[660px] items-start justify-center pt-14 pb-10">
+  <div ref="host" class="flex min-h-[660px] items-start justify-center pt-14 pb-10">
     <div class="w-full max-w-[724px]">
       <TokenFlow
         title="Answer a refund question"

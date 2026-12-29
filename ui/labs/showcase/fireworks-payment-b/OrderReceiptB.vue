@@ -8,6 +8,7 @@ export interface ReceiptItem {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import Fireworks from '../../effects/fireworks/Fireworks.vue'
 import type { FireworksEngine } from '../../effects/fireworks/Fireworks.vue'
 
@@ -65,12 +66,21 @@ const sum = computed(() => props.total ?? props.items.reduce((s, item) => s + it
 
 const fireworks = useTemplateRef<InstanceType<typeof Fireworks>>('fireworks')
 const seal = useTemplateRef<HTMLElement>('seal')
+const printer = useTemplateRef<HTMLElement>('printer')
 
 let timers: ReturnType<typeof setTimeout>[] = []
 const after = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms))
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** Autoplay waits for the receipt to come into view */
+let waiting: (() => void) | undefined
+function arrive() {
+  waiting?.()
+  waiting = undefined
+}
+
 async function print() {
+  arrive()
   timers.forEach(clearTimeout)
   timers = []
   phase.value = 'waiting'
@@ -104,15 +114,20 @@ function onPaperEnd(e: AnimationEvent) {
   if (e.animationName === 'orb-feed') press()
 }
 
-onMounted(() => props.autoplay && void print())
-onBeforeUnmount(() => timers.forEach(clearTimeout))
+onMounted(() => {
+  if (props.autoplay && printer.value) waiting = watchOnScreen(printer.value, on => on && void print())
+})
+onBeforeUnmount(() => {
+  arrive()
+  timers.forEach(clearTimeout)
+})
 
 defineExpose({ print, celebrate })
 </script>
 
 <template>
   <Fireworks ref="fireworks" class="w-full max-w-84 align-top" color="var(--ui-success)" :palette="palette" :spread="spread" :engine="engine" target=".orb-slot">
-    <div class="orb w-full" :data-phase="phase">
+    <div ref="printer" class="orb w-full" :data-phase="phase">
       <div class="orb-slot relative h-4 rounded-full" aria-hidden="true" />
       <div class="orb-window relative mx-3 -mt-2">
         <div class="orb-shadow" @animationend="onPaperEnd">

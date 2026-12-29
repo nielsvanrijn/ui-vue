@@ -93,6 +93,8 @@ export interface Cycle {
   /** Current phase of the cycle. Useful for syncing UI button state. */
   getPhase: () => CyclePhase;
   setPaused: (paused: boolean) => void;
+  /** Out of view the automatic cycle finishes its picture and then waits in `idle`. */
+  setResting: (resting: boolean) => void;
   setImages: (images: string[]) => void;
   setOptions: (opts: Partial<Pick<CycleOptions, 'delayRange' | 'holdMs' | 'fadeOutMs' | 'onPhase'>>) => void;
   isRunning: () => boolean;
@@ -112,6 +114,9 @@ export function createCycle(opts: CycleOptions): Cycle {
   let lastIdx = -1;
   let running = false;
   let paused = false;
+  let resting = false;
+  // The wait of `idle` ended while resting
+  let due = false;
   let currentSrc: string | null = null;
   // Captured at the start of each reveal so that the hide tail can decide
   // whether to re-enter the auto-loop (`scheduleIdle()`) or come to a stopped
@@ -128,6 +133,7 @@ export function createCycle(opts: CycleOptions): Cycle {
   }
 
   function clearTimer(): void {
+    due = false;
     if (timer != null) {
       clearTimeout(timer);
       timer = null;
@@ -150,10 +156,15 @@ export function createCycle(opts: CycleOptions): Cycle {
     const [min, max] = delayRange;
     const delaySec = min + Math.random() * Math.max(0, max - min);
     const ms = initialMs ?? delaySec * 1000;
+    waitForReveal(ms);
+  }
+
+  function waitForReveal(ms: number): void {
     clearTimer();
     timer = setTimeout(() => {
       timer = null;
-      runReveal(true, 'auto');
+      if (resting) due = true;
+      else runReveal(true, 'auto');
     }, ms);
   }
 
@@ -352,6 +363,11 @@ export function createCycle(opts: CycleOptions): Cycle {
           scheduleIdle();
         }
       }
+    },
+    setResting(r) {
+      resting = r;
+      // Spread out again, so cards that come into view together do not reveal together
+      if (!r && due) waitForReveal(Math.random() * 1500);
     },
     setImages(next) {
       images = next.slice();

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import RunControls from './RunControls.vue'
 import type { RunQueued, RunStatus, RunSteer } from './run-controls'
 
@@ -22,9 +23,13 @@ const took = ref<number>()
 // One turn streams its target text; the first one gets steered once it reaches the market
 let target = ''
 let scripted = false
-let startedAt = 0
 let elapsed = 0
-let timer: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
+const writing = ref(false)
+useTicker(host, (dt) => {
+  elapsed += dt
+  tick()
+}, { fps: 1000 / 30, active: writing })
 let wait: ReturnType<typeof setTimeout> | undefined
 let qid = 1
 
@@ -39,10 +44,12 @@ function tick() {
   if (answer.value.length >= target.length && !(scripted && !steers.value.length)) finish()
 }
 function stream(delay = 0) {
-  clearInterval(timer)
+  writing.value = false
   clearTimeout(wait)
-  startedAt = performance.now()
-  wait = setTimeout(() => (timer = setInterval(tick, 30)), delay)
+  wait = setTimeout(() => {
+    elapsed += delay
+    writing.value = true
+  }, delay)
 }
 function startTurn(ask: string) {
   prompt.value = ask
@@ -57,8 +64,7 @@ function startTurn(ask: string) {
   stream(900)
 }
 function finish() {
-  clearInterval(timer)
-  elapsed += performance.now() - startedAt
+  writing.value = false
   took.value = elapsed / 1000
   status.value = 'done'
   wait = setTimeout(() => {
@@ -81,9 +87,8 @@ function enqueue(text: string) {
   queue.value = [...queue.value, { id: `u${++qid}`, text }]
 }
 function stop() {
-  clearInterval(timer)
+  writing.value = false
   clearTimeout(wait)
-  elapsed += performance.now() - startedAt
   status.value = 'stopped'
 }
 function resume() {
@@ -94,7 +99,7 @@ function retry() {
   if (prompt.value) startTurn(prompt.value)
 }
 function dismiss() {
-  clearInterval(timer)
+  writing.value = false
   clearTimeout(wait)
   prompt.value = undefined
   answer.value = ''
@@ -103,14 +108,11 @@ function dismiss() {
 }
 
 onMounted(() => startTurn('Plan four days in Lisbon in March – good food, one day trip, nothing too touristy.'))
-onBeforeUnmount(() => {
-  clearInterval(timer)
-  clearTimeout(wait)
-})
+onBeforeUnmount(() => clearTimeout(wait))
 </script>
 
 <template>
-  <div class="rcl-stage stage-bleed grid min-h-[600px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]">
+  <div ref="host" class="rcl-stage stage-bleed grid min-h-[600px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <div class="w-full max-w-[520px]">
       <RunControls
         :agent="{ id: 'travel', name: 'Trip planner' }"

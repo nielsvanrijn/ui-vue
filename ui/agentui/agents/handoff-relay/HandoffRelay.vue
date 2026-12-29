@@ -6,6 +6,7 @@ const LINE_H = 32
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentMark from './AgentMark.vue'
 import { dollars, seconds } from './handoff-relay'
 import type { RelayAgent, RelayEvent } from './handoff-relay'
@@ -49,29 +50,23 @@ const controlled = computed(() => props.time !== undefined)
 const now = computed(() => Math.min(length.value, controlled.value ? props.time! : clock.value))
 const finished = computed(() => sorted.value.length > 0 && now.value >= length.value)
 
-let raf = 0
-let last = 0
-function tickFrame(t: number) {
-  if (!playing.value) return
-  clock.value = Math.min(length.value, clock.value + (t - last) * props.speed)
-  last = t
-  if (clock.value >= length.value) {
+const root = ref<HTMLElement>()
+useTicker(root, (dt) => {
+  clock.value = Math.min(length.value, clock.value + dt * props.speed)
+  if (clock.value < length.value) return
+  // After the watcher below has reported the last handoff
+  nextTick(() => {
     playing.value = false
-    return
-  }
-  raf = requestAnimationFrame(tickFrame)
-}
+    emit('finish')
+  })
+}, { fps: 20, active: playing })
 function play() {
   if (controlled.value) return
   if (clock.value >= length.value) clock.value = 0
   playing.value = true
-  last = performance.now()
-  cancelAnimationFrame(raf)
-  raf = requestAnimationFrame(tickFrame)
 }
 function pause() {
   playing.value = false
-  cancelAnimationFrame(raf)
 }
 function restart() {
   clock.value = 0
@@ -111,7 +106,6 @@ const doing = computed(() => {
 watch(() => past.value.length, (n, o) => {
   if (!playing.value || n <= o) return
   for (const e of past.value.slice(o)) if (e.to) emit('handoff', e.agent, e.to)
-  if (finished.value) emit('finish')
 })
 
 /** When each line between two agents filled – drives its spark */
@@ -229,7 +223,6 @@ onMounted(() => {
   document.addEventListener('pointerdown', onDocDown)
 })
 onBeforeUnmount(() => {
-  cancelAnimationFrame(raf)
   cancelAnimationFrame(glide)
   document.removeEventListener('pointerdown', onDocDown)
 })
@@ -242,6 +235,7 @@ watch(() => props.events, () => {
 
 <template>
   <section
+    ref="root"
     class="hr @container relative flex min-w-0 flex-col rounded-xl bg-default text-[13px] leading-5 text-muted"
     :aria-labelledby="`${uid}-title`"
     @keydown="onKey"

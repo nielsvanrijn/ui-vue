@@ -193,11 +193,12 @@ async function toggleCard(id: string) {
   await nextTick()
   placeCard()
   const el = cardEl.value
-  if (el && !el.matches(':popover-open')) el.showPopover?.()
+  if (el && 'showPopover' in el && !el.matches(':popover-open')) el.showPopover()
 }
 function closeCard(refocus = true) {
   const id = cardId.value
-  if (cardEl.value?.matches(':popover-open')) cardEl.value.hidePopover()
+  const el = cardEl.value
+  if (el && 'hidePopover' in el && el.matches(':popover-open')) el.hidePopover()
   cardId.value = null
   if (refocus && id) btnEls.get(id)?.focus()
 }

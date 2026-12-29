@@ -51,6 +51,7 @@ The engine works without the component: `createInstance`, `setFrameRate` (10 by 
 - On unmount the WebGL context is given back at once, and a `fragmentShader` no longer leaves an empty one behind.
 - A server-rendered card with `theme="auto"` has no surface colour until it is mounted.
 - The styles are in a layer below Tailwind's utilities, so a class on the component wins.
+- `autoReveal` waits while the card is out of view or the tab is hidden: a picture that is already coming in finishes its turn, and the next one comes within 1.5 seconds of the card's return. `cycle.ts` got `setResting()` for it; the original keeps loading and revealing pictures. Visibility comes from `ui/motion.ts`.
 - The other engine files are the original's, with only type assertions (`!`) and flattened import paths.
 
 ## Compared with the original

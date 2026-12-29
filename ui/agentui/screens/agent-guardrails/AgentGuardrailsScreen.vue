@@ -43,6 +43,7 @@ function laneLeft(x: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import AppShell from '../app-shell/AppShell.vue'
 import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea } from '../app-shell/shell'
@@ -103,14 +104,15 @@ const live = ref(true)
 const passedSim = ref(1198)
 const passedCount = computed(() => props.passed ?? (sample.value ? Math.round(passedSim.value) : undefined))
 
-let ticker: ReturnType<typeof setInterval> | undefined
-let raf = 0
 let simNow = SIM_START
+let still = false
+let mounted = false
 let spawner: ReturnType<typeof setTimeout> | undefined
-let last = 0
 let counter = 0
 
 function spawn() {
+  spawner = setTimeout(spawn, 1000 + Math.random() * 1800)
+  if (!onScreen.value) return
   const on = rules.value.filter(r => r.on)
   const weights = on.map(r => 1 + (r.base ?? 0))
   let pick = Math.random() * weights.reduce((a, b) => a + b, 0)
@@ -127,15 +129,14 @@ function spawn() {
       { id: `live-${++counter}`, rule: rule.id, agent: rule.agents[Math.floor(Math.random() * rule.agents.length)] ?? '', at: simNow, text, match, outcome: outcome === 'waiting' && waiting >= 4 ? 'approved' : outcome },
     ]
   }
-  spawner = setTimeout(spawn, 1000 + Math.random() * 1800)
 }
 
 watch(live, (v) => {
   clearTimeout(spawner)
-  if (v && sample.value && ticker) spawner = setTimeout(spawn, 1200)
+  if (v && sample.value && mounted) spawner = setTimeout(spawn, 1200)
 })
 
-// The dots glide every frame; the rest of the page follows the clock four times a second
+// The dots glide in small steps; the rest of the page follows the clock four times a second
 function glide() {
   const t = props.now ?? simNow
   rowsEl.value?.querySelectorAll<HTMLElement>('.agd-dot[data-at]').forEach((el) => {
@@ -145,27 +146,19 @@ function glide() {
 onMounted(() => {
   simNow = sample.value ? clock.value : Date.now()
   if (!sample.value) clock.value = simNow
-  last = performance.now()
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const frame = (t: number) => {
-    const dt = t - last
-    last = t
-    if (live.value || !sample.value) {
-      simNow = sample.value ? simNow + dt * SIM_SPEED : Date.now()
-      if (sample.value) passedSim.value += (PASSED_PER_SEC * dt * SIM_SPEED) / 1000
-      if (!still) glide()
-    }
-    raf = requestAnimationFrame(frame)
-  }
-  raf = requestAnimationFrame(frame)
-  ticker = setInterval(() => (clock.value = simNow), 250)
+  still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  mounted = true
   if (sample.value && live.value) spawner = setTimeout(spawn, 1200)
 })
-onBeforeUnmount(() => {
-  clearInterval(ticker)
-  cancelAnimationFrame(raf)
-  clearTimeout(spawner)
-})
+const onScreen = useTicker(() => pageEl.value, (dt) => {
+  simNow = sample.value ? simNow + dt * SIM_SPEED : Date.now()
+  if (sample.value) passedSim.value += (PASSED_PER_SEC * dt * SIM_SPEED) / 1000
+  if (!still) glide()
+}, { fps: 30, active: () => live.value || !sample.value })
+useTicker(() => pageEl.value, () => {
+  clock.value = simNow
+}, { fps: 4 })
+onBeforeUnmount(() => clearTimeout(spawner))
 
 /* ---------- Numbers ---------- */
 
@@ -700,7 +693,10 @@ function tryExample() {
 .agd-live-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: #12a150; opacity: 0; animation: agd-ping 1.8s ease-out infinite; }
 .agd { timeline-scope: --agd-scroll; }
 .agd-scroll { scroll-timeline: --agd-scroll y; }
-.agd-head::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 20px; pointer-events: none; background: linear-gradient(var(--as-main), transparent); opacity: 0; animation: agd-head-fade linear both; animation-timeline: --agd-scroll; animation-range: 0 24px; }
+.agd-head::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 20px; pointer-events: none; background: linear-gradient(var(--as-main), transparent); opacity: 0; }
+@supports (animation-timeline: scroll()) {
+  .agd-head::after { animation: agd-head-fade linear both; animation-timeline: --agd-scroll; animation-range: 0 24px; }
+}
 .agd-needs { background: var(--agd-amber-soft); color: var(--agd-amber-ink); }
 .agd-seg[data-k="passed"] { background: color-mix(in srgb, var(--as-strong) 8%, transparent); }
 .agd-seg[data-k="flagged"] { background: color-mix(in srgb, var(--as-strong) 22%, transparent); }

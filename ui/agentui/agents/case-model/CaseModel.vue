@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import PixelMark from '../_shared/PixelMark.vue'
 import { rolledPattern } from '../_shared/pixel-patterns'
 import {
@@ -148,23 +149,15 @@ function finish(task: CaseTask, r: TaskRun) {
   announce.value = `${task.label} done`
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-let last = 0
+useTicker(() => wrap.value, (dt) => {
+  t.value += dt
+  advance()
+  if (closedAt.value != null && props.loop && t.value - closedAt.value > 2600) reset()
+}, { fps: 10, active: () => !paused.value && !info.value })
 const reduce = ref(false)
 onMounted(() => {
   reduce.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  last = performance.now()
-  timer = setInterval(() => {
-    const now = performance.now()
-    const dt = now - last
-    last = now
-    if (paused.value || info.value) return
-    t.value += dt
-    advance()
-    if (closedAt.value != null && props.loop && t.value - closedAt.value > 2600) reset()
-  }, 100)
 })
-onBeforeUnmount(() => clearInterval(timer))
 watch(openId, reset)
 watch(() => props.cases, reset)
 

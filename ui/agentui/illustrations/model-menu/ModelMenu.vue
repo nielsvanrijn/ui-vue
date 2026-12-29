@@ -22,6 +22,7 @@ const ROW = 32
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface ModelMenuProps {
   /** The rows: DeepSeek, GPT, Claude Opus, Gemini, Mistral Large, Qwen and Llama by default */
@@ -49,6 +50,8 @@ const props = withDefaults(defineProps<ModelMenuProps>(), {
 
 defineSlots<{ icon?: (props: { model: MenuModel, index: number }) => unknown }>()
 
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 const at = ref(props.selected)
 let timer: ReturnType<typeof setInterval> | undefined
 
@@ -56,22 +59,27 @@ function stop() {
   clearInterval(timer)
   timer = undefined
 }
-function run() {
+function play() {
   stop()
-  at.value = props.selected
-  if (!props.playing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!props.playing || !onScreen.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const span = Math.max(1, Math.min(props.walk, props.models.length))
   // The glide counts towards the hold, as in the original
   timer = setInterval(() => (at.value = (at.value + 1) % span), props.hold)
 }
 
+function run() {
+  at.value = props.selected
+  play()
+}
+
 onMounted(run)
+watch(onScreen, play)
 watch(() => [props.playing, props.selected, props.hold, props.walk, props.models.length], run)
 onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="ui-mmn" aria-hidden="true">
+  <div ref="root" class="ui-mmn" aria-hidden="true">
     <div class="ui-mmn__card">
       <div v-if="title" class="ui-mmn__title">
         {{ title }}

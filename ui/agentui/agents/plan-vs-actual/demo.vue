@@ -41,27 +41,20 @@ function stepsAt(t: number): PlanStep[] {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import PlanVsActual from './PlanVsActual.vue'
 
 const t = ref(0)
 const now = computed(() => Math.min(t.value, END) * 1000)
 const steps = computed(() => stepsAt(Math.min(t.value, END)))
 
-let frame = 0
-onMounted(() => {
-  const t0 = performance.now()
-  const tick = () => {
-    t.value = (((performance.now() - t0) / 1000) * SPEED) % (END + REST * SPEED)
-    frame = requestAnimationFrame(tick)
-  }
-  frame = requestAnimationFrame(tick)
-})
-onBeforeUnmount(() => cancelAnimationFrame(frame))
+const host = ref<HTMLElement>()
+useTicker(host, dt => (t.value = (t.value + (dt / 1000) * SPEED) % (END + REST * SPEED)), { fps: 30 })
 </script>
 
 <template>
-  <div class="pvac-stage stage-bleed flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
+  <div ref="host" class="pvac-stage stage-bleed flex min-h-[560px] items-center rounded-lg px-6 py-12 sm:px-[45px]">
     <PlanVsActual
       class="mx-auto w-full max-w-[756px]"
       :steps="steps"

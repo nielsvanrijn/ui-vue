@@ -103,7 +103,7 @@ function wakeAudio() {
   if (!props.sound) return
   const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!audio && Ctx) audio = new Ctx()
-  if (audio?.state === 'suspended') void audio.resume()
+  if (audio && audio.state !== 'running') void audio.resume()
 }
 
 // Where cover i sits for a (fractional) position

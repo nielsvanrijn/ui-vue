@@ -273,7 +273,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
 
   function next() {
     if (raf || !seen || !pool) return
-    const drifts = preset().drifts && power() > 0 && (drift() > 0 || pace > 0) && !toValue(options).disabled && !still() && !!studio?.ok && pool.have > 0
+    const drifts = preset().drifts && power() > 0 && (drift() > 0 || pace > 0) && !toValue(options).disabled && !still() && !!(studio?.ok || studio?.lost) && pool.have > 0
     if (busy() || drifts) raf = requestAnimationFrame(frame)
   }
 

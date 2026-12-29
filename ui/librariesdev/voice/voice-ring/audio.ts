@@ -32,7 +32,8 @@ export function getAudioContext(): AudioContext | null {
   const Ctor = resolveAudioContext();
   if (!Ctor) return null;
   if (!context) context = new Ctor();
-  if (context.state === 'suspended') {
+  // iOS also has `interrupted`, after a call or a locked screen.
+  if (context.state !== 'running') {
     context.resume().catch(() => {
       /* A resume outside a gesture may be refused; the next gesture retries. */
     });

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import ModelFit, { type FitModel } from './ModelFit.vue'
 
 const models: FitModel[] = [
@@ -15,10 +16,13 @@ const models: FitModel[] = [
 const ORDER = ['q4', 'q8', 'f16', 'q8']
 const quant = ref('q4')
 let step = 0
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let timer: ReturnType<typeof setInterval> | undefined
 const stop = () => clearInterval(timer)
 onMounted(() => {
   timer = setInterval(() => {
+    if (!onScreen.value) return
     step = (step + 1) % ORDER.length
     quant.value = ORDER[step]!
   }, 2600)
@@ -27,7 +31,7 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="mfit-stage stage-bleed grid min-h-[520px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]" @pointerdown="stop" @keydown="stop">
+  <div ref="root" class="mfit-stage stage-bleed grid min-h-[520px] place-items-center rounded-lg px-6 py-12 sm:px-[45px]" @pointerdown="stop" @keydown="stop">
     <div class="w-full max-w-[520px]">
       <ModelFit
         v-model:quant="quant"

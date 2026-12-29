@@ -36,6 +36,7 @@ const LINES = ['M300 110C300 162 102 152 102 196', 'M300 110V196', 'M300 110C300
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 
 export interface AgentTeamProps {
   /** Text that types itself into the prompt */
@@ -58,16 +59,24 @@ const phase = ref<'typing' | 'sent' | 'team' | 'reset'>('typing')
 const ariaLabel = computed(() => props.label
   ?? `A prompt – “${props.prompt}” – builds a team of three agents: ${props.members.map(m => m.role).join(', ')}`)
 
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
+let waiting = false
 let timers: ReturnType<typeof setTimeout>[] = []
 function clear() {
   timers.forEach(clearTimeout)
   timers = []
+  waiting = false
 }
 function later(fn: () => void, ms: number) {
   timers.push(setTimeout(fn, ms))
 }
 
+// Out of view it finishes its cycle and waits to start the next one
 function run() {
+  timers = []
+  waiting = !onScreen.value
+  if (waiting) return
   const length = props.prompt.length
   phase.value = 'typing'
   typed.value = 0
@@ -91,12 +100,13 @@ function start() {
 }
 
 onMounted(start)
+watch(onScreen, () => waiting && run())
 watch(() => props.prompt, start)
 onBeforeUnmount(clear)
 </script>
 
 <template>
-  <div class="atm" :data-phase="phase" role="img" :aria-label="ariaLabel">
+  <div ref="root" class="atm" :data-phase="phase" role="img" :aria-label="ariaLabel">
     <svg class="atm-lines" viewBox="0 0 600 400" aria-hidden="true">
       <defs>
         <mask v-for="(d, i) in LINES" :id="`${id}-reveal-${i}`" :key="i" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="400">

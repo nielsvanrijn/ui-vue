@@ -343,11 +343,17 @@ watch(() => [props.checkpoints.length, layout.value.headId], () => nextTick(keep
   --ack-fail-bg: rgb(240 68 56 / 0.08);
   --ack-shadow: 0 0 0 0.5px color-mix(in srgb, var(--ack-fg) 6%, transparent), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);
   /* Critically damped springs, sampled */
-  --ack-spring: linear(0, 0.129, 0.352, 0.555, 0.709, 0.815, 0.886, 0.93, 0.958, 0.975, 0.985, 0.991, 0.995, 0.997, 0.998, 0.999, 1);
-  --ack-pop: linear(0, 0.235, 0.549, 0.762, 0.882, 0.944, 0.974, 0.988, 0.995, 0.998, 1);
+  --ack-spring: cubic-bezier(0.2, 0.6, 0.35, 1);
+  --ack-pop: cubic-bezier(0.2, 0.6, 0.35, 1);
   background: var(--ack-card);
   box-shadow: var(--ack-shadow);
   color: color-mix(in srgb, var(--ack-fg) 62%, transparent);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .ack {
+    --ack-spring: linear(0, 0.129, 0.352, 0.555, 0.709, 0.815, 0.886, 0.93, 0.958, 0.975, 0.985, 0.991, 0.995, 0.997, 0.998, 0.999, 1);
+    --ack-pop: linear(0, 0.235, 0.549, 0.762, 0.882, 0.944, 0.974, 0.988, 0.995, 0.998, 1);
+  }
 }
 .dark .ack {
   --ack-link: #0190fe;

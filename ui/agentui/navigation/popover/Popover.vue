@@ -298,7 +298,7 @@ const panelStyle = computed(() => [
   z-index: 1000;
   display: block;
   box-sizing: border-box;
-  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
   margin: 0;
   border: 0;
   transform-origin: top left;

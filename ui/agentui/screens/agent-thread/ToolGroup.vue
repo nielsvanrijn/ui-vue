@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import Spinner from '../../feedback/spinner/Spinner.vue'
 import { secs, type ThreadLabels, type ThreadTool } from './thread'
 
@@ -32,17 +33,9 @@ function toggle() {
 
 // Running tools count up
 const now = ref(0)
-let tick: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  now.value = Date.now()
-  tick = setInterval(() => {
-    if (running.value) now.value = Date.now()
-  }, 100)
-})
-onBeforeUnmount(() => {
-  clearInterval(tick)
-  clearTimeout(foldTimer)
-})
+const root = ref<HTMLElement>()
+useTicker(root, () => (now.value = Date.now()), { fps: 10, active: running })
+onBeforeUnmount(() => clearTimeout(foldTimer))
 
 function took(t: ThreadTool) {
   if (t.status === 'running') return t.startedAt && now.value ? secs(Math.max(0, now.value - t.startedAt)) : '0.0s'
@@ -60,7 +53,7 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
 </script>
 
 <template>
-  <div class="ath-tools" :data-open="open || undefined" :data-state="state">
+  <div ref="root" class="ath-tools" :data-open="open || undefined" :data-state="state">
     <button type="button" class="ath-tools-head" :aria-expanded="open" :aria-controls="id" @click="toggle">
       <span class="ath-tools-glyph" aria-hidden="true">
         <Spinner v-if="state === 'running'" :size="14" />

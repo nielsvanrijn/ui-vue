@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
@@ -215,6 +216,7 @@ export function useColourWaveFireworks(
   let laidOut = 0
   let zoom = 1
   let raf = 0
+  let sight: (() => void) | undefined
   let last = 0
 
   function sizeCanvas(cv: HTMLCanvasElement) {
@@ -513,6 +515,8 @@ export function useColourWaveFireworks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
     shells = []
     rockets = []
     flashes = []
@@ -627,6 +631,8 @@ export function useColourWaveFireworks(
       const tx = clamp(x + rand(-10, 10), left + radius, right - radius)
       fire(x, tx, Math.max(top + radius * 1.1, oy - room * 0.58), radius, Math.round(84 * (0.4 + 0.6 * intensity)), color, partner, 0, true)
     }
+    // Out of view it ends at once
+    sight ??= watchOnScreen(cv, on => on || stop())
     start()
   }
 

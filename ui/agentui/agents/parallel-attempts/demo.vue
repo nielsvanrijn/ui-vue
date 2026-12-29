@@ -48,7 +48,8 @@ function attemptAt(p: Plan, t: number): Attempt {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import ParallelAttempts from './ParallelAttempts.vue'
 
 const t = ref(0)
@@ -56,24 +57,21 @@ const picked = ref<string>()
 const run = ref(0)
 const attempts = computed(() => PLANS.map(p => attemptAt(p, t.value)))
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  const t0 = performance.now()
-  timer = setInterval(() => {
-    const next = ((performance.now() - t0) / 1000) % LOOP
-    if (next < t.value) {
-      picked.value = undefined
-      run.value++
-    }
-    t.value = next
-  }, 100)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<InstanceType<typeof ParallelAttempts>>()
+useTicker(() => host.value?.$el, (dt) => {
+  const next = (t.value + dt / 1000) % LOOP
+  if (next < t.value) {
+    picked.value = undefined
+    run.value++
+  }
+  t.value = next
+}, { fps: 10 })
 </script>
 
 <template>
   <ParallelAttempts
     :key="run"
+    ref="host"
     v-model:picked="picked"
     class="mx-auto w-full max-w-[720px]"
     :attempts="attempts"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentHandoff, { type Handoff, type HandoffAgent, type HandoffItem, type HandoffTask } from './AgentHandoff.vue'
 
 const SLACK = { logo: 'i-logos-slack-icon' }
@@ -129,7 +130,8 @@ const script: [number, () => void][] = [
 ]
 
 let timer: ReturnType<typeof setTimeout> | undefined
-let tick: ReturnType<typeof setInterval> | undefined
+const host = ref<HTMLElement>()
+useTicker(host, syncAgents, { fps: 10, active: () => !!busy.value })
 function run(i: number, origin: number) {
   const k = i % script.length
   const loop = Math.floor(i / script.length)
@@ -140,14 +142,10 @@ function run(i: number, origin: number) {
     run(i + 1, origin)
   }, Math.max(0, due - performance.now()))
 }
-onMounted(() => {
-  run(0, performance.now())
-  tick = setInterval(() => busy.value && syncAgents(), 100)
-})
+onMounted(() => run(0, performance.now()))
 onBeforeUnmount(() => {
   clearTimeout(timer)
   clearTimeout(pending)
-  clearInterval(tick)
 })
 
 function assign(task: HandoffTask, agent: HandoffAgent) {
@@ -159,7 +157,7 @@ function restore(handoff: Handoff, item: HandoffItem) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[804px]">
+  <div ref="host" class="mx-auto max-w-[804px]">
     <AgentHandoff :agents="agents" :handoffs="handoffs" :tasks="tasks" @assign="assign" @restore="restore" />
   </div>
 </template>

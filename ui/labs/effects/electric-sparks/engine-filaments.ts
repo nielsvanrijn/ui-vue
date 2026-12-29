@@ -1,4 +1,6 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchOnScreen } from '../../../motion'
+import { shade, type Bytes } from '../shades'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import type { SparksBurst, SparksOptions, SparksOrigin, SparksPreset } from './useSparks'
 
@@ -26,20 +28,25 @@ function palette(ctx: CanvasRenderingContext2D, host: HTMLElement, css: string):
   const sample = document.createElement('canvas')
   sample.width = sample.height = 1
   const pixel = sample.getContext('2d')!
-  pixel.fillStyle = resolve(bg)
-  pixel.fillRect(0, 0, 1, 1)
-  const rgb = pixel.getImageData(0, 0, 1, 1).data
-  const dark = bg ? rgb[0]! * 0.21 + rgb[1]! * 0.72 + rgb[2]! * 0.07 < 128 : matchMedia('(prefers-color-scheme: dark)').matches
+  const paint = (value: string) => {
+    pixel.clearRect(0, 0, 1, 1)
+    pixel.fillStyle = value
+    pixel.fillRect(0, 0, 1, 1)
+    return [...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)] as Bytes
+  }
+  const rgb = paint(resolve(bg))
+  const dark = bg ? rgb[0] * 0.21 + rgb[1] * 0.72 + rgb[2] * 0.07 < 128 : matchMedia('(prefers-color-scheme: dark)').matches
   const base = resolve(css)
   const body = dark ? base : resolve(`color-mix(in oklab, ${base} 90%, black)`)
   const core = resolve(`color-mix(in oklab, ${base} ${dark ? '19%, white' : '74%, black'})`)
-  const halo = resolve(`oklch(from ${base} l c calc(h + ${dark ? 26 : 12}))`)
+  const plain = paint(base)
+  const halo = shade(plain, l => l, c => c, dark ? 26 : 12)
   probe.remove()
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
   glow.addColorStop(0, body)
-  glow.addColorStop(0.18, `color-mix(in srgb, ${base} 62%, transparent)`)
-  glow.addColorStop(0.48, `color-mix(in srgb, ${halo} 24%, transparent)`)
-  glow.addColorStop(1, `color-mix(in srgb, ${halo} 0.1%, transparent)`)
+  glow.addColorStop(0.18, `rgb(${plain.join(' ')} / 0.62)`)
+  glow.addColorStop(0.48, `rgb(${halo.join(' ')} / 0.24)`)
+  glow.addColorStop(1, `rgb(${halo.join(' ')} / 0.001)`)
   return { css, dark, body, core, glow }
 }
 
@@ -60,6 +67,8 @@ export function useFilamentSparks(
   let zoom = 1
   let last = 0
   let raf = 0
+  let sight: (() => void) | undefined
+  let seen = true
   let dark = false
   let x = 0
   let y = 0
@@ -351,6 +360,12 @@ export function useFilamentSparks(
   function tick(now: number) {
     raf = 0
     if (!canvas.value) return stop()
+    // Out of sight the sparks are gone at once, and what is held waits
+    if (!seen) {
+      flashes.length = arcs.length = sparks.length = 0
+      if (!charge && !progress) stop()
+      return
+    }
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000))
     last = now
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -372,6 +387,12 @@ export function useFilamentSparks(
 
   function wake() {
     active.value = true
+    if (canvas.value) {
+      sight ??= watchOnScreen(canvas.value, (on) => {
+        seen = on
+        if (on) wake()
+      })
+    }
     if (!raf) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
@@ -381,6 +402,9 @@ export function useFilamentSparks(
   function stop() {
     cancelAnimationFrame(raf)
     raf = 0
+    sight?.()
+    sight = undefined
+    seen = true
     for (const f of flashes) f.shake?.cancel()
     flashes.length = arcs.length = sparks.length = spare.length = 0
     charge = progress = undefined

@@ -16,6 +16,7 @@ const LIGHT: Record<PingStatus, string> = { ok: '#2ee66b', slow: '#ffae1f', down
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
+import { useTicker } from '../../../motion'
 import Lasers from '../../effects/lasers/Lasers.vue'
 import type { LasersOrigin } from '../../effects/lasers/useLasers'
 
@@ -50,9 +51,9 @@ const live = reactive<Record<string, Live>>({})
 const now = ref(0)
 const said = ref('')
 const lasers = useTemplateRef<InstanceType<typeof Lasers>>('lasers')
+const root = useTemplateRef<HTMLElement>('root')
 const all = useTemplateRef<HTMLElement>('all')
 const tiles = new Map<string, HTMLElement>()
-let raf = 0
 let gone = false
 const waits = new Set<ReturnType<typeof setTimeout>>()
 
@@ -87,16 +88,12 @@ const summary = computed(() => {
   return 'Everything is answering'
 })
 
-function tick() {
-  now.value = performance.now()
-  raf = busy.value ? requestAnimationFrame(tick) : 0
-}
+useTicker(root, (_, t) => (now.value = t), { fps: 30, active: busy })
 
 async function ping(service: PingService, origin?: LasersOrigin, intensity = 1) {
   const state = live[service.id] ??= { answers: [] }
   if (state.sent !== undefined) return
   now.value = state.sent = performance.now()
-  if (!raf) raf = requestAnimationFrame(tick)
   const latency = await props.check(service).then(ms => Math.round(ms), () => null)
   if (gone) return
   state.sent = undefined
@@ -131,7 +128,6 @@ const height = (ms: number | null, answers: (number | null)[]) => ms === null ? 
 
 onBeforeUnmount(() => {
   gone = true
-  cancelAnimationFrame(raf)
   waits.forEach(clearTimeout)
 })
 
@@ -139,7 +135,7 @@ defineExpose({ pingAll })
 </script>
 
 <template>
-  <section class="w-full" :aria-label="title">
+  <section ref="root" class="w-full" :aria-label="title">
     <header class="mb-5 flex items-center justify-between gap-4 sm:mb-6">
       <div class="min-w-0">
         <h3 class="text-lg/7 font-semibold tracking-tight text-highlighted">{{ title }}</h3>

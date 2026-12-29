@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
 import { TONES, type NoteTone } from './data'
 import { calm, middle, type Point } from './veil'
@@ -39,7 +40,9 @@ onBeforeUnmount(() => {
   clearInterval(turning)
 })
 
-const curl = () => smoke.value?.trigger(undefined, { preset: 'swirl', intensity: 1.1 })
+const root = useTemplateRef<HTMLElement>('root')
+const onScreen = useOnScreen(root)
+const curl = () => onScreen.value && smoke.value?.trigger(undefined, { preset: 'swirl', intensity: 1.1 })
 
 async function ask(t: NoteTone) {
   if (phase.value === 'thinking' || !props.text) return
@@ -61,7 +64,7 @@ async function ask(t: NoteTone) {
 </script>
 
 <template>
-  <section aria-labelledby="ned-reader" class="ned-card rounded-2xl p-3.5">
+  <section ref="root" aria-labelledby="ned-reader" class="ned-card rounded-2xl p-3.5">
     <header class="flex items-center gap-2.5">
       <InkSmoke ref="smoke" color="var(--ned-wet)" :spread="44">
         <span class="ned-spark grid size-7 place-items-center rounded-full"><UIcon name="i-lucide-feather" class="size-3.5" aria-hidden="true" /></span>

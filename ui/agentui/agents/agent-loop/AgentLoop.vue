@@ -79,6 +79,7 @@ function defaultTime(ms: number) {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
 import PixelMark from '../_shared/PixelMark.vue'
 import { sparsePattern } from '../_shared/pixel-patterns'
@@ -295,25 +296,39 @@ let sparkList: Spark[] = []
 let sparkId = 0
 const sparkViews = ref<SparkView[]>([])
 const nextAmbient = new Map<string, number>()
-let raf = 0
+const sparking = ref(false)
+let rest: ReturnType<typeof setTimeout> | undefined
 let reduced = false
+const onScreen = useTicker(root, (_, now) => frame(now), { active: sparking })
 function spawn(key: string, delays: number[]) {
-  if (reduced) return
+  if (reduced || !onScreen.value) return
   const now = performance.now()
   for (const d of delays) sparkList.push({ id: ++sparkId, key, start: now + d })
-  if (!raf) raf = requestAnimationFrame(frame)
+  sparking.value = true
 }
-function frame(now: number) {
-  raf = 0
+/** Sends the sparks that are due, then sleeps until the next one */
+function ambient() {
+  clearTimeout(rest)
+  if (reduced || !onScreen.value) return
+  const now = performance.now()
+  let next = Infinity
   for (const l of validLoops.value) {
     if (l.count <= 0) continue
-    const due = nextAmbient.get(l.key)
-    if (due == null) nextAmbient.set(l.key, now + 1400 + Math.random() * 1200)
-    else if (now >= due) {
-      spawn(l.key, [0, 25 + Math.random() * 50])
-      nextAmbient.set(l.key, now + 1400 + Math.random() * 1200)
+    let due = nextAmbient.get(l.key)
+    if (due == null || now >= due) {
+      if (due != null) spawn(l.key, [0, 25 + Math.random() * 50])
+      due = now + 1400 + Math.random() * 1200
+      nextAmbient.set(l.key, due)
     }
+    next = Math.min(next, due)
   }
+  if (next < Infinity) rest = setTimeout(ambient, next - now)
+}
+watch(onScreen, () => {
+  nextAmbient.clear()
+  ambient()
+})
+function frame(now: number) {
   const views: SparkView[] = []
   sparkList = sparkList.filter((s) => {
     const p = pathEls.get(s.key)
@@ -336,7 +351,7 @@ function frame(now: number) {
     return true
   })
   sparkViews.value = views
-  if (sparkList.length || validLoops.value.some(l => l.count > 0)) raf = requestAnimationFrame(frame)
+  sparking.value = sparkList.length > 0
 }
 watch(() => validLoops.value.map(l => [l.key, l.count] as const), (now, before) => {
   const prev = new Map(before ?? [])
@@ -351,7 +366,7 @@ watch(() => validLoops.value.map(l => [l.key, l.count] as const), (now, before) 
       sparkList = sparkList.filter(s => s.key !== key)
     }
   }
-  if (!raf && validLoops.value.some(l => l.count > 0)) raf = requestAnimationFrame(frame)
+  ambient()
 })
 
 const seen = ref(false)
@@ -378,13 +393,13 @@ onMounted(() => {
   io.observe(el)
   document.addEventListener('pointerdown', onDocDown)
   document.addEventListener('keydown', onDocKey)
-  if (validLoops.value.some(l => l.count > 0)) raf = requestAnimationFrame(frame)
+  ambient()
 })
 watch(() => props.steps.map(s => `${s.id}${s.status}${s.summary}`).join(), () => nextTick(measure))
 onBeforeUnmount(() => {
   ro?.disconnect()
   io?.disconnect()
-  cancelAnimationFrame(raf)
+  clearTimeout(rest)
   document.removeEventListener('pointerdown', onDocDown)
   document.removeEventListener('keydown', onDocKey)
 })

@@ -71,7 +71,8 @@ const STATUS = {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface RunInspectorProps {
   /** The orchestrator with everything under it */
@@ -120,16 +121,13 @@ const anyRunning = computed(() => agents.value.some(a => a.status === 'running' 
 // --- Clock: the run's own when given, otherwise it ticks while something runs
 const mountedAt = ref(0)
 const tick = ref(0)
-let timer: ReturnType<typeof setInterval> | undefined
 const clock = computed(() => {
   if (props.now != null) return props.now
   if (!tick.value) return Math.max(0, ...agents.value.map(a => a.end ?? a.start))
   return props.startedAt != null ? tick.value - props.startedAt : tick.value - mountedAt.value
 })
-watch(anyRunning, (on) => {
-  clearInterval(timer)
-  if (on && props.now == null && mountedAt.value) timer = setInterval(() => (tick.value = Date.now()), 100)
-})
+const box = ref<HTMLElement>()
+useTicker(box, () => (tick.value = Date.now()), { fps: 10, active: () => anyRunning.value && props.now == null })
 
 // --- Picking an agent and opening a call
 const selState = ref<string | null>(null)
@@ -180,7 +178,6 @@ const running = computed(() => agents.value.filter(a => a.status === 'running').
 const ageOf = (a: RunSpan) => dur((a.end ?? (a.status === 'running' ? clock.value : a.start)) - a.start)
 
 // --- Layout: measured card heights, positions from the container width
-const box = ref<HTMLElement>()
 const width = ref(1100)
 const heights = reactive<Record<string, number>>({})
 const els = new Map<string, HTMLElement>()
@@ -307,7 +304,7 @@ function bar(a: RunSpan, c: RunSpan) {
   const to = Math.max(a.end ?? clock.value, from + 1)
   const s = Math.max(from, c.start)
   const e = Math.min(to, c.end ?? clock.value)
-  return { left: `${((s - from) / (to - from)) * 100}%`, width: `max(2px, ${(Math.max(0, e - s) / (to - from)) * 100}%)` }
+  return { left: `${((s - from) / (to - from)) * 100}%`, width: `${(Math.max(0, e - s) / (to - from)) * 100}%` }
 }
 function rowLabel(c: RunSpan) {
   const time = c.status === 'running' ? 'running' : dur((c.end ?? c.start) - c.start)
@@ -336,13 +333,8 @@ onMounted(() => {
     boxRo = new ResizeObserver(() => (width.value = box.value?.clientWidth ?? width.value))
     if (box.value) boxRo.observe(box.value)
   }
-  if (anyRunning.value && props.now == null) {
-    tick.value = Date.now()
-    timer = setInterval(() => (tick.value = Date.now()), 100)
-  }
 })
 onBeforeUnmount(() => {
-  clearInterval(timer)
   ro?.disconnect()
   boxRo?.disconnect()
 })
@@ -592,6 +584,8 @@ onBeforeUnmount(() => {
   --rin-a: var(--rin-tool-a);
   background: color-mix(in srgb, var(--rin-c) calc(var(--rin-a) * 100%), transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rin-c) calc(var(--rin-a) * 240%), transparent);
+  /* Not max() in the width: a transition that restarts on every update nests it deeper each time */
+  min-width: 2px;
   transition: left 400ms var(--rin-ease), width 400ms var(--rin-ease);
 }
 .rin-row[data-kind="llm"] .rin-bar { --rin-c: var(--rin-llm); --rin-a: var(--rin-llm-a); }

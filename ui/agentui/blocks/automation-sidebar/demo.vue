@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AutomationSidebar, { type AutomationFlow, type AutomationRun } from './AutomationSidebar.vue'
 import { man75 } from '../../portraits'
 
@@ -27,9 +28,12 @@ const used = ref(8420)
 const NEXT: AutomationRun[] = ['ok', 'ok', 'skipped', 'ok', 'ok', 'failed', 'ok']
 const BUSY = ['signups', 'triage']
 let step = 0
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   timer = setInterval(() => {
+    if (!onScreen.value) return
     const id = BUSY[step % BUSY.length]
     const result = id === 'triage' ? 'ok' : NEXT[(step >> 1) % NEXT.length]!
     flows.value = flows.value.map(f => (f.id === id ? { ...f, runs: [...f.runs!.slice(-8, -1), result, 'running'] } : f))
@@ -43,7 +47,7 @@ const noop = () => {}
 </script>
 
 <template>
-  <div class="amsb-demo">
+  <div ref="root" class="amsb-demo">
     <div class="amsb-demo-app">
       <AutomationSidebar
         v-model:current="current"

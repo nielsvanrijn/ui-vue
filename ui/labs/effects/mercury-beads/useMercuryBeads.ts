@@ -174,6 +174,10 @@ export function useMercuryBeads(
   }
 
   function draw() {
+    if (painter?.lost) {
+      painter.leave()
+      painter = joinPainter()
+    }
     const found = measure()
     const ctx = canvas.value?.getContext('2d')
     if (!found || !ctx || !painter) return
@@ -249,7 +253,7 @@ export function useMercuryBeads(
   }
 
   function next() {
-    if (!raf && seen && painter?.ok) raf = requestAnimationFrame(frame)
+    if (!raf && seen && (painter?.ok || painter?.lost)) raf = requestAnimationFrame(frame)
   }
 
   function wake() {

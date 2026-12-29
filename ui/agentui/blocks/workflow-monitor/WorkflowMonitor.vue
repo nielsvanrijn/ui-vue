@@ -36,6 +36,7 @@ const textWidth = (s: string) => s.length * 6 + 14
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import ComputerUse, { type ComputerUseProps } from '../../agents/computer-use/ComputerUse.vue'
 import { KINDS, KIND_LABELS, RUN_STATUS, ms, phaseStatus, runStatus } from '../../agents/workflow-run-timeline/workflow-run-timeline'
 import type { PhaseStatus, WorkflowRun } from '../../agents/workflow-run-timeline/workflow-run-timeline'
@@ -152,10 +153,9 @@ function onScroll() {
 watch(() => rows.value.length, () => nextTick(onScroll))
 
 let ro: ResizeObserver | undefined
-let timer: ReturnType<typeof setInterval> | undefined
+useTicker(scroller, () => (clock.value = Date.now()), { fps: 4, active: () => props.now == null })
 onMounted(() => {
   clock.value = Date.now()
-  timer = setInterval(() => (clock.value = Date.now()), 250)
   ro = new ResizeObserver(() => {
     width.value = Math.max(MIN_W, (scroller.value?.clientWidth ?? MIN_W + 84) - 84)
     onScroll()
@@ -163,10 +163,7 @@ onMounted(() => {
   if (scroller.value) ro.observe(scroller.value)
   onScroll()
 })
-onBeforeUnmount(() => {
-  clearInterval(timer)
-  ro?.disconnect()
-})
+onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>

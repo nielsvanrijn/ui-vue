@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import FireEmbers from '../../effects/fire-embers/FireEmbers.vue'
 import { burnEdge, type BurnEdge } from './burn'
 
@@ -31,6 +32,7 @@ const edge = shallowRef<BurnEdge>()
 const glow = ref(1)
 const seed = Math.random() * 100
 
+const onScreen = useOnScreen(row)
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let raf = 0
@@ -78,6 +80,7 @@ function burn() {
     timer = setTimeout(close, 450)
     return
   }
+  if (!onScreen.value) return close()
   let fed = -1
   run(props.duration, (t) => {
     const e = burnEdge(w, h, t ** 1.15, seed)
@@ -100,6 +103,15 @@ function settle() {
   nextTick(() => emit('back'))
 }
 
+// Out of view there is no fire to wait for
+watch(onScreen, (on) => {
+  if (on || (state.value !== 'burning' && state.value !== 'opening')) return
+  cancelAnimationFrame(raf)
+  clearTimeout(timer)
+  if (state.value === 'burning') close()
+  else settle()
+})
+
 onMounted(() => {
   const el = row.value
   if (!props.restored || !el) return
@@ -107,6 +119,7 @@ onMounted(() => {
   if (still()) return settle()
   edge.value = burnEdge(w, h, 1, seed)
   requestAnimationFrame(() => {
+    if (state.value !== 'opening') return
     height.value = h
     run(0.75, (t) => {
       edge.value = burnEdge(w, h, 1 - (1 - (1 - t) ** 2.2), seed)

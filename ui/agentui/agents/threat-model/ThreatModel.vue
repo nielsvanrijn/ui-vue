@@ -58,6 +58,7 @@ const DIALOG_W = 300
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
 
 export interface ThreatModelProps {
@@ -169,16 +170,10 @@ function entrySide(d: DrawnFlow) {
   return Math.abs(d.r.to.x - c.x) < 1 ? 'right' : 'left'
 }
 
-let raf = 0
-let last = 0
 let elapsed = 0
 let filled = false
-function tick(now: number) {
-  raf = requestAnimationFrame(tick)
-  const dt = last ? Math.min(64, now - last) : 0
-  last = now
-  if (open.value || !order.value.length) return
-  elapsed += dt
+function tick(dt: number) {
+  elapsed += Math.min(200, dt)
   const slot = paceMs.value + (step.value === order.value.length - 1 ? ROUND_REST : 0)
   if (step.value < 0 || elapsed >= slot) {
     elapsed = step.value < 0 ? 0 : elapsed - slot
@@ -278,6 +273,12 @@ function onKey(e: KeyboardEvent) {
 
 // ---- Zoom to the width --------------------------------------------------
 const wrap = ref<HTMLElement | null>(null)
+const reduced = ref(false)
+// Only the light needs every frame; the rest of a step just waits
+useTicker(wrap, tick, {
+  active: () => !open.value && order.value.length > 0,
+  fps: () => (progress.value < 1 && !reduced.value ? 60 : 10),
+})
 const zoom = ref(1)
 const scrolls = ref(false)
 const fadeL = ref(false)
@@ -307,11 +308,10 @@ onMounted(() => {
   fit()
   document.addEventListener('pointerdown', onDocPointer)
   // Reduced motion still steps the highlight; only the light, glow and twinkle stop (CSS)
-  raf = requestAnimationFrame(tick)
+  reduced.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
-  cancelAnimationFrame(raf)
   document.removeEventListener('pointerdown', onDocPointer)
 })
 

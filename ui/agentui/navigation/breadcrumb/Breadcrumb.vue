@@ -416,7 +416,7 @@ function pick(item: BreadcrumbItem, e: MouseEvent) {
   box-sizing: border-box;
   min-width: 168px;
   max-width: min(320px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
   margin: 0;
   padding: 4px;
   border: 0;

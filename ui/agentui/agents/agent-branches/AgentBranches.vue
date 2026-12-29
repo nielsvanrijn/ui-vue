@@ -23,6 +23,7 @@ const TAIL = [{ len: 12, w: 2.2, o: 1 }, { len: 24, w: 2, o: 0.55 }, { len: 40, 
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentMark from './AgentMark.vue'
 import { clock, forksOf, LEAD_TONE, PALETTE, tokens, type BranchAgent, type BranchTask } from './branches'
 
@@ -105,22 +106,11 @@ const defaultStart = computed(() => {
 const T = ref(props.startAt ?? defaultStart.value)
 const playing = ref(false)
 const reduced = ref(false)
-let raf = 0
-let last = 0
-function frame(now: number) {
-  if (last) T.value += ((now - last) / 1000) * props.speed
-  last = now
-  raf = requestAnimationFrame(frame)
-}
 function play() {
-  if (playing.value || reduced.value) return
-  playing.value = true
-  last = 0
-  raf = requestAnimationFrame(frame)
+  if (!reduced.value) playing.value = true
 }
 function pause() {
   playing.value = false
-  cancelAnimationFrame(raf)
 }
 const run = computed(() => Math.floor(T.value / P.value))
 const local = computed(() => T.value - run.value * P.value)
@@ -135,6 +125,7 @@ watch(shown, (s) => {
 })
 
 const lanesEl = ref<HTMLElement>()
+useTicker(lanesEl, dt => (T.value += (dt / 1000) * props.speed), { active: playing })
 const width = ref(732)
 let ro: ResizeObserver | undefined
 onMounted(() => {
@@ -149,10 +140,7 @@ onMounted(() => {
   }
   if (props.autoPlay) play()
 })
-onBeforeUnmount(() => {
-  cancelAnimationFrame(raf)
-  ro?.disconnect()
-})
+onBeforeUnmount(() => ro?.disconnect())
 
 const scale = computed(() => width.value / win.value)
 const x = (t: number) => width.value - (T.value - t) * scale.value

@@ -32,6 +32,7 @@ const EASE = 'cubic-bezier(0.32, 0.72, 0.24, 1)'
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, useId, watch } from 'vue'
+import { vAutosize } from '../../../autosize'
 
 export interface AgentSteeringProps {
   title: string
@@ -307,6 +308,7 @@ watch(() => props.status, async (s) => {
           <div class="ast-field" :class="{ 'ast-field-off': status === 'done' }" @click="field?.focus()">
             <textarea
               ref="field"
+              v-autosize
               :value="text"
               rows="1"
               :disabled="status === 'done'"

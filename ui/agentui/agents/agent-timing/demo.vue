@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useTicker } from '../../../motion'
 import AgentTiming, { type TimingHandoff, type TimingParticipant, type TimingSegment } from './AgentTiming.vue'
 
 const participants: TimingParticipant[] = [
@@ -51,21 +52,14 @@ const REST = 3.2
 
 const now = ref(0)
 const playing = ref(true)
-let timer: ReturnType<typeof setInterval> | undefined
-let t0 = 0
-onMounted(() => {
-  t0 = performance.now()
-  timer = setInterval(() => {
-    let t = (performance.now() - t0) / 1000
-    if (t > PLAY + REST) {
-      t0 = performance.now()
-      t = 0
-    }
-    now.value = Math.min(SPAN, (t / PLAY) * SPAN)
-    playing.value = t < PLAY + 0.25
-  }, 33)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+let t = 0
+useTicker(host, (dt) => {
+  t += dt / 1000
+  if (t > PLAY + REST) t = 0
+  now.value = Math.min(SPAN, (t / PLAY) * SPAN)
+  playing.value = t < PLAY + 0.25
+}, { fps: 30 })
 
 // Your run would pass what happened so far: started steps, open ones without an end
 const segments = computed(() => script.filter(s => s.start <= now.value).map(s => (s.end! > now.value ? { ...s, end: undefined } : s)))
@@ -73,7 +67,7 @@ const handoffs = computed(() => flow.filter(h => h.at <= now.value))
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-180">
+  <div ref="host" class="mx-auto w-full max-w-180">
     <AgentTiming title="Fix the cart total" :participants="participants" :segments="segments" :handoffs="handoffs" :now="playing ? now : undefined" :duration="SPAN" />
   </div>
 </template>

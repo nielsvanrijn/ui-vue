@@ -46,6 +46,8 @@ interface Crumbs {
   arrive: Float32Array
   state: Uint8Array
   sweep: number
+  /** Cells changed that the element's clip path does not show yet */
+  stale: boolean
   /** Offset in the noise that folds the returning sand into sheets */
   fold: number
 }
@@ -115,7 +117,7 @@ function crumble(body: Body, act: Act, gone: boolean): Crumbs {
   const f = () => new Float32Array(cap)
   const c: Crumbs = {
     body, clock: 0, back: gone, cell, cols, rows, rank, due: new Float32Array(count), solid: new Uint8Array(count).fill(gone ? 0 : 1), standing: gone ? 0 : count,
-    n: 0, home: new Uint16Array(cap), hx: f(), hy: f(), x: f(), y: f(), vx: f(), vy: f(), rgb: new Uint8Array(cap * 3), tint: f(), seed: f(), age: f(), arrive: f(), state: new Uint8Array(cap), sweep: 0, fold: seed,
+    n: 0, home: new Uint16Array(cap), hx: f(), hy: f(), x: f(), y: f(), vx: f(), vy: f(), rgb: new Uint8Array(cap * 3), tint: f(), seed: f(), age: f(), arrive: f(), state: new Uint8Array(cap), sweep: 0, stale: false, fold: seed,
   }
   const { page } = body.ink
   // The commonest colour is the element's ground; what stands out from it keeps more of its own colour
@@ -160,6 +162,7 @@ function createGale(): Engine {
   let hazeImg: ImageData | undefined
   const puffs: { x: number, y: number, age: number, power: number }[] = []
   let blow = 0
+  let blind = false
   let sand: Rgb = { r: 214, g: 180, b: 122 }
   let dark = true
   let scale = 2
@@ -179,7 +182,7 @@ function createGale(): Engine {
       sheet.width = cw
       sheet.height = ch
     }
-    else px.fill(0)
+    else if (!f.blind) px.fill(0)
     const w = Math.ceil(f.w / AIR)
     const h = Math.ceil(f.h / AIR)
     if (!wind || wind.w !== w || wind.h !== h) {
@@ -204,6 +207,7 @@ function createGale(): Engine {
 
   /** One lit grain: a bright corner towards the light, a dark one away from it, drawn out along its path when fast */
   function plot(x: number, y: number, r: number, g: number, b: number, light: number, alpha: number, vx: number, vy: number, big: boolean) {
+    if (blind) return
     const reach = Math.sqrt(vx * vx + vy * vy) * 0.011 * scale
     const steps = reach < 1.6 ? 1 : Math.min(6, reach + 0.5 | 0)
     let a = alpha * (steps === 1 ? 1 : 1.25 / (1 + 0.28 * steps))
@@ -292,15 +296,16 @@ function createGale(): Engine {
   }
 
   function stepCells(c: Crumbs) {
-    let changed = false
     for (let i = 0; i < c.solid.length; i++) {
       if (c.back ? !c.solid[i] && c.clock >= c.due[i]! : c.solid[i] && c.clock >= c.due[i]!) {
         c.solid[i] = c.back ? 1 : 0
         c.standing += c.back ? 1 : -1
-        changed = true
+        c.stale = true
       }
     }
-    if (changed) clip(c)
+    if (blind || !c.stale) return
+    c.stale = false
+    clip(c)
   }
 
   function block() {
@@ -425,6 +430,7 @@ function createGale(): Engine {
       }
       alive++
       weigh(c.x[i]!, c.y[i]!, alpha)
+      if (blind) continue
       const glint = Math.sin(seed * 400 + c.age[i]! * (7 + seed * 16))
       const l = lightAt(c.x[i]!, c.y[i]!) * (dark ? 0.86 + 0.2 * glint : 0.98 + 0.08 * glint) * (glint > 0.965 && sandy > 0.4 ? 1.7 : 1)
       grain(c, i, c.x[i]!, c.y[i]!, c.tint[i]! * sandy, alpha, l + (1 - sandy) * (1 - l), c.vx[i]!, c.vy[i]!)
@@ -506,6 +512,7 @@ function createGale(): Engine {
         continue
       }
       if (!l.heavy[i]) weigh(l.x[i]!, l.y[i]!, alpha * 1.3)
+      if (blind) continue
       const glint = Math.sin(seed * 400 + age * (7 + seed * 16))
       const tone = 1 + (seed * 3.7 % 1 - 0.55) * 0.5
       const light = lightAt(l.x[i]!, l.y[i]!) * (dark ? 0.88 + 0.2 * glint : 0.98 + 0.08 * glint) * (glint > 0.95 ? 1.6 : 1)
@@ -705,6 +712,7 @@ function createGale(): Engine {
     },
     draw(f, pour) {
       const { dt, time } = f
+      blind = f.blind
       prepare(f)
       let gale = 0
       for (const c of crumbs.values()) {
@@ -725,7 +733,7 @@ function createGale(): Engine {
       dens.fill(0)
 
       stepPile(f, pour)
-      drawPile(time)
+      if (!blind) drawPile(time)
       let busy = !!pile
       for (const [el, c] of crumbs) {
         const alive = stepCrumbs(c, dt)
@@ -746,6 +754,7 @@ function createGale(): Engine {
       stepLoose(dt)
       if (loose?.n || puffs.length) busy = true
 
+      if (blind) return busy
       const ctx = f.canvas.getContext('2d')
       if (!ctx) return false
       ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -754,6 +763,16 @@ function createGale(): Engine {
       sheet!.getContext('2d')!.putImageData(image!, 0, 0)
       ctx.drawImage(sheet!, 0, 0)
       return busy
+    },
+    finish() {
+      for (const { body, back } of crumbs.values()) {
+        if (back) body.veil.show()
+        else body.veil.hide()
+        body.state = back ? 'solid' : 'gone'
+      }
+      crumbs.clear()
+      puffs.length = 0
+      if (loose) loose.n = 0
     },
     clear() {
       crumbs.clear()

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { shade } from '../shades'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 
 export interface PetalsOptions {
@@ -167,6 +168,7 @@ export function nearestEdge(bed: Bed, p: Point) {
 function resolve(host: Element, css: string): Rgb | undefined {
   const probe = document.createElement('span')
   probe.style.color = css
+  if (!probe.style.color) return undefined
   probe.style.display = 'none'
   host.appendChild(probe)
   const computed = getComputedStyle(probe).color
@@ -183,14 +185,16 @@ function mixInk(host: Element, css: string, natural: string): Ink {
   const bg = getComputedStyle(host).getPropertyValue('--ui-bg').trim() ? resolve(host, 'var(--ui-bg)') : undefined
   const dark = bg ? 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b < 128 : matchMedia('(prefers-color-scheme: dark)').matches
   const base = resolve(host, css) ?? resolve(host, natural) ?? { r: 244, g: 166, b: 192 }
-  const from = `rgb(${base.r} ${base.g} ${base.b})`
-  const shade = (l: string, c: string, h: number) => resolve(host, `oklch(from ${from} ${l} ${c} calc(h + ${h}))`) ?? base
+  const tone = (l: (l: number) => number, c: (c: number) => number, turn = 0): Rgb => {
+    const [r, g, b] = shade([base.r, base.g, base.b], l, c, turn)
+    return { r, g, b }
+  }
   return {
     css,
     dark,
     base,
-    pale: dark ? shade('calc(l + (1 - l) * 0.72)', 'calc(c * 0.34)', 0) : shade('calc(l + (1 - l) * 0.5)', 'calc(c * 0.62)', 0),
-    deep: shade('calc(l * 0.72)', 'calc(c * 1.35)', 4),
+    pale: dark ? tone(l => l + (1 - l) * 0.72, c => c * 0.34) : tone(l => l + (1 - l) * 0.5, c => c * 0.62),
+    deep: tone(l => l * 0.72, c => c * 1.35, 4),
   }
 }
 

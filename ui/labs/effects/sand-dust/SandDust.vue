@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { FALL, prime } from './stage'
 import { useSandDust, type SandBurst, type SandOrigin, type SandPreset } from './useSandDust'
 
@@ -64,20 +64,9 @@ function trigger(origin?: SandOrigin, burst?: SandBurst) {
   fire(origin ?? recent, { preset: props.preset, ...burst })
 }
 
-// The sand only pours while the element is on screen
-const visible = ref(false)
-let observer: IntersectionObserver | undefined
-onMounted(() => {
-  observer = new IntersectionObserver(([entry]) => {
-    visible.value = !!entry?.isIntersecting
-  })
-  if (root.value) observer.observe(root.value)
-})
-onBeforeUnmount(() => observer?.disconnect())
-
-watch(() => [props.pour, props.disabled, visible.value, props.color, props.fall] as const, ([level, disabled, shown, , fall]) => {
-  setPour(disabled || !shown ? 0 : level, { fall })
-})
+const pourNow = () => setPour(props.disabled ? 0 : props.pour, { fall: props.fall })
+onMounted(pourNow)
+watch(() => [props.pour, props.disabled, props.color, props.fall], pourNow)
 
 const inset = computed(() => {
   const { spread, fall = FALL } = props
