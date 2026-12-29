@@ -1,7 +1,9 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { FIREWORKS_SUPPORT } from './support'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
 
 interface Rgb { r: number, g: number, b: number }
@@ -141,9 +143,14 @@ export function useChrysanthemumFireworks(
   let sight: (() => void) | undefined
   let dark = true
   let dpr = 1
+  let last = 0
+  /** A slow device gets fewer and larger stars on a coarser canvas; decided per show */
+  let sparse = false
+  let unwatch: (() => void) | undefined
 
   function star(paint: Paint, start: number, x: number, y: number, vx: number, vy: number,
     drag: number, gravity: number, life: number, size: number, tail = 0) {
+    if (sparse) size *= 1.2
     const p = { paint, start, x, y, vx, vy, drag, gravity, life, size, tail, phase: rand(0, TAU) }
     if (stars.length < MAX_STARS) stars.push(p)
     return p
@@ -158,8 +165,9 @@ export function useChrysanthemumFireworks(
     const v = (ty - y) / flight
     const p = star(paint, start, x, y, (tx - x) / flight, v * 1.78, 0, -1.56 * v / flight, flight, 1.6, 0.11)
     flash(paint, start, x, y, 21, 0.19)
-    for (let i = 0; i < 24; i++) {
-      const t = flight * (i + Math.random()) / 24
+    const sparks = sparse ? 14 : 24
+    for (let i = 0; i < sparks; i++) {
+      const t = flight * (i + Math.random()) / sparks
       star(paint, start + t, xAt(p, t), yAt(p, t), rand(-22, 22), rand(-8, 40),
         4, 56, rand(0.12, 0.36), rand(0.34, 0.78))
     }
@@ -171,7 +179,7 @@ export function useChrysanthemumFireworks(
     const spin = rand(0, TAU)
     const drag = pop ? 7 : 4.1
     const gravity = pop ? 58 : 48
-    const rays = Math.round((pop ? 8 : 13) + intensity * (pop ? 6 : 16))
+    const rays = Math.round(((pop ? 8 : 13) + intensity * (pop ? 6 : 16)) * (sparse ? 0.75 : 1))
     flash(paint, start, x, y, radius, pop ? 0.18 : 0.46)
     for (let i = 0; i < rays; i++) {
       const angle = spin + (i + rand(-0.3, 0.3)) * TAU / rays
@@ -184,7 +192,7 @@ export function useChrysanthemumFireworks(
         dx * v, dy * v, drag, gravity, life, rand(0.91, 1.42), pop ? 0.09 : 0.255)
       if (pop) continue
       // Small fragments separate from each ray as its head cools.
-      for (let j = 0; j < 4; j++) {
+      for (let j = 0; j < (sparse ? 2 : 4); j++) {
         const t = rand(0.09, 0.6)
         star(j === 0 ? gold : paint, p.start + t, xAt(p, t), yAt(p, t),
           rand(-12, 12), rand(-8, 12), 2, gravity, rand(0.18, 0.49), rand(0.38, 0.82))
@@ -212,7 +220,7 @@ export function useChrysanthemumFireworks(
     const ignite = p.drag && p.tail ? Math.min(1, 0.4 + t * 10) : 1
     const alpha = ignite * fade * (1 - age * (1 - twinkle) * 0.77)
     const radius = p.size * (1 - age * 0.24) * 5.2
-    if (dark && p.size > 1.1) {
+    if (dark && !sparse && p.size > 1.1) {
       const r = radius * 2.35
       ctx.globalAlpha = alpha * 0.19
       ctx.drawImage(p.paint.glow, x - r, y - r, 2 * r, 2 * r)
@@ -239,6 +247,8 @@ export function useChrysanthemumFireworks(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (sparse && now - last < 12) return void (raf = requestAnimationFrame(tick))
+    last = now
     ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr)
     ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
     const time = now / 1000
@@ -272,6 +282,7 @@ export function useChrysanthemumFireworks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    unwatch = void unwatch?.()
     sight?.()
     sight = undefined
     stars.length = flashes.length = 0
@@ -284,6 +295,7 @@ export function useChrysanthemumFireworks(
     const cv = canvas.value
     const el = burst.target ?? target()
     if (!cv || !el || typeof window === 'undefined') return
+    if (!raf) sparse = levelOf(FIREWORKS_SUPPORT) !== 'full'
     const opts = toValue(options)
     const preset = burst.preset ?? 'rocket'
     const intensity = clamp(burst.intensity ?? opts.intensity ?? 1, 0, 2)
@@ -303,7 +315,7 @@ export function useChrysanthemumFireworks(
     const y = from ? from.y - bounds.top : top + rect.height / 2
     const size = 0.76 + 0.24 * intensity
     const room = fade.room(cv)
-    dpr = densityOf(zoom)
+    dpr = densityOf(zoom, sparse ? 1.5 : 3)
     const width = Math.round(bounds.width * dpr)
     const height = Math.round(bounds.height * dpr)
     if (cv.width !== width || cv.height !== height) {
@@ -348,7 +360,10 @@ export function useChrysanthemumFireworks(
     active.value = true
     // Out of view it ends at once
     sight ??= watchOnScreen(cv, on => on || stop())
-    if (!raf) raf = requestAnimationFrame(tick)
+    if (!raf) {
+      unwatch = watchPace()
+      raf = requestAnimationFrame(tick)
+    }
   }
 
   onBeforeUnmount(stop)

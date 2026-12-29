@@ -28,6 +28,8 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { useLevel } from '../../../device'
+import { WATER_SUPPORT } from '../../effects/water-splash/support'
 import WaterSplash from '../../effects/water-splash/WaterSplash.vue'
 
 const props = withDefaults(defineProps<{
@@ -76,6 +78,7 @@ function patch(id: string, change: Partial<BrimPhoto>) {
 }
 
 const water = useTemplateRef<InstanceType<typeof WaterSplash>>('water')
+const version = useLevel(() => WATER_SUPPORT)
 const panel = useTemplateRef<HTMLElement>('panel')
 const input = useTemplateRef<HTMLInputElement>('input')
 const tiles = new Map<string, HTMLElement>()
@@ -313,7 +316,8 @@ defineExpose({ add, browse })
             </div>
             <button
               type="button"
-              class="brim-remove absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-full bg-black/55 text-white outline-none backdrop-blur-sm hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white"
+              class="brim-remove absolute top-1.5 right-1.5 grid size-6 cursor-pointer place-items-center rounded-full bg-black/55 text-white outline-none hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white"
+              :class="version === 'full' && 'backdrop-blur-sm'"
               :aria-label="`${photo.status === 'uploading' ? 'Cancel' : 'Remove'} ${photo.name}`"
               @click="remove(photo)"
             >

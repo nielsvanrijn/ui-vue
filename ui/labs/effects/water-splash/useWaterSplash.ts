@@ -1,7 +1,9 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { WATER_SUPPORT } from './support'
 
 export interface WaterSplashOptions {
   /** Any CSS colour, `var(--ui-info)` included */
@@ -249,6 +251,9 @@ const THREAD = 20
 const THREAD_TIME = 0.16
 // Width and alpha of the soft strokes under a line of light
 const HALO = [[13, 0.05], [9, 0.08], [5.5, 0.14], [2.8, 0.34]] as const
+const LIGHT_HALO = [[9, 0.12], [3.4, 0.42]] as const
+/** Shortest time in ms between two pictures of the lighter version */
+const LIGHT_GAP = 12
 
 function keep<T>(list: T[], alive: (item: T) => boolean) {
   let n = 0
@@ -267,6 +272,9 @@ export function useWaterSplash(
 ) {
   const active = ref(false)
   let dark = true
+  /** The version for slow devices: fewer pixels, points and strokes. Read when the canvas opens */
+  let light = false
+  let paced: (() => void) | undefined
   let dpr = 1
   let cw = 0
   let ch = 0
@@ -307,7 +315,7 @@ export function useWaterSplash(
 
   /** A flat surface along this outline */
   function layOut(g: Geometry) {
-    const n = Math.round(clamp(g.perimeter / 1.7, 40, 720))
+    const n = Math.round(clamp(g.perimeter / (light ? 2.6 : 1.7), 40, light ? 420 : 720))
     const make = () => new Float32Array(n)
     const o = {
       g, n, ds: g.perimeter / n, bx: make(), by: make(), nx: make(), ny: make(), h: make(), v: make(), top: make(), x: make(), y: make(),
@@ -658,7 +666,7 @@ export function useWaterSplash(
   /** Strokes the current path as light: soft halo, colour body, bright core */
   function line(ctx: CanvasRenderingContext2D, paint: Paint, level: number, width: number) {
     ctx.strokeStyle = paint.body
-    for (const [w, a] of HALO) {
+    for (const [w, a] of light ? LIGHT_HALO : HALO) {
       ctx.globalAlpha = level * a * (dark ? 1 : 0.7)
       ctx.lineWidth = w * (0.6 + 0.4 * level)
       ctx.stroke()
@@ -710,9 +718,9 @@ export function useWaterSplash(
     const w = r * 4.6 + 2
     ctx.drawImage(paint.halo, -w * long * 0.95, -w, w * long * 1.65, w * 2)
     ctx.globalAlpha = alpha
-    const q = r * 2.1 * (1 - quiver * 0.5)
+    const q = r * (light ? 2.5 : 2.1) * (1 - quiver * 0.5)
     // Twice, for a dense core with a soft rim
-    for (let i = 0; i < 2; i++) ctx.drawImage(paint.hot, -q * long * 1.2, -q, q * long * 2.1, q * 2)
+    for (let i = light ? 1 : 0; i < 2; i++) ctx.drawImage(paint.hot, -q * long * 1.2, -q, q * long * 2.1, q * 2)
     ctx.restore()
   }
 
@@ -737,7 +745,7 @@ export function useWaterSplash(
       }
       ctx.closePath()
       ctx.strokeStyle = o.paint.body
-      for (const [w, al] of HALO) {
+      for (const [w, al] of light ? LIGHT_HALO : HALO) {
         ctx.globalAlpha = level * al * (dark ? 0.9 : 0.6)
         ctx.lineWidth = w
         ctx.stroke()
@@ -798,7 +806,8 @@ export function useWaterSplash(
   function sizeCanvas(cv: HTMLCanvasElement) {
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    dpr = densityOf(zoom)
+    if (!cv.width) light = levelOf(WATER_SUPPORT) === 'lighter'
+    dpr = densityOf(zoom, light ? 1.5 : 3)
     cw = host.width
     ch = host.height
     const pw = Math.round(cw * dpr)
@@ -843,6 +852,7 @@ export function useWaterSplash(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (light && now - last < LIGHT_GAP) return void (raf = requestAnimationFrame(tick))
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     track(cv)
@@ -855,6 +865,8 @@ export function useWaterSplash(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    paced?.()
+    paced = undefined
     sight?.()
     sight = undefined
     clear()
@@ -889,6 +901,7 @@ export function useWaterSplash(
     else spawn(preset, el, g, x, y, !!origin, paint, intensity, burst.radius ?? opts.radius)
 
     active.value = true
+    paced ??= watchPace()
     sight ??= watchOnScreen(cv, on => on || stop())
     if (!raf) {
       last = performance.now()

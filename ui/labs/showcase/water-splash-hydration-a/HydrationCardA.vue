@@ -25,6 +25,8 @@ let count = 0
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useLevel } from '../../../device'
+import { WATER_SUPPORT } from '../../effects/water-splash/support'
 import WaterSplash from '../../effects/water-splash/WaterSplash.vue'
 
 const props = withDefaults(defineProps<{
@@ -78,6 +80,8 @@ const landed = computed(() => Math.max(0, model.value - falling.value))
 const part = computed(() => Math.min(1, landed.value / props.goal))
 const done = computed(() => landed.value >= props.goal)
 const left = computed(() => Math.max(0, props.goal - landed.value))
+
+const level = useLevel(() => WATER_SUPPORT)
 
 let mounted = false
 let still = false
@@ -164,7 +168,7 @@ defineExpose({ add, undo })
 
 <template>
   <WaterSplash ref="water" :color="color" :spread="80" class="w-full max-w-xs" :style="{ '--hyc-color': color }">
-    <section ref="card" class="hyc relative isolate flex h-96 w-full flex-col rounded-[28px] border border-default bg-default p-5" :aria-label="title">
+    <section ref="card" class="hyc relative isolate flex h-96 w-full flex-col rounded-[28px] border border-default bg-default p-5" :class="level !== 'full' && 'hyc-plain'" :aria-label="title">
       <div class="pointer-events-none absolute inset-1.5 -z-10" aria-hidden="true">
         <div ref="surface" class="absolute inset-x-0 bottom-0 rounded-[21px]" :style="{ height: `${part * 100}%` }" />
         <div class="hyc-water absolute inset-x-0 bottom-0 overflow-hidden rounded-[21px]" :class="part > 0 && 'hyc-wet'" :style="{ height: `${part * 100}%` }" />
@@ -299,6 +303,12 @@ defineExpose({ add, undo })
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ui-text-highlighted) 9%, transparent);
   backdrop-filter: blur(8px);
   transition: background-color 0.15s, scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* Blurring moving water costs a slow device too much */
+.hyc-plain .hyc-add {
+  background: color-mix(in oklab, var(--ui-bg) 80%, transparent);
+  backdrop-filter: none;
 }
 
 .hyc-add:focus-visible {

@@ -20,3 +20,5 @@ Event: `engrave(text)`. Exposed: `engrave()`.
 ## The effect
 
 One steady `refract` beam with `hold`, falling in at a fixed `angle`. `aim()` moves it along the line like the head of an engraver, and each character lights up as the beam passes it. `release()` follows when the last one is cut. With reduced motion the whole line is cut at once under a still beam.
+
+On a slow device the card has no backdrop blur, on top of the lighter version of the light.

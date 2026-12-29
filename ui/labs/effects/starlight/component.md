@@ -40,3 +40,7 @@ An original effect: starlight as gold dust with weight. It falls like sifted pow
 - The canvas is sized to the device pixel ratio only while the effect runs and released afterwards; the animation loop stops when nothing is left and on unmount.
 - Paths, stars and dust keep to the part of the canvas that no ancestor clips. An ancestor with `overflow: hidden` close to the element leaves them less room.
 - With `prefers-reduced-motion: reduce` a `twinkle` is a soft glow at the press and the other presets a glow of the outline; nothing moves.
+
+## Lighter version
+
+On a slow device (see `ui/device.ts`) there is a little over half the dust, in larger grains so the piles stay as high, on a canvas of at most 1.5 px per CSS px that is drawn at most 60 times a second. The choice is made when the dust starts to fly. It draws in 2D, so it needs no WebGL.

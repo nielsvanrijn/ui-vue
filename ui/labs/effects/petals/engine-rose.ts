@@ -58,7 +58,7 @@ uniform float uLayer;
 void main() {
   // Pieces well in front of or behind the focus go to the blurred layers, with a soft hand-over
   float far = smoothstep(-34., -58., vSpot.z), near = smoothstep(46., 78., vSpot.z);
-  float share = uLayer == 0. ? 1. - max(far, near) : uLayer < 0. ? far : near;
+  float share = uLayer > 1. ? 1. : uLayer == 0. ? 1. - max(far, near) : uLayer < 0. ? far : near;
   float alpha = shown(here(), vSpot.z) * vLook.w * share;
   if (alpha < .004) discard;
   int set = int(vLook.x);
@@ -204,7 +204,7 @@ function createRose(): Engine {
 
   /** Winds a stem round the edge the way it would climb a rail: in front, over it, and back behind */
   function wind(bed: Bed, from: number, way: 1 | -1, length: number, thick: number, late: number, phase: number): Shoot {
-    const gap = 5 * bed.k
+    const gap = (bed.lite ? 7 : 5) * bed.k
     const n = Math.max(2, Math.ceil(length / gap) + 1)
     const spots = new Float32Array(n * 3)
     const turn = 74 * bed.k
@@ -234,8 +234,8 @@ function createRose(): Engine {
     return e
   }
 
-  function rose(size: number, bud: boolean): Petal[] {
-    const n = bud ? 7 : size > 13 ? 19 : 14
+  function rose(size: number, bud: boolean, lite: boolean): Petal[] {
+    const n = bud ? 7 : lite ? 12 : size > 13 ? 19 : 14
     return Array.from({ length: n }, (_, i): Petal => {
       // 0 on the outside, 1 in the heart
       const q = i / (n - 1)
@@ -245,7 +245,8 @@ function createRose(): Engine {
         shut: lerp(0.82, 1.2, q),
         curl: lerp(0.15, 1.5, q) + rand(-0.12, 0.12),
         cup: lerp(0.5, 1.9, q),
-        wide: lerp(0.68, 0.6, q) + rand(-0.03, 0.03),
+        // Fewer petals are wider, so they still close the flower
+        wide: (lerp(0.68, 0.6, q) + rand(-0.03, 0.03)) * (lite && !bud ? 1.12 : 1),
         size: lerp(1.02, 0.5, q ** 0.9) * rand(0.95, 1.05),
         tone: clamp(q * 0.8 + rand(-0.06, 0.1), 0, 0.95),
         seed: rand(0, TAU), leaves: 0, gone: false,
@@ -268,7 +269,7 @@ function createRose(): Engine {
       g.z = size * (bud ? 0.3 : 0.42) - Math.min(p[2], 0)
       facing(g.turn, e.nx * 0.5 + rand(-0.3, 0.3), e.ny * 0.42 + rand(-0.4, 0.05), 1)
       multiply(g.turn, g.turn, around(part, 0, 0, 1, rand(0, TAU)))
-      g.petals = rose(size, bud)
+      g.petals = rose(size, bud, bed.lite)
       g.full = bud ? rand(0.12, 0.3) : rand(0.88, 1)
     }
     else {
@@ -301,7 +302,7 @@ function createRose(): Engine {
         for (const o of [-1, 1]) if (Math.random() < 0.8) growths.push(growth(bed, main, clamp(d + o * s * rand(0.55, 1), 2, half), 'leaf', 13.5 * k * rand(0.85, 1.2)))
       }
       for (const shoot of [main, side]) {
-        for (let d = rand(12, 30) * k; d < shoot.length; d += rand(24, 46) * k) {
+        for (let d = rand(12, 30) * k; d < shoot.length; d += rand(24, 46) * k * (bed.lite ? 1.35 : 1)) {
           growths.push(growth(bed, shoot, d, Math.random() < 0.84 || k < 0.7 ? 'leaf' : 'curl', 12 * k * rand(0.75, 1.2)))
         }
       }
@@ -477,13 +478,14 @@ function createRose(): Engine {
     const px = x + g.sway * g.size * 0.35
     const l = size * (0.55 + 0.45 * open)
     pieces.shade(px + 1.5, y + 2.5 + size * 0.16, l * 0.95, 0, l * 0.9, 0.7, false, tint(bed), (ink.dark ? 0.5 : 0.3) * swell * g.left * alpha)
-    if (ink.dark && g.full > 0.5) pieces.shade(px, y, size * 1.7, 0, size * 1.7, 1, true, ink.base, 0.1 * open * g.left * alpha)
+    if (ink.dark && !bed.lite && g.full > 0.5) pieces.shade(px, y, size * 1.7, 0, size * 1.7, 1, true, ink.base, 0.1 * open * g.left * alpha)
     // Stalk, hip and sepals
     const down = rotate(tip, swayed, 0, 0, -1)
     pieces.strand(px, y, z - size * 0.1, size * 0.13, px + down[0] * size * 0.3, y + down[1] * size * 0.3, z - size * 0.28, size * 0.08, 0.40, 0.46, 0.22, alpha)
     pieces.strand(px + down[0] * size * 0.3, y + down[1] * size * 0.3, z - size * 0.28, size * 0.06, x - g.x, y - g.y, z - g.z, size * 0.05, 0.42, 0.46, 0.24, alpha)
-    for (let i = 0; i < 5; i++) {
-      multiply(petalTurn, swayed, around(part, 0, 0, 1, i / 5 * TAU + 0.3))
+    const sepals = bed.lite ? 3 : 5
+    for (let i = 0; i < sepals; i++) {
+      multiply(petalTurn, swayed, around(part, 0, 0, 1, i / sepals * TAU + 0.3))
       multiply(petalTurn, petalTurn, around(part, 1, 0, 0, lerp(1.15, -0.3, open)))
       const s = size * lerp(0.72, 0.62, open)
       rotate(spot, petalTurn, 0, s * 0.5, -size * 0.04)

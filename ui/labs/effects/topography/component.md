@@ -47,3 +47,7 @@ Events `start` / `end` around a trigger; exposed `trigger(origin?, { preset, tar
 - The drift alone is drawn at about 30 frames a second. At `speed` 0 nothing is drawn once the map is still; out of sight or in a hidden tab it stops, and out of sight its canvas is 0×0.
 - All maps on a page share one WebGL2 context; without WebGL2 the lines are drawn as straight pieces in 2D.
 - With `prefers-reduced-motion: reduce` the map is a still picture. A new peak fades in and stays.
+
+## Lighter version
+
+On a slow device the same map is drawn on a coarser canvas: at most 1.5 px per layout px, or 2 with `survey`, whose figures need it. The lines are a little softer. A peak or surge is drawn at most 60 times a second; the drift keeps its 30, as fewer would show steps.

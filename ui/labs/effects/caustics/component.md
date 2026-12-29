@@ -44,3 +44,7 @@ Events `start` / `end`; exposed `trigger(origin?, { preset, color, intensity, ta
 - Light or dark follows from the background under the light, not from the theme.
 - Calm water draws at 30 frames a second, a ring at 60; out of sight it pauses and an idle canvas is 0×0. No pointer tracking.
 - With `prefers-reduced-motion: reduce` one still frame fades in and out. Without WebGL2 the same rays are counted once on the CPU for a still picture.
+
+## Lighter version
+
+On a slow device (`ui/device.ts`, or `?speed=low` on the site) the light is drawn once instead of once per colour, so the thin colour fringes along the lines are gone. The sheet has fewer points and the canvas a density of at most 1.25. It switches only while no ring is running. Without WebGL 2 or float targets the light is a still picture.

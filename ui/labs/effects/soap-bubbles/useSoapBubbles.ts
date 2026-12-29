@@ -1,9 +1,11 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchPace } from '../../../device'
 import { createClips, densityOf, pointOf, rectOf, scaleOf } from '../space'
 import { isDark, tintsOf } from './colour'
 import { bubble, joinPainter, type Bubble, type Outline, type Painter, type Rgb } from './film'
 import { between, clamp, lerp, randomFrom, smooth, TAU, type Random } from './math'
 import { Mist, tearTime } from './mist'
+import { FULL, gradeOf } from './support'
 
 /**
  * - `soft`: a handful of bubbles, for a normal press
@@ -84,6 +86,8 @@ export function useSoapBubbles(
   const clips = createClips()
   const view = { l: 0, t: 0, r: 0, b: 0 }
   let painter: Painter | undefined
+  let grade = FULL
+  let unwatch: (() => void) | undefined
   let theme: MutationObserver | undefined
   let sight: IntersectionObserver | undefined
   let raf = 0
@@ -119,7 +123,7 @@ export function useSoapBubbles(
     const left = Math.round(l - host.left)
     const top = Math.round(t - host.top)
     Object.assign(view, { l: left, t: top, r: left + w, b: top + h })
-    const dpr = densityOf(zoom, 2)
+    const dpr = densityOf(zoom, grade.density)
     const cw = Math.round(w * dpr)
     const ch = Math.round(h * dpr)
     if (cv.width !== cw) cv.width = cw
@@ -232,7 +236,7 @@ export function useSoapBubbles(
     const l = Math.hypot(x, y)
     if (l > 0.95) [x, y] = [x / l * 0.95, y / l * 0.95]
     film.hole = [x, y, Math.sqrt(1 - x * x - y * y), 0.01]
-    mist.burst(film, rnd)
+    mist.burst(film, rnd, grade.mist)
     o.state = 'torn'
     o.t = 0
     onPop?.()
@@ -242,7 +246,7 @@ export function useSoapBubbles(
     if (supply) {
       supply.left -= h
       if (supply.left <= 0) {
-        supply.left = between(rnd, 0.35, 0.8)
+        supply.left = between(rnd, 0.35, 0.8) / grade.count
         supply.make()
       }
     }
@@ -333,6 +337,10 @@ export function useSoapBubbles(
     raf = 0
     const cv = canvas.value
     if (!cv?.parentElement) return stop()
+    if (grade.gap && now - last < grade.gap) {
+      raf = requestAnimationFrame(frame)
+      return
+    }
     const dt = clamp((now - last) / 1000, 0, 0.05)
     last = now
     const dpr = place(cv)
@@ -377,6 +385,8 @@ export function useSoapBubbles(
     balls.length = edges.length = 0
     mist.clear()
     clips.reset()
+    unwatch?.()
+    unwatch = undefined
     painter?.leave()
     painter = undefined
     active.value = false
@@ -394,10 +404,14 @@ export function useSoapBubbles(
     const host = cv?.parentElement
     const el = shot.target ?? target()
     if (!cv || !host || !el) return
+    if (!active.value) {
+      grade = gradeOf()
+      mist.coarse = grade.drop
+    }
     const o = toValue(options)
     const preset = PRESETS[shot.preset ?? 'soft']
     const power = clamp(shot.intensity ?? o.intensity ?? 1, 0, 2)
-    const count = clamp(Math.round(shot.count ?? o.count ?? preset.count), 0, MOST)
+    const count = clamp(Math.round(shot.count ?? o.count ?? Math.ceil(preset.count * grade.count)), 0, MOST)
     if (!power || !count) return
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) stop()
@@ -429,6 +443,7 @@ export function useSoapBubbles(
     active.value = true
     dark = isDark(host)
     painter = joinPainter()
+    if (!reduced) unwatch = watchPace()
     theme = new MutationObserver(() => dark = isDark(host))
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] })
     // Bubbles that float out of sight are not picked up again later

@@ -1,6 +1,8 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import { clamp, Land, type Box } from './land'
+import { TOPOGRAPHY_SUPPORT } from './support'
 import { plainMap, View } from './view'
 
 export interface TopographyOptions {
@@ -67,12 +69,19 @@ export interface Engine {
   /** Moves the engine's own parts on: `fast` when they need every frame, `slow` when half of them will do */
   advance?: (f: Frame) => 'fast' | 'slow' | undefined
   uniforms?: (f: Frame) => Record<string, number | number[]>
+  /** `over` writes text, which needs a sharper canvas */
+  text?: boolean
   /** Drawn in 2D on top of the lines, in px */
   over?: (f: Frame) => void
 }
 
 const STAY = 7
 const MAX_PIXELS = 7_000_000
+/** Most canvas px per layout px in the lighter version, for lines alone and with text */
+const LIGHT_DENSITY = 1.5
+const LIGHT_TEXT_DENSITY = 2
+/** Least ms between two of its pictures, so a fast screen gets half of its frames */
+const LIGHT_GAP = 12
 
 let shared: View | undefined
 function sharedView() {
@@ -118,6 +127,8 @@ export function useTopographyStage(
   let reduced = false
   let shown = false
   let settling = 0
+  let light = false
+  let unwatch: (() => void) | undefined
   const stops: (() => void)[] = []
 
   const host = () => canvas.value?.parentElement ?? undefined
@@ -159,6 +170,17 @@ export function useTopographyStage(
     run()
   }
 
+  /** Only when little moves, as the lines get another sharpness */
+  function relevel() {
+    light = levelOf(TOPOGRAPHY_SUPPORT) === 'lighter'
+  }
+
+  /** Has the frames timed while the map is drawn at full rate */
+  function pace(full: boolean) {
+    if (full) unwatch ??= watchPace()
+    else unwatch = void unwatch?.()
+  }
+
   function frame(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D, dt: number) {
     const map = land!
     const o = opt()
@@ -167,7 +189,8 @@ export function useTopographyStage(
     const speed = reduced ? 0 : Math.max(0, o.speed ?? 1)
     // Without a time step everything is at its place at once
     map.step(reduced ? 0 : dt, speed, levels)
-    const dpr = Math.min(densityOf(1), Math.sqrt(MAX_PIXELS / (map.w * map.h)))
+    if (calm) relevel()
+    const dpr = Math.min(densityOf(1, light ? engine.text ? LIGHT_TEXT_DENSITY : LIGHT_DENSITY : undefined), Math.sqrt(MAX_PIXELS / (map.w * map.h)))
     const cw = Math.round(map.w * dpr)
     const ch = Math.round(map.h * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -209,9 +232,9 @@ export function useTopographyStage(
     raf = 0
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
-    if (!cv || !ctx || !land?.w || !seen || document.hidden) return
+    if (!cv || !ctx || !land?.w || !seen || document.hidden) return pace(false)
     // The drift alone is slow enough for half the frames
-    if (calm && now - last < 30) {
+    if ((calm && now - last < 30) || (light && now - last < LIGHT_GAP)) {
       raf = requestAnimationFrame(tick)
       return
     }
@@ -220,11 +243,13 @@ export function useTopographyStage(
     const busy = frame(cv, ctx, dt)
     active.value = !reduced && (land.peaks.some(o => !o.held || Math.abs(o.up - o.goal) > 0.02) || performance.now() < settling)
     if (!reduced && (busy || active.value || (opt().speed ?? 1) > 0)) raf = requestAnimationFrame(tick)
+    pace(!!raf && !calm)
   }
 
   function run() {
     calm = false
     if (raf || !seen || !land?.w) return
+    relevel()
     last = performance.now()
     raf = requestAnimationFrame(tick)
   }
@@ -233,6 +258,7 @@ export function useTopographyStage(
   function rest() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    pace(false)
     view?.leave()
     view = undefined
     if (canvas.value) canvas.value.width = canvas.value.height = 0

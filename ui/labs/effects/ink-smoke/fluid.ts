@@ -1,4 +1,5 @@
 import type { Frame, Rgb } from './host'
+import { FULL_PACE, type Grade } from './support'
 
 /** Up to this many elements stand in one flow as obstacles, and this many holes eat into a dissolving one */
 export const MAX_SOLIDS = 3
@@ -11,11 +12,10 @@ const TILE = 16
 const LIT = 0.5
 
 // Chebyshev weights: a few passes that leave the large swirls as uncorrected as many plain ones would. The curls depend on that
-const PRESSURE_STEPS = 8
 const REACH = 0.9322
 const KEEP = 0.8
 const WEIGHTS = [1]
-for (let i = 1; i < PRESSURE_STEPS; i++) WEIGHTS.push(1 / (1 - REACH ** 2 * WEIGHTS[i - 1]! / (i > 1 ? 4 : 2)))
+for (let i = 1; i < FULL_PACE.solves; i++) WEIGHTS.push(1 / (1 - REACH ** 2 * WEIGHTS[i - 1]! / (i > 1 ? 4 : 2)))
 
 const VERT = `#version 300 es
 in vec2 corner;
@@ -419,6 +419,8 @@ export interface Release {
 export interface Stir {
   dt: number
   time: number
+  /** Passes that solve the pressure, up to the full number */
+  solves: number
   /** Upward pull on the ink in px/s² */
   rise: number
   turbulence: number
@@ -484,18 +486,22 @@ export class Fluid implements Flow {
   private readonly cell: number
   private readonly fine: number
 
-  static open(w: number, h: number) {
+  /** `from`: a flow of the same size that this one goes on with, on grids of its own */
+  static open(w: number, h: number, grade: Grade, from?: Fluid) {
     const s = warm() ? openStudio() : undefined
-    return s?.ready ? new Fluid(s, w, h) : undefined
+    if (!s?.ready) return undefined
+    const made = new Fluid(s, w, h, grade)
+    if (from?.s === s) made.adopt(from)
+    return made
   }
 
-  private constructor(private s: Studio, readonly w: number, readonly h: number) {
+  private constructor(private s: Studio, readonly w: number, readonly h: number, readonly grade: Grade) {
     users++
-    this.cell = Math.max(3, Math.sqrt(w * h / 26000))
+    this.cell = Math.max(grade.cell, Math.sqrt(w * h / grade.cells))
     this.gw = Math.ceil(w / this.cell)
     this.gh = Math.ceil(h / this.cell)
     // Ink cells per px
-    this.fine = Math.min(1.5, Math.sqrt(420000 / (w * h)))
+    this.fine = Math.min(grade.fine, Math.sqrt(grade.inks / (w * h)))
     const { gl } = s
     const v = () => this.target(this.gw, this.gh, gl.RG16F, gl.RG)
     const one = () => this.target(this.gw, this.gh, gl.R16F, gl.RED)
@@ -532,6 +538,19 @@ export class Fluid implements Flow {
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
     return { tex, fbo, w, h }
+  }
+
+  /** Takes over the ink and the movement of another flow */
+  private adopt(old: Fluid) {
+    const { gl } = this.s
+    // Both grids are rounded up to whole cells, so they end at different places
+    const x = old.gw * old.cell / (this.gw * this.cell)
+    const y = old.gh * old.cell / (this.gh * this.cell)
+    for (const [a, b] of [[old.vel[0], this.vel[0]], [old.dye[0], this.dye[0]]] as const) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.fbo)
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.fbo)
+      gl.blitFramebuffer(0, 0, a.w, a.h, 0, 0, Math.round(b.w * x), Math.round(b.h * y), gl.COLOR_BUFFER_BIT, gl.LINEAR)
+    }
   }
 
   /** Queues ink and momentum for the next step */
@@ -654,7 +673,7 @@ export class Fluid implements Flow {
     // Each pass takes its share of the pressure two passes back off the new one; that one still lies in the target
     gl.blendEquation(gl.FUNC_SUBTRACT)
     gl.blendFunc(gl.ONE, gl.CONSTANT_COLOR)
-    for (let i = 0; i < PRESSURE_STEPS; i++) {
+    for (let i = 0; i < o.solves; i++) {
       p = this.use('pressure', [['pressure', pressure[0]], ['divergence', this.divergence], ['walls', this.walls]])
       // The last step's pressure is a good start once it is damped
       gl.uniform1f(this.loc(p, 'keep'), i ? 1 : KEEP)

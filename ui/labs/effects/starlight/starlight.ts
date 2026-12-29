@@ -1,7 +1,9 @@
 // The API types and canvas plumbing behind the effect.
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { clipsOf, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
+import { STARLIGHT_SUPPORT } from './support'
 
 export interface StarlightOptions {
   /** Any CSS colour, `var(--ui-primary)` included; leave empty for starlight gold with blue and lilac */
@@ -61,6 +63,8 @@ export interface Scene {
   /** The press, or the element's centre without one */
   at: Point
   power: number
+  /** For a slow device: fewer, larger grains */
+  sparse: boolean
   /** To be called when a `wish` first lands */
   land: () => void
 }
@@ -295,11 +299,14 @@ export function useStarlightStage(
   let time = 0
   let dark = true
   let zoom = 1
+  /** Decided when the dust starts to fly, until it has settled */
+  let light = false
+  let unwatch: (() => void) | undefined
 
   function size(cv: HTMLCanvasElement) {
     zoom = scaleOf(cv)
     const box = rectOf(cv, zoom)
-    const dpr = densityOf(zoom)
+    const dpr = densityOf(zoom, light ? 1.5 : 3)
     const w = Math.round(cv.offsetWidth * dpr)
     const h = Math.round(cv.offsetHeight * dpr)
     if (cv.width !== w || cv.height !== h) {
@@ -318,6 +325,7 @@ export function useStarlightStage(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (light && now - last < 12) return void (raf = requestAnimationFrame(tick))
     const dt = clamp((now - last) / 1000, 0.001, 0.04)
     last = now
     time += dt
@@ -342,6 +350,7 @@ export function useStarlightStage(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    unwatch = void unwatch?.()
     sight?.()
     sight = undefined
     calm.length = 0
@@ -359,11 +368,12 @@ export function useStarlightStage(
     const opts = toValue(options)
     const power = clamp(burst.intensity ?? opts.intensity ?? 1, 0, 2)
     if (!power) return
+    if (!raf) light = levelOf(STARLIGHT_SUPPORT) !== 'full'
     const box = size(cv)
     const rect = rectOf(el, zoom)
     if (!rect.width || !rect.height) return
-    const light = lightOf(cv.parentElement ?? el, burst.color ?? opts.color)
-    dark = light.dark
+    const shades = lightOf(cv.parentElement ?? el, burst.color ?? opts.color)
+    dark = shades.dark
     const shape: Shape = {
       el,
       x: rect.left - box.left,
@@ -380,10 +390,10 @@ export function useStarlightStage(
     const land = () => toValue(options).onLand?.(el)
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       calm.length = 0
-      calm.push({ shape, at, light, point: preset === 'twinkle', age: 0 })
+      calm.push({ shape, at, light: shades, point: preset === 'twinkle', age: 0 })
       if (preset === 'wish') land()
     }
-    else engine.play({ preset, shape, room: roomOf(cv, box), light, at, power, land })
+    else engine.play({ preset, shape, room: roomOf(cv, box), light: shades, at, power, sparse: light, land })
     active.value = true
     // Out of view it ends at once; a star still in the air counts as landed
     sight ??= watchOnScreen(cv, (on) => {
@@ -393,6 +403,7 @@ export function useStarlightStage(
     })
     if (!raf) {
       last = performance.now()
+      unwatch = watchPace()
       raf = requestAnimationFrame(tick)
     }
   }

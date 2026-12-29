@@ -1,4 +1,5 @@
 import type { ComponentMeta } from '../../../types'
+import { SPARKS_SUPPORT } from '../../effects/electric-sparks/support'
 
 export default {
   name: 'Hold button',
@@ -6,4 +7,5 @@ export default {
   category: 'Buttons',
   // Phones stack the buttons, with room for sparks round each
   stage: { phone: { height: 600 } },
+  support: SPARKS_SUPPORT,
 } satisfies ComponentMeta

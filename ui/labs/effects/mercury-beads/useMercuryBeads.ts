@@ -1,10 +1,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { addTicker } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 import { Beads, type Plate, type Room, type Throw } from './beads'
 import { blend, dress, dressIn, isDark, plainOf, resolve, type Dressed, type LiquidName, type Look } from './liquids'
 import { clamp, randomFrom, smooth, type Random } from './math'
 import { CALM, joinPainter, type Painter } from './metal'
+import { MERCURY_BEADS_SUPPORT } from './support'
 import { Waves } from './waves'
 
 /**
@@ -47,8 +49,9 @@ const PRESETS: Record<MercuryBeadsPreset, Throw & { spread: number }> = {
 const REST = 15
 /** Seconds after which a broken skin has let go of a control that has changed */
 const LOOSE = 0.3
-/** Pictures per second at rest, where the light only creeps */
-const CREEP = 20
+/** The full and the lighter version: most canvas px per layout px, pictures per second at rest, least ms between two */
+const FULL = { density: 2, creep: 20, gap: 5 }
+const LIGHT = { density: 1.4, creep: 15, gap: 12 }
 
 /** Draws the metal skin of a control on a canvas behind its content, and breaks it into beads on demand */
 export function useMercuryBeads(
@@ -104,6 +107,13 @@ export function useMercuryBeads(
   /** The control was replaced by quite another one during a break, whose metal still lies in the old one */
   let leaving = false
   let finger: { x: number, y: number } | undefined
+  let version = FULL
+  let unwatch: (() => void) | undefined
+
+  /** Only while nothing moves, as the metal gets another sharpness */
+  function relevel() {
+    version = levelOf(MERCURY_BEADS_SUPPORT) === 'lighter' ? LIGHT : FULL
+  }
 
   function measure() {
     const cv = canvas.value
@@ -113,6 +123,7 @@ export function useMercuryBeads(
     zoom = scaleOf(host)
     const box = rectOf(el, zoom)
     if (!box.width || !box.height) return undefined
+    if (quiet()) relevel()
     const outer = rectOf(host, zoom)
     const x = box.left + box.width / 2 - outer.left
     const y = box.top + box.height / 2 - outer.top
@@ -193,7 +204,7 @@ export function useMercuryBeads(
     view.t = Math.floor(room.t + plate.hh) - plate.hh
     view.w = Math.max(1, Math.ceil(room.r - view.l))
     view.h = Math.max(1, Math.ceil(room.b - view.t))
-    const density = densityOf(zoom, 2)
+    const density = densityOf(zoom, version.density)
     const cw = Math.round(view.w * density)
     const ch = Math.round(view.h * density)
     if (cv.width !== cw) cv.width = cw
@@ -249,7 +260,7 @@ export function useMercuryBeads(
 
   function frame(now: number) {
     raf = 0
-    if (now - last < 5) return next()
+    if (now - last < version.gap) return next()
     const dt = clamp((now - last) / 1000, 0, quiet() ? 0.1 : 0.034)
     last = now
     step(dt)
@@ -261,12 +272,17 @@ export function useMercuryBeads(
   function next() {
     const goes = seen && !still() && !!(painter?.ok || painter?.lost)
     if (goes && quiet()) {
-      creep ??= addTicker((_, now) => raf || frame(now), CREEP)
+      creep ??= addTicker((_, now) => raf || frame(now), version.creep)
+      unwatch = void unwatch?.()
       return
     }
     creep?.()
     creep = undefined
-    if (goes && !raf) raf = requestAnimationFrame(frame)
+    if (!goes) unwatch = void unwatch?.()
+    else {
+      unwatch ??= watchPace()
+      if (!raf) raf = requestAnimationFrame(frame)
+    }
   }
 
   function wake() {
@@ -362,6 +378,7 @@ export function useMercuryBeads(
     raf = 0
     creep?.()
     creep = undefined
+    unwatch = void unwatch?.()
     if (beads.busy) shown.value = 1
     beads.clear()
     waves.clear()
@@ -446,6 +463,7 @@ export function useMercuryBeads(
         reduced = query.matches
         fresh = true
         clips.reset()
+        relevel()
         if (shown.value) wake()
         else gather()
       }

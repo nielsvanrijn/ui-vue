@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { levelOf } from '../../../device'
+import { SPARKS_SUPPORT } from '../../effects/electric-sparks/support'
 import { SPARKS_ENGINES, useElectric, type SparksEngine } from '../../effects/electric-sparks/useElectric'
 import type { SparksOrigin } from '../../effects/electric-sparks/useSparks'
 
@@ -111,7 +113,10 @@ async function start(origin?: SparksOrigin) {
 
   let settled = !props.action
   let last = performance.now()
+  // A slow device fills the button in fewer steps, as each one restyles its whole face
+  const gap = levelOf(SPARKS_SUPPORT) === 'full' ? 0 : 28
   const loop = (now: number) => {
+    if (now - last < gap) return void (raf = requestAnimationFrame(loop))
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     const pace = dt / (props.duration / 1000)

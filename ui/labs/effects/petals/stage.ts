@@ -1,6 +1,8 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { shade } from '../shades'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
+import { PETALS_SUPPORT } from './support'
 
 export interface PetalsOptions {
   /** Any CSS colour, `var(--ui-primary)` included */
@@ -57,6 +59,8 @@ export interface Bed {
   power: number
   held: boolean
   reduced: boolean
+  /** Fewer and simpler pieces, for a slow device */
+  lite: boolean
   /** Reduced motion fades a still picture: its goal, level and seconds left */
   still: number
   alpha: number
@@ -70,6 +74,7 @@ export interface Frame {
   w: number
   h: number
   dpr: number
+  lite: boolean
   /** Part of the canvas that no clipping parent or window side cuts off: left, top, right, bottom */
   view: [number, number, number, number]
 }
@@ -215,6 +220,10 @@ export function usePetalsStage(
   let nap: ReturnType<typeof setTimeout> | undefined
   let slept = 0
   let last = 0
+  /** The lighter version: chosen while nothing grows, so a bloom never changes on the way */
+  let lite = false
+  let due = 0
+  let unwatch: (() => void) | undefined
   let time = Math.random() * 100
   let seen = true
   const clips = createClips()
@@ -241,10 +250,14 @@ export function usePetalsStage(
   function bedFor(cv: HTMLCanvasElement, el: HTMLElement, css: string) {
     let bed = beds.find(o => o.el === el)
     const host = cv.parentElement ?? el
+    if (engine.empty(true)) {
+      lite = levelOf(PETALS_SUPPORT) !== 'full'
+      for (const o of beds) o.lite = lite
+    }
     if (!bed) {
       bed = {
         el, ink: mixInk(host, css, engine.color), x: 0, y: 0, w: 0, h: 0, r: 0, round: 0, k: 1,
-        from: { x: 0, y: 0 }, power: 1, held: false, reduced: false, still: 0, alpha: 1, left: 0,
+        from: { x: 0, y: 0 }, power: 1, held: false, reduced: false, lite, still: 0, alpha: 1, left: 0,
       }
       beds.push(bed)
       sizes?.observe(el)
@@ -274,12 +287,20 @@ export function usePetalsStage(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (lite) {
+      // A faster screen gets no more than 60 pictures a second
+      if (now < due - 4) {
+        raf = requestAnimationFrame(tick)
+        return
+      }
+      due = Math.max(due + 1000 / 60, now)
+    }
     const dt = clamp((now - last) / 1000, 0.001, 0.045)
     last = now
     time += dt
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    const dpr = densityOf(zoom, 2)
+    const dpr = densityOf(zoom, lite ? 1.5 : 2)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -294,20 +315,34 @@ export function usePetalsStage(
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, cw, ch)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const wait = engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, view: openPart(host, clips.of(cv), zoom) }, beds)
+    const wait = engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, lite, view: openPart(host, clips.of(cv), zoom) }, beds)
     if (engine.empty(true)) active.value = false
     if (engine.empty()) return stop()
     if (busy || wait <= 0) raf = requestAnimationFrame(tick)
     // Nothing moves: the picture stays on the canvas without a loop until something is due
-    else if (wait < Infinity) {
-      slept = performance.now()
-      nap = setTimeout(run, wait * 1000)
+    else {
+      calm()
+      if (wait < Infinity) {
+        slept = performance.now()
+        nap = setTimeout(run, wait * 1000)
+      }
     }
+  }
+
+  function calm() {
+    unwatch?.()
+    unwatch = undefined
+  }
+
+  /** A phone may have dropped the picture of a resting bloom while the page was hidden */
+  function wake() {
+    if (!document.hidden) run()
   }
 
   function run() {
     if (!running) {
       running = true
+      document.addEventListener('visibilitychange', wake)
       clips.reset()
       // A theme switch recolours flowers that are already there
       themes = new MutationObserver(() => {
@@ -339,6 +374,8 @@ export function usePetalsStage(
     }
     if (!raf && seen) {
       last = performance.now()
+      due = 0
+      unwatch ??= watchPace()
       raf = requestAnimationFrame(tick)
     }
   }
@@ -348,10 +385,12 @@ export function usePetalsStage(
     raf = 0
     clearTimeout(nap)
     nap = undefined
+    calm()
   }
 
   function stop() {
     pause()
+    document.removeEventListener('visibilitychange', wake)
     themes?.disconnect()
     sizes?.disconnect()
     sight?.disconnect()

@@ -1,7 +1,9 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { shade, type Bytes } from '../shades'
 import { clipsOf, densityOf, pointOf, rectOf, scaleOf } from '../space'
 import { getBench, resolve, type Bench, type Plate, type Rgb } from './bench'
+import { CAUSTICS_SUPPORT } from './support'
 
 /**
  * - `calm`: the light plays softly, then fades
@@ -79,6 +81,8 @@ export interface Shot {
   /** The canvas, and the width of the fade along each side: left, top, right, bottom */
   size: { w: number, h: number }
   fades: [number, number, number, number]
+  /** Draws the lighter version */
+  light: boolean
 }
 
 export interface Engine {
@@ -101,8 +105,11 @@ const RISE = 0.9
 const FALL = 1.6
 const LIMIT = 4
 const PIXELS = 420_000
+const LIGHT_PIXELS = 260_000
 /** Lines of text the light spares */
 export const LINES = 12
+
+const isLight = () => levelOf(CAUSTICS_SUPPORT) === 'lighter'
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 
@@ -166,6 +173,8 @@ export function useCausticsStage(
   const size = { w: 0, h: 0 }
   let fades: Shot['fades'] = [0, 0, 0, 0]
   let density = 1
+  let light = false
+  let unwatch: (() => void) | undefined
   let zoom = 1
   let placed = ''
   let checked = 0
@@ -178,6 +187,20 @@ export function useCausticsStage(
   let theme: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
   let sight: IntersectionObserver | undefined
+
+  /** The version never changes under a ring, where a jump would show */
+  function choose() {
+    if (!waters.some(w => w.rings.length)) light = isLight()
+  }
+
+  /** Times the frames while the light changes fast, not while the water is calm */
+  function pace(on: boolean) {
+    if (on) unwatch ??= watchPace()
+    else {
+      unwatch?.()
+      unwatch = undefined
+    }
+  }
 
   function settings(): Required<CausticsOptions> {
     const o = toValue(options)
@@ -237,7 +260,8 @@ export function useCausticsStage(
       if (!engine.beside) findText(w.el, zoom, host.left + l, host.top + t, w.text)
     }
     // Light is soft, so it needs fewer px than the screen has
-    density = Math.min(densityOf(zoom, 1.5), 1.5, Math.sqrt(PIXELS / (size.w * size.h)))
+    const most = light ? 1.25 : 1.5
+    density = Math.min(densityOf(zoom, most), most, Math.sqrt((light ? LIGHT_PIXELS : PIXELS) / (size.w * size.h)))
     const cw = Math.max(1, Math.round(size.w * density))
     const ch = Math.max(1, Math.round(size.h * density))
     if (cv.width !== cw) cv.width = cw
@@ -337,7 +361,7 @@ export function useCausticsStage(
         h: Math.min(size.h, Math.ceil(w.box.y + w.box.h + room[3])) - y,
       }
       if (area.w < 1 || area.h < 1) continue
-      const part = engine.draw({ bench, water: w, options: { ...o, intensity: w.power ?? o.intensity }, area, density, size, fades })
+      const part = engine.draw({ bench, water: w, options: { ...o, intensity: w.power ?? o.intensity }, area, density, size, fades, light })
       ctx.drawImage(bench.cv, 0, bench.cv.height - part.h, part.w, part.h, area.x, area.y, area.w, area.h)
     }
   }
@@ -349,13 +373,14 @@ export function useCausticsStage(
     if (!cv?.parentElement || !ctx) return stop()
     if (bench?.lost) return refresh()
     const busy = waters.some(w => w.rings.length || w.level < 1 || Math.abs(w.wish - w.bright) > 0.01)
+    pace(busy)
     // Calm water looks the same at 30 frames a second, and a ring needs no more than 60
-    if (now - last < (busy ? 10 : 28)) return next()
+    if (now - last < (busy ? light ? 13 : 10 : 28)) return next()
     const dt = clamp((now - last) / 1000, 0, 0.05)
     last = now
     if (now - checked > 300) {
       checked = now
-      if (layout(cv) !== placed) return refresh()
+      if (layout(cv) !== placed || (!busy && light !== isLight())) return refresh()
     }
     const { speed } = settings()
     for (let i = waters.length - 1; i >= 0; i--) {
@@ -398,6 +423,7 @@ export function useCausticsStage(
       // There is no loop without one, so what isn't held needs another end
       if (!bench.ok && !waters.some(w => w.held)) still = setTimeout(leave, PLAY * 1000)
     }
+    choose()
     placed = layout(cv)
     place(cv)
     const { color } = settings()
@@ -421,6 +447,7 @@ export function useCausticsStage(
       else if (waters.some(w => w.held)) {
         cancelAnimationFrame(raf)
         raf = 0
+        pace(false)
       }
       else stop()
     }, { rootMargin: `${engine.beside ? engine.spread : 0}px` })
@@ -431,6 +458,7 @@ export function useCausticsStage(
     cancelAnimationFrame(raf)
     clearTimeout(still)
     raf = 0
+    pace(false)
     theme?.disconnect()
     sizes?.disconnect()
     sight?.disconnect()
@@ -464,6 +492,7 @@ export function useCausticsStage(
     const o = settings()
     const preset = burst.preset ?? 'calm'
     reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    choose()
     if (!bench) {
       bench = getBench()
       bench.users++

@@ -1,7 +1,9 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { FIREWORKS_SUPPORT } from './support'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
 
 interface Rgb { r: number, g: number, b: number }
@@ -166,9 +168,9 @@ function makePaint(color: Rgb, dark: boolean): Paint {
   return { ramp, glow, lines: new Map(), dots: new Map() }
 }
 
-/** Spreads the drawn light softly over its surroundings, through copies at a quarter and an eighth of the size */
-function createBloom() {
-  const levels = [2, 4, 8].map(scale => ({ scale, cv: document.createElement('canvas') }))
+/** Spreads the drawn light softly over its surroundings, through copies at a quarter and an eighth of the size; `sparse` draws only the last */
+function createBloom(sparse: boolean) {
+  const levels = (sparse ? [4 / 3, 8 / 3, 16 / 3] : [2, 4, 8]).map(scale => ({ scale, cv: document.createElement('canvas') }))
   return {
     apply(ctx: CanvasRenderingContext2D, w: number, h: number, dark: boolean, strength: number) {
       let src = ctx.canvas
@@ -189,9 +191,11 @@ function createBloom() {
       // On light the spread goes under the drawing, as a tint around it
       ctx.globalCompositeOperation = dark ? 'lighter' : 'destination-over'
       ctx.imageSmoothingQuality = 'high'
-      ctx.globalAlpha = strength * (dark ? 0.55 : 0.35)
-      ctx.drawImage(levels[1]!.cv, 0, 0, w, h)
-      ctx.globalAlpha = strength * (dark ? 0.6 : 0.3)
+      if (!sparse) {
+        ctx.globalAlpha = strength * (dark ? 0.55 : 0.35)
+        ctx.drawImage(levels[1]!.cv, 0, 0, w, h)
+      }
+      ctx.globalAlpha = Math.min(1, strength * (sparse ? dark ? 1 : 0.6 : dark ? 0.6 : 0.3))
       ctx.drawImage(levels[2]!.cv, 0, 0, w, h)
       ctx.globalAlpha = 1
     },
@@ -270,11 +274,14 @@ export function useWillowFireworks(
   let raf = 0
   let sight: (() => void) | undefined
   let last = 0
+  /** A slow device gets fewer and larger stars on a coarser canvas; decided per show */
+  let sparse = false
+  let unwatch: (() => void) | undefined
 
   function sizeCanvas(cv: HTMLCanvasElement) {
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    const dpr = densityOf(zoom)
+    const dpr = densityOf(zoom, sparse ? 1.5 : 3)
     width = host.width
     height = host.height
     laidOut = cv.clientWidth
@@ -336,7 +343,8 @@ export function useWillowFireworks(
   }
 
   function open(x: number, y: number, shell: Shell, paint: Paint) {
-    const { radius, count } = shell
+    const { radius } = shell
+    const count = sparse ? Math.ceil(shell.count * 0.75) : shell.count
     // Evenly spread directions on a sphere, so the umbrella has no holes or clumps
     const golden = Math.PI * (3 - Math.sqrt(5))
     const turn = rand(0, Math.PI * 2)
@@ -359,9 +367,9 @@ export function useWillowFireworks(
         age: -rand(0, 0.03),
         life,
         trail: rand(0.75, 1.1),
-        width: 1.05 + near * 0.35,
+        width: (1.05 + near * 0.35) * (sparse ? 1.2 : 1),
         level: 0.72 + near * 0.28,
-        shed: 9,
+        shed: sparse ? 6 : 9,
         carry: Math.random(),
         paint,
       })
@@ -402,11 +410,12 @@ export function useWillowFireworks(
   function drawThread(t: Thread, dt: number) {
     const head = Math.min(t.age, t.life)
     const tail = Math.max(0, t.age - t.trail)
-    const step = (head - tail) / SEGMENTS
+    const segments = sparse ? 10 : SEGMENTS
+    const step = (head - tail) / segments
     place(t, tail, t.age - tail)
     let x = px
     let y = py
-    for (let i = 1; i <= SEGMENTS; i++) {
+    for (let i = 1; i <= segments; i++) {
       const s = tail + step * i
       const since = t.age - s
       const cool = since / t.trail
@@ -539,6 +548,7 @@ export function useWillowFireworks(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (sparse && now - last < 12) return void (raf = requestAnimationFrame(tick))
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     // The wrapper can grow or shrink on the same press, e.g. with a new label
@@ -552,6 +562,7 @@ export function useWillowFireworks(
   function start() {
     active.value = true
     if (raf) return
+    unwatch = watchPace()
     last = performance.now()
     raf = requestAnimationFrame(tick)
   }
@@ -559,6 +570,7 @@ export function useWillowFireworks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    unwatch = void unwatch?.()
     sight?.()
     sight = undefined
     threads = []
@@ -588,6 +600,7 @@ export function useWillowFireworks(
     const cv = canvas.value
     const el = burst.target ?? target()
     if (!cv || !el || typeof window === 'undefined') return
+    if (!raf) sparse = levelOf(FIREWORKS_SUPPORT) !== 'full'
     const opts = toValue(options)
     const preset = burst.preset ?? 'rocket'
     const intensity = clamp(burst.intensity ?? opts.intensity ?? 1, 0, 2)
@@ -597,7 +610,7 @@ export function useWillowFireworks(
     const css = burst.color ?? opts.color ?? 'var(--ui-primary)'
     const fallback = { r: 96, g: 165, b: 250 }
     const paint = paintOf(resolveColor(host, css) ?? fallback)
-    bloom ??= createBloom()
+    bloom ??= createBloom(sparse)
 
     const hostRect = sizeCanvas(cv)
     const rect = rectOf(el, zoom)

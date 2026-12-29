@@ -1,8 +1,10 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
 import { createEdges } from './edges'
 import { clamp01, Gas, LUT, noise, smooth, type Box, type Rgb } from './gas'
+import { FIRE_SUPPORT } from './support'
 
 export interface FireOptions {
   /** Any CSS colour to tint the fire with; leave empty for the fire palette */
@@ -360,10 +362,25 @@ const FIRE_LIGHT = ['#ffd84a', '#ffb81c', '#ff8e0d', '#fb650b', '#ec420c', '#d42
 const MAX_EMBERS = 160
 /** Upper bound on heat cells, so big elements get coarser cells rather than slower frames */
 const MAX_CELLS = 42000
+/** Shortest side of a velocity cell in px */
+const CELL = 2.6
+/** The lighter version: a coarser grid and canvas, and fewer passes of the solver */
+const LIGHT = { cells: 20000, cell: 3.8, passes: 8, density: 1.5 }
+/** Width and strength of the strokes that make the outline glow */
+const GLOW: Record<'dark' | 'light', [number, number][]> = {
+  dark: [[15, 0.045], [10, 0.06], [6, 0.1], [3.2, 0.22], [1.4, 0.95]],
+  light: [[8, 0.07], [4.5, 0.12], [1.6, 0.95]],
+}
+const GLOW_LIGHT: typeof GLOW = {
+  dark: [[12, 0.09], [4.5, 0.26], [1.5, 0.95]],
+  light: [[6, 0.16], [1.6, 0.95]],
+}
 /** Shortest step of the simulation in seconds: one per frame at 60 Hz, one per two at 120 Hz */
 const STEP = 0.0125
 /** The same for a lone glowing outline, which changes slowly */
 const GLOW_STEP = 0.03
+/** The same for flames that only smoulder, on a slow device */
+const REST_STEP = 0.03
 /** How long the layout is trusted while nothing announces a change, in ms */
 const TRUST = 250
 /** Events after which elements may move without a change in size */
@@ -424,6 +441,25 @@ export function useFireEmbers(
   let owed = 0
   let stepped = STEP
   let shown = 0
+  /** On a slow device: `light` changes at once, `coarse` (grid and density) only while nothing bursts */
+  let light = false
+  let coarse = false
+  let unwatch: (() => void) | undefined
+
+  function weigh() {
+    light = levelOf(FIRE_SUPPORT) !== 'full'
+    if (light === coarse || fires.some(f => f.burns.length)) return
+    coarse = light
+    stale = true
+    for (const o of [main, ...rooms]) {
+      const old = o.gas
+      if (!old) continue
+      o.gas = undefined
+      const sim = ensureGas(o)
+      sim.adopt(old)
+      sim.block(solids(o))
+    }
+  }
 
   function clear() {
     pool.push(...embers)
@@ -432,7 +468,7 @@ export function useFireEmbers(
   }
 
   function ensureGas(o: Hearth) {
-    const cell = Math.max(2.6, 2 * Math.sqrt((o.w * o.h) / MAX_CELLS))
+    const cell = Math.max(coarse ? LIGHT.cell : CELL, 2 * Math.sqrt((o.w * o.h) / (coarse ? LIGHT.cells : MAX_CELLS)))
     const gw = Math.ceil(o.w / cell)
     const gh = Math.ceil(o.h / cell)
     // A room may grow a little with its element without losing the flames
@@ -445,7 +481,7 @@ export function useFireEmbers(
   const solids = (o: Hearth) => fires.filter(f => f.hearth === o).map(({ g }) => ({ ...g, ox: g.ox - o.x, oy: g.oy - o.y }))
 
   function ember({ look, hearth }: Fire, x: number, y: number, vx: number, vy: number, life = rand(0.7, 1.6)) {
-    if (embers.length >= MAX_EMBERS) return
+    if (embers.length >= MAX_EMBERS || (light && Math.random() < 0.4)) return
     const e = pool.pop() ?? { x, y, vx, vy, age: 0, life, size: 1, phase: 0, look, hearth }
     e.x = x
     e.y = y
@@ -453,7 +489,7 @@ export function useFireEmbers(
     e.vy = vy
     e.age = 0
     e.life = life
-    e.size = rand(0.7, 1.5)
+    e.size = rand(0.7, 1.5) * (light ? 1.25 : 1)
     e.phase = rand(0, TAU)
     e.look = look
     e.hearth = hearth
@@ -566,6 +602,7 @@ export function useFireEmbers(
       sim.block(solids(o))
       feedGas(o, sim, dt)
       const look = o.look ?? own[0]?.look
+      sim.passes = light ? LIGHT.passes : 14
       if (look) sim.step(dt, time, look.flame, look.smoke, own.some(f => f.burns.length) ? Infinity : 2)
       if (sim.hot > 0.02) blur(o, sim)
       if (!burns && sim.hot < 0.02 && sim.smoky < 0.02) o.gas = o.look = undefined
@@ -611,7 +648,7 @@ export function useFireEmbers(
     drawGas(ctx, main, part)
     for (const o of rooms) drawGas(ctx, o, part)
     ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
-    for (const f of fires) strokeCoals(ctx, f, dark ? [[15, 0.045], [10, 0.06], [6, 0.1], [3.2, 0.22], [1.4, 0.95]] : [[8, 0.07], [4.5, 0.12], [1.6, 0.95]])
+    for (const f of fires) strokeCoals(ctx, f, (light ? GLOW_LIGHT : GLOW)[dark ? 'dark' : 'light'])
     drawEmbers(ctx, dt)
   }
 
@@ -622,7 +659,7 @@ export function useFireEmbers(
     zoom = scaleOf(cv)
     const box = rectOf(cv, zoom)
     host = box
-    const dpr = densityOf(zoom)
+    const dpr = densityOf(zoom, coarse ? LIGHT.density : 3)
     const cw = Math.round(box.width * dpr)
     const ch = Math.round(box.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -713,6 +750,7 @@ export function useFireEmbers(
 
   function tick(now: number) {
     raf = 0
+    weigh()
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
@@ -721,9 +759,12 @@ export function useFireEmbers(
     owed += dt
     shown += dt
     const loose = gassy() || embers.length > 0 || fires.some(f => f.burns.length)
-    const due = owed >= (loose ? STEP : GLOW_STEP)
-    // Between two steps of a lone glow nothing moves
-    if (!due && !loose && !stale) return void (raf = requestAnimationFrame(tick))
+    if (loose) unwatch ??= watchPace()
+    else unwatch = void unwatch?.()
+    const rests = light && fires.some(f => f.level > 0) && !fires.some(f => f.burns.length)
+    const due = owed >= (!loose ? GLOW_STEP : rests ? REST_STEP : STEP)
+    // Between two steps of a lone glow nothing moves, and a slow device draws no more than its steps
+    if (!due && (light || !loose) && !stale) return void (raf = requestAnimationFrame(tick))
     if (stale || (due && (now < movingUntil || now - readAt > TRUST || fires.some(f => f.burns.length)))) place(cv, now)
     // Nothing to draw on while a parent is hidden
     if (!cv.width || !cv.height) {
@@ -742,7 +783,7 @@ export function useFireEmbers(
     ctx.globalAlpha = 1
     ctx.clearRect(0, 0, cv.width, cv.height)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    draw(ctx, dt, Math.min(1, shown / stepped))
+    draw(ctx, !light ? dt : due ? Math.min(0.04, stepped) : 0, light ? 1 : Math.min(1, shown / stepped))
     edges.paint(ctx)
     if (gassy() || embers.length || fires.some(f => !f.still)) raf = requestAnimationFrame(tick)
     else if (!fires.length) stop()
@@ -793,6 +834,7 @@ export function useFireEmbers(
     seen = on
     if (on) return run()
     if (!fires.some(f => f.level > 0)) return stop()
+    unwatch = void unwatch?.()
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     stale = true
@@ -802,6 +844,7 @@ export function useFireEmbers(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    unwatch = void unwatch?.()
     sight?.()
     sight = undefined
     seen = true
@@ -827,6 +870,7 @@ export function useFireEmbers(
     const preset = burst.preset ?? 'blaze'
     const intensity = Math.max(0, Math.min(2, burst.intensity ?? opts.intensity ?? 1))
     if (!intensity) return
+    weigh()
     const f = fireFor(cv, el, burst.color ?? opts.color ?? '')
     zoom = scaleOf(cv)
     const box = rectOf(cv, zoom)

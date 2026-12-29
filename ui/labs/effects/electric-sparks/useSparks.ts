@@ -1,7 +1,8 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
-import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { pointOf, rectOf, scaleOf } from '../space'
+import { createPace } from './pace'
 
 export interface SparksOptions {
   /** Any CSS colour, `var(--ui-primary)` included */
@@ -217,6 +218,7 @@ export function useSparks(
   options: MaybeRefOrGetter<SparksOptions> = {},
 ) {
   const active = ref(false)
+  const pace = createPace()
   const fade = createClipFade()
   let sparks: Spark[] = []
   let arcs: Arc[] = []
@@ -236,7 +238,7 @@ export function useSparks(
   function sizeCanvas(cv: HTMLCanvasElement) {
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    dpr = densityOf(zoom)
+    dpr = pace.density(cv, zoom)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -412,6 +414,8 @@ export function useSparks(
     const passes: [Rgb, number, number][] = dark
       ? [[paint.color, 0.22, 9], [paint.color, 0.55, 3.2], [paint.core, 1, 1.3]]
       : [[paint.color, 0.14, 6], [paint.core, 1, 1.6]]
+    // One halo less
+    if (pace.light && dark) passes.splice(0, 2, [paint.color, 0.5, 4.2])
     for (const [c, a, w] of passes) {
       ctx.strokeStyle = rgba(c, level * a)
       ctx.lineWidth = w
@@ -452,12 +456,12 @@ export function useSparks(
     ctx.lineWidth = 1.2
     ctx.stroke()
     if (c.reduced) return
-    c.carryArcs += dt * (6 + 90 * l * l)
+    c.carryArcs += dt * (6 + 90 * l * l) * (pace.light ? 0.6 : 1)
     while (c.carryArcs >= 1) {
       c.carryArcs--
       arcs.push(arc(g, paint, rand(0, g.perimeter), rand(14, 24 + 50 * l), { crawl: 0.6, delay: 0, life: rand(0.07, 0.14), jitter: 2 + 3 * l, fork: Math.random() < 0.4 * l ? rand(6, 16) : 0 }))
     }
-    c.carrySparks += dt * (12 + 220 * l * l)
+    c.carrySparks += dt * (12 + 220 * l * l) * (pace.light ? 0.6 : 1)
     while (c.carrySparks >= 1) {
       c.carrySparks--
       shard(g, rand(0, g.perimeter), paint, [80 + 160 * l, 180 + 320 * l], [0.18, 0.35 + 0.25 * l], [1, 1.3 + 0.9 * l], 0.6)
@@ -583,6 +587,7 @@ export function useSparks(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (pace.skips(now - last)) return void (raf = requestAnimationFrame(tick))
     // Out of sight the sparks are gone at once, and what is held waits
     if (!seen) {
       sparks = []
@@ -590,7 +595,7 @@ export function useSparks(
       edges = []
       glows = []
       if (!charge && !line) stop()
-      return
+      return pace.rest()
     }
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
@@ -600,6 +605,7 @@ export function useSparks(
     // A closed line and the glow for reduced motion stand still, so they need no loop
     if (busy || (charge && !charge.reduced) || (line && !line.reduced && line.level < 1)) raf = requestAnimationFrame(tick)
     else if (!charge && !line) stop()
+    else pace.rest()
   }
 
   function wake() {
@@ -610,6 +616,7 @@ export function useSparks(
         if (on) wake()
       })
     }
+    pace.start()
     if (raf) return
     last = performance.now()
     raf = requestAnimationFrame(tick)
@@ -618,6 +625,7 @@ export function useSparks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    pace.rest()
     sight?.()
     sight = undefined
     seen = true

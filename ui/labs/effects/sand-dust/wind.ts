@@ -1,6 +1,7 @@
 import { noise, noiseRow } from './stage'
 
 const PASSES = 14
+const LIGHT_PASSES = 6
 
 /** A small 2D wind simulation on a coarse grid: gusts are forced in, eddies form round what stands in the way */
 export class Wind {
@@ -108,7 +109,7 @@ export class Wind {
   }
 
   /** `blow` is the mean wind to the right in px/s, `lift` the share of it that goes up */
-  step(dt: number, time: number, blow: number, lift: number) {
+  step(dt: number, time: number, blow: number, lift: number, light = false) {
     const { w, h, cell, block, curl, div, p, source, streak, fall } = this
     const [fronts, eddies, swells, lifts] = this.rows as [Float32Array, Float32Array, Float32Array, Float32Array]
     let { u, v } = this
@@ -165,7 +166,7 @@ export class Wind {
     }
     source.fill(0)
     // Every other cell in turn, like a chessboard, so no cell has to wait for the one before it
-    for (let k = 0; k < PASSES * 2; k++) {
+    for (let k = 0; k < (light ? LIGHT_PASSES : PASSES) * 2; k++) {
       for (let y = 1; y < h - 1; y++) {
         for (let i = y * w + 1 + ((y + k) & 1), end = y * w + w - 1; i < end; i += 2) {
           p[i] = (p[i - 1]! + p[i + 1]! + p[i - w]! + p[i + w]! - div[i]!) * 0.375 - p[i]! * 0.5

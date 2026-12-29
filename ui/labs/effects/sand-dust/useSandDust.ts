@@ -13,6 +13,9 @@ const MAX_LOOSE = 7000
 const AIR = 7
 /** Seconds between two looks at the air, the light and the outline of what stands. The sand itself moves in every frame */
 const SLOW = 0.028
+const LIGHT_SLOW = 0.06
+/** Loose grains of the full version that one of the lighter version stands for */
+const LIGHT_LOOSE = 2.2
 /** Cells a frame grinds at most, so that a big element does not hold up the first one */
 const FEED = 6000
 
@@ -73,17 +76,28 @@ function createGale(): Engine {
   let weighing = false
   let blow = 0
   let blind = false
+  let light = false
+  let slow = SLOW
+  /** What one loose grain weighs */
+  let load = 1
   let sand: Rgb = { r: 214, g: 180, b: 122 }
   let dark = true
   let scale = 2
   let cw = 0
   let view = { l: 0, t: 0, r: 0, b: 0 }
 
+  /** Grains of all elements, those still to come included */
+  const flying = () => [...crumbs.values()].reduce((sum, c) => sum + c.gx * c.gy, 0)
+
   function prepare(f: Frame) {
     scale = f.dpr
+    light = f.light
+    slow = light ? LIGHT_SLOW : SLOW
+    load = light ? LIGHT_LOOSE : 1
     view = f.view
     cw = f.canvas.width
     sheet ??= createSheet()
+    sheet.coarse = light
     if (!f.blind) sheet.open(cw, f.canvas.height, scale)
     // An element that shrinks under the sand does not still the air: the grid only grows
     const w = Math.max(wind?.w ?? 0, Math.ceil(f.w / AIR))
@@ -157,7 +171,8 @@ function createGale(): Engine {
       if (dueOf(c, cell) - early > clock) break
       if (back !== !!solid[cell]) grind(c, cell)
     }
-    if (clock - c.shown < SLOW) return
+    // The lighter version clips all elements in one frame, together with the wind
+    if (light ? !weighing : clock - c.shown < SLOW) return
     const before = c.standing
     for (; c.turned < count; c.turned++) {
       const cell = at(c.turned)
@@ -268,7 +283,7 @@ function createGale(): Engine {
       g[k + VX] = vx
       g[k + VY] = vy
       g[k + AGE] = age
-      if (weighing) weigh(x, y, alpha)
+      if (weighing) weigh(x, y, alpha * c.mass)
       if (blind) continue
       const glint = SINE[(seed * 400 + age * (7 + seed * 16)) * TURN & 1023]!
       let light = (base + gain * (lit[j]! * tl + lit[j + 1]! * tr + lit[i]! * bl + lit[i + 1]! * br)) * (dim + shimmer * glint)
@@ -328,7 +343,7 @@ function createGale(): Engine {
       g[k + VY] = vy
       let alpha = x > l && x < r && y > t && y < b ? 1 : room(x, y)
       if (age < 0.22) alpha *= smooth(0, 0.22, age)
-      if (weighing) weigh(x, y, alpha)
+      if (weighing) weigh(x, y, alpha * c.mass)
       if (blind) continue
       const glint = SINE[(seed * 400 + age * (7 + seed * 16)) * TURN & 1023]!
       let light = lightAt(x, y) * (dim + shimmer * glint)
@@ -422,9 +437,9 @@ function createGale(): Engine {
             l.seed[i] = 0.5
           }
           else {
-            pile.h[col] = pile.h[col]! + 0.7
-            pile.h[col - 1] = pile.h[col - 1]! + 0.35
-            pile.h[col + 1] = pile.h[col + 1]! + 0.35
+            pile.h[col] = pile.h[col]! + 0.7 * load
+            pile.h[col - 1] = pile.h[col - 1]! + 0.35 * load
+            pile.h[col + 1] = pile.h[col + 1]! + 0.35 * load
             pile.flow[col] = 1
             done = true
           }
@@ -442,7 +457,7 @@ function createGale(): Engine {
         l.heavy[i] = l.heavy[e]!
         continue
       }
-      if (weighing && !l.heavy[i]) weigh(l.x[i]!, l.y[i]!, alpha * 1.3)
+      if (weighing && !l.heavy[i]) weigh(l.x[i]!, l.y[i]!, alpha * 1.3 * load)
       if (blind) continue
       const glint = SINE[(seed * 400 + age * (7 + seed * 16)) * TURN & 1023]!
       const tone = 1 + (seed * 3.7 % 1 - 0.55) * 0.5
@@ -478,11 +493,17 @@ function createGale(): Engine {
     if (body && level > 0) {
       // The neck runs a little unevenly, like any real trickle
       const x = body.x + body.w / 2
-      pile.spill += dt * (120 + 1150 * level) * (0.85 + 0.3 * noise(time * 5, 3))
+      pile.spill += dt * (120 + 1150 * level) * (0.85 + 0.3 * noise(time * 5, 3)) / load
       const wide = 0.8 + 1.7 * level
       while (pile.spill > 1) {
         pile.spill--
         spawn(x + (Math.random() + Math.random() - 1) * wide * 1.6, base + rand(0, 3), rand(-5, 5), rand(40, 85), 9, 1)
+        if (!light) continue
+        // With fewer pictures a second, grains that leave together would fall in clumps
+        const ago = Math.random() * dt
+        const i = loose!.n - 1
+        loose!.y[i] = loose!.y[i]! + loose!.vy[i]! * ago
+        loose!.vy[i] = loose!.vy[i]! + 640 * ago
       }
     }
     const peak = Math.min(drop * 0.6, 45 + drop * 0.12, (view.r - view.l) * 0.26) * (0.45 + 0.55 * level)
@@ -506,7 +527,7 @@ function createGale(): Engine {
       const i = 2 + Math.random() * (n - 4) | 0
       const up = h[i]!
       if (up < 0.4 || Math.random() > 0.12 + up / (peak + 1)) continue
-      const bite = Math.min(up, 1.4)
+      const bite = Math.min(up, 1.4 * load)
       h[i] = up - bite
       take -= bite
       wind!.sample(i, pile.floor - up - 6)
@@ -515,7 +536,9 @@ function createGale(): Engine {
     // Slopes hold up to one angle and, once sliding, run on to a lower one: small avalanches
     noiseRow(pile.lean, n, 0, 0.11, time * 0.35)
     const { lean: uneven } = pile
-    for (let pass = 0; pass < 10; pass++) {
+    // Fewer pictures a second leave more sliding to do in each
+    const passes = light ? 20 : 10
+    for (let pass = 0; pass < passes; pass++) {
       const flip = pass & 1
       // The foot moves out by a place in every pass at most
       const from = Math.max(1, first - 1 - pass)
@@ -624,12 +647,12 @@ function createGale(): Engine {
   return {
     dissolve(body, act) {
       let c = crumbs.get(body.el)
-      if (!c) crumbs.set(body.el, c = crumble(body, act, false))
+      if (!c) crumbs.set(body.el, c = crumble(body, act, false, flying()))
       turn(c, false, 0.3, (0.85 + Math.min(0.9, body.w / 420)) / (0.7 + 0.3 * act.power))
     },
     restore(body, act) {
       let c = crumbs.get(body.el)
-      if (!c) crumbs.set(body.el, c = crumble(body, act, true))
+      if (!c) crumbs.set(body.el, c = crumble(body, act, true, flying()))
       turn(c, true, 0.78, 0.75 + Math.min(0.7, body.w / 480))
       // Nothing of it shows yet, but it can take the focus again
       if (!c.standing) body.veil.clip('')
@@ -640,7 +663,7 @@ function createGale(): Engine {
       const y = body.y + act.y
       if (puffs.length > 3) puffs.shift()
       puffs.push({ x, y, age: 0, power })
-      const n = 3600 * power
+      const n = 3600 * power / (act.light ? LIGHT_LOOSE : 1)
       const reach = Math.min(body.w, 130)
       for (let i = 0; i < n; i++) {
         // Dust that lay on the element: the puff picks it up from the press outwards and throws it off downwind
@@ -677,11 +700,11 @@ function createGale(): Engine {
       const breeze = pour || pile ? (pour?.level ? 16 + 26 * (0.5 + 0.5 * noise(time * 0.45, 9)) ** 2 * 2 : 150) : puffs.length ? 190 : 95
       blow += ((gale || breeze) - blow) * (1 - Math.exp(-dt * 5))
       waited += dt
-      weighing = waited >= SLOW
+      weighing = waited >= slow
       stepPuffs(dt, weighing)
       if (weighing) {
         block()
-        wind!.step(Math.min(waited, 0.05), time, blow, gale > 0 ? 0.24 : 0.16)
+        wind!.step(Math.min(waited, light ? 0.07 : 0.05), time, blow, gale > 0 ? 0.24 : 0.16, light)
         waited = 0
         dens.fill(0)
       }

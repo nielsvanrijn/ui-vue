@@ -21,6 +21,8 @@ interface Row {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { useLevel } from '../../../device'
+import { SAND_SUPPORT } from '../../effects/sand-dust/support'
 import SandDust from '../../effects/sand-dust/SandDust.vue'
 
 const props = withDefaults(defineProps<{
@@ -61,6 +63,7 @@ const CASCADE = 130
 
 const root = useTemplateRef<HTMLElement>('root')
 const sand = useTemplateRef<InstanceType<typeof SandDust>>('sand')
+const level = useLevel(() => SAND_SUPPORT)
 const rows = ref<Row[]>(items.value.map(item => ({ item, cleared: false })))
 const status = ref('')
 const unread = computed(() => items.value.filter(i => i.unread).length)
@@ -320,7 +323,7 @@ defineExpose({ clear: clearAll, undo: undoAll })
         <div class="flex h-12 items-center gap-2.5 border-t border-default pr-2.5 pl-5" @pointerenter="hold" @pointerleave="release" @focusin="hold" @focusout="release">
           <svg :key="offer" class="sia-ring size-4 -rotate-90" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <circle cx="8" cy="8" r="6.5" stroke="var(--ui-border-accented)" stroke-width="2" />
-            <circle cx="8" cy="8" r="6.5" pathLength="1" stroke="#c99a55" stroke-width="2" stroke-linecap="round" :style="{ animationDuration: `${undo}s` }" />
+            <circle cx="8" cy="8" r="6.5" pathLength="1" stroke="#c99a55" stroke-width="2" stroke-linecap="round" :style="{ animationDuration: `${undo}s`, animationTimingFunction: level === 'full' ? undefined : `steps(${undo * 10})` }" />
           </svg>
           <span class="text-[13px] text-muted tabular-nums">{{ count }} cleared</span>
           <UButton class="ml-auto" label="Undo" icon="i-lucide-undo-2" size="xs" color="neutral" variant="soft" @click="undoAll" />

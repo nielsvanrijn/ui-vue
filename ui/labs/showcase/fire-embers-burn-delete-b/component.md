@@ -27,3 +27,5 @@ A one-time secret. Revealing it lights a fuse along the top edge of the note; wh
 Events: `reveal`, `copy`, `burned` (erase the secret here). Slots: `default({ secret })`, `gone`. Exposed: `reveal()`, `burn()`, `reset()`.
 
 The component only hides the secret; opening it once has to be enforced on the server. Give readers enough time with `duration`: the time limit is announced on reveal. The flames need about 140 px above the note. With reduced motion the note glows and disappears.
+
+On a slow device the front has fewer burning stretches and moves about 30 times a second, on top of the lighter version of the fire.

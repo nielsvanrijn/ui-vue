@@ -131,6 +131,8 @@ function createEngine(): Engine {
   let bloom: HTMLCanvasElement | undefined
   /** Direction of the last gust */
   let wind = 1
+  /** Fewer but larger grains, for a slow device */
+  let sparse = false
 
   // Dots of this frame, chained per fill so each fill is one path
   const dotX = new Float32Array(MAX_DOTS)
@@ -155,7 +157,7 @@ function createEngine(): Engine {
     grains[i + VY] = vy
     grains[i + AGE] = 0
     grains[i + LIFE] = life
-    grains[i + SIZE] = 0.62 + 0.75 * Math.random() ** 2.4
+    grains[i + SIZE] = (0.62 + 0.75 * Math.random() ** 2.4) * (sparse ? 1.3 : 1)
     grains[i + PHASE] = rand(0, TAU)
     const t = Math.random()
     grains[i + TINT] = t < 0.7 ? 0 : t < 0.85 ? 1 : 2
@@ -167,7 +169,7 @@ function createEngine(): Engine {
   function driftOn(s: Shape) {
     let d = drifts.find(o => Math.abs(o.shape.x - s.x) + Math.abs(o.shape.y - s.y) + Math.abs(o.shape.w - s.w) < 1)
     if (!d) {
-      const n = Math.max(8, Math.round(s.w / Math.max(1.5, s.w / 400)))
+      const n = Math.max(8, Math.round(s.w / Math.max(sparse ? 2.2 : 1.5, s.w / 400)))
       d = { shape: s, n, bin: s.w / n, floor: new Float32Array(n), high: new Float32Array(n), spill: [0, 0], rest: 0, gust: 0, way: 1 }
       for (let i = 0; i < n; i++) d.floor[i] = topAt(s, s.x + (i + 0.5) * d.bin)!
       drifts.push(d)
@@ -182,7 +184,9 @@ function createEngine(): Engine {
   function play(s: Scene) {
     if (look?.light.key !== s.light.key) look = lookOf(s.light)
     room = s.room
-    const { shape, at, power } = s
+    const { shape, at } = s
+    sparse = s.sparse
+    const power = s.power * (sparse ? 0.55 : 1)
     const d = driftOn(shape)
     d.rest = 0
     if (s.preset === 'twinkle') {
@@ -225,10 +229,10 @@ function createEngine(): Engine {
       if (!here(d.shape)) continue
       wind = d.way
       for (let i = 0; i < d.n; i++) {
-        for (let left = d.high[i]! * d.bin * 0.8; left > 0; left--) {
+        for (let left = d.high[i]! * d.bin * (sparse ? 0.45 : 0.8); left > 0; left--) {
           if (Math.random() > left) continue
           const g = grain(d.shape.x + (i + Math.random()) * d.bin, d.floor[i]! - d.high[i]! * Math.random(), d.way * rand(10, 110), -rand(10, 90), rand(0.25, 0.7), BLOWN)
-          if (g >= 0) grains[g + SIZE] = rand(0.65, 1.2)
+          if (g >= 0) grains[g + SIZE] = rand(0.65, 1.2) * (sparse ? 1.3 : 1)
         }
       }
     }
@@ -457,9 +461,9 @@ function createEngine(): Engine {
       if (pull < 0) continue
       const take = Math.min(h, (h * 9 + 3) * dt)
       high[i] = h - take
-      if (Math.random() < take * bin * 0.8) {
+      if (Math.random() < take * bin * (sparse ? 0.45 : 0.8)) {
         const g = grain(d.shape.x + (i + Math.random()) * bin, floor[i]! - h * Math.random(), d.way * rand(20, 170), -rand(10, 120), rand(0.45, 1.25), BLOWN)
-        if (g >= 0) grains[g + SIZE] = rand(0.65, 1.2)
+        if (g >= 0) grains[g + SIZE] = rand(0.65, 1.2) * (sparse ? 1.3 : 1)
       }
     }
   }
@@ -509,7 +513,8 @@ function createEngine(): Engine {
   /** The powder as the grains it is made of, brightest at the surface */
   function showDrift(ctx: CanvasRenderingContext2D, d: Drift, l: Look, time: number) {
     const { n, bin, floor, high, shape } = d
-    const row = 1.1
+    const row = sparse ? 1.7 : 1.1
+    const size = sparse ? 1.9 : 1.25
     for (let i = 0; i < n; i++) {
       const h = high[i]!
       if (h < 0.05) continue
@@ -524,7 +529,7 @@ function createEngine(): Engine {
         const px = x + (noise(seed + 3) - 0.5) * bin
         const py = floor[i]! - (j + 0.5) * row
         const tint = a < 0.8 ? 0 : a < 0.9 ? 1 : 2
-        dot(px, py, 1.25, full * (l.light.dark ? 1 : 1.35) * (0.36 + 0.36 * a - 0.24 * depth + spark + lit * 0.38), tint)
+        dot(px, py, size, full * (l.light.dark ? 1 : 1.35) * (0.36 + 0.36 * a - 0.24 * depth + spark + lit * 0.38), tint)
         if (spark > 0.4) stamp(ctx, l.glint, px, py, 7, spark * full * (l.light.dark ? 0.95 : 0.55))
       }
     }

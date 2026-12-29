@@ -1,7 +1,8 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { watchOnScreen } from '../../../motion'
 import { shade, type Bytes } from '../shades'
-import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { pointOf, rectOf, scaleOf } from '../space'
+import { createPace } from './pace'
 import type { SparksBurst, SparksOptions, SparksOrigin, SparksPreset } from './useSparks'
 
 interface Paint { css: string, dark: boolean, body: string, core: string, glow: CanvasGradient }
@@ -57,6 +58,7 @@ export function useForkedSparks(
   options: MaybeRefOrGetter<SparksOptions> = {},
 ) {
   const active = ref(false)
+  const pace = createPace()
   const sparks: Spark[] = []
   const spare: Spark[] = []
   const flashes: Flash[] = []
@@ -135,7 +137,7 @@ export function useForkedSparks(
     const host = rectOf(cv, zoom)
     if (!box.width || !box.height || !host.width || !host.height) return
     ctx = context
-    dpr = densityOf(zoom)
+    dpr = pace.density(cv, zoom)
     const w = Math.round(host.width * dpr)
     const h = Math.round(host.height * dpr)
     if (cv.width !== w) cv.width = w
@@ -173,9 +175,15 @@ export function useForkedSparks(
   }
 
   function plasma(p: Paint, alpha: number, width = 1) {
-    stroke(p.body, width * 10, alpha * (dark ? 0.075 : 0.055))
-    stroke(p.body, width * 4.5, alpha * (dark ? 0.21 : 0.13))
-    stroke(p.body, width * 2.2, alpha * (dark ? 0.58 : 0.45))
+    if (pace.light) {
+      stroke(p.body, width * 6.5, alpha * (dark ? 0.17 : 0.11))
+      stroke(p.body, width * 2.4, alpha * (dark ? 0.68 : 0.52))
+    }
+    else {
+      stroke(p.body, width * 10, alpha * (dark ? 0.075 : 0.055))
+      stroke(p.body, width * 4.5, alpha * (dark ? 0.21 : 0.13))
+      stroke(p.body, width * 2.2, alpha * (dark ? 0.58 : 0.45))
+    }
     stroke(p.core, width * (dark ? 1 : 1.22), alpha)
   }
 
@@ -316,7 +324,7 @@ export function useForkedSparks(
   }
 
   function sustain(f: Field, dt: number) {
-    f.carry += dt * (3 + 22 * f.level ** 2)
+    f.carry += dt * (3 + 22 * f.level ** 2) * (pace.light ? 0.65 : 1)
     while (f.carry >= 1) {
       f.carry--
       strike(f.rim, f.paint, random(0, f.rim.length), 19 + 40 * f.level, random(9, 12 + f.level * 25), 0, Math.ceil(f.level * 4))
@@ -373,11 +381,12 @@ export function useForkedSparks(
   function tick(now: number) {
     raf = 0
     if (!canvas.value) return stop()
+    if (pace.skips(now - last)) return void (raf = requestAnimationFrame(tick))
     // Out of sight the sparks are gone at once, and what is held waits
     if (!seen) {
       flashes.length = arcs.length = sparks.length = 0
       if (!charge && !progress) stop()
-      return
+      return pace.rest()
     }
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000))
     last = now
@@ -396,6 +405,7 @@ export function useForkedSparks(
     if (arcs.length || sparks.length || flashes.length || (charge && !charge.reduced)
       || (progress && !progress.reduced && progress.level < 1)) raf = requestAnimationFrame(tick)
     else if (!charge && !progress) stop()
+    else pace.rest()
   }
 
   function wake() {
@@ -406,6 +416,7 @@ export function useForkedSparks(
         if (on) wake()
       })
     }
+    pace.start()
     if (!raf) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
@@ -415,6 +426,7 @@ export function useForkedSparks(
   function stop() {
     cancelAnimationFrame(raf)
     raf = 0
+    pace.rest()
     sight?.()
     sight = undefined
     seen = true

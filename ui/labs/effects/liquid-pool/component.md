@@ -52,3 +52,7 @@ A change starts at the press that came just before it, and in the middle after a
 - `metal.ts` mirrors a small studio in that surface: a soft lamp with a sharp lower edge, a dark floor, a strip and a window. Under text the metal keeps to its light or its dark half. All instances share one WebGL2 context.
 - At rest it draws 30 times a second, or 20 for a control up to 100 px high with a `drift` up to 1.5; not at all with `light`, `disabled` or `intensity` 0, and nothing out of sight.
 - With `prefers-reduced-motion: reduce` the metal is there or gone at once, stands still, and brightens for a moment on a press. Without WebGL2 the same pool is cut from a CSS gradient.
+
+## Lighter version
+
+On a slow device the canvas has at most 1.4 px per layout px instead of 2, and the liquid runs on less than half the nodes, so the front is a little rounder and small puddles join sooner. A change takes just as long. It draws at most 60 times a second, and 20 at rest, or 15 for a control up to 100 px high; with a `drift` above 1.5 it keeps 30.

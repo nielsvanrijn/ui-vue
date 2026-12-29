@@ -31,8 +31,8 @@ export function createBloom() {
     to.drawImage(from, 0, 0, to.canvas.width, to.canvas.height)
   }
 
-  /** Adds the bloom to `ctx`; `linger` is the afterglow's time constant in seconds */
-  function apply(ctx: CanvasRenderingContext2D, dt: number, dark: boolean, strength: number, linger: number) {
+  /** Adds the bloom to `ctx`; `linger` is the afterglow's time constant in seconds. `lighter` leaves the widest blur out */
+  function apply(ctx: CanvasRenderingContext2D, dt: number, dark: boolean, strength: number, linger: number, lighter = false) {
     const cv = ctx.canvas
     if (!cv.width || !cv.height || !fit(cv)) return
     const [fresh, trail, mid, wide] = levels as [CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasRenderingContext2D, CanvasRenderingContext2D]
@@ -44,8 +44,10 @@ export function createBloom() {
     copy(fresh.canvas, trail, 'lighter', Math.min(1, fade * 1.2))
     copy(trail.canvas, fresh, 'lighter', 0.6)
     copy(fresh.canvas, mid, 'copy', 1)
-    copy(mid.canvas, wide, 'copy', 1)
-    copy(wide.canvas, mid, 'lighter', 0.9)
+    if (!lighter) {
+      copy(mid.canvas, wide, 'copy', 1)
+      copy(wide.canvas, mid, 'lighter', 0.9)
+    }
     copy(mid.canvas, fresh, dark ? 'lighter' : 'source-over', 0.8)
     ctx.save()
     ctx.setTransform(1, 0, 0, 1, 0, 0)

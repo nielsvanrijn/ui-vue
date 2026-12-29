@@ -1,10 +1,12 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { addTicker } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 import { light, LIQUIDS, liquidFrom, plain, resolve, type LiquidName, type Metal } from './liquids'
 import { clamp, lerp, smooth, TAU } from './math'
 import { joinStudio, LINES, SWELLS, type Kept, type Studio } from './metal'
 import { Pool, type Basin, type Flow } from './pool'
+import { LIQUID_POOL_SUPPORT } from './support'
 
 /**
  * - `calm`: fills in about a second, then its reflections drift slowly
@@ -41,9 +43,12 @@ const PRESETS: Record<LiquidPoolPreset, Flow & { relief: number, drifts: boolean
 /** Room in px around the control for the shadow */
 const PAD = 9
 const BLEND = 0.45
-/** Pictures per second at rest: the reflections only creep, and on a small control by less */
-const REST = 30
-const REST_SMALL = 20
+/**
+ * The full and the lighter version: most canvas px per layout px, least ms between two pictures, and pictures per
+ * second at rest, where the reflections only creep, and on a small control by less
+ */
+const FULL = { density: 2, gap: 5, rest: 30, small: 20 }
+const LIGHT = { density: 1.4, gap: 12, rest: 20, small: 15 }
 
 interface Look extends Metal { ink: 'dark' | 'light' }
 interface Parts {
@@ -126,6 +131,8 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
   let waiting = false
   /** A level was asked for while the pool still spreads or drains */
   let later = false
+  let version = FULL
+  let unwatch: (() => void) | undefined
   /** The control's place in the root */
   let left = 0
   let top = 0
@@ -157,9 +164,24 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
     studio?.drop(sheet)
     sheet = undefined
     const { seed, level } = toValue(options)
-    pool = new Pool(basin, seed ?? Math.random() * 2 ** 31)
+    pool = new Pool(basin, seed ?? Math.random() * 2 ** 31, version === LIGHT)
     pool.set(share(), level !== undefined)
     stale = moved = true
+  }
+
+  /** Another grid and sharpness for a slow device, but never while something moves */
+  function relevel() {
+    if (busy()) return
+    const now = levelOf(LIQUID_POOL_SUPPORT) === 'lighter' ? LIGHT : FULL
+    if (now === version) return
+    version = now
+    if (!pool) return
+    const old = pool
+    pool = new Pool(old.basin, toValue(options).seed ?? Math.random() * 2 ** 31, version === LIGHT)
+    pool.take(old)
+    studio?.drop(sheet)
+    sheet = undefined
+    stale = true
   }
 
   /** Where text and icons lie on the liquid, so the metal can be calm there */
@@ -223,6 +245,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
     const cv = canvas.value
     const over = copy.value
     const host = root.value
+    relevel()
     if (!cv || !over || !host || !pool || !look) return
     if (!pool.have && !pool.moving) return hide()
     if (moved) read()
@@ -258,7 +281,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
     const y = Math.floor(t) - PAD
     const w = Math.max(1, Math.ceil(r - l))
     const h = Math.max(1, Math.ceil(b - t))
-    const density = densityOf(zoom, 2)
+    const density = densityOf(zoom, version.density)
     const cw = Math.round(w * density)
     const ch = Math.round(h * density)
     if (cv.width !== cw) cv.width = cw
@@ -284,7 +307,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
 
   function frame(now: number) {
     raf = 0
-    if (now - last < 5) return next()
+    if (now - last < version.gap) return next()
     const dt = clamp((now - last) / 1000, 0, busy() ? 0.034 : 0.1)
     last = now
     pace += (drift() - pace) * (1 - Math.exp(-dt * 4))
@@ -306,14 +329,19 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
   function next() {
     const goes = seen && !!pool
     const drifts = goes && preset().drifts && power() > 0 && (drift() > 0 || pace > 0) && !toValue(options).disabled && !still() && !!(studio?.ok || studio?.lost) && pool!.have > 0
-    const small = goes && pool!.basin.h <= 100 && Math.max(drift(), pace) <= 1.5
-    const fps = !goes || busy() || !drifts ? 0 : small ? REST_SMALL : REST
+    const slow = Math.max(drift(), pace) <= 1.5
+    const small = goes && pool!.basin.h <= 100 && slow
+    const fps = !goes || busy() || !drifts ? 0 : small ? version.small : slow ? version.rest : FULL.rest
     if (fps !== rate) {
       resting?.()
       resting = fps ? addTicker((_, now) => raf || frame(now), fps) : undefined
       rate = fps
     }
-    if (goes && busy() && !raf) raf = requestAnimationFrame(frame)
+    if (goes && busy()) {
+      unwatch ??= watchPace()
+      if (!raf) raf = requestAnimationFrame(frame)
+    }
+    else unwatch = void unwatch?.()
   }
 
   /** Draws now, and goes on for as long as something moves */
@@ -321,6 +349,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
     const host = root.value
     const el = target()
     if (!host || !el || !seen) return
+    relevel()
     measure(host, el)
     if (!raf) last = performance.now()
     draw()
@@ -364,6 +393,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
       stale = true
       return arrive()
     }
+    relevel()
     measure(host, el)
     if (!pool) return
     const { w, h } = pool.basin
@@ -386,6 +416,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
   /** Pushes the surface in, where there is liquid */
   function poke(origin?: LiquidPoolOrigin, force = 1) {
     if (!pool || !seen || !pool.have || toValue(options).disabled) return
+    relevel()
     const at = origin ? local(origin) : { x: pool.basin.w / 2, y: pool.basin.h / 2 }
     if (!pool.covers(at.x, at.y)) return
     active.value ||= force >= 1
@@ -408,6 +439,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
     resting?.()
     resting = undefined
     rate = 0
+    unwatch = void unwatch?.()
     studio?.forget(kept)
     if (pool?.moving) pool.set(share(), toValue(options).level !== undefined)
     arrive()

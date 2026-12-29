@@ -42,8 +42,8 @@ export interface Exposure {
   still: boolean
 }
 
-/** Prepares the gradients and dust of one shot; the result draws it at a moment in time */
-export function develop(ctx: CanvasRenderingContext2D, g: Glass, path: Path, { dark, halo, core, speck }: Tones, seed: number) {
+/** Prepares the gradients and dust of one shot, `sparse` for a slow device; the result draws it at a moment in time */
+export function develop(ctx: CanvasRenderingContext2D, g: Glass, path: Path, { dark, halo, core, speck }: Tones, seed: number, sparse = false) {
   const next = random(seed)
   const flash = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
   for (const [stop, alpha] of FLASH) flash.addColorStop(stop, halo(alpha))
@@ -63,9 +63,9 @@ export function develop(ctx: CanvasRenderingContext2D, g: Glass, path: Path, { d
   // Small elements get smaller flashes, so they aren't swallowed whole
   const scale = Math.min(1, 0.62 + Math.min(g.w, g.h) / 260)
 
-  const speckAt = (x: number, y: number, bright: number): Speck => ({ x, y, bright, size: 0.22 + 0.52 * bright, phase: next() * TAU })
+  const speckAt = (x: number, y: number, bright: number): Speck => ({ x, y, bright, size: (0.22 + 0.52 * bright) * (sparse ? 1.35 : 1), phase: next() * TAU })
   const dust = path.rays.filter(ray => !ray.ghost && ray.power > 0.2).map((ray) => {
-    const count = Math.min(ray.inside ? 210 : 45, Math.floor(ray.length * (ray.inside ? 1.24 : 0.13)))
+    const count = Math.min(ray.inside ? 210 : 45, Math.floor(ray.length * (ray.inside ? 1.24 : 0.13))) * (sparse ? 0.5 : 1)
     const room = ray.inside ? Math.min(25, g.h * 0.3) : 24
     return {
       ray,
@@ -74,7 +74,7 @@ export function develop(ctx: CanvasRenderingContext2D, g: Glass, path: Path, { d
   })
   const strike = path.contacts.find(c => c.strike)
   const sparks = strike
-    ? Array.from({ length: 90 }, () => {
+    ? Array.from({ length: sparse ? 45 : 90 }, () => {
         const a = next() * TAU
         const far = 2 + 30 * scale * next() ** 1.7
         return speckAt(strike.x + Math.cos(a) * far, strike.y + Math.sin(a) * far, next() ** 2)

@@ -40,9 +40,20 @@ Each engine draws on its own canvas, stacked in the same box; an idle canvas is 
 
 Events `start` / `end` (not for the breeze); exposed `trigger(origin?, { preset, color, intensity, target, hold })`, with `origin` in client coordinates (default: the last press within 800 ms), and `release()`.
 
+## Lighter version
+
+On a slow device (`ui/device.ts`, `?speed=low` on the site) the same flowers are drawn with less, chosen while nothing grows, so a bloom never changes on the way:
+
+- a canvas density of at most 1.5 instead of 2, and at most 60 pictures a second;
+- everything in focus: no blurred layers for petals far away or close by, and no glow on dark;
+- roses of 12 petals, a little wider, with fewer leaves and longer stem pieces; blossom clusters stand further apart and have five stamens a flower;
+- no petals on the finest grid.
+
+Without WebGL 2 only a soft halo round the element is left, for a bloom and a scatter; `settle` and the breeze then show nothing. The element itself always works.
+
 ## Notes
 
 - `stage.ts` holds the canvas, loop and waiting; `render.ts` the shared WebGL2 painter and shaders; `air.ts` the wind and the flight; `engine-blossom.ts` and `engine-rose.ts` what grows, with the petal shader of each.
-- All instances share one WebGL2 context and copy their part onto their own 2D canvas; without WebGL2 only a soft halo is left. A held bloom that stands still needs no loop.
+- All instances share one WebGL2 context and copy their part onto their own 2D canvas; without WebGL2 only a soft halo is left. A held bloom that stands still needs no loop; it is drawn once more when the page comes back into view, as a phone may have dropped the picture.
 - Petals well in front of or behind the focus are drawn small and spread through a round lens blur (`../lens.ts`, shared with confetti), only where one touches the layer. Small petals take a coarser grid.
 - With `prefers-reduced-motion: reduce` a still bloom, or petals already lying down, fades in and out, and the breeze is off.

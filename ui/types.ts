@@ -1,3 +1,5 @@
+import type { Support } from './device'
+
 export interface ComponentMeta {
   name: string
   description: string
@@ -11,6 +13,8 @@ export interface ComponentMeta {
   hidden?: boolean
   /** Docs preview stage from sm up, as set per item on the original */
   stage?: StageMeta
+  /** What it needs of a browser and device, for the notice under the preview */
+  support?: Support
 }
 
 export interface StageMeta {

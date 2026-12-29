@@ -34,20 +34,20 @@ export function createRain(): Engine {
       const { rnd, box } = b
       const { count, over, lands, size, life } = SHOWERS[b.preset]
       const wide = view.r - view.l
-      const n = Math.max(1, Math.round(count * b.power * clamp(wide / 1000, 0.4, 1.4)))
+      const n = Math.max(1, Math.round(count * b.power * clamp(wide / 1000, 0.4, 1.4) * (b.lite ? 0.65 : 1)))
       const landing = Math.round(Math.min(lands * b.power, box.w / 16))
       // Only the sideways part of the direction counts: rain always falls
       const drift = b.angle === undefined ? 0 : Math.cos(b.angle) * 60
       for (let i = 0; i < n + landing; i++) {
         const lander = i >= n
         const roll = rnd()
-        const z = lander ? between(rnd, 0, 26) : roll < 0.56 ? between(rnd, -300, -60) : roll < 0.9 ? between(rnd, -60, 50) : between(rnd, 80, 165)
+        const z = lander ? between(rnd, 0, 26) : roll < 0.56 ? between(rnd, -300, -60) : roll < 0.9 ? between(rnd, -60, 50) : b.lite ? between(rnd, 50, 80) : between(rnd, 80, 165)
         const k = 1 / (1 - z / LENS.deep)
         const aim = lander ? ((i - n + between(rnd, 0.15, 0.85)) / landing - 0.5) * (box.w - 36) : undefined
         // Spread evenly as seen, wherever it hangs in depth, and entering just above the view
         const seen = lander ? box.x + aim! + between(rnd, -50, 50) - drift : view.l + between(rnd, -0.04, 1.04) * wide - drift * 2.4
         const y = view.t - between(rnd, 14, 60)
-        const paper = cut(rnd, size)
+        const paper = cut(rnd, b.lite ? size * 1.15 : size)
         // Far away it falls a little faster, or the last sheets would hang there for long
         paper.slow! *= 1 + Math.max(-z, 0) / 600
         const s = sheet(b, b.tints[i % b.tints.length]!, {

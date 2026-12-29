@@ -28,6 +28,7 @@ export function createSheet() {
   let n = 0
   let depths: { scale: number, fades: Float32Array, skins: Float32Array } | undefined
   let dark = true
+  let coarse = false
 
   function open(width: number, height: number, density: number) {
     if (width > stride || height > image.height) {
@@ -78,10 +79,11 @@ export function createSheet() {
   function paint() {
     const up = dark ? 1.22 : 1.12
     const down = dark ? 0.62 : 0.8
-    const fine = scale > 1.4 ? 2 : 1
+    const fine = (scale > 1.4 ? 2 : 1) + (coarse ? 1 : 0)
     const trail = 0.011 * scale
-    const right = w - 3
-    const bottom = h - 3
+    const wide = coarse ? 3 : 2
+    const right = w - 1 - wide
+    const bottom = h - 1 - wide
     for (let k = 0, end = n * VALUES; k < end; k += VALUES) {
       let dx = dots[k + 2]! * trail
       let dy = dots[k + 3]! * trail
@@ -115,7 +117,7 @@ export function createSheet() {
         if (ix < 0 || iy < 0 || ix >= right || iy >= bottom) continue
         const band = iy >> BAND
         if (ix < from[band]!) from[band] = ix
-        if (ix + 2 > to[band]!) to[band] = ix + 2
+        if (ix + wide > to[band]!) to[band] = ix + wide
         let at = iy * stride + ix
         if (side === 2) {
           if ((px[at]! >>> 24) <= a) px[at] = hi
@@ -136,6 +138,10 @@ export function createSheet() {
   }
 
   return {
+    /** Grains a pixel wider, for when there are fewer of them */
+    set coarse(on: boolean) {
+      coarse = on
+    },
     get px() {
       return px
     },

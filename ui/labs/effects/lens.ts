@@ -174,13 +174,13 @@ void main() { color = texture(uSoft, vAt); }`
 
 const TAPS = 28
 /** Evenly spread over a disc, written out because an array of constants is slow to index on some phones */
-const DISC = Array.from({ length: TAPS }, (_, i) => {
-  const r = Math.sqrt((i + 0.5) / TAPS)
+const disc = (taps: number) => Array.from({ length: taps }, (_, i) => {
+  const r = Math.sqrt((i + 0.5) / taps)
   const a = i * 2.399963
   return `tap(vec2(${(Math.cos(a) * r).toFixed(6)}, ${(Math.sin(a) * r).toFixed(6)}))`
 }).join('\n    + ')
 
-const BLUR_FRAGMENT = `#version 300 es
+const blurWith = (taps: number) => `#version 300 es
 precision highp float;
 uniform sampler2D uLoose;
 uniform vec2 uTexel;
@@ -189,7 +189,7 @@ uniform float uRadius;
 out vec4 color;
 vec4 tap(vec2 d) { return texture(uLoose, clamp(gl_FragCoord.xy + d * uRadius, uRim.xy, uRim.zw) * uTexel); }
 void main() {
-  color = (${DISC}) / ${TAPS}.;
+  color = (${disc(taps)}) / ${taps}.;
 }`
 
 /**
@@ -200,16 +200,16 @@ export class Lens {
   private readonly quad: WebGLBuffer
   private loose?: Target
 
-  constructor(private readonly gl: WebGL2RenderingContext, private readonly program: (name: string, vertex: string, fragment: string) => Program | undefined) {
+  constructor(private readonly gl: WebGL2RenderingContext, private readonly program: (name: string, vertex: string, fragment: string) => Program | undefined, taps = TAPS) {
     this.quad = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW)
     // Compiled up front, so the first piece out of focus doesn't hold up a frame
-    this.blur()
+    this.blur(taps)
     this.plain()
   }
 
-  private blur = () => this.program('blur', LAY_VERTEX, BLUR_FRAGMENT)
+  private blur = (taps: number) => this.program(`blur-${taps}`, LAY_VERTEX, blurWith(taps))
   private plain = () => this.program('lay', LAY_VERTEX, LAY_FRAGMENT)
 
   private room(old: Target | undefined, p: Pane, s: Sight): Target {
@@ -247,12 +247,12 @@ export class Lens {
   }
 
   /** Draws a layer through `paint` and blurs it by `radius` css px, at `scale` px per css px */
-  prepare(soft: Soft, w: number, h: number, scale: number, radius: number, paint: (p: Pane) => void) {
+  prepare(soft: Soft, w: number, h: number, scale: number, radius: number, paint: (p: Pane) => void, taps = TAPS) {
     const { gl } = this
     if (!soft.gather(gl, this.quad)) return
     const sight = { w, h, pw: Math.ceil(w * scale), ph: Math.ceil(h * scale), scale }
     const pane = paneOf(soft.area, sight)
-    const blur = this.blur()
+    const blur = this.blur(taps)
     if (!pane || !blur) return
     this.loose = this.room(this.loose, pane, sight)
     soft.target = this.room(soft.target, pane, sight)

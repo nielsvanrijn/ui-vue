@@ -33,6 +33,10 @@ An original effect in which the outline is the water surface. It is simulated as
 - `start` / `end`: the effect began / finished drawing.
 - `trigger(origin?, burst?)` (exposed): fire the effect. `origin` is `{ x, y }` in client coordinates; without it the effect starts under the last press if there was one in the past 800 ms. `burst` is `{ preset?, color?, target?, intensity?, radius? }`; `color`, `intensity` and `radius` apply to that burst only; `target` draws around another element under the same canvas.
 
+## Lighter version
+
+On a slow device (`ui/device.ts`, or `?speed=low` on the site): a lower canvas density, at most 60 pictures a second, fewer points along the outline, two soft strokes under a line of light instead of four and one core per drop instead of two. The waves, drops and presets are the same. The level is read when the canvas opens. `WATER_SUPPORT` in `support.ts` is for the `meta.ts` of whatever uses the effect.
+
 ## Notes
 
 - A splash always starts from the top edge above the press, so the text inside stays readable.

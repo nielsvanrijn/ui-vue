@@ -28,3 +28,7 @@ Events: `connect`, `disconnect`, `error(reason)`. Slots: `source`, `service` (th
 `useElectric` around the pair of plugs: `setCharge` with a stray `tick` in the gap while connecting, `burst` + `tick` on contact, `trace` round both logos once the current arrives, `fizzle` on disconnect, and `burst` plus a `jolt` of the card on failure.
 
 The control is a labelled `USwitch`; the status line is a live region.
+
+## Lighter version
+
+On a slow device the sparks are the lighter version and the current builds up at half the rate.

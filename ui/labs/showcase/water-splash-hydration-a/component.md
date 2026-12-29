@@ -33,3 +33,7 @@ A water intake widget that is its own glass. Each drink falls in as a drop, spla
 - The amount is a `meter` with a text value, and each change is announced.
 - With reduced motion there is no falling drop or count-up; the level changes at once.
 - Drops start above the card and splashes need about 80 px round it: an ancestor with `overflow: hidden` clips them.
+
+## Lighter version
+
+On a slow device the splash is the lighter version and the buttons have a plain, less see-through ground instead of a blur of the moving water.

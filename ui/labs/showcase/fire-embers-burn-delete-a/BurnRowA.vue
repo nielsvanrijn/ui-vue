@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { levelOf } from '../../../device'
 import { useOnScreen } from '../../../motion'
 import FireEmbers from '../../effects/fire-embers/FireEmbers.vue'
+import { FIRE_SUPPORT } from '../../effects/fire-embers/support'
 import { burnEdge, type BurnEdge } from './burn'
 
 const props = defineProps<{
@@ -20,7 +22,10 @@ const emit = defineEmits<{
   back: []
 }>()
 
-const SEGMENTS = 9
+/** Stretches of the front that burn, and the least time in ms between two pictures of it */
+const FULL = { segments: 9, every: 0 }
+const LIGHT = { segments: 6, every: 28 }
+const look = shallowRef(FULL)
 const row = useTemplateRef<HTMLElement>('row')
 const front = useTemplateRef<HTMLElement[]>('front')
 const fire = useTemplateRef<InstanceType<typeof FireEmbers>>('fire')
@@ -45,9 +50,13 @@ onBeforeUnmount(() => {
 /** Calls `step` with 0–1 every frame for `seconds` */
 function run(seconds: number, step: (t: number) => void, done: () => void) {
   const start = performance.now()
+  let last = 0
   const tick = (now: number) => {
     const t = Math.min(1, Math.max(0, now - start) / (seconds * 1000))
-    step(t)
+    if (t === 1 || now - last >= look.value.every) {
+      last = now
+      step(t)
+    }
     if (t < 1) raf = requestAnimationFrame(tick)
     else done()
   }
@@ -56,8 +65,9 @@ function run(seconds: number, step: (t: number) => void, done: () => void) {
 
 function placeFront(e: BurnEdge, w: number, h: number) {
   front.value?.forEach((el, i) => {
-    const y = ((i + 0.5) / SEGMENTS) * h
-    el.style.transform = `translate(${Math.max(2, Math.min(w - 4, e.at(y))).toFixed(1)}px, ${(y - h / SEGMENTS / 2).toFixed(1)}px)`
+    const { segments } = look.value
+    const y = ((i + 0.5) / segments) * h
+    el.style.transform = `translate(${Math.max(2, Math.min(w - 4, e.at(y))).toFixed(1)}px, ${(y - h / segments / 2).toFixed(1)}px)`
   })
 }
 
@@ -72,6 +82,7 @@ function burn() {
   if (!el || state.value === 'burning' || state.value === 'closing') return
   cancelAnimationFrame(raf)
   const { offsetWidth: w, offsetHeight: h } = el
+  look.value = levelOf(FIRE_SUPPORT) === 'full' ? FULL : LIGHT
   state.value = 'burning'
   height.value = h
   glow.value = 1
@@ -117,6 +128,7 @@ onMounted(() => {
   if (!props.restored || !el) return
   const { offsetWidth: w, offsetHeight: h } = el
   if (still()) return settle()
+  look.value = levelOf(FIRE_SUPPORT) === 'full' ? FULL : LIGHT
   edge.value = burnEdge(w, h, 1, seed)
   requestAnimationFrame(() => {
     if (state.value !== 'opening') return
@@ -144,7 +156,7 @@ defineExpose({ burn })
             <path :d="edge.line" stroke="#ffe3a3" stroke-width="2" />
           </svg>
         </div>
-        <span v-for="n in SEGMENTS" :key="n" ref="front" class="pointer-events-none absolute top-0 left-0 w-0.5" :style="{ height: `${130 / SEGMENTS}%` }" aria-hidden="true" />
+        <span v-for="n in look.segments" :key="n" ref="front" class="pointer-events-none absolute top-0 left-0 w-0.5" :style="{ height: `${130 / look.segments}%` }" aria-hidden="true" />
       </div>
     </FireEmbers>
   </li>

@@ -37,7 +37,7 @@ const SPARK_IN = ['spot', 'kind']
 
 let view: View | undefined
 function shared() {
-  if (!view || (!view.ok && !view.users)) view = new View()
+  if (!view || view.lost || (!view.ok && !view.users)) view = new View()
   return view
 }
 
@@ -53,12 +53,16 @@ function createGlacier(): Engine {
     b.loose = undefined
   }
 
+  function join() {
+    own?.leave()
+    own = shared()
+    own.users++
+    return own
+  }
+
   function grow(ice: Ice) {
-    if (!own) {
-      own = shared()
-      own.users++
-    }
-    if (!own.ok) return
+    if (!own || own.lost) join()
+    if (!own?.ok) return
     const { w, r, k } = ice
     const room = w - r * 1.1
     const n = Math.round(clamp(room / (13 * k), 3, MAX_ICICLES))
@@ -70,8 +74,9 @@ function createGlacier(): Engine {
       const len = (6 + 34 * tall ** 1.5 * rand(0.55, 1) + rand(0, 6)) * k * (0.5 + 0.5 * Math.min(1.5, ice.power))
       return { x: (at - 0.5) * room, len, wide: (2.1 + 0.095 * len / k + rand(0, 0.9)) * k, delay: Math.random(), next: rand(0, 0.5), swell: 0 }
     })
+    const old = blocks.get(ice)
     blocks.set(ice, {
-      shards: [], ...blocks.get(ice), view: own, icicles, drops: [], look: '', kept: false, wet: false,
+      shards: [], ...(old?.view === own ? old : undefined), view: own, icicles, drops: [], look: '', kept: false, wet: false,
       sites: new Float32Array(MAX_SITES * 4), icicleData: new Float32Array(MAX_ICICLES * 4), dropData: new Float32Array(MAX_DROPS * 4),
     })
   }
@@ -283,6 +288,11 @@ function createGlacier(): Engine {
       let busy = false
       for (const ice of ices) {
         const b = blocks.get(ice)
+        // A lost context never comes back: the ice moves to a new one, without the pieces that were flying
+        if (b?.view.lost) {
+          const next = own && !own.lost ? own : join()
+          if (next.ok) Object.assign(b, { view: next, look: '', kept: false, layers: undefined, fields: undefined, loose: undefined })
+        }
         if (!b || !b.view.ok) {
           plainIce(f, ice)
           continue

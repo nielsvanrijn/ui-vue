@@ -77,6 +77,7 @@ useHead({ title: () => entry.value?.name })
         <DemoStage v-else :block="entry.category === 'Blocks'" v-bind="stage">
           <component :is="demo" v-if="demo" />
         </DemoStage>
+        <SupportNotice :support="entry.support" />
       </template>
 
       <template #code>

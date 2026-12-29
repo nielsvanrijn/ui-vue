@@ -43,3 +43,7 @@ Each engine draws on its own canvas, stacked in the same box; an idle canvas is 
 - With `prefers-reduced-motion: reduce` there are no rockets or stars, just a soft glow that fades in and out where each shell would burst (or at the origin for a pop).
 - The canvases extend `spread` px past the wrapper: an ancestor with `overflow: hidden` will clip them, so leave room above the element. Shells stay between its sides and stars fade out just before its edge.
 - `useFireworks(canvas, target, options)` is the `peony` engine, for drawing on a canvas of your own; it returns `trigger`, `stop` and `active`. `useChrysanthemumFireworks`, `useWillowFireworks` and `useColourWaveFireworks` take the same arguments and return the same.
+
+## Lighter version
+
+On a slow device (see `ui/device.ts`) every engine draws on a canvas of at most 1.5 px per CSS px, at most 60 times a second, with about three quarters of the stars, each a bit larger, and less glitter. The threads of `willow` have fewer pieces, `colour-wave` has half the smoke, and both spread their light with one soft layer instead of two; `chrysanthemum` leaves out the halo round its larger stars. A show that has begun finishes as it started. It draws in 2D, so it needs no WebGL.

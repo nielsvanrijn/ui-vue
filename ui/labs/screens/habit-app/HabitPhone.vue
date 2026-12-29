@@ -8,7 +8,9 @@ const TABS: { id: Tab, label: string, icon: string }[] = [
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import { useLevel } from '../../../device'
 import IPhoneMockup from '../../../untitledui/foundations/iphone-mockup/IPhoneMockup.vue'
+import { FIRE_SUPPORT } from '../../effects/fire-embers/support'
 import HabitToday from './HabitToday.vue'
 import HabitStreaks from './HabitStreaks.vue'
 import HabitAddSheet from './HabitAddSheet.vue'
@@ -26,6 +28,7 @@ const props = withDefaults(defineProps<{
   zoom: 1,
 })
 
+const level = useLevel(() => FIRE_SUPPORT)
 const main = useTemplateRef<HTMLElement>('main')
 const addButton = useTemplateRef<HTMLButtonElement>('addButton')
 
@@ -70,7 +73,7 @@ async function closeSheet() {
             <HabitStreaks v-else :day="day" @logged="logged" />
           </main>
 
-          <nav class="hbp-bar absolute inset-x-0 bottom-0 z-20 grid h-21 grid-cols-3 px-6 pt-2" aria-label="App">
+          <nav class="hbp-bar absolute inset-x-0 bottom-0 z-20 grid h-21 grid-cols-3 px-6 pt-2" :class="level !== 'full' && 'hbp-plain'" aria-label="App">
             <button
               v-for="(t, i) in TABS"
               :key="t.id"
@@ -125,5 +128,10 @@ async function closeSheet() {
   background: color-mix(in oklab, var(--hab-app) 82%, transparent);
   box-shadow: 0 -1px 0 var(--hab-line);
   backdrop-filter: blur(18px);
+}
+
+.hbp-plain {
+  background: color-mix(in oklab, var(--hab-app) 96%, transparent);
+  backdrop-filter: none;
 }
 </style>

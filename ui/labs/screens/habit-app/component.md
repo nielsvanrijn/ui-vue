@@ -29,3 +29,4 @@ The other habits on Today are plain check rows. An effect plays only on the phon
 - Below 760 px only the left phone is shown. The phones scale to the height they get.
 - The clock in the mockup's status bar is fixed at 9:41.
 - With reduced motion the effects are brief glows and still blossoms, and drops land at once.
+- On a slow device the tab bar is nearly opaque instead of blurred, and the effects show their lighter versions.

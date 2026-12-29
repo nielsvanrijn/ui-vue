@@ -1,7 +1,9 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { shade } from '../shades'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
+import { SAND_SUPPORT } from './support'
 
 export interface SandOptions {
   /** Any CSS colour; without one an element crumbles in its own colours and loose sand is #d6b47a */
@@ -75,6 +77,8 @@ export interface Frame {
   w: number
   h: number
   dpr: number
+  /** Coarser sand and air, for slow devices */
+  light: boolean
   /** Part of the canvas that no scroll container or window edge cuts off */
   view: { l: number, t: number, r: number, b: number }
 }
@@ -86,7 +90,7 @@ export interface Pour {
   fall: number
 }
 
-export interface Act { x: number, y: number, power: number }
+export interface Act { x: number, y: number, power: number, light: boolean }
 
 export interface Engine {
   dissolve: (body: Body, act: Act) => void
@@ -105,6 +109,9 @@ export const FALL = 74
 /** Longest step in seconds the sand stays steady at, and how many a slow frame may take */
 const STEP = 0.034
 const STEPS = 3
+/** Shortest time in ms between two pictures of the lighter version, and that while sand only trickles */
+const LIGHT_GAP = 12
+const CALM_GAP = 28
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
 export const clamp01 = (x: number) => x < 0 ? 0 : x > 1 ? 1 : x
@@ -401,6 +408,10 @@ export function useSandStage(
   let time = 0
   let zoom = 1
   let seen = true
+  let light = false
+  let paced: (() => void) | undefined
+  /** Until when a puff may still be in the air */
+  let puffed = 0
   let sight: (() => void) | undefined
   const clips = createClips()
   let themes: MutationObserver | undefined
@@ -440,15 +451,30 @@ export function useSandStage(
     return { l, t, r, b }
   }
 
+  /** Nothing but a trickle, or nothing at all */
+  const calm = () => performance.now() > puffed && [...bodies.values()].every(b => b.state === 'solid' || b.state === 'gone')
+
+  /** Grains and pixels change size with the level, so it only changes while no element is on its way */
+  function pick() {
+    if (calm()) light = levelOf(SAND_SUPPORT) === 'lighter'
+  }
+
+  function unpace() {
+    paced?.()
+    paced = undefined
+  }
+
   function tick(now: number) {
     raf = 0
     const cv = canvas.value
     if (!cv) return stop()
+    if (light && now - last < (calm() ? CALM_GAP : LIGHT_GAP)) return void (raf = requestAnimationFrame(tick))
+    if (pour) pick()
     const passed = Math.min(STEP * STEPS, Math.max(0.001, (now - last) / 1000))
     last = now
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    const dpr = densityOf(zoom, 2)
+    const dpr = densityOf(zoom, light ? 1.25 : 2)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     // Nothing to draw on while a parent is hidden
@@ -469,7 +495,7 @@ export function useSandStage(
           pour.level += (pour.goal - pour.level) * (1 - Math.exp(-dt * 5))
           if (Math.abs(pour.goal - pour.level) < 0.004) pour.level = pour.goal
         }
-        alive = engine.draw({ canvas: cv, dt, time, blind: i < steps, w: host.width, h: host.height, dpr, view }, pour)
+        alive = engine.draw({ canvas: cv, dt, time, blind: i < steps, w: host.width, h: host.height, dpr, light, view }, pour)
       }
     }
     catch {
@@ -496,6 +522,7 @@ export function useSandStage(
     }
     if (canvas.value) sight ??= watchOnScreen(canvas.value, look)
     if (!seen) return leave()
+    paced ??= watchPace()
     if (!raf) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
@@ -515,6 +542,7 @@ export function useSandStage(
       pour = undefined
       return rest()
     }
+    unpace()
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -522,6 +550,7 @@ export function useSandStage(
 
   /** Lets go of the canvas and the loop; elements that dissolved stay hidden */
   function rest() {
+    unpace()
     if (raf) cancelAnimationFrame(raf)
     raf = 0
     sight?.()
@@ -602,12 +631,14 @@ export function useSandStage(
     }
     const b = bodyFor(cv, el, burst.color ?? opts.color)
     if (plain()) return calmly(b, preset)
+    pick()
     const host = rectOf(cv, zoom)
     const from = origin && pointOf(origin, zoom)
     const act = {
       x: from ? Math.max(0, Math.min(b.w, from.x - host.left - b.x)) : b.w / 2,
       y: from ? Math.max(0, Math.min(b.h, from.y - host.top - b.y)) : b.h / 2,
       power: 0.4 + power * 0.6,
+      light,
     }
     try {
       engine[preset](b, act)
@@ -616,7 +647,8 @@ export function useSandStage(
       // The element can't be read into grains, e.g. because of a picture from another site
       return calmly(b, preset)
     }
-    if (preset !== 'gust') b.state = preset === 'dissolve' ? 'leaving' : 'returning'
+    if (preset === 'gust') puffed = performance.now() + 1600
+    else b.state = preset === 'dissolve' ? 'leaving' : 'returning'
     run()
   }
 
@@ -644,6 +676,7 @@ export function useSandStage(
       return
     }
     const body = bodyFor(cv, el, color)
+    pick()
     const next = { body, css: color, goal: clamp01(level), fall: Math.max(0, opts.fall ?? FALL) }
     if (pour) Object.assign(pour, next)
     else pour = { ...next, level: 0 }

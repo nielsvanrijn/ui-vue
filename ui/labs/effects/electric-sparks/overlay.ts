@@ -1,7 +1,8 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
-import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { pointOf, rectOf, scaleOf } from '../space'
+import { createPace } from './pace'
 import type { SparksBurst, SparksOptions, SparksOrigin, SparksPreset } from './useSparks'
 
 export interface Rgb { r: number, g: number, b: number }
@@ -55,8 +56,8 @@ export interface Held {
 
 export interface Scene {
   spawn: (shot: Shot) => void
-  /** Draws one frame and says whether anything is still alive */
-  frame: (ctx: CanvasRenderingContext2D, dt: number, charge: Held | undefined, line: Held | undefined) => boolean
+  /** Draws one frame, at less cost when `lighter`, and says whether anything is still alive */
+  frame: (ctx: CanvasRenderingContext2D, dt: number, charge: Held | undefined, line: Held | undefined, lighter: boolean) => boolean
   clear: () => void
 }
 
@@ -235,6 +236,7 @@ export function useOverlay(
   scene: Scene,
 ) {
   const active = ref(false)
+  const pace = createPace()
   const fade = createClipFade()
   let calm: Calm[] = []
   let shakes: { el: HTMLElement, amp: number, at: number }[] = []
@@ -252,7 +254,7 @@ export function useOverlay(
   function sizeCanvas(cv: HTMLCanvasElement) {
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    dpr = densityOf(zoom)
+    dpr = pace.density(cv, zoom)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -319,12 +321,13 @@ export function useOverlay(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (pace.skips(now - last)) return void (raf = requestAnimationFrame(tick))
     // Out of sight the sparks are gone at once, and what is held waits
     if (!seen) {
       calm = []
       scene.clear()
       if (!charge && !line) stop()
-      return
+      return pace.rest()
     }
     const dt = Math.max(0.001, Math.min(0.05, (now - last) / 1000 || 0.016))
     last = now
@@ -333,7 +336,7 @@ export function useOverlay(
     ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr)
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
-    const alive = scene.frame(ctx, dt, charge?.reduced ? undefined : charge, line)
+    const alive = scene.frame(ctx, dt, charge?.reduced ? undefined : charge, line, pace.light)
     drawCalm(ctx, dt)
     fade.apply(ctx)
     if (!charge && !line && !alive && !calm.length) return stop()
@@ -341,6 +344,7 @@ export function useOverlay(
     const moving = alive || calm.length || (charge && !charge.reduced) || (line && !line.reduced && line.level < 1)
     quiet = moving ? 0 : quiet + dt
     if (quiet < SETTLE) raf = requestAnimationFrame(tick)
+    else pace.rest()
   }
 
   function run() {
@@ -352,6 +356,7 @@ export function useOverlay(
         if (on) run()
       })
     }
+    pace.start()
     if (raf) return
     last = performance.now()
     raf = requestAnimationFrame(tick)
@@ -360,6 +365,7 @@ export function useOverlay(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    pace.rest()
     sight?.()
     sight = undefined
     seen = true

@@ -18,7 +18,9 @@ const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
+import { useLevel } from '../../../device'
 import Lasers from '../../effects/lasers/Lasers.vue'
+import { LASERS_SUPPORT } from '../../effects/lasers/support'
 
 const props = withDefaults(defineProps<{
   /** Lines printed on the card */
@@ -55,6 +57,7 @@ const emit = defineEmits<{ engrave: [text: string] }>()
 
 const id = useId()
 const lasers = useTemplateRef<InstanceType<typeof Lasers>>('lasers')
+const level = useLevel(() => LASERS_SUPPORT)
 const line = useTemplateRef<HTMLElement>('line')
 /** Characters that are in the glass, of the text they were cut from */
 const cut = ref(0)
@@ -125,7 +128,7 @@ defineExpose({ engrave })
 <template>
   <div class="w-full max-w-100" :style="{ '--lcb-light': color }">
     <Lasers ref="lasers" :trigger-on="0" :color="color" :hold="busy" class="flex! w-full">
-      <div class="lcb-card flex w-full flex-col justify-between rounded-[20px] p-5 sm:p-6">
+      <div class="lcb-card flex w-full flex-col justify-between rounded-[20px] p-5 sm:p-6" :class="level !== 'full' && 'lcb-plain'">
         <div class="flex items-start justify-between">
           <UIcon :name="icon" class="size-7 text-highlighted" />
           <span class="text-right">
@@ -189,6 +192,9 @@ defineExpose({ engrave })
     inset 0 0 0 1px rgb(255 255 255 / 0.12),
     inset 0 1px 0 0 rgb(255 255 255 / 0.22),
     0 24px 48px -20px rgb(0 0 0 / 0.7);
+}
+.lcb-plain {
+  backdrop-filter: none;
 }
 .lcb-line {
   min-height: 1.3em;

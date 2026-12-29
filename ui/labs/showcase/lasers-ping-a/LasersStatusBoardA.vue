@@ -16,8 +16,10 @@ const LIGHT: Record<PingStatus, string> = { ok: '#2ee66b', slow: '#ffae1f', down
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
+import { useLevel } from '../../../device'
 import { useTicker } from '../../../motion'
 import Lasers from '../../effects/lasers/Lasers.vue'
+import { LASERS_SUPPORT } from '../../effects/lasers/support'
 import type { LasersOrigin } from '../../effects/lasers/useLasers'
 
 const props = withDefaults(defineProps<{
@@ -54,6 +56,7 @@ const lasers = useTemplateRef<InstanceType<typeof Lasers>>('lasers')
 const root = useTemplateRef<HTMLElement>('root')
 const all = useTemplateRef<HTMLElement>('all')
 const tiles = new Map<string, HTMLElement>()
+const level = useLevel(() => LASERS_SUPPORT)
 let gone = false
 const waits = new Set<ReturnType<typeof setTimeout>>()
 
@@ -152,7 +155,7 @@ defineExpose({ pingAll })
 
     <!-- A constant trigger-on: the tiles fire the light themselves, once the answer is in -->
     <Lasers ref="lasers" :trigger-on="0" class="flex! w-full">
-      <ul class="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <ul class="grid w-full grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" :class="level !== 'full' && 'lpa-plain'">
         <li v-for="{ service, answers, last, status, pending, shown } in rows" :key="service.id" class="flex">
           <button
             :ref="el => setTile(service.id, el)"
@@ -207,6 +210,10 @@ defineExpose({ pingAll })
     0 1px 2px rgb(20 30 60 / 0.05),
     0 16px 32px -20px rgb(20 30 60 / 0.28);
   transition: background-color 0.2s;
+}
+/* The light flying over them has every blurred tile worked out again, frame by frame */
+.lpa-plain .lpa-tile {
+  backdrop-filter: none;
 }
 .lpa-tile:hover {
   background-color: rgb(255 255 255 / 0.4);

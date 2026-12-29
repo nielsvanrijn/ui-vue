@@ -1,8 +1,10 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { clipsOf, densityOf, pointOf, rectOf, scaleOf } from '../space'
 import { WARM, tones } from './colour'
 import { develop } from './light'
 import { aim, trace, type Glass, type Point } from './optics'
+import { LASERS_SUPPORT } from './support'
 
 /**
  * - `refract`: a beam comes in, bends through the element as if it were glass and leaves on the other side
@@ -54,6 +56,8 @@ interface Shot {
 /** Room in px around the element for the light, where nothing clips it sooner */
 const ROOM = 640
 const PIXELS = 4_200_000
+/** The same on a slow device, which also gets less dust */
+const PIXELS_LIGHT = 1_100_000
 const LIT = 1.35
 const PULSED = 0.75
 const FADE = 0.38
@@ -79,6 +83,9 @@ export function useLasers(
   let zoom = 1
   let seen = true
   let reduced = false
+  /** Decided when the light goes on, for as long as it is lit */
+  let light = false
+  let unwatch: (() => void) | undefined
   let theme: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
   let sight: IntersectionObserver | undefined
@@ -113,7 +120,7 @@ export function useLasers(
     const h = Math.max(1, Math.round(b - t))
     Object.assign(box, { left: l, top: t, w, h })
     Object.assign(cv.style, { left: `${l - host.left}px`, top: `${t - host.top}px`, width: `${w}px`, height: `${h}px` })
-    const dpr = Math.min(densityOf(zoom), Math.sqrt(PIXELS / (w * h)))
+    const dpr = Math.min(densityOf(zoom, light ? 2 : 3), Math.sqrt((light ? PIXELS_LIGHT : PIXELS) / (w * h)))
     const cw = Math.round(w * dpr)
     const ch = Math.round(h * dpr)
     if (cv.width !== cw) cv.width = cw
@@ -153,7 +160,7 @@ export function useLasers(
     const way = aim(g, at, s.angle === undefined ? undefined : s.angle * turn, (opts.angle ?? -12) * turn)
     const path = trace(g, { x: box.w, y: box.h }, way, s.hit)
     if (s.nudge) s.nudge = way.out
-    s.draw = develop(ctx, g, path, tones(host, s.color ?? opts.color ?? WARM), s.seed)
+    s.draw = develop(ctx, g, path, tones(host, s.color ?? opts.color ?? WARM), s.seed, light)
   }
 
   /** The element gives a little when a pulse lands */
@@ -171,8 +178,10 @@ export function useLasers(
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
     const settled = shots.every(s => s.held && s.age > 1.2) && now - moved > 300
+    if (settled) unwatch = void unwatch?.()
+    else unwatch ??= watchPace()
     // A held beam only glitters, which a third of the frames are enough for
-    if (settled && now - last < 40) return next()
+    if ((settled && now - last < 40) || (light && now - last < 12)) return next()
     const dt = clamp((now - last) / 1000, 0, 0.05)
     last = now
     clock += dt
@@ -202,6 +211,7 @@ export function useLasers(
     }
     // A still picture needs no loop
     if (!(reduced && shots.every(s => s.held && s.age > 0.3))) next()
+    else unwatch = void unwatch?.()
   }
 
   function next() {
@@ -236,6 +246,7 @@ export function useLasers(
       else if (shots.some(s => s.held)) {
         cancelAnimationFrame(raf)
         raf = 0
+        unwatch = void unwatch?.()
       }
       else stop()
     })
@@ -245,6 +256,7 @@ export function useLasers(
   function stop() {
     cancelAnimationFrame(raf)
     raf = 0
+    unwatch = void unwatch?.()
     theme?.disconnect()
     sizes?.disconnect()
     sight?.disconnect()
@@ -286,6 +298,7 @@ export function useLasers(
     if (shots.length > LIMIT) shots.shift()
     if (!active.value) {
       active.value = true
+      light = levelOf(LASERS_SUPPORT) !== 'full'
       watchPage(cv)
     }
     refresh()

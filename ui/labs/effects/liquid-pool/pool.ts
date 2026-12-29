@@ -17,6 +17,9 @@ interface Spring { x: number, y: number, at: number, size: number }
 /** How fast the edge gives way to surface tension, per second */
 const PULL = 130
 const MOST = 9000
+/** Nodes in the lighter version, and how much wider they lie on a small control */
+const MOST_LIGHT = 4000
+const WIDER = 1.4
 
 /** Distance to the edge of the control, negative outside it */
 function inset({ w, h, r }: Basin, x: number, y: number) {
@@ -75,10 +78,11 @@ export class Pool {
   have = 0
   moving = false
 
-  constructor(readonly basin: Basin, seed: number) {
+  /** `light` for a slow device: a coarser grid */
+  constructor(readonly basin: Basin, seed: number, light = false) {
     const { w, h } = basin
     this.rnd = randomFrom(seed)
-    this.cell = Math.max(h < 40 ? 2 : 2.6, Math.sqrt(w * h / MOST))
+    this.cell = Math.max((h < 40 ? 2 : 2.6) * (light ? WIDER : 1), Math.sqrt(w * h / (light ? MOST_LIGHT : MOST)))
     this.soft = this.cell * 1.3
     this.most = this.soft * 6
     const nx = this.nx = Math.ceil(w / this.cell) + 1
@@ -151,6 +155,11 @@ export class Pool {
     }
     this.have = share
     this.write()
+  }
+
+  /** Takes over what another pool at rest holds */
+  take(old: Pool) {
+    this.set(old.goal === 'level' ? old.level : old.have, old.goal === 'level')
   }
 
   /** Wells up at a point and in a few other places, and spreads until the control is full */

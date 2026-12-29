@@ -55,3 +55,7 @@ A spot with a `room` has a gas of its own in that element's box plus the canvas'
 - With `prefers-reduced-motion: reduce` only the outline glows and fades.
 - The canvas extends `spread` px past the wrapper (twice as much above it): an ancestor with `overflow: hidden` will clip it. What it draws fades out just before that edge.
 - `useFireEmbers(canvas, target, options)` is the composable behind it, for drawing on a canvas of your own. Besides `trigger` it returns `setSmoulder(level, { color?, target? })`, the continuous fire behind the `smoulder` prop (0 puts it out), and `setSmoulders(list)`, the same for `spots`.
+
+## Lighter version
+
+On a slow device (see `ui/device.ts`) the same simulation runs on coarser cells with fewer passes of the pressure solver, on a canvas of at most 1.5 px per CSS px. It draws one picture per step: up to 60 a second during a burst, about 30 while the fire only smoulders. Fewer and slightly larger embers fly off, and the outline glows with fewer strokes. A smouldering fire changes over at once and keeps its flames; during a burst the grid and canvas wait until it is over. It draws in 2D, so it needs no WebGL.

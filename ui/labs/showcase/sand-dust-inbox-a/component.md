@@ -27,3 +27,7 @@ A notification panel. A cleared row crumbles to sand from the press and blows of
 Events: `dismiss(items)`, `restore(items)`. Slots: `item({ item })`, `empty`. Exposed: `clear()`, `undo()`.
 
 Focus moves to the next row's close button, and back to the restored row after an undo. With reduced motion rows fade.
+
+## Lighter version
+
+On a slow device the sand is the lighter version and the undo ring runs down in small steps.

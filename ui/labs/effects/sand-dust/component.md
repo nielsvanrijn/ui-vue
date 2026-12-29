@@ -39,6 +39,16 @@ The element is ground into its own pixels, up to 44,000 grains, and a small wind
 - `restored(target)`: an element is whole again. Both come once per target, also out of view and with reduced motion, and at once when there is nothing left to do.
 - `trigger(origin?, { preset, color, intensity, target })` (exposed): `origin` is `{ x, y }` in client coordinates; without it the press of the past 800 ms is used, then the element's centre. `restore` works at any moment, also halfway a `dissolve`, and does nothing on an element that is whole.
 
+## Lighter version
+
+On a slow device (`ui/device.ts`, or `?speed=low` on the site):
+
+- Fewer grains that are a bit larger, from one budget for all elements under the canvas. Each one weighs more, so the haze, the shading and the pile stay as dense.
+- A lower canvas density, at most 60 pictures a second and 30 while sand only trickles.
+- The wind and the edge of what still stands are worked out less often, on a coarser edge, with fewer solver passes.
+
+The level changes only while no element is on its way. `SAND_SUPPORT` in `support.ts` is for the `meta.ts` of whatever uses the effect.
+
 ## Notes
 
 - The element's look comes from `snapshot()` in `stage.ts`: boxes, borders, rings, text per word, inline SVG icons and same-origin images. Gradients, masks and pseudo-elements are left out.

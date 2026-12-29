@@ -58,7 +58,7 @@ uniform float uLayer;
 void main() {
   // Pieces well in front of or behind the focus go to the blurred layers, with a soft hand-over
   float far = smoothstep(-34., -58., vSpot.z), near = smoothstep(46., 78., vSpot.z);
-  float share = uLayer == 0. ? 1. - max(far, near) : uLayer < 0. ? far : near;
+  float share = uLayer > 1. ? 1. : uLayer == 0. ? 1. - max(far, near) : uLayer < 0. ? far : near;
   float alpha = shown(here(), vSpot.z) * vLook.w * share;
   if (alpha < .004) discard;
   int set = int(vLook.x);
@@ -181,6 +181,7 @@ function createBlossom(): Engine {
     multiply(turn, turn, around(part, 0, 0, 1, rand(0, TAU)))
     // Some sit behind the element and look out from under its edge
     const behind = !bud && Math.random() < 0.36
+    const threads = bud ? 0 : bed.lite ? 5 : size > 9 ? 13 : 8
     return {
       bed, at, size, turn, delay, pace,
       out: size * (bud ? rand(0.5, 1) : behind ? rand(0.1, 0.35) : rand(0.3, 0.62)),
@@ -188,7 +189,7 @@ function createBlossom(): Engine {
       petals: Array.from({ length: 5 }, (_, i): Petal => ({
         angle: i / 5 * TAU + rand(-0.1, 0.1), tilt: rand(-0.12, 0.12), curl: rand(-0.1, 0.35), cup: rand(0.25, 0.6), wide: rand(0.56, 0.64), seed: rand(0, TAU), size: rand(0.94, 1.06), leaves: 0, gone: false,
       })),
-      stamens: bud ? [] : Array.from({ length: size > 9 ? 13 : 8 }, (_, i): Stamen => ({ angle: i * 2.4 + rand(-0.3, 0.3), lean: rand(0.12, 0.62), len: rand(0.34, 0.56) })),
+      stamens: Array.from({ length: threads }, (_, i): Stamen => ({ angle: i * 2.4 + rand(-0.3, 0.3), lean: rand(0.12, 0.62), len: rand(0.34, 0.56) })),
       full: bud ? rand(0.02, 0.2) : rand(0.86, 1),
       grown: 0, state: 'grow', age: 0, until: 0, left: 1, sway: 0, swing: 0, lift: rand(0.7, 1.3), stem: rand(-0.6, 0.6),
     }
@@ -198,7 +199,7 @@ function createBlossom(): Engine {
   function plant(bed: Bed, hurry = 1) {
     const from = nearestEdge(bed, bed.from)
     const size = 18.5 * bed.k
-    const gap = size * 4.9 / (0.45 + 0.55 * bed.power)
+    const gap = size * (bed.lite ? 5.9 : 4.9) / (0.45 + 0.55 * bed.power)
     const n = Math.max(3, Math.round(bed.round / gap))
     const phase = rand(0, 1)
     for (let i = 0; i < n; i++) {
@@ -317,7 +318,7 @@ function createBlossom(): Engine {
     if (f.left > 0) {
       const l = f.size * (0.5 + 0.5 * open)
       pieces.shade(px + 1.2, y + 2 + f.size * 0.16, l * 0.92, 0, l * 0.88, 0.75, false, tint(bed), (ink.dark ? 0.4 : 0.26) * swell * f.left * alpha)
-      if (ink.dark && f.full > 0.5) pieces.shade(px, y, f.size * 1.5, 0, f.size * 1.5, 1, true, ink.base, 0.1 * open * f.left * alpha)
+      if (ink.dark && !bed.lite && f.full > 0.5) pieces.shade(px, y, f.size * 1.5, 0, f.size * 1.5, 1, true, ink.base, 0.1 * open * f.left * alpha)
     }
 
     // The calyx and its stalk, which tuck under the outline

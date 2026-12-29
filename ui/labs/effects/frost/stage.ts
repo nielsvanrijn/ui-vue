@@ -1,7 +1,9 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { shade } from '../shades'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
+import { FROST_SUPPORT } from './support'
 
 export interface FrostOptions {
   /** Any CSS colour, `var(--ui-primary)` included; an icy blue by default */
@@ -85,6 +87,8 @@ export interface Frame {
   dpr: number
   /** Part of the canvas that no clipping parent or window side cuts off: left, top, right, bottom */
   view: [number, number, number, number]
+  /** Draws the lighter version */
+  light: boolean
 }
 
 export interface Engine {
@@ -108,6 +112,11 @@ const SNAP = 0.5
 const CRACK = 0.36
 const MELT = 2.7
 export const BURST = 1.7
+/** Most px of one drawing, and in the lighter version */
+const PIXELS = 1_300_000
+const LIGHT_PIXELS = 600_000
+
+const isLight = () => levelOf(FROST_SUPPORT) === 'lighter'
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
 export const clamp = (x: number, a = 0, b = 1) => x < a ? a : x > b ? b : x
@@ -246,8 +255,12 @@ export class View {
     this.floats = !!this.gl && !!(this.gl.getExtension('EXT_color_buffer_float') || this.gl.getExtension('EXT_color_buffer_half_float'))
   }
 
+  get lost() {
+    return !!this.gl?.isContextLost()
+  }
+
   get ok() {
-    return !!this.gl && !this.gl.isContextLost()
+    return !!this.gl && !this.lost
   }
 
   /** Compiles on first use; `attributes` are bound to locations in order */
@@ -352,7 +365,7 @@ export class View {
   /** Clears a part of the shared canvas for one frame; it grows only, so instances don't reallocate it in turn */
   open(f: Frame) {
     const gl = this.gl!
-    const dpr = Math.min(f.dpr, 2, Math.sqrt(1_300_000 / (f.w * f.h)))
+    const dpr = Math.min(f.dpr, 2, Math.sqrt((f.light ? LIGHT_PIXELS : PIXELS) / (f.w * f.h)))
     const w = Math.ceil(f.w * dpr)
     const h = Math.ceil(f.h * dpr)
     if (this.cv.width < w) this.cv.width = w
@@ -405,12 +418,23 @@ export function useFrostStage(
   let last = 0
   let time = 0
   let calm = false
+  let light = false
+  let unwatch: (() => void) | undefined
   let seen = true
   const clips = createClips()
   let zoom = 1
   let themes: MutationObserver | undefined
   let sizes: ResizeObserver | undefined
   let sight: (() => void) | undefined
+
+  /** Times the frames while the ice changes, not while it only glints */
+  function pace(on: boolean) {
+    if (on) unwatch ??= watchPace()
+    else {
+      unwatch?.()
+      unwatch = undefined
+    }
+  }
 
   /** Reads the element's place; true when its size changed */
   function measure(ice: Ice, cv: HTMLCanvasElement) {
@@ -516,8 +540,9 @@ export function useFrostStage(
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
     if (!seen) return settle()
+    if (calm) light = isLight()
     // Resting ice only glints, which half the frames are enough for
-    if (calm && now - last < 30) {
+    if (now - last < (calm ? 30 : light ? 13 : 0)) {
       raf = requestAnimationFrame(tick)
       return
     }
@@ -529,7 +554,7 @@ export function useFrostStage(
     const h = cv.offsetHeight
     zoom = scaleOf(cv)
     // The ice itself is drawn no finer than this either
-    const dpr = densityOf(zoom, 2)
+    const dpr = densityOf(zoom, light ? 1.5 : 2)
     const cw = Math.round(w * dpr)
     const ch = Math.round(h * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -543,8 +568,9 @@ export function useFrostStage(
     ctx.globalCompositeOperation = 'source-over'
     ctx.clearRect(0, 0, cw, ch)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (engine.draw({ ctx, dt, time, w, h, dpr, view: openPart(rectOf(cv, zoom), clips.of(cv), zoom, w, h) }, ices)) busy = true
+    if (engine.draw({ ctx, dt, time, w, h, dpr, view: openPart(rectOf(cv, zoom), clips.of(cv), zoom, w, h), light }, ices)) busy = true
     calm = !busy
+    pace(busy)
     const alive = busy || ices.some(o => !o.reduced && (o.cover > 0 || o.chill))
     if (alive) raf = requestAnimationFrame(tick)
     else if (!ices.some(o => o.chill || o.held)) stop()
@@ -552,11 +578,14 @@ export function useFrostStage(
 
   /** Out of sight nothing is drawn: every ice jumps to where it ends up and waits there */
   function settle() {
+    pace(false)
     for (let left = 500; left && ices.filter(o => advance(o, 0.04) || (o.phase === 'freeze' && !o.held)).length; left--);
     if (!ices.some(o => o.chill || o.held)) stop()
   }
 
   function run() {
+    // Ice that is changing keeps the version it started in
+    if (calm || !active.value) light = isLight()
     active.value = true
     calm = false
     if (!themes) {
@@ -594,6 +623,7 @@ export function useFrostStage(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    pace(false)
     themes?.disconnect()
     sizes?.disconnect()
     sight?.()

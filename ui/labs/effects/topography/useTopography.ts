@@ -40,6 +40,7 @@ export function useTopography(
   const survey = () => !!toValue(options).survey
   const engine: Engine = {
     get fragment() { return survey() ? SURVEY : LINES },
+    get text() { return survey() },
     advance: (f: Frame) => survey() ? labels.advance(f) : undefined,
     over: (f: Frame) => survey() ? labels.draw(f) : undefined,
   }

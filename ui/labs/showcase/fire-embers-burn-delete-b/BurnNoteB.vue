@@ -4,8 +4,10 @@ export type BurnNoteState = 'sealed' | 'open' | 'burning' | 'burned'
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { levelOf } from '../../../device'
 import { useTicker } from '../../../motion'
 import FireEmbers from '../../effects/fire-embers/FireEmbers.vue'
+import { FIRE_SUPPORT } from '../../effects/fire-embers/support'
 import { burnEdge, type BurnEdge } from './burn'
 
 const props = withDefaults(defineProps<{
@@ -55,7 +57,10 @@ defineSlots<{
 }>()
 
 const BURN_TIME = 2.6
-const SEGMENTS = 26
+/** Stretches of the front that burn, and the least time in ms between two pictures of it */
+const FULL = { segments: 26, every: 0 }
+const LIGHT = { segments: 16, every: 28 }
+const look = shallowRef(FULL)
 
 const root = useTemplateRef<HTMLElement>('root')
 const note = useTemplateRef<HTMLElement>('note')
@@ -88,9 +93,13 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 function run(length: number, step: (t: number) => void, done: () => void) {
   cancelAnimationFrame(raf)
   const start = performance.now()
+  let last = 0
   const tick = (now: number) => {
     const t = Math.min(1, Math.max(0, now - start) / (length * 1000))
-    step(t)
+    if (t === 1 || now - last >= look.value.every) {
+      last = now
+      step(t)
+    }
     if (t < 1) raf = requestAnimationFrame(tick)
     else done()
   }
@@ -143,8 +152,9 @@ function burn() {
 
 function placeFront(e: BurnEdge, w: number, h: number) {
   front.value?.forEach((el, i) => {
-    const x = ((i + 0.5) / SEGMENTS) * w
-    el.style.transform = `translate(${(x - w / SEGMENTS / 2).toFixed(1)}px, ${Math.max(0, Math.min(h - 2, e.at(x))).toFixed(1)}px)`
+    const { segments } = look.value
+    const x = ((i + 0.5) / segments) * w
+    el.style.transform = `translate(${(x - w / segments / 2).toFixed(1)}px, ${Math.max(0, Math.min(h - 2, e.at(x))).toFixed(1)}px)`
   })
 }
 
@@ -158,6 +168,7 @@ function consume() {
     timer = setTimeout(finish, 600)
     return
   }
+  look.value = levelOf(FIRE_SUPPORT) === 'full' ? FULL : LIGHT
   const seed = Math.random() * 100
   /** When each stretch is due for its next burst */
   const lit = new Map<number, number>()
@@ -167,7 +178,7 @@ function consume() {
     placeFront(e, w, h)
     // Each stretch burns while the edge crosses the note, relit before its burst dies down
     front.value?.forEach((target, i) => {
-      const y = e.at(((i + 0.5) / SEGMENTS) * w)
+      const y = e.at(((i + 0.5) / look.value.segments) * w)
       const now = t * BURN_TIME
       if (y < -4 || y > h - 16 || now < (lit.get(i) ?? 0)) return
       lit.set(i, now + 0.45 + Math.random() * 0.3)
@@ -293,7 +304,7 @@ defineExpose({
           </FireEmbers>
         </div>
 
-        <span v-for="n in SEGMENTS" :key="n" ref="front" class="pointer-events-none absolute top-0 left-0 h-0.5" :style="{ width: `${130 / SEGMENTS}%` }" aria-hidden="true" />
+        <span v-for="n in look.segments" :key="n" ref="front" class="pointer-events-none absolute top-0 left-0 h-0.5" :style="{ width: `${130 / look.segments}%` }" aria-hidden="true" />
       </div>
     </FireEmbers>
     <p class="sr-only" role="status">

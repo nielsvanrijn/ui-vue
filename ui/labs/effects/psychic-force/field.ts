@@ -1,8 +1,10 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { shade } from '../shades'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { PSYCHIC_SUPPORT } from './support'
 
 export interface PsychicOptions {
   /** Any CSS colour, `var(--ui-primary)` included; a violet by default */
@@ -90,8 +92,8 @@ export interface Subject {
   reduced: boolean
 }
 
-/** `crisp` is how many screen px there are to one px of the canvas, along a side */
-export interface Frame { ctx: CanvasRenderingContext2D, dt: number, time: number, w: number, h: number, dpr: number, crisp: number }
+/** `crisp` is how many screen px there are to one px of the canvas, along a side; `light` asks for the lighter version */
+export interface Frame { ctx: CanvasRenderingContext2D, dt: number, time: number, w: number, h: number, dpr: number, crisp: number, light: boolean }
 
 export interface Engine {
   begin?: (s: Subject, b: Burst) => void
@@ -297,6 +299,22 @@ export function usePsychicField(
   let sizes: ResizeObserver | undefined
   let sight: (() => void) | undefined
   let seen = true
+  let light = false
+  let unwatch: (() => void) | undefined
+
+  /** The version only changes between bursts, where a jump is hard to see */
+  function choose() {
+    if (!subjects.some(s => s.bursts.length)) light = levelOf(PSYCHIC_SUPPORT) === 'lighter'
+  }
+
+  /** Times the frames while a force acts, not for an aura alone */
+  function pace(on: boolean) {
+    if (on) unwatch ??= watchPace()
+    else {
+      unwatch?.()
+      unwatch = undefined
+    }
+  }
 
   function measure(s: Subject, host: DOMRect, rig: Rig) {
     const rect = rectOf(s.el, zoom)
@@ -383,8 +401,11 @@ export function usePsychicField(
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
     if (!seen) return settle()
+    choose()
+    const acting = subjects.some(s => s.bursts.length || rigs.get(s.el)?.moving)
+    pace(acting)
     // An aura drifts slowly, so on a fast screen every other frame is enough
-    if (now - last < 10 && !subjects.some(s => s.bursts.length || rigs.get(s.el)?.moving)) {
+    if (now - last < (acting ? light ? 13 : 0 : light ? 30 : 10)) {
       raf = requestAnimationFrame(tick)
       return
     }
@@ -394,7 +415,7 @@ export function usePsychicField(
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
     // Dust and light are soft: more px than this can't be seen
-    const dpr = densityOf(zoom, 2)
+    const dpr = densityOf(zoom, light ? 1.5 : 2)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -431,14 +452,16 @@ export function usePsychicField(
       if (s.reduced) calmLight(ctx, s, Math.max(smooth(0, 1, s.calm), s.aura * 0.75))
     }
     const lively = subjects.filter(s => !s.reduced)
-    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, crisp: densityOf(zoom) / dpr }, lively)) busy = true
+    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, crisp: densityOf(zoom) / dpr, light }, lively)) busy = true
     fade.apply(ctx)
     if (busy) raf = requestAnimationFrame(tick)
-    else if (!subjects.length) stop()
+    else if (subjects.length) pace(false)
+    else stop()
   }
 
   /** Out of sight nothing is drawn: bursts are over at once, and what is held waits */
   function settle() {
+    pace(false)
     for (let i = subjects.length - 1; i >= 0; i--) {
       const s = subjects[i]!
       s.bursts = s.bursts.filter(b => b.land === Infinity)
@@ -478,6 +501,7 @@ export function usePsychicField(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    pace(false)
     themes?.disconnect()
     sizes?.disconnect()
     sight?.()
@@ -520,6 +544,7 @@ export function usePsychicField(
         seed: Math.random() * 100,
         mark: 0,
       }
+      choose()
       // One lift or focus at a time; pulses may overlap
       if (b.preset !== 'pulse') s.bursts = s.bursts.filter(o => o.preset !== b.preset)
       if (s.bursts.length >= 4) s.bursts.splice(s.bursts.findIndex(o => o.land !== Infinity), 1)

@@ -43,3 +43,7 @@ Events `start` / `end`; exposed `trigger(origin?, { preset, color, intensity, ta
 - The canvas covers the room around the element as far as nothing clips it, fades out along its sides and never widens the page. It is 0×0 while idle.
 - A held beam is redrawn at a fraction of the frame rate, only for its glitter, and pauses out of sight.
 - With `prefers-reduced-motion: reduce` the lit path fades in and out as a still picture: no travelling light, glitter or movement of the element.
+
+## Lighter version
+
+On a slow device (see `ui/device.ts`) the canvas has about a quarter of the pixels, it is drawn at most 60 times a second, and half as much dust, in larger specks, glitters in the light. The beams, reflections and strikes are the same. The choice is made when the light goes on. Glass with a `backdrop-filter` under the light has to be blurred again for every picture, so the demo and showcases leave that out. It draws in 2D, so it needs no WebGL.

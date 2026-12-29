@@ -58,6 +58,16 @@ Events `start`, `end` and `pop` (per bubble). Exposed: `trigger(origin?, { prese
 
 Clicking a bubble pops it from the point of the click. The canvas never takes the click itself, so what lies behind gets it too.
 
+## Lighter version
+
+On a slow device (`ui/device.ts`) the film and its colours stay the same, but:
+
+- The canvas has at most 1.5 px per layout px instead of 2, and there are at most 60 pictures a second.
+- A pop leaves half the droplets, each a little larger.
+- The presets blow a quarter fewer bubbles, rounded up; a `count` of your own is kept. `hold` blows them a quarter less often.
+
+`SoapBubbles` picks its version when it starts to blow, `BubbleButton` when it comes into view or rests. Without WebGL2 the plain drawing follows the same limits. The numbers are in `support.ts`.
+
 ## Notes
 
 - `film.ts` draws the film: the colours are the interference of white light in a film that is thin at the top and thicker below, for the angle at which each point is seen. Front and back both show, each with the same window mirrored in it. Under a finger the film gets thinner, which bends the colour bands round it.

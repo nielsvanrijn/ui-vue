@@ -320,7 +320,7 @@ class Painter {
     gl.drawElementsInstanced(gl.TRIANGLES, m.indices, gl.UNSIGNED_SHORT, 0, count)
   }
 
-  /** Sorts the petals by layer and finds out where each layer is touched */
+  /** Sorts the petals by layer (all in focus and none on the finest grid in the lighter version) and finds out where each layer is touched */
   private sort(f: Frame, pieces: Pieces, dpr: number) {
     const { layers, area } = this
     const { data: d, count, stride } = pieces.petals
@@ -357,19 +357,19 @@ class Painter {
       const reach = size * Math.hypot(0.65, wide, hollow) * close + Math.max(Math.abs(x), Math.abs(y)) * (close - k)
       const sx = mx + x * k
       const sy = my + y * k
-      if (z - thick < FAR[0]) {
+      if (!f.lite && z - thick < FAR[0]) {
         far.soft.mark(sx, sy, reach + FAR[2] + EDGE)
         take(far, o)
       }
-      if (z + thick > NEAR[0]) {
+      if (!f.lite && z + thick > NEAR[0]) {
         near.soft.mark(sx, sy, reach + NEAR[2] + EDGE)
         take(near, o)
       }
-      if (z + thick > FAR[1] && z - thick < NEAR[1]) {
+      if (f.lite || (z + thick > FAR[1] && z - thick < NEAR[1])) {
         area.add(sx, sy, reach + EDGE)
         // The pointed tip of a leaf (kind 1) shows a coarse grid much sooner than a round petal
         const long = size * close * dpr * (d[o + 13] === 1 ? 3 : 1)
-        take(long > SMALL ? large : long > TINY ? small : tiny, o)
+        take(long > SMALL && !f.lite ? large : long > TINY ? small : tiny, o)
       }
     }
     const { strands, shades } = pieces
@@ -388,7 +388,7 @@ class Painter {
 
   draw(f: Frame, beds: Bed[], pieces: Pieces, look: PetalLook) {
     const gl = this.gl!
-    const dpr = Math.min(f.dpr, 2, Math.sqrt(1_600_000 / (f.w * f.h)))
+    const dpr = Math.min(f.dpr, 2, Math.sqrt((f.lite ? 900_000 : 1_600_000) / (f.w * f.h)))
     const w = Math.ceil(f.w * dpr)
     const h = Math.ceil(f.h * dpr)
 
@@ -424,12 +424,13 @@ class Painter {
     }
 
     const petal = this.program(`petal-${look.name}`, look.vertex, look.fragment)
-    const lens = this.lens ??= new Lens(gl, (...o) => this.program(...o))
+    // Without blurred layers the lens isn't even compiled
+    const lens = f.lite ? undefined : this.lens ??= new Lens(gl, (...o) => this.program(...o))
     this.sort(f, pieces, dpr)
     const [far, near, ...focus] = this.layers
     const all = (layer: Layer, pane: Pane) => {
       if (!layer.petals.count || !use(petal, pane)) return
-      gl.uniform1f(petal!.at.uLayer ?? null, layer.side)
+      gl.uniform1f(petal!.at.uLayer ?? null, f.lite ? 2 : layer.side)
       // A buffer for each layer, so none is refilled while an earlier draw still needs it
       const m = this.mesh(`petal${this.layers.indexOf(layer)}`, layer.cells, layer.cells, 4)
       this.fill(m, layer.petals)
@@ -441,7 +442,7 @@ class Painter {
     gl.clearColor(0, 0, 0, 0)
     gl.disable(gl.DEPTH_TEST)
     for (const [layer, radius] of [[far, FAR[2]], [near, NEAR[2]]] as const) {
-      lens.prepare(layer.soft, f.w, f.h, VEIL_SIZE, radius, pane => all(layer, pane))
+      lens?.prepare(layer.soft, f.w, f.h, VEIL_SIZE, radius, pane => all(layer, pane))
       this.area.join(layer.soft.area)
     }
 
@@ -453,7 +454,7 @@ class Painter {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, pane.w, pane.h)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    lens.lay(far.soft, pane)
+    lens?.lay(far.soft, pane)
     if (pieces.shades.count && use(this.program('shade', SHADE_VERTEX, SHADE_FRAGMENT), pane)) {
       const m = this.mesh('shade', 1, 1, 3)
       this.fill(m, pieces.shades)
@@ -470,7 +471,7 @@ class Painter {
       gl.depthMask(true)
     }
     gl.disable(gl.DEPTH_TEST)
-    lens.lay(near.soft, pane)
+    lens?.lay(near.soft, pane)
     gl.bindVertexArray(null)
     // The depth is done with, so a phone needn't write it to memory
     gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH])

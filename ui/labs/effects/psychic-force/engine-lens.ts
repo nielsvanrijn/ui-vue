@@ -221,7 +221,11 @@ class Glass {
 
   constructor() {
     this.gl = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
-    if (this.gl && !this.build(this.gl)) this.gl = null
+    if (this.gl && !this.build(this.gl) && !this.lost) this.gl = null
+  }
+
+  get lost() {
+    return !!this.gl?.isContextLost()
   }
 
   private build(gl: WebGLRenderingContext) {
@@ -260,13 +264,15 @@ class Glass {
 
 let glass: Glass | undefined
 function shared() {
-  if (!glass || (glass.gl?.isContextLost() && !glass.users)) glass = new Glass()
+  if (!glass || glass.lost) glass = new Glass()
   return glass
 }
 
 interface Mote { tilt: number, wide: number, tall: number, speed: number, phase: number, size: number }
 
 const MAX_PIXELS = 1_100_000
+/** Px per layout px in the lighter version */
+const LIGHT_DENSITY = 1.25
 
 function createLens(): Engine {
   const waves = new Float32Array(16)
@@ -310,7 +316,7 @@ function createLens(): Engine {
   function render(f: Frame, s: Subject, view: Glass, gl: WebGLRenderingContext) {
     const { at } = view
     const { ink, shape: g, pose } = s
-    const dpr = Math.min(f.dpr, 2, Math.sqrt(MAX_PIXELS / (f.w * f.h)))
+    const dpr = Math.min(f.dpr, f.light ? LIGHT_DENSITY : 2, Math.sqrt(MAX_PIXELS / (f.w * f.h)))
     const w = Math.ceil(f.w * dpr)
     const h = Math.ceil(f.h * dpr)
     view.fit(w, h)
@@ -411,13 +417,15 @@ function createLens(): Engine {
   return {
     draw(f, subjects) {
       if (!subjects.length) return false
-      if (!own) {
+      // A lost context never comes back, so every instance takes the new one
+      if (!own || own.lost) {
+        own?.leave()
         own = shared()
         own.users++
       }
       for (const s of subjects) {
         const gl = own.gl
-        if (gl && !gl.isContextLost()) {
+        if (gl && !own.lost) {
           read(s)
           render(f, s, own, gl)
         }

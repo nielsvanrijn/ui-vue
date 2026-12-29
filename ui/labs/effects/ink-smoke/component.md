@@ -33,6 +33,16 @@ Several elements under one canvas can vanish at the same time: give each its own
 
 `stop()` ends all ink at once, for when nobody can see it any more; a drift goes on. `warm()` gets the shaders ready: hovering, focusing or pressing the content does that by itself, so it only helps before a trigger from elsewhere.
 
+## Lighter version
+
+On a slow device (`ui/device.ts`), with the same presets and timing:
+
+- The flow and the ink are computed on coarser grids, with fewer pressure passes and 30 steps a second. In between the ink is drawn a little further along the flow, so a burst still shows up to 60 pictures a second.
+- A drift that is alone draws 30 pictures a second.
+- The picture has at most 1.25 px per layout px and 0.5 million px in all, and a dissolving element gets a new mask 30 times a second.
+
+The rates and passes change at once. The grids and the sharpness wait until no burst is left; the drift that is there then moves to the new grids. The puffs for browsers without WebGL2 or half-float textures count as the lighter version too and follow the same limits. The numbers are in `support.ts`.
+
 ## Notes
 
 - All instances share one WebGL2 context; without WebGL2 or half-float textures soft puffs on the 2D canvas (`puffs.ts`) take its place.

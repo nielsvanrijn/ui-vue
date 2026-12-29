@@ -1,8 +1,10 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { clipsOf, densityOf, pointOf, rectOf, scaleOf, type Clip } from '../space'
 import { isDark, papers, type Rgb } from './colour'
 import { clamp, randomFrom, type Random } from './math'
 import { sharedPainter, type Frame, type Painter } from './render'
+import { CONFETTI_SUPPORT } from './support'
 
 /**
  * - `cannon`: a short burst from the button or click point
@@ -55,6 +57,8 @@ export interface Burst {
   box: Box
   preset: ConfettiPreset
   power: number
+  /** Fewer, slightly larger pieces, for a slow device */
+  lite: boolean
   /** Where it starts */
   at: { x: number, y: number }
   /** Direction in radians, if one was given */
@@ -91,6 +95,7 @@ export function rangeOf(b: Burst, view: View, way: number, reach: number, clear:
 /** Fixed steps, so a seed gives the same flight at every frame rate */
 const STEP = 1 / 120
 const PIXELS = 2_200_000
+const LITE_PIXELS = 1_000_000
 
 /** Canvas, loop, measuring and colours; an engine per kind moves and draws the paper */
 export function useConfettiStage(
@@ -114,6 +119,10 @@ export function useConfettiStage(
   let lag = 0
   let zoom = 1
   let dark = false
+  /** The lighter version: chosen when the first burst starts */
+  let lite = false
+  let due = 0
+  let unwatch: (() => void) | undefined
   let theme: MutationObserver | undefined
   let sight: IntersectionObserver | undefined
 
@@ -148,7 +157,7 @@ export function useConfettiStage(
       Object.assign(view, { l: left, t: top, r: left + w, b: top + h })
       Object.assign(cv.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` })
     }
-    const dpr = Math.min(densityOf(zoom, 2), Math.sqrt(PIXELS / (w * h)))
+    const dpr = Math.min(densityOf(zoom, lite ? 1.5 : 2), Math.sqrt((lite ? LITE_PIXELS : PIXELS) / (w * h)))
     const cw = Math.round(w * dpr)
     const ch = Math.round(h * dpr)
     if (cv.width !== cw) cv.width = cw
@@ -175,6 +184,14 @@ export function useConfettiStage(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv?.parentElement || !ctx || !painter) return stop()
+    if (lite) {
+      // A faster screen gets no more than 60 pictures a second
+      if (now < due - 4) {
+        raf = requestAnimationFrame(frame)
+        return
+      }
+      due = Math.max(due + 1000 / 60, now)
+    }
     if (painter.lost) {
       painter.leave()
       painter = sharedPainter()
@@ -191,13 +208,15 @@ export function useConfettiStage(
     if (!busy.size) return stop()
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, cv.width, cv.height)
-    for (const e of busy) e.draw(painter, { ctx, dpr, view, fades, boxes, dark }, lag)
+    for (const e of busy) e.draw(painter, { ctx, dpr, view, fades, boxes, dark, lite }, lag)
     raf = requestAnimationFrame(frame)
   }
 
   function stop() {
     cancelAnimationFrame(raf)
     raf = 0
+    unwatch?.()
+    unwatch = undefined
     theme?.disconnect()
     sight?.disconnect()
     theme = sight = undefined
@@ -223,6 +242,7 @@ export function useConfettiStage(
     const opts = toValue(options)
     const power = clamp(burst.intensity ?? opts.intensity ?? 1, 0, 2)
     if (!cv || !host || !el || !power) return
+    if (!active.value) lite = levelOf(CONFETTI_SUPPORT) !== 'full'
     let box = boxes.find(o => o.el === el)
     if (!box) boxes.push(box = { el, x: 0, y: 0, w: 0, h: 0, r: 0 })
     const kind = burst.kind ?? opts.kind ?? 'cannon'
@@ -237,7 +257,7 @@ export function useConfettiStage(
     const own = burst.colors || burst.color ? burst : opts
     const angle = burst.angle ?? opts.angle
     const b: Burst = {
-      box, power, rnd,
+      box, power, rnd, lite,
       preset: burst.preset ?? 'burst',
       at: from ? { x: from.x - rect.left, y: from.y - rect.top } : { x: box.x, y: box.y },
       angle: angle === undefined ? undefined : angle * Math.PI / 180,
@@ -260,6 +280,8 @@ export function useConfettiStage(
     sight.observe(cv)
     last = performance.now()
     lag = 0
+    due = 0
+    unwatch ??= watchPace()
     raf = requestAnimationFrame(frame)
   }
 

@@ -40,6 +40,9 @@ interface Field { key: string, grains?: Grains, cloud?: Cloud, dust?: Dust }
 
 const MAX_GRAINS = 5200
 const SHELLS = 18
+/** The lighter version has fewer grains, each larger, so that they give as much light */
+const FEWER = 2
+const LARGER = Math.SQRT2
 
 let grains: Grains | undefined
 function shared() {
@@ -47,9 +50,9 @@ function shared() {
   return grains
 }
 
-const keyOf = (g: Shape) => `${g.w.toFixed(1)}|${g.h.toFixed(1)}|${g.r}`
+const keyOf = (g: Shape, light: boolean) => `${g.w.toFixed(1)}|${g.h.toFixed(1)}|${g.r}|${light}`
 
-function scatter(g: Shape): Lattice {
+function scatter(g: Shape, light: boolean): Lattice {
   const point = { x: 0, y: 0, nx: 0, ny: 0 }
   const shells: { off: number, w: number, h: number, r: number, perimeter: number }[] = []
   let total = 0
@@ -65,7 +68,7 @@ function scatter(g: Shape): Lattice {
     shells.push({ off, w, h, r, perimeter })
     total += perimeter
   }
-  const gap = Math.max(3.3, total / MAX_GRAINS)
+  const gap = Math.max(3.3, total / MAX_GRAINS) * (light ? FEWER : 1)
   const counts = shells.map(o => Math.round(o.perimeter / (gap * (o.off < 0 ? 2.1 : 0.8 + o.off / REACH * 0.45))))
   const n = counts.reduce((a, b) => a + b, 0)
   const f = () => new Float32Array(n)
@@ -110,6 +113,7 @@ function createDust(): Engine {
   let own: Grains | undefined
   const haze: HTMLCanvasElement[] = []
   let dark = true
+  let plump = 1
 
   /** The bursts act on the grains only as forces and places to be */
   function forcesOn(s: Subject, dt: number, time: number): Forces {
@@ -307,7 +311,7 @@ function createDust(): Engine {
         any = true
       }
       if (!any) continue
-      ctx.lineWidth = 0.6 + 0.95 * t
+      ctx.lineWidth = (0.6 + 0.95 * t) * plump
       ctx.strokeStyle = rgba(ramp(s, t), 0.12 + 0.88 * t)
       ctx.stroke()
     }
@@ -398,13 +402,13 @@ function createDust(): Engine {
   }
 
   /** The dust round an element, on the GPU where that works */
-  function fieldOf(s: Subject): Field {
-    const key = keyOf(s.shape)
+  function fieldOf(s: Subject, light: boolean): Field {
+    const key = keyOf(s.shape, light)
     const old = fields.get(s)
     const now = own?.lost ? join() : own ?? join()
     const kept = old?.grains === (now.ok ? now : undefined) ? old : undefined
     if (kept?.key === key) return kept
-    const lattice = scatter(s.shape)
+    const lattice = scatter(s.shape, light)
     const made: Field = now.ok ? { key, grains: now, cloud: now.cloud(pack(lattice), kept?.cloud) } : { key, dust: dustOf(lattice, kept?.dust) }
     fields.set(s, made)
     return made
@@ -431,6 +435,8 @@ function createDust(): Engine {
     const room = Array.from({ length: 3 - strokes.length }, () => 0)
     from.paint(f.ctx, cloud, s, f.dpr, {
       dark,
+      plump,
+      light: f.light,
       tones,
       fine: f.crisp > 1.2,
       hem: strokes.length ? { wide: [...strokes.map(o => o[0]), ...room], tones: [...strokes.flatMap(([, a, c]) => premultiplied(c, a)), ...room.flatMap(() => [0, 0, 0, 0])] } : undefined,
@@ -443,10 +449,11 @@ function createDust(): Engine {
       for (const s of fields.keys()) if (!subjects.includes(s)) drop(s)
       if (!subjects.length) return false
       dark = subjects[0]!.ink.dark
+      plump = f.light ? LARGER : 1
       f.ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
       let plain = false
       for (const s of subjects) {
-        const { grains: from, cloud, dust } = fieldOf(s)
+        const { grains: from, cloud, dust } = fieldOf(s, f.light)
         const forces = forcesOn(s, f.dt, f.time)
         if (from && cloud) {
           from.step(cloud, s.shape, forces)

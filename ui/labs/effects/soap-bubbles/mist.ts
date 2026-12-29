@@ -11,6 +11,8 @@ export class Mist {
   /** What to draw: x, y, radius and opacity per droplet */
   readonly shown: Float32Array
   count = 0
+  /** Larger droplets make up for fewer of them */
+  coarse = 1
   /** x, y, vx, vy, radius, age (negative until the tear gets there), life, sinking speed, opacity */
   private data: Float32Array
   private live = 0
@@ -91,7 +93,7 @@ export class Mist {
       const left = 1 - age / d[o + 6]!
       this.shown[q] = d[o]! + x
       this.shown[q + 1] = d[o + 1]! + y
-      this.shown[q + 2] = d[o + 4]! * (0.75 + 0.25 * left)
+      this.shown[q + 2] = d[o + 4]! * (0.75 + 0.25 * left) * this.coarse
       this.shown[q + 3] = d[o + 8]! * smooth(0, 0.75, left)
     }
   }

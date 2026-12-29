@@ -2,6 +2,10 @@ import { noiseRow, rand, snapshot, type Act, type Body } from './stage'
 
 const MAX_GRAINS = 44000
 const MAX_CELLS = 18000
+/** For slow devices: grains all elements share, and how far they lie apart at least and at most, in px */
+const LIGHT_GRAINS = 20000
+const LIGHT_GAP = [1.7, 2.3] as const
+const LIGHT_CELLS = 5000
 /** Steps in which the order of crumbling is sorted; far finer than a frame */
 const RANKS = 2048
 /** Longest time in s a grain lies loose on the surface before it goes */
@@ -74,6 +78,8 @@ export interface Crumbs {
   rowAt: Uint16Array
   pixels: ImageData
   scale: number
+  /** Grains of the full version that one of these stands for */
+  mass: number
   ground: [number, number, number]
   /** Offset in the noise that folds the returning sand into sheets */
   fold: number
@@ -81,9 +87,11 @@ export interface Crumbs {
 
 const ramp = (n: number, to: (i: number) => number) => Uint16Array.from({ length: n }, (_, i) => to(i))
 
-export function crumble(body: Body, act: Act, gone: boolean): Crumbs {
+/** `taken` is the number of grains other elements have in the air */
+export function crumble(body: Body, act: Act, gone: boolean, taken: number): Crumbs {
   const { w, h } = body
-  const cell = Math.max(2, Math.sqrt(w * h / MAX_CELLS))
+  const { light } = act
+  const cell = light ? Math.max(4, Math.sqrt(w * h / LIGHT_CELLS)) : Math.max(2, Math.sqrt(w * h / MAX_CELLS))
   const cols = Math.ceil(w / cell)
   const rows = Math.ceil(h / cell)
   const count = cols * rows
@@ -126,7 +134,9 @@ export function crumble(body: Body, act: Act, gone: boolean): Crumbs {
   const { data } = pixels
   // The commonest colour is the element's ground; what stands out from it keeps more of its own colour
   const middle = (img.height >> 1) * img.width * 4 + 4 * Math.min(img.width - 1, Math.round(8 * scale))
-  const gap = Math.max(1.05, Math.sqrt(w * h / MAX_GRAINS))
+  const full = Math.max(1.05, Math.sqrt(w * h / MAX_GRAINS))
+  const share = Math.min(LIGHT_GAP[1], Math.sqrt(w * h / Math.max(1, LIGHT_GRAINS - taken)))
+  const gap = light ? Math.max(LIGHT_GAP[0], full, share, Math.sqrt(w * h / LIGHT_GRAINS)) : full
   const gx = Math.floor(w / gap)
   const gy = Math.floor(h / gap)
   return {
@@ -136,7 +146,7 @@ export function crumble(body: Body, act: Act, gone: boolean): Crumbs {
     gx, gy,
     colAt: ramp(cols + 1, i => Math.min(gx, Math.round(i * cell * gx / w))),
     rowAt: ramp(rows + 1, i => Math.min(gy, Math.round(i * cell * gy / h))),
-    pixels, scale, ground: [data[middle]!, data[middle + 1]!, data[middle + 2]!], fold: seed,
+    pixels, scale, mass: (gap / full) ** 2, ground: [data[middle]!, data[middle + 1]!, data[middle + 2]!], fold: seed,
   }
 }
 

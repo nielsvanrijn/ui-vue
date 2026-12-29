@@ -35,3 +35,7 @@ One `WaterSplash` round the panel serves every tile through `trigger(origin, { t
 - The whole panel takes drops. A failed photo offers a retry; formats the browser cannot show get an icon and their name.
 - `src` of added photos is an object URL that is revoked on removal and unmount: store the uploaded URL yourself.
 - The splash needs about 64 px round the panel; an ancestor with `overflow: hidden` clips it.
+
+## Lighter version
+
+On a slow device the splash is the lighter version and the remove buttons do not blur what is behind them.

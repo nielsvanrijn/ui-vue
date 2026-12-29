@@ -40,6 +40,17 @@ Kinds can be in the air at the same time.
 
 Events `start` / `end`; exposed `trigger(origin?, { kind, preset, color, colors, intensity, angle, seed, target })`, with `origin` in client coordinates (default: the last press within 800 ms, or the focused control for a key press, else the element's centre), and `stop()`.
 
+## Lighter version
+
+On a slow device (`ui/device.ts`, `?speed=low` on the site) a run that starts gets:
+
+- a canvas density of at most 1.5 instead of 2, and at most 60 pictures a second;
+- about 60% of the sheets, slightly larger, and three streamers instead of five in a pop;
+- everything in focus: no blurred layers, and rain comes less close to the eye;
+- shadows blurred on a smaller layer with fewer samples.
+
+Without WebGL 2 the paper is drawn flat, with the same smaller amounts.
+
 ## Notes
 
 - Every sheet is a thin plate in air: drag is far stronger across its face than along it, lift swings the face broadside, and a rolling sheet is carried sideways by its own spin.

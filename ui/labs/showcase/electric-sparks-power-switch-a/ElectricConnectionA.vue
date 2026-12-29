@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { useLevel } from '../../../device'
 import { useTicker } from '../../../motion'
+import { SPARKS_SUPPORT } from '../../effects/electric-sparks/support'
 import { SPARKS_ENGINES, useElectric, type SparksEngine } from '../../effects/electric-sparks/useElectric'
 
 const props = withDefaults(defineProps<{
@@ -87,6 +89,7 @@ function halt() {
   setCharge(0)
 }
 
+const level = useLevel(() => SPARKS_SUPPORT)
 /** Ms the plugs have hung in front of each other, and when the next spark jumps */
 let hung = 0
 let spit = 0
@@ -98,7 +101,7 @@ useTicker(card, (dt) => {
   if (hung < spit || calm) return
   spit = hung + 110 + Math.random() * 200
   trigger(undefined, { preset: 'tick', intensity: 0.7 })
-}, { active: () => phase.value === 'connecting' })
+}, { fps: () => level.value === 'full' ? 60 : 30, active: () => phase.value === 'connecting' })
 
 function toggle(on: boolean) {
   if (on) void connect()

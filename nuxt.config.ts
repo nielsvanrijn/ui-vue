@@ -48,9 +48,21 @@ function uiCatalogWatch(): Plugin {
   }
 }
 
+// Below iOS 16.4 and Chrome 111 the page's modules or colours fail, so this is plain old JavaScript
+const TOO_OLD = `(function () {
+  var S = window.HTMLScriptElement
+  if (S && S.supports && S.supports('importmap') && window.CSS && CSS.supports('color', 'oklch(0.5 0.1 20)')) return
+  var note = document.createElement('p')
+  note.setAttribute('role', 'status')
+  note.style.cssText = 'margin:0;padding:12px 16px;background:#fef3c7;color:#451a03;font:14px/20px sans-serif'
+  note.textContent = 'This browser is too old for the live previews. They need iOS 16.4, Chrome 111 or Firefox 128, or newer.'
+  document.body.insertBefore(note, document.body.firstChild)
+})()`
+
 export default defineNuxtConfig({
   modules: ['@nuxt/ui'],
   css: ['~/assets/css/main.css'],
+  app: { head: { script: [{ innerHTML: TOO_OLD, tagPosition: 'bodyClose' }] } },
   // The original serves Inter as a variable font; static weights render text slightly differently
   fonts: { families: [{ name: 'Inter', provider: 'google', weights: ['100 900'], styles: ['normal', 'italic'] }] },
   devtools: { enabled: true },

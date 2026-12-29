@@ -1,7 +1,9 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { FIREWORKS_SUPPORT } from './support'
 import type { FireworksBurst, FireworksOptions, FireworksOrigin, FireworksPreset } from './useFireworks'
 
 interface Rgb { r: number, g: number, b: number }
@@ -155,9 +157,9 @@ function makePaint(color: Rgb, dark: boolean): Paint {
   return { ramp, glow }
 }
 
-/** Spreads the drawn light softly over its surroundings, through copies at a quarter and an eighth of the size */
-function createBloom() {
-  const levels = [2, 4, 8].map(scale => ({ scale, cv: document.createElement('canvas') }))
+/** Spreads the drawn light softly over its surroundings, through copies at a quarter and an eighth of the size; `sparse` draws only the last */
+function createBloom(sparse: boolean) {
+  const levels = (sparse ? [4 / 3, 8 / 3, 16 / 3] : [2, 4, 8]).map(scale => ({ scale, cv: document.createElement('canvas') }))
   return {
     apply(ctx: CanvasRenderingContext2D, w: number, h: number, dark: boolean, strength: number) {
       let src = ctx.canvas
@@ -178,9 +180,11 @@ function createBloom() {
       // On light the spread goes under the drawing, as a tint around it
       ctx.globalCompositeOperation = dark ? 'lighter' : 'destination-over'
       ctx.imageSmoothingQuality = 'high'
-      ctx.globalAlpha = strength * (dark ? 0.55 : 0.35)
-      ctx.drawImage(levels[1]!.cv, 0, 0, w, h)
-      ctx.globalAlpha = strength * (dark ? 0.6 : 0.3)
+      if (!sparse) {
+        ctx.globalAlpha = strength * (dark ? 0.55 : 0.35)
+        ctx.drawImage(levels[1]!.cv, 0, 0, w, h)
+      }
+      ctx.globalAlpha = Math.min(1, strength * (sparse ? dark ? 1 : 0.6 : dark ? 0.6 : 0.3))
       ctx.drawImage(levels[2]!.cv, 0, 0, w, h)
       ctx.globalAlpha = 1
     },
@@ -218,11 +222,14 @@ export function useColourWaveFireworks(
   let raf = 0
   let sight: (() => void) | undefined
   let last = 0
+  /** A slow device gets fewer and larger stars on a coarser canvas; decided per show */
+  let sparse = false
+  let unwatch: (() => void) | undefined
 
   function sizeCanvas(cv: HTMLCanvasElement) {
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    const dpr = densityOf(zoom)
+    const dpr = densityOf(zoom, sparse ? 1.5 : 3)
     width = host.width
     height = host.height
     laidOut = cv.clientWidth
@@ -297,6 +304,7 @@ export function useColourWaveFireworks(
   }
 
   function makeShell(x: number, y: number, radius: number, count: number, from: Paint, to: Paint, color: Rgb, edge: Edge | undefined, o: { delay?: number, speed?: number, gap?: number, core?: boolean, smoke?: boolean } = {}): Shell {
+    if (sparse) count = Math.ceil(count * 0.75)
     const inner = o.core ? Math.round(count * 0.3) : 0
     const total = count + inner
     const stars = new Float32Array(total * STRIDE)
@@ -313,6 +321,7 @@ export function useColourWaveFireworks(
       stars.set([ring * Math.cos(a), ry, rz, (i < count ? 1 : 0.42) * rand(0.95, 1.04), Math.random(), i < count ? 0 : 1], i * STRIDE)
     }
     const a = rand(-0.6, 0.6) + (Math.random() < 0.5 ? 0 : Math.PI)
+    const turn = sparse ? 2.1 : 1.05
     return {
       x, y, radius, count: total, stars, from, to, edge,
       age: -(o.delay ?? 0),
@@ -320,7 +329,7 @@ export function useColourWaveFireworks(
       gap: o.gap ?? 0,
       spin: rand(0.35, 0.55) * (Math.random() < 0.5 ? -1 : 1),
       sx: Math.cos(a) * 0.86, sy: Math.sin(a) * 0.86, sz: 0.51,
-      smoke: o.smoke ? Array.from({ length: 6 }, (_, i) => [Math.cos(i * 1.05 + a) * rand(0.4, 0.8), Math.sin(i * 1.05 + a) * rand(0.35, 0.7), rand(0.45, 0.85), rand(0, 6)]).flat() : [],
+      smoke: o.smoke ? Array.from({ length: sparse ? 3 : 6 }, (_, i) => [Math.cos(i * turn + a) * rand(0.4, 0.8), Math.sin(i * turn + a) * rand(0.35, 0.7), rand(0.45, 0.85), rand(0, 6)]).flat() : [],
       haze: hazeOf(color),
     }
   }
@@ -386,7 +395,7 @@ export function useColourWaveFireworks(
     if (t > LIFE) return
     // Long rays at first, short tails once the stars slow down
     const tail = 0.055 + 0.2 * (1 - smooth(t / 0.85))
-    const size = clamp(s.radius / 50, 0.75, 1.25)
+    const size = clamp(s.radius / 50, 0.75, 1.25) * (sparse ? 1.15 : 1)
     for (let i = 0; i < s.count; i++) {
       const o = i * STRIDE
       const jitter = s.stars[o + 4]!
@@ -495,6 +504,7 @@ export function useColourWaveFireworks(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (sparse && now - last < 12) return void (raf = requestAnimationFrame(tick))
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     // The wrapper can grow or shrink on the same press, e.g. with a new label
@@ -508,6 +518,7 @@ export function useColourWaveFireworks(
   function start() {
     active.value = true
     if (raf) return
+    unwatch = watchPace()
     last = performance.now()
     raf = requestAnimationFrame(tick)
   }
@@ -515,6 +526,7 @@ export function useColourWaveFireworks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    unwatch = void unwatch?.()
     sight?.()
     sight = undefined
     shells = []
@@ -539,6 +551,7 @@ export function useColourWaveFireworks(
     const el = burst.target ?? target()
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx || !el || typeof window === 'undefined') return
+    if (!raf) sparse = levelOf(FIREWORKS_SUPPORT) !== 'full'
     const opts = toValue(options)
     const preset = burst.preset ?? 'rocket'
     const intensity = clamp(burst.intensity ?? opts.intensity ?? 1, 0, 2)
@@ -549,7 +562,7 @@ export function useColourWaveFireworks(
     const fallback = { r: 96, g: 165, b: 250 }
     const color = resolveColor(host, css) ?? fallback
     const partner = drift(color, 1.7)
-    bloom ??= createBloom()
+    bloom ??= createBloom(sparse)
 
     const hostRect = sizeCanvas(cv)
     const rect = rectOf(el, zoom)

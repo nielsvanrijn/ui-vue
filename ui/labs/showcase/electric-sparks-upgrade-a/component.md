@@ -26,3 +26,7 @@ Events: `start`, `upgrade`, `error(reason)`. Slot: `trailing` (idle arrow).
 `useElectric`: a small `burst` under the press, `setCharge` every frame while charging, `trace` + `burst` on success and `jolt` on a rejection. One engine per attempt.
 
 State changes are announced; the button stays focusable and is `aria-busy` while charging. Reduced motion drops the tremble and transitions, the effect becomes a glow.
+
+## Lighter version
+
+On a slow device the sparks are the lighter version and the button fills at half the rate.

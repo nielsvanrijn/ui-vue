@@ -156,7 +156,7 @@ layout(location = 0) in vec4 body;
 layout(location = 1) in vec4 rush;
 uniform vec2 size, centre;
 uniform vec4 area;
-uniform float radius, density;
+uniform float radius, density, plump;
 uniform vec4 tone[${TIERS + 1}];
 uniform ivec2 tiers;
 out vec2 along;
@@ -184,7 +184,7 @@ void main() {
   float len = length(back);
   vec2 dir = back / len;
   len *= density;
-  float r = (.6 + .95 * float(tier) / ${TIERS}.) * density / 2.;
+  float r = (.6 + .95 * float(tier) / ${TIERS}.) * density / 2. * plump;
   // Light of a round dot spread over whole pixels, so that small ones don't come out too bright
   float a = max(0., .5 - r), c = .5 + r;
   float cap = r < .5 ? 2. * PI * (r * a * a + c * c * c / 6. - c * a * a / 2. + a * a * a / 3.) : PI * (r * r + 1. / 12.);
@@ -307,10 +307,11 @@ const DONE = `#version 300 es
 precision highp float;
 uniform sampler2D scene, haze;
 uniform bool add;
+uniform float gain;
 out vec4 color;
 void main() {
   color = texelFetch(scene, ivec2(gl_FragCoord.xy), 0);
-  color += texture(haze, gl_FragCoord.xy / vec2(textureSize(scene, 0))) * (add ? 1. : 1. - color.a);
+  color += texture(haze, gl_FragCoord.xy / vec2(textureSize(scene, 0))) * gain * (add ? 1. : 1. - color.a);
 }`
 
 /** Colours and light round the grains for one frame; tones are premultiplied */
@@ -318,6 +319,10 @@ export interface Glow {
   dark: boolean
   /** The screen has finer px than the canvas */
   fine: boolean
+  /** How much larger the grains are */
+  plump: number
+  /** Haze from one smaller picture instead of two */
+  light: boolean
   tones: Float32Array
   /** Widths and colours of the strokes along the outline, none when it is dark */
   hem?: { wide: number[], tones: number[] }
@@ -561,6 +566,7 @@ export class Grains {
     gl.uniform4f(at.area!, left, top, w, h)
     gl.uniform1f(at.radius!, g.r)
     gl.uniform1f(at.density!, dpr)
+    gl.uniform1f(at.plump!, glow.plump)
     gl.uniform4fv(at.tone!, glow.tones)
     gl.bindVertexArray(c.turns[c.now]!.show)
     // Light adds up in any order, but on a light page the strong grains have to lie on top
@@ -583,7 +589,8 @@ export class Grains {
     gl.disable(gl.BLEND)
 
     // The haze: single grains spread into an even glow, laid back over the picture
-    for (const [from, to] of [[scene, quarter], [quarter, near], [near, far]] as const) {
+    const steps = [[scene, quarter], [quarter, near], [near, far]] as const
+    for (const [from, to] of glow.light ? steps.slice(0, 2) : steps) {
       const at = use(less, to)
       gl.uniform1f(at.times!, from.w / to.w)
       gl.uniform1i(at.first!, from === scene ? 1 : 0)
@@ -598,10 +605,14 @@ export class Grains {
       gl.bindTexture(gl.TEXTURE_2D, null)
       gl.activeTexture(gl.TEXTURE0)
     }
-    gl.uniform1i(use(mist, haze).far!, 1)
-    both(near, far)
-    gl.uniform1i(use(done, null).haze!, 1)
-    both(scene, haze)
+    if (!glow.light) {
+      gl.uniform1i(use(mist, haze).far!, 1)
+      both(near, far)
+    }
+    const last = use(done, null)
+    gl.uniform1i(last.haze!, 1)
+    gl.uniform1f(last.gain!, !glow.light ? 1 : glow.dark ? 1.7 : 0.9)
+    both(scene, glow.light ? near : haze)
 
     ctx.save()
     ctx.setTransform(1, 0, 0, 1, 0, 0)

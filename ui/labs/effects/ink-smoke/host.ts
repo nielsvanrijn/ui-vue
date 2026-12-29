@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { watchOnScreen } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
+import type { Grade } from './support'
 
 export interface InkOptions {
   /** Any CSS colour; `currentcolor` (the text colour) by default */
@@ -66,6 +67,8 @@ export interface Veil {
   p: number
   dir: 1 | -1
   anim?: Animation
+  /** When its mask was last drawn */
+  at?: number
 }
 
 export interface Burst {
@@ -90,6 +93,8 @@ export interface Frame {
 export interface Engine {
   /** False while the engine is still getting itself ready; everything waits for that */
   ready: () => boolean
+  /** How sharp the picture is, and the least ms between two pictures and between two masks */
+  tune: () => { grade: Grade, gap: number, veil: number }
   /** Seconds the element takes to dissolve */
   dissolve: number
   /** Mask that leaves what is still there of the element at `v.p` */
@@ -103,9 +108,6 @@ export interface Engine {
 
 export const TAU = Math.PI * 2
 const RETURN = 0.6
-/** The picture gets no sharper than this: px per layout px, and px in all */
-const MAX_DENSITY = 2
-const MAX_AREA = 1600000
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
 export const clamp = (v: number, a = 0, b = 1) => v < a ? a : v > b ? b : v
@@ -276,7 +278,7 @@ export function useInkHost(
   }
 
   /** Advances the dissolving; false once the element is fully gone or fully back */
-  function stepVeil(s: Subject, v: Veil, dt: number) {
+  function stepVeil(s: Subject, v: Veil, dt: number, gap = 0) {
     const from = v.p
     v.p = clamp(v.p + v.dir * dt / (s.reduced ? 0.3 : v.dir > 0 ? engine.dissolve : RETURN))
     if (v.dir < 0 && v.p === 0) {
@@ -285,7 +287,10 @@ export function useInkHost(
       s.veil = undefined
       return false
     }
-    if (v.p !== from) showVeil(s, v)
+    if (v.p !== from && (v.p === 1 || !gap || last - (v.at ?? 0) >= gap)) {
+      v.at = last
+      showVeil(s, v)
+    }
     return v.p < 1
   }
 
@@ -311,13 +316,18 @@ export function useInkHost(
       raf = requestAnimationFrame(tick)
       return
     }
+    const { grade, gap, veil } = engine.tune()
+    if (gap && now - last < gap) {
+      raf = requestAnimationFrame(tick)
+      return
+    }
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
     last = now
     time += dt
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
     // The ink is soft, but the line of a still halo is not
-    const dpr = subjects.some(s => s.reduced) ? densityOf(zoom) : Math.min(densityOf(zoom), MAX_DENSITY, Math.sqrt(MAX_AREA / (host.width * host.height || 1)))
+    const dpr = subjects.some(s => s.reduced) ? densityOf(zoom) : Math.min(densityOf(zoom), grade.density, Math.sqrt(grade.area / (host.width * host.height || 1)))
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -328,7 +338,7 @@ export function useInkHost(
     let held = false
     for (const s of subjects) {
       measure(s, host)
-      if (s.veil && stepVeil(s, s.veil, dt)) busy = true
+      if (s.veil && stepVeil(s, s.veil, dt, veil)) busy = true
       const goal = s.veil && s.veil.dir > 0 ? 0 : s.driftGoal
       s.drift += (goal - s.drift) * (1 - Math.exp(-dt * 3))
       if (Math.abs(goal - s.drift) < 0.004) s.drift = goal

@@ -88,6 +88,8 @@ function createScene(): Scene {
   let carryStrikes = 0
   let carrySparks = 0
   let clock = 0
+  /** Part of the strikes and sparks a charge gives off on slow devices */
+  let share = 1
 
   /** A channel that walks away from a point, forking on the way like a tree */
   function grow(out: Channel[], g: Geometry, x: number, y: number, angle: number, length: number, depth: number, from: number, to: number) {
@@ -378,7 +380,7 @@ function createScene(): Scene {
     stroke(ctx, ink.color, 4 + 3 * l, (0.08 + 0.17 * l) * flicker)
     stroke(ctx, ink.hot, 2 + 1.2 * l, (0.1 + 0.4 * l) * flicker)
     stroke(ctx, l > 0.75 ? ink.core : ink.hot, 1.2, (0.35 + 0.65 * l) * flicker)
-    carryStrikes += dt * (8 + 42 * l * l)
+    carryStrikes += dt * (8 + 42 * l * l) * share
     while (carryStrikes >= 1) {
       carryStrikes--
       const out: Channel[] = []
@@ -393,7 +395,7 @@ function createScene(): Scene {
       }
       strike(g, ink, out, 0.6 + 0.4 * l, 0, rand(0.025, 0.05), Math.random() < l * 0.6 ? 1 : 0, 26 + 40 * l)
     }
-    carrySparks += dt * 95 * l * l
+    carrySparks += dt * 95 * l * l * share
     while (carrySparks >= 1) {
       carrySparks--
       shed(g, ink, rand(0, g.perimeter), 130 + 260 * l, 0.25 + 0.25 * l, 30)
@@ -433,10 +435,11 @@ function createScene(): Scene {
     }
   }
 
-  function frame(ctx: CanvasRenderingContext2D, dt: number, charge: Held | undefined, line: Held | undefined) {
+  function frame(ctx: CanvasRenderingContext2D, dt: number, charge: Held | undefined, line: Held | undefined, lighter: boolean) {
     const ink = charge?.ink ?? line?.ink ?? strikes[0]?.ink ?? edges[0]?.ink ?? sparks[0]?.ink
     if (!ink) return false
     clock += dt
+    share = lighter ? 0.65 : 1
     for (const e of edges) {
       e.age += dt
       drawEdge(ctx, e)
@@ -450,7 +453,7 @@ function createScene(): Scene {
     // Sparks born while drawing wait for the next frame
     const count = sparks.length
     for (let i = 0; i < count; i++) drawSpark(ctx, sparks[i]!, dt)
-    bloom.apply(ctx, dt, ink.dark, ink.dark ? 0.5 : 0.45, 0.09)
+    bloom.apply(ctx, dt, ink.dark, ink.dark ? 0.5 : 0.45, 0.09, lighter)
     edges = edges.filter(e => e.age < e.life)
     strikes = strikes.filter(k => k.age < k.end)
     sparks = sparks.filter(s => s.age < s.life)

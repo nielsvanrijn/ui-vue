@@ -22,3 +22,5 @@ Event: `result(service, status, latency)`. Exposed: `pingAll()`.
 One `Lasers` round the grid fires `hit` at a tile (`target`) when its answer is in, not on the press, in the colour of the outcome. The pulse strikes where the tile was pressed; with “Ping all” it comes from the side of that button and is a little softer.
 
 Tiles are buttons with the last result in their name, and new results are announced.
+
+On a slow device the tiles have no backdrop blur, on top of the lighter version of the light.

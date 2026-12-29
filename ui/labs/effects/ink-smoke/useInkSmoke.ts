@@ -1,14 +1,14 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { Fluid, HOLES, MAX_SOLIDS, warm, type Flow, type Stir } from './fluid'
 import { Puffs } from './puffs'
+import { FULL, FULL_PACE, INK_SUPPORT, LIGHTER, LIGHTER_PACE } from './support'
 import { clamp, edgeAt, mix, nearestEdge, rand, smooth, TAU, useInkHost, type Burst, type Engine, type InkOptions, type Subject, type Veil } from './host'
 
 /** Seconds each preset keeps feeding the flow, and until its last ink has thinned out */
 const FEED = { drop: 0.5, swirl: 1.15, vanish: 1.25 }
 const LIFE = { drop: 3.4, swirl: 3.8, vanish: 4 }
 const SOFT = 46
-/** Least seconds per step of the flow: about 60 a second on any faster screen, and one per frame on a slower one */
-const STEP = 0.0125
 
 interface Pour extends Burst {
   s: Subject
@@ -59,8 +59,11 @@ export function useInkSmoke(
   let linger = 0
   /** Seconds since the last step */
   let owed = 0
+  let grade = FULL
+  let pace = FULL_PACE
+  let unwatch: (() => void) | undefined
   const stir: Stir = {
-    dt: 0, time: 0, rise: 0, turbulence: 0, scale: 0, curl: 0, fade: 0, thin: 0,
+    dt: 0, time: 0, solves: FULL_PACE.solves, rise: 0, turbulence: 0, scale: 0, curl: 0, fade: 0, thin: 0,
     source: new Float32Array(4), boxes: new Float32Array(MAX_SOLIDS * 4), boxInfo: new Float32Array(MAX_SOLIDS * 2), releases: [],
   }
 
@@ -153,6 +156,7 @@ export function useInkSmoke(
     const busy = pours.length > 0
     stir.dt = dt
     stir.time = time
+    stir.solves = pace.solves
     stir.rise = over ? -30 : gone ? 380 : busy ? 190 : 210
     stir.turbulence = gone ? 620 : over ? 260 : busy ? 260 : 150
     stir.scale = gone ? 0.011 : 0.022
@@ -167,6 +171,14 @@ export function useInkSmoke(
   const engine: Engine = {
     dissolve: 1.2,
     ready: warm,
+
+    tune() {
+      const lighter = levelOf(INK_SUPPORT) === 'lighter'
+      pace = lighter ? LIGHTER_PACE : FULL_PACE
+      // The grids only change between bursts
+      if (!fluid || !pours.length) grade = lighter ? LIGHTER : FULL
+      return { grade, gap: pours.length ? pace.gap : pace.rest, veil: pace.rest }
+    },
 
     mask(v) {
       const h = holes(v)
@@ -196,13 +208,19 @@ export function useInkSmoke(
         return false
       }
       linger -= f.dt
+      unwatch ??= watchPace()
       if (fluid && (Math.abs(fluid.w - f.w) > 0.5 || Math.abs(fluid.h - f.h) > 0.5 || fluid.lost)) {
         fluid.free()
         fluid = undefined
       }
+      if (fluid instanceof Fluid && fluid.grade !== grade) {
+        const old = fluid
+        fluid = Fluid.open(f.w, f.h, grade, old)
+        old.free()
+      }
       owed += f.dt
-      if (!fluid || owed >= STEP) {
-        fluid ??= Fluid.open(f.w, f.h) ?? new Puffs(f.w, f.h)
+      if (!fluid || owed >= pace.step) {
+        fluid ??= Fluid.open(f.w, f.h, grade) ?? new Puffs(f.w, f.h)
         step(lively, drifting, owed, f.time)
         owed = 0
       }
@@ -221,6 +239,8 @@ export function useInkSmoke(
     },
 
     clear() {
+      unwatch?.()
+      unwatch = undefined
       fluid?.free()
       fluid = undefined
       pours = []

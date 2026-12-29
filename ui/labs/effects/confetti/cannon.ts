@@ -41,7 +41,7 @@ export function createCannon(): Engine {
       const speed = d * calm
       const [x, y, z] = [Math.cos(a) * Math.cos(tilt), Math.sin(a) * Math.cos(tilt), Math.sin(tilt)]
       const s = sheet(b, b.tints[Math.floor(rnd() * b.tints.length)]!, {
-        ...cut(rnd, size),
+        ...cut(rnd, b.lite ? size * 1.18 : size),
         puff: [x * speed, y * speed, z * speed * 0.8], calm,
         vx: x * speed, vy: y * speed, vz: z * speed * 0.8,
         z: between(rnd, 3, 12), wait: wait + rnd() * 0.05, enter: 0.03,
@@ -59,7 +59,7 @@ export function createCannon(): Engine {
     room: 360,
     start(b, view) {
       const { count, reach, cone } = CHARGES[b.preset]
-      const n = Math.max(1, Math.round(count * b.power))
+      const n = Math.max(1, Math.round(count * b.power * (b.lite ? 0.62 : 1)))
       const far = reach * (0.85 + 0.15 * b.power)
       if (b.preset !== 'grand') return shoot(b, view, n, far, cone, 0)
       shoot(b, view, Math.round(n * 0.55), far * 0.8, cone, 0)

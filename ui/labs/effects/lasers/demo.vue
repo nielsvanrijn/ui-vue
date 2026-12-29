@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
+import { useLevel } from '../../../device'
 import Lasers from './Lasers.vue'
+import { LASERS_SUPPORT } from './support'
 import type { LasersPreset } from './useLasers'
 
 const SWATCHES = [
@@ -19,6 +21,7 @@ const color = ref('#ffb84e')
 const hold = ref(false)
 const preset = ref<LasersPreset>('refract')
 const card = useTemplateRef<InstanceType<typeof Lasers>>('card')
+const level = useLevel(() => LASERS_SUPPORT)
 
 function choose(value: LasersPreset) {
   preset.value = value
@@ -39,7 +42,7 @@ function toggleHold(on: boolean) {
 
     <div class="flex flex-1 flex-col items-center justify-center gap-14 px-6 pt-14 pb-6 min-[861px]:flex-row min-[861px]:gap-32">
       <Lasers ref="card" :preset="preset" :color="color" :hold="hold" :angle="-14">
-        <button type="button" class="lzd-glass flex w-66 cursor-pointer flex-col rounded-2xl p-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inverted min-[641px]:w-76 min-[641px]:p-6">
+        <button type="button" :class="level !== 'full' && 'lzd-plain'" class="lzd-glass flex w-66 cursor-pointer flex-col rounded-2xl p-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inverted min-[641px]:w-76 min-[641px]:p-6">
           <UIcon name="i-hugeicons-saturn-01" class="size-7 text-highlighted" />
           <span class="mt-9 text-base font-medium text-highlighted min-[641px]:mt-12">Leaving orbit at 21:40</span>
           <span class="mt-1 text-sm text-pretty text-toned">All systems are ready. Next stop: the outer rim of Saturn, in 14 months.</span>
@@ -109,6 +112,9 @@ function toggleHold(on: boolean) {
     0 0 0 1px rgb(20 30 60 / 0.09),
     0 1px 2px rgb(20 30 60 / 0.06),
     0 22px 44px -20px rgb(20 30 60 / 0.3);
+}
+.lzd-plain {
+  backdrop-filter: none;
 }
 .dark .lzd-glass {
   background: linear-gradient(150deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.045) 48%, rgb(255 255 255 / 0.08));

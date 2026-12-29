@@ -1,7 +1,9 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { levelOf, watchPace } from '../../../device'
 import { watchOnScreen } from '../../../motion'
 import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { FIREWORKS_SUPPORT } from './support'
 
 export interface FireworksOptions {
   /** Any CSS colour, `var(--ui-primary)` included */
@@ -140,11 +142,14 @@ export function useFireworks(
   let last = 0
   let zoom = 1
   let dpr = 1
+  /** A slow device gets fewer and larger stars on a coarser canvas; decided per show */
+  let sparse = false
+  let unwatch: (() => void) | undefined
 
   function sizeCanvas(cv: HTMLCanvasElement) {
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    dpr = densityOf(zoom)
+    dpr = densityOf(zoom, sparse ? 1.5 : 3)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -179,13 +184,14 @@ export function useFireworks(
     const drag = s.shape === 'pop' ? 6 : 3.6
     const tilt = rand(0, Math.PI)
     const squash = rand(0.45, 0.8)
-    for (let i = 0; i < s.count; i++) {
+    const count = sparse ? Math.ceil(s.count * 0.75) : s.count
+    for (let i = 0; i < count; i++) {
       let dx: number
       let dy: number
       let speed = s.radius * drag
       if (s.shape === 'ring') {
         // A tilted circle, seen at an angle
-        const a = (i / s.count) * Math.PI * 2 + rand(-0.04, 0.04)
+        const a = (i / count) * Math.PI * 2 + rand(-0.04, 0.04)
         const u = Math.cos(a)
         const v = Math.sin(a) * squash
         dx = u * Math.cos(tilt) - v * Math.sin(tilt)
@@ -206,11 +212,11 @@ export function useFireworks(
       const life = s.shape === 'pop' ? rand(0.38, 0.6) : rand(0.95, 1.45)
       // A pop starts a little out from the centre, clear of the control it bursts from
       const r0 = s.shape === 'pop' ? s.radius * 0.3 : 0
-      const p = particle(STAR, x + dx * r0, y + dy * r0, dx * speed, dy * speed, life, s.shape === 'pop' ? rand(1, 1.5) : rand(1.2, 1.9), paint)
+      const p = particle(STAR, x + dx * r0, y + dy * r0, dx * speed, dy * speed, life, (s.shape === 'pop' ? rand(1, 1.5) : rand(1.2, 1.9)) * (sparse ? 1.15 : 1), paint)
       p.drag = drag
       p.gravity = s.shape === 'pop' ? 0.4 : 1
       p.age = -rand(0, 0.02)
-      p.glitter = s.shape !== 'pop' && Math.random() < 0.4 ? 22 : 0
+      p.glitter = s.shape !== 'pop' && Math.random() < 0.4 ? sparse ? 18 : 22 : 0
       p.crackle = s.crackle && Math.random() < 0.4
       particles.push(p)
     }
@@ -357,6 +363,7 @@ export function useFireworks(
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
+    if (sparse && now - last < 12) return void (raf = requestAnimationFrame(tick))
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
     last = now
     const busy = draw(ctx, dt)
@@ -368,6 +375,7 @@ export function useFireworks(
   function stop() {
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    unwatch = void unwatch?.()
     sight?.()
     sight = undefined
     particles = []
@@ -386,6 +394,7 @@ export function useFireworks(
     const cv = canvas.value
     const el = burst.target ?? target()
     if (!cv || !el || typeof window === 'undefined') return
+    if (!raf) sparse = levelOf(FIREWORKS_SUPPORT) !== 'full'
     const opts = toValue(options)
     const preset = burst.preset ?? 'rocket'
     const intensity = Math.max(0, Math.min(2, burst.intensity ?? opts.intensity ?? 1))
@@ -453,6 +462,7 @@ export function useFireworks(
     sight ??= watchOnScreen(cv, on => on || stop())
     if (!raf) {
       last = performance.now()
+      unwatch = watchPace()
       raf = requestAnimationFrame(tick)
     }
   }

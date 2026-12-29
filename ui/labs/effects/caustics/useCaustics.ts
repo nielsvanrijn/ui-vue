@@ -65,12 +65,23 @@ out vec3 tone;
 ${GRID}
 void main() {
   vec2 p = corner();
+#ifdef PLAIN
+  float bend = 1.;
+#else
   float bend = 1. + .035 * float(gl_InstanceID - 1);
+#endif
   vec2 at = (p + slope * bend - area.xy) / area.zw;
   from = p;
+#ifdef PLAIN
+  tone = vec3(1.);
+#else
   tone = vec3(gl_InstanceID == 0, gl_InstanceID == 1, gl_InstanceID == 2);
+#endif
   gl_Position = vec4(at.x * 2. - 1., 1. - at.y * 2., 0., 1.);
 }`
+
+/** All colours in one go, without the fringes */
+const PLAIN_FALL = FALL.replace('#version 300 es', '#version 300 es\n#define PLAIN')
 
 /** Light is as strong as the piece of surface that ends up in a pixel is large; folded sheets add up */
 const GATHER = `#version 300 es
@@ -173,6 +184,11 @@ function sea(w: Water, seed: number, length: number) {
   return list
 }
 
+/** Most points in the sheet */
+const POINTS = 34_000
+/** The lighter version has a coarser sheet and white light, drawn once instead of once per colour */
+const LIGHT_POINTS = 20_000
+
 const DEPTH = 1
 const STEPS = 420
 const TONES = 72
@@ -261,7 +277,7 @@ const engine: Engine = {
   spread: 0,
   life: 5.5,
   room: (_, spread) => [spread, spread, spread, spread],
-  draw({ bench, water: w, options: o, area, density, size, fades }) {
+  draw({ bench, water: w, options: o, area, density, size, fades, light }) {
     const gl = bench.gl!
     const pw = Math.max(1, Math.round(area.w * density))
     const ph = Math.max(1, Math.round(area.h * density))
@@ -275,7 +291,7 @@ const engine: Engine = {
     const field = [area.x - w.box.x - margin, area.y - w.box.y - margin, area.w + margin * 2, area.h + margin * 2] as const
     const zoom = Math.min(1.3, Math.max(0.45, Math.sqrt(w.box.w * w.box.h) / 360)) * o.scale
     const reach = Math.hypot(w.box.w, w.box.h) * 2 + margin * 2
-    const step = Math.max(2.4, length / 26, Math.sqrt(field[2] * field[3] / 34_000))
+    const step = Math.max(2.4, length / (light ? 20 : 26), Math.sqrt(field[2] * field[3] / (light ? LIGHT_POINTS : POINTS)))
     const nx = Math.ceil(field[2] / step)
     const ny = Math.ceil(field[3] / step)
 
@@ -308,11 +324,11 @@ const engine: Engine = {
     })
 
     w.plate.open()
-    const fall = bench.use(GATHER, FALL).at
+    const fall = bench.use(GATHER, light ? PLAIN_FALL : FALL).at
     grid(fall)
     gl.uniform4f(fall.area!, area.x - w.box.x, area.y - w.box.y, area.w, area.h)
     gl.uniform1f(fall.density!, density)
-    bench.sheet(nx, ny, 3)
+    bench.sheet(nx, ny, light ? 1 : 3)
     w.plate.close()
 
     const show = bench.use(SHOW).at

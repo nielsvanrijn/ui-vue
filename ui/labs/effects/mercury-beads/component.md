@@ -40,3 +40,7 @@ Events `start` (it breaks) and `end` (the surface is still again). Exposed: `tri
 - Beads stay inside whatever clips them and the sides of the window.
 - All instances share one WebGL2 context and copy their part onto their own 2D canvas; at rest they draw 20 times a second, out of sight not at all. Without WebGL2 the metal is a CSS gradient that brightens under a press.
 - With `prefers-reduced-motion: reduce` the metal stands still and lights up for a moment on a press.
+
+## Lighter version
+
+On a slow device the canvas has at most 1.4 px per layout px instead of 2, so edges are a little softer. It draws at most 60 times a second, and 15 at rest. The beads themselves are the same.

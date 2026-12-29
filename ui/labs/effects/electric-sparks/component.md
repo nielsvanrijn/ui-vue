@@ -34,6 +34,10 @@ Each engine draws on its own canvas, stacked in the same box; an idle canvas is 
 - `start` / `end`: the burst began / finished drawing.
 - `trigger(origin?, burst?)` (exposed): fire a burst. `origin` is `{ x, y }` in client coordinates; without it the burst starts under the last press if there was one in the past 800 ms, otherwise all along the edge. `burst` is `{ preset?, color?, target?, intensity? }`: `preset` is, as `arcs` draws it (the other engines play each one in their own style), `'burst'` (default), `'trace'` (jagged lightning along the whole outline with shards), `'zap'` (one or two short arcs, for idle repeats), `'tick'` (a fan of sparks and a flash from the origin point itself) or `'jolt'` (a shake with an edge flicker, arcs and falling sparks) or `'fizzle'` (a fading outline glow and a few dying sparks); `color` and `intensity` apply to that burst only; `target` draws around another element under the same canvas.
 
+## Lighter version
+
+On a slow device (`ui/device.ts`, or `?speed=low` on the site) every engine draws at a lower canvas density and at most 60 pictures a second, a charge gives off about a third fewer arcs and sparks, and lines have one soft stroke less (`return-stroke` leaves out the widest blur of its bloom instead). The level is read per engine when its canvas opens (`pace.ts`). `SPARKS_SUPPORT` in `support.ts` is for the `meta.ts` of whatever uses the effect.
+
 ## Notes
 
 - A canvas is sized to the device pixel ratio only while its engine draws and released afterwards; the animation loop runs only while something is visible and stops on unmount.

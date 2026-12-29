@@ -12,6 +12,8 @@ export interface Frame {
   fades: [number, number, number, number]
   boxes: Box[]
   dark: boolean
+  /** Everything in focus and a simpler shadow, for a slow device */
+  lite: boolean
 }
 
 /** How an effect is seen: the eye's distance and what is out of focus */
@@ -118,7 +120,7 @@ float inside(vec2 p) {
 /** Behind the element nothing shows; out of focus is drawn in a layer of its own */
 float shown(float z) {
   float far = 1. - smoothstep(uFar.y, uFar.x, z), near = smoothstep(uNear.x, uNear.y, z);
-  float share = uLayer == 0 ? 1. - max(far, near) : uLayer == 1 ? near : uLayer == -1 ? far : step(0., z) / (1. + max(z, 0.) * .022);
+  float share = uLayer == 3 ? 1. : uLayer == 0 ? 1. - max(far, near) : uLayer == 1 ? near : uLayer == -1 ? far : step(0., z) / (1. + max(z, 0.) * .022);
   vec2 p = here();
   return share * border(p) * (z < 0. ? 1. - inside(p) : 1.);
 }`
@@ -410,15 +412,15 @@ export class Painter {
       const sx = eye.x + (x - eye.x) * k - view.l
       const sy = eye.y + (y - eye.y) * k - view.t
       const reach = size * close + Math.max(Math.abs(x - eye.x), Math.abs(y - eye.y)) * (close - k)
-      if (z < lens.far[0]) {
+      if (!f.lite && z < lens.far[0]) {
         far.soft!.mark(sx, sy, reach + lens.far[2] + EDGE)
         take(far, o)
       }
-      if (z > lens.near[0]) {
+      if (!f.lite && z > lens.near[0]) {
         near.soft!.mark(sx, sy, reach + lens.near[2] + EDGE)
         take(near, o)
       }
-      if (z > lens.far[1] && z < lens.near[1]) {
+      if (f.lite || (z > lens.far[1] && z < lens.near[1])) {
         area.add(sx, sy, reach + EDGE)
         take(main, o)
       }
@@ -436,11 +438,11 @@ export class Painter {
       const sy = eye.y + (y - eye.y) * k - view.t
       area.add(sx, sy, wide)
       main.strips = true
-      if (z < lens.far[0] + wide) {
+      if (!f.lite && z < lens.far[0] + wide) {
         far.soft!.mark(sx, sy, wide + lens.far[2])
         far.strips = true
       }
-      if (z > lens.near[0] - wide) {
+      if (!f.lite && z > lens.near[0] - wide) {
         near.soft!.mark(sx, sy, wide + lens.near[2])
         near.strips = true
       }
@@ -492,7 +494,8 @@ export class Painter {
     }
 
     const [far, shade, near, main] = this.layers
-    const blur = this.blur ??= new Blur(gl, (...o) => this.program(...o))
+    const taps = f.lite ? 12 : 28
+    const blur = this.blur ??= new Blur(gl, (...o) => this.program(...o), taps)
     const papers = this.program('sheet', SHEET_VERTEX, SHEET_FRAGMENT)
     const shadow = this.program('shade', LAY_VERTEX, SHADE_FRAGMENT)
     const ribbons = pic.strips ? this.program('ribbon', RIBBON_VERTEX, RIBBON_FRAGMENT) : undefined
@@ -502,13 +505,14 @@ export class Painter {
     if (pic.strips) this.fill(strips, pic.ribbons, pic.strips * ALONG * 2 * RIBBON)
 
     const all = (layer: Layer, pane: Pane) => {
-      if (layer.count && use(papers, layer.which, pane)) {
+      const which = f.lite && layer === main ? 3 : layer.which
+      if (layer.count && use(papers, which, pane)) {
         gl.bindVertexArray(grid.vao)
         gl.bindBuffer(gl.ARRAY_BUFFER, grid.buffer)
         this.floats(4, SHEET / 4, SHEET, 1, 1, layer.first)
         gl.drawElementsInstanced(gl.TRIANGLES, grid.count, gl.UNSIGNED_SHORT, 0, layer.count)
       }
-      if (layer.strips && use(ribbons, layer.which, pane)) {
+      if (layer.strips && use(ribbons, which, pane)) {
         gl.bindVertexArray(strips.vao)
         gl.drawElements(gl.TRIANGLES, pic.strips * (ALONG - 1) * 6, gl.UNSIGNED_SHORT, 0)
       }
@@ -519,7 +523,7 @@ export class Painter {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.disable(gl.DEPTH_TEST)
     for (const [layer, radius] of [[far, lens.far[2]], [shade, SHADOW], [near, lens.near[2]]] as const) {
-      blur.prepare(layer.soft!, vw, vh, clamp(3.4 / radius, 0.3, 0.8), radius, pane => all(layer, pane))
+      blur.prepare(layer.soft!, vw, vh, f.lite ? 0.45 : clamp(3.4 / radius, 0.3, 0.8), radius, pane => all(layer, pane), taps)
       this.area.join(layer.soft!.area)
     }
 

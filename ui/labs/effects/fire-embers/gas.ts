@@ -16,7 +16,6 @@ interface Shot {
 }
 
 export const LUT = 256
-const PRESSURE_STEPS = 14
 /** Heat cells along a tile; the velocity has half as many */
 const TILE = 8
 const HALF = TILE / 2
@@ -133,6 +132,8 @@ export class Gas {
 
   hot = 0
   smoky = 0
+  /** Passes of the pressure solver per step */
+  passes = 14
   private shots: [Shot, Shot]
   private blend?: HTMLCanvasElement
   private flamesImg: ImageData
@@ -321,6 +322,34 @@ export class Gas {
       }
     }
     if (cx > 0 && cy > 0 && cx < w && cy < h) this.v[cy * w + cx] = this.v[cy * w + cx]! - 60 * amount
+  }
+
+  /** Takes over what burns on another grid in the same place */
+  adopt(from: Gas) {
+    const { w, h, tw } = this
+    const k = this.cell / from.cell
+    const near = (x: number, max: number) => Math.min(max - 1, ((x + 0.5) * k) | 0)
+    for (let y = 0; y < h * 2; y++) {
+      const row = near(y, from.h * 2) * from.w * 2
+      for (let x = 0; x < w * 2; x++) {
+        const heat = this.heat[y * w * 2 + x] = from.heat[row + near(x, from.w * 2)]!
+        if (heat > 0) this.hotTiles[(y >> 3) * tw + (x >> 3)] = 1
+      }
+    }
+    for (let y = 0; y < h; y++) {
+      const row = near(y, from.h) * from.w
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x
+        const j = row + near(x, from.w)
+        this.u[i] = from.u[j]!
+        this.v[i] = from.v[j]!
+        this.smoke[i] = from.smoke[j]!
+        if (this.smoke[i]! > 0.01) this.smokyTiles[(y >> 2) * tw + (x >> 2)] = 1
+      }
+    }
+    for (let x = 0; x < w; x++) this.draft[x] = from.draft[near(x, from.w)]!
+    this.hot = from.hot
+    this.smoky = from.smoky
   }
 
   /** Takes most of the heat out */
@@ -519,7 +548,7 @@ export class Gas {
         p[i] = p[i]! * 0.8
       }
     }
-    for (let s = 0; s < PRESSURE_STEPS; s++) {
+    for (let s = 0; s < this.passes; s++) {
       for (let r = 0; r < core.length; r += 3) {
         const end = core[r + 1]!
         let i = core[r]!

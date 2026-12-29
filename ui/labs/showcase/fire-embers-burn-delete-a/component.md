@@ -29,3 +29,5 @@ A file list where deleting burns the row. The fire starts at the bin and eats th
 Events: `delete(item)` after the fire, `restore(item)`. Slots: `item({ item })`, `empty`.
 
 Focus moves to the next row's bin when a row starts burning, and back to a restored row. With reduced motion the row glows and is removed.
+
+On a slow device the front has fewer burning stretches and moves about 30 times a second, on top of the lighter version of the fire.

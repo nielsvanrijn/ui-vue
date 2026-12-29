@@ -1,10 +1,12 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { watchPace } from '../../../device'
 import { addTicker } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 import { isDark, tintsOf } from './colour'
 import { bubble, joinPainter, type Bubble, type Painter, type Rgb } from './film'
 import { between, clamp, lerp, randomFrom, smooth, TAU, type Random } from './math'
 import { Mist, tearTime } from './mist'
+import { FULL, gradeOf } from './support'
 
 /**
  * - `soft`: pops into mist and grows back in under a second
@@ -62,6 +64,8 @@ export function useBubbleButton(
   let seen = false
   let raf = 0
   let creep: (() => void) | undefined
+  let unwatch: (() => void) | undefined
+  let grade = FULL
   /** Place of the canvas, as written last */
   let placed = ''
   let last = 0
@@ -106,7 +110,7 @@ export function useBubbleButton(
     view.t = Math.floor(t) - up
     view.w = Math.max(1, Math.ceil(r - l))
     view.h = Math.max(1, Math.ceil(b - t))
-    const dpr = densityOf(zoom, 2)
+    const dpr = densityOf(zoom, grade.density)
     const cw = Math.round(view.w * dpr)
     const ch = Math.round(view.h * dpr)
     if (cv.width !== cw) cv.width = cw
@@ -195,7 +199,7 @@ export function useBubbleButton(
       f.drain = 0.9 * smooth(0.5, 0, y.left)
       if (y.left < 0 || f.y - f.hh < view.t + 4) {
         f.hole = [0, -0.8, 0.6, 0.01]
-        mist.burst(f, rnd)
+        mist.burst(f, rnd, grade.mist)
       }
     }
   }
@@ -227,7 +231,7 @@ export function useBubbleButton(
 
   function frame(now: number) {
     raf = 0
-    if (now - last < 5) return next()
+    if (now - last < Math.max(5, grade.gap)) return next()
     const dt = clamp((now - last) / 1000, 0, 0.05)
     last = now
     if (dim) dim = Math.max(0, dim - dt * 2.4)
@@ -238,9 +242,22 @@ export function useBubbleButton(
     next()
   }
 
+  /** Follows the device while nothing happens, so that no pop changes halfway */
+  function regrade() {
+    grade = gradeOf()
+    mist.coarse = grade.drop
+  }
+
   function next() {
     const goes = seen && !calm()
-    if (goes && quiet()) {
+    const rests = goes && quiet()
+    if (goes && !rests) unwatch ??= watchPace()
+    else {
+      unwatch?.()
+      unwatch = undefined
+    }
+    if (rests) {
+      regrade()
       creep ??= addTicker((_, now) => raf || frame(now), CREEP)
       return
     }
@@ -314,7 +331,7 @@ export function useBubbleButton(
     film.hole = [x, y, Math.sqrt(1 - x * x - y * y), 0.01]
     film.x = w / 2
     film.y = h / 2
-    mist.burst(film, rnd, kind.mist)
+    mist.burst(film, rnd, kind.mist * grade.mist)
     for (let i = 0; i < kind.young; i++) {
       const r = between(rnd, 0.09, 0.17) * h
       young.push({
@@ -333,6 +350,8 @@ export function useBubbleButton(
   function settle() {
     cancelAnimationFrame(raf)
     raf = 0
+    unwatch?.()
+    unwatch = undefined
     creep?.()
     creep = undefined
     mist.clear()
@@ -384,6 +403,7 @@ export function useBubbleButton(
       if (seen) {
         reduced = query.matches
         clips.reset()
+        regrade()
         restyle()
         wake()
       }
