@@ -6,6 +6,7 @@ export const MAX_DROPS = 18
 
 const HEAD = `#version 300 es
 precision highp float;
+precision highp sampler2D;
 uniform vec2 uSize, uCentre, uHalf;
 uniform float uDpr, uTime, uDark, uAlpha, uRadius, uK, uPower, uCover, uMelt, uCrack;
 uniform vec4 uView, uFade;
@@ -41,8 +42,28 @@ float grown(vec2 p) {
 }
 // Two turned layers hide the grid that value noise shows on a glossy surface
 float swell(vec2 p) { return noise(p) * .5 + noise(mat2(.8, .6, -.6, .8) * p * 1.13 + 17.) * .5; }
-float body(vec2 p, float g) {
-  float lump = swell(p * .055 / uK) * .7 + swell(p * .13 / uK + 4.) * .3;
+// What stays the same at a place while the ice comes and goes: lumps, the front's grain, waves in the sheet, ripples
+vec4 field(vec2 p) {
+  return vec4(
+    swell(p * .055 / uK) * .7 + swell(p * .13 / uK + 4.) * .3,
+    swell(p * .04 / uK) * .75 + swell(p * .11 / uK + 8.) * .25,
+    swell(p * .024 / uK + 2.) * 7. + swell(p * .07 / uK + 7.) * 1.7,
+    noise(p * .2));
+}
+// Trapped air: veils, bubbles strung out towards the core, and clouds
+vec3 air(vec2 p) {
+  float veil = smoothstep(.075, 0., abs(noise(p * vec2(.021, .05) / uK + 31.) - .5 + (noise(p * .11 / uK) - .5) * .16)) * smoothstep(.45, .8, noise(p * .03 / uK + 12.));
+  // Bubbles of very different sizes, gathered in swarms
+  vec2 cell = p / (5.2 * uK);
+  vec2 id = floor(cell);
+  vec2 q = (fract(cell) - .5 - (vec2(hash(id), hash(id + 7.)) - .5) * .7) * 5.2 * uK;
+  float swarm = smoothstep(.52, .75, swell(p * .035 / uK + 21.));
+  float size = (.25 + 1.15 * pow(hash(id + 3.), 3.)) * mix(uK, 1., .3) * step(1. - .75 * swarm, hash(id + 13.));
+  float ring = length(q) - size;
+  float bubble = size > .1 ? smoothstep(.55, 0., abs(ring)) * (.45 + .55 * clamp(dot(q, SUN) / size, 0., 1.)) : 0.;
+  return vec3(veil, bubble, swell(p * .03 / uK + 3.) * .6 + fbm(p * .08 / uK) * .4);
+}
+float body(vec2 p, float g, float lump) {
   lump = mix(lump, .45, smoothstep(0., .5, uMelt));
   float low = clamp(p.y / uHalf.y, -1., 1.);
   float fat = uK * uPower * (1.4 + 9.5 * lump) * g * (.85 + .3 * low) * (1. - uMelt * 1.15);
@@ -67,38 +88,54 @@ float body(vec2 p, float g) {
 }
 float deep() { return min(uHalf.x, uHalf.y); }
 // Reach of the sheet over the glass, 1 where it is closed
-float sheet(vec2 p, float g) {
+float sheet(vec2 p, float g, float grain) {
   float in_ = -box(p);
-  float grain = swell(p * .04 / uK) * .75 + swell(p * .11 / uK + 8.) * .25;
   float front = deep() * 1.6 * (smoothstep(.02, .95, uCover * mix(1., g, .6)) - smoothstep(.12, .95, uMelt) * 1.1) * (.4 + 1.2 * grain) + 2. * uK + deep() * .8 * smoothstep(.7, 1., uCover) * (1. - smoothstep(.0, .4, uMelt));
   return smoothstep(front, front - 20. * uK, in_);
 }
-float over(vec2 p, float g) { return mix(sheet(p, g), 1., smoothstep(-2., 1., box(p))); }
-float height(vec2 p, float g, float d, float over_) {
+float over(vec2 p, float g, float grain) { return mix(sheet(p, g, grain), 1., smoothstep(-2., 1., box(p))); }
+float height(vec2 p, vec4 f, float d, float over_) {
   // A thick rounded rim that slopes down to a thin, gently rolling sheet over the glass
   float w = 9. * uK;
   float x = max(-d, 0.) / w;
   float h = w * sqrt(1. - exp(-2.6 * x));
   float under = smoothstep(uHalf.y - 2., uHalf.y + 6., p.y);
   h *= mix(1., .45 + .55 * exp(-max(x - .7, 0.) * .75), 1. - under) * (.3 + .7 * over_);
-  float wave = swell(p * .024 / uK + 2.) * 7. + swell(p * .07 / uK + 7.) * 1.7;
-  h += (wave * (1. - under) * over_ * (1. - .5 * uMelt) + sin(p.y * 1.15 / uK + noise(p * .2) * 3.) * .5 * under) * uK * (1. - exp(-x * 2.));
+  h += (f.z * (1. - under) * over_ * (1. - .5 * uMelt) + sin(p.y * 1.15 / uK + f.w * 3.) * .5 * under) * uK * (1. - exp(-x * 2.));
   return h;
 }
-vec2 place() { vec2 px = gl_FragCoord.xy / uDpr; px.y = uSize.y - px.y; return px; }
+uniform vec2 uShift;
+vec2 place() { vec2 px = (gl_FragCoord.xy + uShift) / uDpr; px.y = uSize.y - px.y; return px; }
 
 // The surface at one place: slope, distance to the outline, closed or not, clouds inside and cracks
+#ifdef BAKED
+uniform sampler2D uField, uRight, uBelow, uAir;
+uniform ivec2 uCorner;
+#endif
 struct Ice { vec3 n; float d, there, cloudy, milk, line; };
 Ice form(vec2 p) {
   float g = grown(p);
-  Ice ice = Ice(vec3(0, 0, 1), body(p, g), 0., 0., 0., 0.);
+  float e = .7;
+  vec2 px = p + vec2(e, 0.), py = p + vec2(0., e);
+#ifdef BAKED
+  ivec2 at = clamp(ivec2(gl_FragCoord.xy) - uCorner, ivec2(0), textureSize(uField, 0) - 1);
+  vec4 f = texelFetch(uField, at, 0);
+#else
+  vec4 f = field(p);
+#endif
+  Ice ice = Ice(vec3(0, 0, 1), body(p, g, f.x), 0., 0., 0., 0.);
   float d = ice.d;
   if (d >= .55 || uCover <= 0.) return ice;
-  float e = .7;
-  float there = over(p, g);
-  float h = height(p, g, d, there);
-  vec2 px = p + vec2(e, 0.), py = p + vec2(0., e);
-  vec3 n = normalize(vec3(h - height(px, g, body(px, g), over(px, g)), h - height(py, g, body(py, g), over(py, g)), e));
+#ifdef BAKED
+  vec4 fx = f + texelFetch(uRight, at, 0), fy = f + texelFetch(uBelow, at, 0);
+  vec3 trapped = texelFetch(uAir, at, 0).xyz;
+#else
+  vec4 fx = field(px), fy = field(py);
+  vec3 trapped = air(p);
+#endif
+  float there = over(p, g, f.y);
+  float h = height(p, f, d, there);
+  vec3 n = normalize(vec3(h - height(px, fx, body(px, g, fx.x), over(px, g, fx.y)), h - height(py, fy, body(py, g, fy.x), over(py, g, fy.y)), e));
   float crush = 0.;
   if (uCrack > 0.) {
     float reach = uCrack * length(uHalf) * 2.2 - length(p - uHit);
@@ -120,20 +157,10 @@ Ice form(vec2 p) {
     crush = exp(-edge / (3.5 * uK)) * noise(p * .7) * open * .8;
     n = normalize(n + vec3(own.zw * open, 0.));
   }
-  // Trapped air: veils, and bubbles strung out towards the core
-  float veil = smoothstep(.075, 0., abs(noise(p * vec2(.021, .05) / uK + 31.) - .5 + (noise(p * .11 / uK) - .5) * .16)) * smoothstep(.45, .8, noise(p * .03 / uK + 12.));
-  // Bubbles of very different sizes, gathered in swarms
-  vec2 cell = p / (5.2 * uK);
-  vec2 id = floor(cell);
-  vec2 q = (fract(cell) - .5 - (vec2(hash(id), hash(id + 7.)) - .5) * .7) * 5.2 * uK;
-  float swarm = smoothstep(.52, .75, swell(p * .035 / uK + 21.));
-  float size = (.25 + 1.15 * pow(hash(id + 3.), 3.)) * mix(uK, 1., .3) * step(1. - .75 * swarm, hash(id + 13.));
-  float ring = length(q) - size;
-  float bubble = size > .1 ? smoothstep(.55, 0., abs(ring)) * (.45 + .55 * clamp(dot(q, SUN) / size, 0., 1.)) : 0.;
   ice.n = n;
   ice.there = there;
-  ice.milk = swell(p * .03 / uK + 3.) * .6 + fbm(p * .08 / uK) * .4;
-  ice.cloudy = (smoothstep(.45, .85, ice.milk) * .5 + veil * .75 + bubble * .7 * smoothstep(.3, .6, uCover)) * there * (1. - smoothstep(0., .4, uMelt)) + crush;
+  ice.milk = trapped.z;
+  ice.cloudy = (smoothstep(.45, .85, ice.milk) * .5 + trapped.x * .75 + trapped.y * .7 * smoothstep(.3, .6, uCover)) * there * (1. - smoothstep(0., .4, uMelt)) + crush;
   return ice;
 }`
 
@@ -212,6 +239,23 @@ vec4 light(Ice ice, vec2 px) {
 export const GLACIER = `${HEAD}${LIGHT}
 out vec4 color;
 void main() { vec2 px = place(); color = light(form(px - uCentre), px); }`
+
+/** What stays the same at every place, with the steps to the places the slope is measured from, which need more precision */
+export const FIELDS = `${HEAD}
+layout(location = 0) out vec4 here;
+layout(location = 1) out vec4 right;
+layout(location = 2) out vec4 below;
+layout(location = 3) out vec4 inner;
+void main() {
+  vec2 p = place() - uCentre;
+  here = field(p);
+  right = field(p + vec2(.7, 0.)) - here;
+  below = field(p + vec2(0., .7)) - here;
+  inner = vec4(air(p), 1.);
+}`
+
+/** A shader above that reads those fields instead of working them out */
+export const baked = (shader: string) => shader.replace('#version 300 es', '#version 300 es\n#define BAKED')
 
 /** The same in two steps for ice that stands still: its surface is kept, only the light on it moves */
 export const SURFACE = `${HEAD}

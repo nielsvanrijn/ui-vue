@@ -20,7 +20,7 @@ interface Row {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import SandDust from '../../effects/sand-dust/SandDust.vue'
 
 const props = withDefaults(defineProps<{
@@ -73,12 +73,10 @@ const count = ref(0)
 let offers = 0
 
 const timers = new Set<ReturnType<typeof setTimeout>>()
-const frames = new Map<SandNotice['id'], number>()
 let expiry: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => {
   clearTimeout(expiry)
   timers.forEach(clearTimeout)
-  frames.forEach(cancelAnimationFrame)
 })
 
 function later(ms: number, run: () => void) {
@@ -92,23 +90,9 @@ function later(ms: number, run: () => void) {
 const rowEl = (id: SandNotice['id']) => root.value?.querySelector<HTMLElement>(`[data-row="${CSS.escape(String(id))}"]`) ?? undefined
 const closer = (id: SandNotice['id']) => rowEl(id)?.querySelector<HTMLElement>('[data-close]')
 
-/** The effect hides a row once nothing of it stands and shows it again when grains arrive; this waits for either */
-function when(row: Row, visibility: 'hidden' | 'visible', run: () => void) {
-  const { id } = row.item
-  cancelAnimationFrame(frames.get(id) ?? 0)
-  const look = () => {
-    const el = rowEl(id)
-    if (!el) return frames.delete(id)
-    if (getComputedStyle(el).visibility === visibility) {
-      frames.delete(id)
-      run()
-    }
-    else frames.set(id, requestAnimationFrame(look))
-  }
-  frames.set(id, requestAnimationFrame(look))
-}
-
 let press: { x: number, y: number } | undefined
+/** Row that takes the focus once it comes back */
+let refocus: SandNotice['id'] | undefined
 
 function crumble(row: Row, delay: number) {
   row.cleared = true
@@ -117,19 +101,22 @@ function crumble(row: Row, delay: number) {
     const el = rowEl(row.item.id)
     if (!el || !row.cleared) return
     sand.value?.trigger(origin ?? edgeOf(el), { preset: 'dissolve', target: el })
-    when(row, 'hidden', () => {
-      row.height = el.offsetHeight
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (row.cleared) row.height = 0
-      }))
-      later(CLOSE + 60, () => !offer.value && forget())
-    })
   })
+}
+
+/** Nothing of a row stands any more, so its gap can close */
+function close(el: HTMLElement) {
+  const row = rows.value.find(r => String(r.item.id) === el.dataset.row)
+  if (!row?.cleared) return
+  row.height = el.offsetHeight
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (row.cleared) row.height = 0
+  }))
+  later(CLOSE + 60, () => !offer.value && forget())
 }
 
 function rebuild(row: Row, delay: number) {
   row.cleared = false
-  cancelAnimationFrame(frames.get(row.item.id) ?? 0)
   const el = rowEl(row.item.id)
   if (!el) return
   if (row.height !== undefined) {
@@ -137,7 +124,12 @@ function rebuild(row: Row, delay: number) {
     later(CLOSE + 60, () => !row.cleared && (row.height = undefined))
   }
   later(delay, () => {
-    if (!row.cleared) sand.value?.trigger(undefined, { preset: 'restore', target: el })
+    if (row.cleared) return
+    sand.value?.trigger(undefined, { preset: 'restore', target: el })
+    // Only now is the row there again for the focus to go to
+    if (refocus !== row.item.id) return
+    refocus = undefined
+    if (document.activeElement === root.value) closer(row.item.id)?.focus({ preventScroll: true })
   })
 }
 
@@ -228,13 +220,11 @@ function undoAll() {
   if (!first) return
   clearTimeout(expiry)
   offer.value = 0
+  refocus = first.item.id
   items.value = rows.value.map(r => r.item)
   status.value = back.length === 1 ? `${first.item.title} restored` : `${back.length} notifications restored`
   emit('restore', back.map(r => r.item))
   root.value?.focus({ preventScroll: true })
-  nextTick(() => when(first, 'visible', () => {
-    if (document.activeElement === root.value) closer(first.item.id)?.focus({ preventScroll: true })
-  }))
 }
 
 defineExpose({ clear: clearAll, undo: undoAll })
@@ -275,7 +265,7 @@ defineExpose({ clear: clearAll, undo: undoAll })
         </div>
       </Transition>
 
-      <SandDust ref="sand" class="w-full" :spread="120" :intensity="intensity" :color="color">
+      <SandDust ref="sand" class="w-full" :spread="120" :intensity="intensity" :color="color" @crumbled="close">
         <ul class="sia-list w-full p-1.5" :class="empty && 'sia-none'">
           <li
             v-for="row in rows"

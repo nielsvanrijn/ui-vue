@@ -1,7 +1,8 @@
 import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { watchOnScreen } from '../../../motion'
-import { createClipFade } from '../clip'
 import { densityOf, pointOf, rectOf, scaleOf } from '../space'
+import { createEdges } from './edges'
+import { clamp01, Gas, LUT, noise, smooth, type Box, type Rgb } from './gas'
 
 export interface FireOptions {
   /** Any CSS colour to tint the fire with; leave empty for the fire palette */
@@ -33,16 +34,20 @@ export interface FireBurst {
   intensity?: number
 }
 
-interface Rgb { r: number, g: number, b: number }
+/** A continuous fire on one element */
+export interface FireSmoulder {
+  target: HTMLElement
+  /** 0–1; 0 puts it out */
+  level: number
+  /** Defaults to the options' colour */
+  color?: string
+  /** Gives this fire air of its own, round this element, so it doesn't lean towards its neighbours */
+  room?: HTMLElement
+}
 
-interface Geometry {
-  w: number
-  h: number
-  radius: number
+/** An element's outline; the offset is that inside the canvas, all in CSS px */
+interface Geometry extends Box {
   perimeter: number
-  /** Offset of the element inside the canvas, in CSS px */
-  ox: number
-  oy: number
 }
 
 interface EdgePoint { x: number, y: number, nx: number, ny: number }
@@ -58,11 +63,27 @@ interface Burn {
   power: number
 }
 
+/** A part of the canvas with its own gas, in CSS px */
+interface Hearth {
+  /** The element that burns here, when there is a hearth for each */
+  target?: HTMLElement
+  room?: HTMLElement
+  x: number
+  y: number
+  w: number
+  h: number
+  gas?: Gas
+  bloom?: HTMLCanvasElement
+  /** The gas has one palette at a time: that of the latest burst */
+  look?: Look
+}
+
 /** The burning outline of one element: fuel and coal temperature sampled along it */
 interface Fire {
   el: HTMLElement
   css: string
   look: Look
+  hearth: Hearth
   g: Geometry
   n: number
   /** Px of outline per sample */
@@ -75,6 +96,8 @@ interface Fire {
   fuel: Float32Array
   /** Temperature of the glowing outline, 0–1 */
   coal: Float32Array
+  /** The outline's gradient, made again when the coals change */
+  glow?: CanvasGradient
   burns: Burn[]
   level: number
   /** Eased smoulder level */
@@ -88,11 +111,6 @@ const TAU = Math.PI * 2
 const COAL_STEPS = 64
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
-const smooth = (a: number, b: number, v: number) => {
-  const t = clamp01((v - a) / (b - a))
-  return t * t * (3 - 2 * t)
-}
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t })
 const rgba = (c: Rgb, a: number) => `rgba(${c.r | 0},${c.g | 0},${c.b | 0},${clamp01(a).toFixed(3)})`
 const hex = (h: string): Rgb => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) })
@@ -103,27 +121,6 @@ function rampColor(stops: Rgb[], t: number): Rgb {
   const x = clamp01(t) * (stops.length - 1)
   const i = Math.min(stops.length - 2, Math.floor(x))
   return mix(stops[i]!, stops[i + 1]!, x - i)
-}
-
-const HASH = new Float32Array(1024)
-for (let i = 0; i < 1024; i++) {
-  const v = Math.sin(i * 127.1 + 11.7) * 43758.5453
-  HASH[i] = v - Math.floor(v)
-}
-
-/** Smooth 2D value noise, 0–1 */
-function noise(x: number, y: number) {
-  const xi = Math.floor(x)
-  const yi = Math.floor(y)
-  const fx = x - xi
-  const fy = y - yi
-  const u = fx * fx * (3 - 2 * fx)
-  const v = fy * fy * (3 - 2 * fy)
-  const a = HASH[(xi + yi * 57) & 1023]!
-  const b = HASH[(xi + 1 + yi * 57) & 1023]!
-  const c = HASH[(xi + (yi + 1) * 57) & 1023]!
-  const d = HASH[(xi + 1 + (yi + 1) * 57) & 1023]!
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
 }
 
 /** Resolves any CSS colour (vars, oklch, …) to RGB by painting it */
@@ -144,10 +141,19 @@ function resolveColor(host: Element, css: string): Rgb | undefined {
   return a ? { r: r!, g: g!, b: b! } : undefined
 }
 
+/** Whether a background is dark, by the value of `--ui-bg` */
+const darkness = new Map<string, boolean>()
+
 function isDark(host: Element) {
   const bg = getComputedStyle(host).getPropertyValue('--ui-bg').trim()
+  const known = darkness.get(bg)
+  if (known !== undefined) return known
   const rgb = bg ? resolveColor(host, bg) : undefined
-  if (rgb) return 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b < 128
+  if (rgb) {
+    const dark = 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b < 128
+    darkness.set(bg, dark)
+    return dark
+  }
   return matchMedia('(prefers-color-scheme: dark)').matches
 }
 
@@ -287,8 +293,8 @@ function burning(f: Fire) {
   return false
 }
 
-/** The glowing outline in one seamless stroke: a conic gradient carries the temperature round it */
-function strokeCoals(ctx: CanvasRenderingContext2D, f: Fire, passes: [width: number, alpha: number][]) {
+/** A conic gradient that carries the temperature round the outline */
+function coalGradient(ctx: CanvasRenderingContext2D, f: Fire) {
   const { g } = f
   const cx = g.w / 2
   const cy = g.h / 2
@@ -308,12 +314,18 @@ function strokeCoals(ctx: CanvasRenderingContext2D, f: Fire, passes: [width: num
   const seam = coals[Math.round(clamp01(f.coal[first]!) * COAL_STEPS)]!
   grad.addColorStop(0, seam)
   grad.addColorStop(1, seam)
-  ctx.strokeStyle = grad
+  return grad
+}
+
+/** The glowing outline in one seamless stroke */
+function strokeCoals(ctx: CanvasRenderingContext2D, f: Fire, passes: [width: number, alpha: number][]) {
+  const { g } = f
+  ctx.strokeStyle = f.glow ??= coalGradient(ctx, f)
+  ctx.beginPath()
+  ctx.roundRect(g.ox, g.oy, g.w, g.h, g.radius)
   for (const [width, alpha] of passes) {
     ctx.globalAlpha = alpha
     ctx.lineWidth = width
-    ctx.beginPath()
-    ctx.roundRect(g.ox, g.oy, g.w, g.h, g.radius)
     ctx.stroke()
   }
   ctx.globalAlpha = 1
@@ -339,6 +351,7 @@ interface Ember {
   size: number
   phase: number
   look: Look
+  hearth: Hearth
 }
 
 const FIRE_DARK = ['#fff6d5', '#ffd76a', '#ffa127', '#f9640f', '#cf2c08', '#6b1004'].map(hex)
@@ -347,8 +360,14 @@ const FIRE_LIGHT = ['#ffd84a', '#ffb81c', '#ff8e0d', '#fb650b', '#ec420c', '#d42
 const MAX_EMBERS = 160
 /** Upper bound on heat cells, so big elements get coarser cells rather than slower frames */
 const MAX_CELLS = 42000
-const PRESSURE_STEPS = 14
-const LUT = 256
+/** Shortest step of the simulation in seconds: one per frame at 60 Hz, one per two at 120 Hz */
+const STEP = 0.0125
+/** The same for a lone glowing outline, which changes slowly */
+const GLOW_STEP = 0.03
+/** How long the layout is trusted while nothing announces a change, in ms */
+const TRUST = 250
+/** Events after which elements may move without a change in size */
+const MOVES = ['transitionrun', 'animationstart', 'pointerdown', 'pointerup'] as const
 
 function buildLook(tint: Rgb | undefined, dark: boolean): Look {
   let stops: Rgb[]
@@ -370,360 +389,6 @@ function buildLook(tint: Rgb | undefined, dark: boolean): Look {
 }
 
 /**
- * A small 2D gas simulation (semi-Lagrangian advection, buoyancy, vorticity confinement, pressure projection).
- * Heat and smoke live on a grid twice as fine as the velocity. Elements are solid, so the flow wraps round them.
- */
-class Gas {
-  heat: Float32Array
-  smoke: Float32Array
-  private heatNext: Float32Array
-  private smokeNext: Float32Array
-  u: Float32Array
-  v: Float32Array
-  private un: Float32Array
-  private vn: Float32Array
-  private p: Float32Array
-  private div: Float32Array
-  private curl: Float32Array
-  private push: Float32Array
-  /** Updraft per column, 0–1.5: burning columns pull air up with them */
-  private draft: Float32Array
-  private draftNext: Float32Array
-  private solid: Uint8Array
-  /** 0 inside an element, 1 in the open, soft at the edge */
-  private open: Float32Array
-  private solidKey = ''
-  hot = 0
-  smoky = 0
-  readonly fine: HTMLCanvasElement
-  readonly haze: HTMLCanvasElement
-  private fineImg: ImageData
-  private hazeImg: ImageData
-  private finePx: Uint32Array
-  private hazePx: Uint32Array
-
-  constructor(readonly w: number, readonly h: number, readonly cell: number) {
-    const n = w * h
-    const m = n * 4
-    this.heat = new Float32Array(m)
-    this.heatNext = new Float32Array(m)
-    this.open = new Float32Array(m).fill(1)
-    this.smoke = new Float32Array(n)
-    this.smokeNext = new Float32Array(n)
-    this.u = new Float32Array(n)
-    this.v = new Float32Array(n)
-    this.un = new Float32Array(n)
-    this.vn = new Float32Array(n)
-    this.p = new Float32Array(n)
-    this.div = new Float32Array(n)
-    this.curl = new Float32Array(n)
-    this.push = new Float32Array(n)
-    this.draft = new Float32Array(w)
-    this.draftNext = new Float32Array(w)
-    this.solid = new Uint8Array(n)
-    this.fine = document.createElement('canvas')
-    this.fine.width = w * 2
-    this.fine.height = h * 2
-    this.haze = document.createElement('canvas')
-    this.haze.width = w
-    this.haze.height = h
-    this.fineImg = new ImageData(w * 2, h * 2)
-    this.hazeImg = new ImageData(w, h)
-    this.finePx = new Uint32Array(this.fineImg.data.buffer)
-    this.hazePx = new Uint32Array(this.hazeImg.data.buffer)
-  }
-
-  /** Marks the elements as solid */
-  block(fires: Fire[]) {
-    let key = ''
-    for (const f of fires) key += `${f.g.ox.toFixed(1)},${f.g.oy.toFixed(1)},${f.g.w},${f.g.h};`
-    if (key === this.solidKey || !key) return
-    this.solidKey = key
-    const { w, h, cell } = this
-    this.open.fill(1)
-    this.solid.fill(0)
-    const sd = (g: Geometry, x: number, y: number) => {
-      const qx = Math.abs(x - g.ox - g.w / 2) - g.w / 2 + g.radius
-      const qy = Math.abs(y - g.oy - g.h / 2) - g.h / 2 + g.radius
-      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - g.radius
-    }
-    for (const { g } of fires) {
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (sd(g, (x + 0.5) * cell, (y + 0.5) * cell) < -cell * 0.4) this.solid[y * w + x] = 1
-      for (let y = 0; y < h * 2; y++) {
-        for (let x = 0; x < w * 2; x++) {
-          const i = y * w * 2 + x
-          this.open[i] = Math.min(this.open[i]!, smooth(-1.2, 0.4, sd(g, (x + 0.5) * cell / 2, (y + 0.5) * cell / 2)))
-        }
-      }
-    }
-  }
-
-  /** Adds heat and momentum at a canvas position in px */
-  feed(x: number, y: number, heat: number, vx: number, vy: number, dt: number) {
-    const { w, h, cell } = this
-    const c = cell / 2
-    const fx = Math.floor(x / c)
-    const fy = Math.floor(y / c)
-    for (let j = -1; j <= 1; j++) {
-      for (let i = -1; i <= 1; i++) {
-        const gx = fx + i
-        const gy = fy + j
-        if (gx < 1 || gy < 1 || gx >= w * 2 - 1 || gy >= h * 2 - 1) continue
-        const k = gy * w * 2 + gx
-        const to = heat * (j ? 0.85 : 1)
-        if (this.heat[k]! < to) this.heat[k] = this.heat[k]! + (to - this.heat[k]!) * Math.min(1, dt * 40)
-      }
-    }
-    const cx = Math.floor(x / cell)
-    const cy = Math.floor(y / cell)
-    if (cx < 1 || cy < 1 || cx >= w - 1 || cy >= h - 1) return
-    const k = cy * w + cx
-    const a = Math.min(1, dt * 14)
-    this.u[k] = this.u[k]! + (vx - this.u[k]!) * a
-    this.v[k] = this.v[k]! + (vy - this.v[k]!) * a
-    this.push[k] = heat * 26
-    this.draftNext[cx] = Math.max(this.draftNext[cx]!, heat)
-  }
-
-  puff(x: number, y: number, amount: number, radius: number) {
-    const { w, h, cell } = this
-    const r = Math.ceil(radius / cell)
-    const cx = Math.round(x / cell)
-    const cy = Math.round(y / cell)
-    for (let j = -r; j <= r; j++) {
-      for (let i = -r; i <= r; i++) {
-        const gx = cx + i
-        const gy = cy + j
-        if (gx < 1 || gy < 1 || gx >= w - 1 || gy >= h - 1) continue
-        const d = Math.hypot(i, j) / (r + 0.01)
-        if (d < 1 && !this.solid[gy * w + gx]) this.smoke[gy * w + gx] = Math.min(1.4, this.smoke[gy * w + gx]! + amount * (1 - d * d))
-      }
-    }
-    if (cx > 0 && cy > 0 && cx < w && cy < h) this.v[cy * w + cx] = this.v[cy * w + cx]! - 60 * amount
-  }
-
-  /** Velocity in px/s at a canvas position */
-  flow(x: number, y: number, field: Float32Array) {
-    const cx = Math.max(0, Math.min(this.w - 1, Math.floor(x / this.cell)))
-    const cy = Math.max(0, Math.min(this.h - 1, Math.floor(y / this.cell)))
-    return field[cy * this.w + cx]!
-  }
-
-  private advect(src: Float32Array, dst: Float32Array, dt: number, damp: number) {
-    const { w, h, u, v, solid } = this
-    const k = dt / this.cell
-    const mx = w - 1.001
-    const my = h - 1.001
-    for (let y = 0, i = 0; y < h; y++) {
-      for (let x = 0; x < w; x++, i++) {
-        if (solid[i]) {
-          dst[i] = 0
-          continue
-        }
-        let sx = x - u[i]! * k
-        let sy = y - v[i]! * k
-        sx = sx < 0 ? 0 : sx > mx ? mx : sx
-        sy = sy < 0 ? 0 : sy > my ? my : sy
-        const xi = sx | 0
-        const yi = sy | 0
-        const fx = sx - xi
-        const fy = sy - yi
-        const j = yi * w + xi
-        const a = src[j]! + (src[j + 1]! - src[j]!) * fx
-        const b = src[j + w]! + (src[j + w + 1]! - src[j + w]!) * fx
-        dst[i] = (a + (b - a) * fy) * damp
-      }
-    }
-  }
-
-  step(dt: number, time: number) {
-    const { w, h, cell, solid } = this
-    let { u, v } = this
-    const W = w * 2
-
-    // The updraft builds and fades slowly and spreads to neighbouring columns
-    const { draft, draftNext } = this
-    for (let x = 1; x < w - 1; x++) {
-      const near = Math.max(draftNext[x]!, draft[x - 1]! * 0.95, draft[x + 1]! * 0.95)
-      draft[x] = draft[x]! + (near - draft[x]!) * Math.min(1, dt * (near > draft[x]! ? 40 : 2.2))
-    }
-    draftNext.fill(0)
-    for (let y = 1, i = w + 1; y < h - 1; y++, i += 2) {
-      for (let x = 1; x < w - 1; x++, i++) {
-        const to = -150 * draft[x]!
-        if (to < -4 && !solid[i] && v[i]! > to) v[i] = v[i]! + (to - v[i]!) * Math.min(1, dt * 14)
-      }
-    }
-
-    // Buoyancy, plus a slow sideways breeze that bends the flames
-    for (let y = 1, i = w + 1; y < h - 1; y++, i += 2) {
-      for (let x = 1; x < w - 1; x++, i++) {
-        if (solid[i]) continue
-        const t = this.heat[y * 2 * W + x * 2]! + this.heat[(y * 2 + 1) * W + x * 2 + 1]!
-        const s = this.smoke[i]!
-        if (t < 0.01 && s < 0.01) continue
-        v[i] = v[i]! - (t * 760 + s * 110) * dt
-        u[i] = u[i]! + (noise(x * 0.12 + 40, y * 0.1 + time * 3.4) - 0.5) * (t * 2100 + s * 220) * dt
-      }
-    }
-
-    // Vorticity confinement puts back the small curls the coarse grid smooths away
-    const { curl } = this
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) curl[i] = (v[i + 1]! - v[i - 1]! - u[i + w]! + u[i - w]!) * 0.5
-    }
-    for (let y = 2; y < h - 2; y++) {
-      for (let x = 2, i = y * w + 2; x < w - 2; x++, i++) {
-        if (solid[i]) continue
-        const gx = Math.abs(curl[i + 1]!) - Math.abs(curl[i - 1]!)
-        const gy = Math.abs(curl[i + w]!) - Math.abs(curl[i - w]!)
-        const len = Math.sqrt(gx * gx + gy * gy) + 0.001
-        const f = 5 * dt * curl[i]!
-        u[i] = u[i]! + (gy / len) * f
-        v[i] = v[i]! - (gx / len) * f
-      }
-    }
-
-    const damp = Math.exp(-1.1 * dt)
-    this.advect(u, this.un, dt, damp)
-    this.advect(v, this.vn, dt, damp)
-    this.u = this.un
-    this.v = this.vn
-    this.un = u
-    this.vn = v
-    u = this.u
-    v = this.v
-
-    // Pressure projection; solids and their neighbours exchange no flow
-    const { div, p } = this
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) {
-        // Burning gas expands, which pushes the flames up and apart
-        div[i] = solid[i] ? 0 : (u[i + 1]! - u[i - 1]! + v[i + w]! - v[i - w]!) * 0.5 - this.push[i]!
-        p[i] = p[i]! * 0.8
-      }
-    }
-    for (let k = 0; k < PRESSURE_STEPS; k++) {
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) {
-          if (solid[i]) continue
-          const c = p[i]!
-          const l = solid[i - 1] ? c : p[i - 1]!
-          const r = solid[i + 1] ? c : p[i + 1]!
-          const t = solid[i - w] ? c : p[i - w]!
-          const b = solid[i + w] ? c : p[i + w]!
-          p[i] = c + ((l + r + t + b - div[i]!) * 0.25 - c) * 1.5
-        }
-      }
-    }
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) {
-        if (solid[i]) continue
-        const c = p[i]!
-        u[i] = u[i]! - ((solid[i + 1] ? c : p[i + 1]!) - (solid[i - 1] ? c : p[i - 1]!)) * 0.5
-        v[i] = v[i]! - ((solid[i + w] ? c : p[i + w]!) - (solid[i - w] ? c : p[i - w]!)) * 0.5
-      }
-    }
-
-    this.push.fill(0)
-
-    this.advect(this.smoke, this.smokeNext, dt, Math.exp(-1.5 * dt))
-    const s = this.smoke
-    this.smoke = this.smokeNext
-    this.smokeNext = s
-
-    this.burn(dt, time, cell)
-  }
-
-  /** Carries the heat along on its finer grid; it burns off fastest where the noise is thin, which frays the tips */
-  private burn(dt: number, time: number, cell: number) {
-    const { w, h, u, v, open, smoke } = this
-    const W = w * 2
-    const H = h * 2
-    const src = this.heat
-    const dst = this.heatNext
-    const k = dt / (cell / 2)
-    const mx = W - 1.001
-    const my = H - 1.001
-    let hot = 0
-    for (let y = 0, i = 0; y < H; y++) {
-      const vy = Math.max(0, Math.min(h - 1.001, (y - 0.5) / 2))
-      const y0 = vy | 0
-      const ty = vy - y0
-      const border = Math.min(1, (y + 1) / 12)
-      for (let x = 0; x < W; x++, i++) {
-        const o = open[i]!
-        if (o <= 0) {
-          dst[i] = 0
-          continue
-        }
-        const vx = x < 1 ? 0 : x > W - 3 ? w - 1.001 : (x - 0.5) / 2
-        const x0 = vx | 0
-        const tx = vx - x0
-        const j = y0 * w + x0
-        const ua = u[j]! + (u[j + 1]! - u[j]!) * tx
-        const ub = u[j + w]! + (u[j + w + 1]! - u[j + w]!) * tx
-        const va = v[j]! + (v[j + 1]! - v[j]!) * tx
-        const vb = v[j + w]! + (v[j + w + 1]! - v[j + w]!) * tx
-        const du = ua + (ub - ua) * ty
-        const dv = va + (vb - va) * ty
-        let sx = x - du * k
-        let sy = y - dv * k
-        sx = sx < 0 ? 0 : sx > mx ? mx : sx
-        sy = sy < 0 ? 0 : sy > my ? my : sy
-        const xi = sx | 0
-        const yi = sy | 0
-        const q = yi * W + xi
-        const fx = sx - xi
-        const fy = sy - yi
-        const a = src[q]! + (src[q + 1]! - src[q]!) * fx
-        const b = src[q + W]! + (src[q + W + 1]! - src[q + W]!) * fx
-        let t = a + (b - a) * fy
-        if (t < 0.004) {
-          dst[i] = 0
-          continue
-        }
-        const fray = noise(x * 0.17, y * 0.07 + time * 9)
-        const was = t
-        // Heat that rolls sideways cools faster, which keeps the tips pointed instead of mushrooming
-        const roll = Math.min(1, Math.abs(du) / (Math.abs(dv) + 40))
-        t = Math.max(0, t - dt * (0.45 + 2.4 * fray * fray) * (0.7 + 0.5 * t) * (1 + 1.8 * roll * roll)) * (border < 1 ? 1 - (1 - border) * dt * 25 : 1)
-        // The last of the heat leaves as smoke
-        if (was < 0.2 && x & 1 && y & 1) {
-          const c = (y >> 1) * w + (x >> 1)
-          smoke[c] = Math.min(1, smoke[c]! + (was - t) * 0.5)
-        }
-        if (t > hot) hot = t
-        dst[i] = t * (o < 1 ? 1 - (1 - o) * 0.5 : 1)
-      }
-    }
-    this.heat = dst
-    this.heatNext = src
-    this.hot = hot
-  }
-
-  paint(look: Look) {
-    const { heat, smoke, finePx, hazePx } = this
-    for (let i = 0; i < heat.length; i++) {
-      const t = heat[i]!
-      finePx[i] = t < 0.01 ? 0 : look.flame[Math.min(LUT - 1, (t * 210) | 0)]!
-    }
-    this.fine.getContext('2d')!.putImageData(this.fineImg, 0, 0)
-    let smoky = 0
-    const { w } = this
-    for (let i = 0; i < smoke.length; i++) {
-      const s = smoke[i]!
-      if (s > smoky) smoky = s
-      // Fades out near the top so nothing is cut off
-      const fade = Math.min(1, i / w / 14)
-      hazePx[i] = s < 0.01 ? 0 : look.smoke[Math.min(LUT - 1, (s * fade * 200) | 0)]!
-    }
-    this.haze.getContext('2d')!.putImageData(this.hazeImg, 0, 0)
-    this.smoky = smoky
-  }
-}
-
-/**
  * Simulated flames, embers and smoke on `canvas` around `target` (or another element under it).
  * The canvas overlays the target and should leave room around it, most of all above, for the flames.
  */
@@ -733,44 +398,55 @@ export function useFireEmbers(
   options: MaybeRefOrGetter<FireOptions> = {},
 ) {
   const active = ref(false)
-  const fade = createClipFade()
+  const edges = createEdges()
   const fires: Fire[] = []
   const looks = new Map<string, Look>()
   const embers: Ember[] = []
   const pool: Ember[] = []
-  let gas: Gas | undefined
-  let bloom: HTMLCanvasElement | undefined
-  /** The gas has one palette at a time: that of the latest burst */
-  let gasLook: Look | undefined
+  /** The whole canvas; elements with a room of their own have theirs in `rooms` */
+  const main: Hearth = { x: 0, y: 0, w: 0, h: 0 }
+  const rooms: Hearth[] = []
   let dark = true
   let raf = 0
   let last = 0
   let seen = true
   let sight: (() => void) | undefined
-  /** Watches for what a still picture has to follow */
   let sizes: ResizeObserver | undefined
   let zoom = 1
   let time = 0
+  /** The canvas's size and place, read again when `stale` or no longer trusted */
+  let host = { width: 0, height: 0 }
+  let stale = true
+  let readAt = 0
+  /** Until when things are moving, so the layout is read at every step */
+  let movingUntil = 0
+  /** Time since the last step, its length and how much of it is on screen */
+  let owed = 0
+  let stepped = STEP
+  let shown = 0
 
   function clear() {
     pool.push(...embers)
     embers.length = 0
-    gas = undefined
-    bloom = undefined
-    gasLook = undefined
+    for (const o of [main, ...rooms]) o.gas = o.bloom = o.look = undefined
   }
 
-  function ensureGas(w: number, h: number) {
-    const cell = Math.max(2.6, 2 * Math.sqrt((w * h) / MAX_CELLS))
-    const gw = Math.ceil(w / cell)
-    const gh = Math.ceil(h / cell)
-    if (!gas || gas.w !== gw || gas.h !== gh) gas = new Gas(gw, gh, cell)
-    return gas
+  function ensureGas(o: Hearth) {
+    const cell = Math.max(2.6, 2 * Math.sqrt((o.w * o.h) / MAX_CELLS))
+    const gw = Math.ceil(o.w / cell)
+    const gh = Math.ceil(o.h / cell)
+    // A room may grow a little with its element without losing the flames
+    const spare = o.gas && o.room ? o.gas.h - gh : 0
+    if (!o.gas || o.gas.w !== gw || (o.room ? spare < 0 || spare > 24 : o.gas.h !== gh)) o.gas = new Gas(gw, o.room ? gh + 8 : gh, cell)
+    return o.gas
   }
 
-  function ember(look: Look, x: number, y: number, vx: number, vy: number, life = rand(0.7, 1.6)) {
+  /** The elements that burn in a hearth, as solids in its gas */
+  const solids = (o: Hearth) => fires.filter(f => f.hearth === o).map(({ g }) => ({ ...g, ox: g.ox - o.x, oy: g.oy - o.y }))
+
+  function ember({ look, hearth }: Fire, x: number, y: number, vx: number, vy: number, life = rand(0.7, 1.6)) {
     if (embers.length >= MAX_EMBERS) return
-    const e = pool.pop() ?? { x, y, vx, vy, age: 0, life, size: 1, phase: 0, look }
+    const e = pool.pop() ?? { x, y, vx, vy, age: 0, life, size: 1, phase: 0, look, hearth }
     e.x = x
     e.y = y
     e.vx = vx
@@ -780,37 +456,34 @@ export function useFireEmbers(
     e.size = rand(0.7, 1.5)
     e.phase = rand(0, TAU)
     e.look = look
+    e.hearth = hearth
     embers.push(e)
   }
 
-  function kindle(f: Fire, preset: FirePreset, s0: number, intensity: number) {
-    gasLook = f.look
-    if (preset !== 'flare') return
+  function spark(f: Fire, s0: number, intensity: number) {
     const p = edgeAt(f.g, s0)
     for (let i = 0; i < Math.round(14 * intensity); i++) {
       const a = -Math.PI / 2 + rand(-1.05, 1.05)
       const v = rand(120, 380)
-      ember(f.look, f.g.ox + p.x, f.g.oy + p.y - 2, Math.cos(a) * v, Math.sin(a) * v, rand(0.5, 1.1))
+      ember(f, f.g.ox + p.x, f.g.oy + p.y - 2, Math.cos(a) * v, Math.sin(a) * v, rand(0.5, 1.1))
     }
   }
 
   function douse(f: Fire, intensity: number) {
-    const cv = canvas.value!
-    zoom = scaleOf(cv)
-    const box = rectOf(cv, zoom)
-    gasLook ??= f.look
-    const sim = ensureGas(box.width, box.height)
-    sim.block(fires)
+    const o = f.hearth
+    o.look ??= f.look
+    const sim = ensureGas(o)
+    sim.block(solids(o))
     // Quench what still burns, then let steam roll off the top edge
-    for (let i = 0; i < sim.heat.length; i++) sim.heat[i] = sim.heat[i]! * 0.35
+    sim.quench()
     const n = Math.max(3, Math.round(f.g.w / 16))
-    for (let i = 0; i < n; i++) sim.puff(f.g.ox + ((i + Math.random()) / n) * f.g.w, f.g.oy - 4, rand(0.6, 1.2) * (0.5 + 0.5 * intensity), rand(6, 13))
-    for (let i = 0; i < 5 * intensity; i++) ember(f.look, f.g.ox + rand(0, f.g.w), f.g.oy - 2, rand(-30, 30), -rand(40, 90), rand(0.4, 0.8))
+    for (let i = 0; i < n; i++) sim.puff(f.g.ox - o.x + ((i + Math.random()) / n) * f.g.w, f.g.oy - o.y - 4, rand(0.6, 1.2) * (0.5 + 0.5 * intensity), rand(6, 13))
+    for (let i = 0; i < 5 * intensity; i++) ember(f, f.g.ox + rand(0, f.g.w), f.g.oy - 2, rand(-30, 30), -rand(40, 90), rand(0.4, 0.8))
   }
 
-  function feedGas(sim: Gas, dt: number) {
+  function feedGas(o: Hearth, sim: Gas, dt: number) {
     for (const f of fires) {
-      if (f.reduced) continue
+      if (f.reduced || f.hearth !== o) continue
       const flare = f.burns.find(b => b.preset === 'flare')
       const jet = flare && flare.age < 0.26 ? flare.power : 0
       for (let i = 0; i < f.n; i++) {
@@ -824,14 +497,14 @@ export function useFireEmbers(
         const ny = f.ny[i]!
         const x = f.g.ox + f.x[i]! + nx * 1.6
         const y = f.g.oy + f.y[i]! + ny * 1.6
-        sim.feed(x, y, heat, nx * 55 * fuel, ny * 60 * fuel - 60 * heat - jet * fuel * 300, dt)
+        sim.feed(x - o.x, y - o.y, heat, nx * 55 * fuel, ny * 60 * fuel - 60 * heat - jet * fuel * 300, dt)
         // The jet of a flare is fed over some height, or a point source would only make a small ball
         const tall = 34 * jet * Math.min(1, fuel) ** 2.5 * (1 - (flare?.age ?? 0) * 2)
-        for (let up = 4; up < tall; up += 3.5) sim.feed(x + rand(-1.5, 1.5), y - up, heat * (1 - 0.6 * up / tall), 0, -330 * jet, dt)
-        if (Math.random() < fuel * dt * f.step * 0.16) ember(f.look, x, y, nx * 40 + rand(-25, 25), ny * 30 - rand(40, 140))
+        for (let up = 4; up < tall; up += 3.5) sim.feed(x - o.x + rand(-1.5, 1.5), y - o.y - up, heat * (1 - 0.6 * up / tall), 0, -330 * jet, dt)
+        if (Math.random() < fuel * dt * f.step * 0.16) ember(f, x, y, nx * 40 + rand(-25, 25), ny * 30 - rand(40, 140))
       }
       if (f.heat > 0 && Math.random() < dt * (0.6 + 7 * f.heat ** 1.5) * Math.sqrt(f.g.w / 120)) {
-        ember(f.look, f.g.ox + rand(f.g.radius / 2, f.g.w - f.g.radius / 2), f.g.oy - 1, rand(-10, 10), -rand(25, 80))
+        ember(f, f.g.ox + rand(f.g.radius / 2, f.g.w - f.g.radius / 2), f.g.oy - 1, rand(-10, 10), -rand(25, 80))
       }
     }
   }
@@ -849,8 +522,9 @@ export function useFireEmbers(
       }
       // Embers ride the gas: they relax towards its velocity and keep a slight lift of their own
       const k = 1 - Math.exp(-dt * 3.2)
-      const gu = gas ? gas.flow(e.x, e.y, gas.u) : 0
-      const gv = gas ? gas.flow(e.x, e.y, gas.v) : 0
+      const { gas, x, y } = e.hearth
+      const gu = gas ? gas.flowX(e.x - x, e.y - y) : 0
+      const gv = gas ? gas.flowY(e.x - x, e.y - y) : 0
       e.vx += (gu * 0.9 + Math.sin(time * 3 + e.phase + e.y * 0.05) * 22 - e.vx) * k
       e.vy += (gv * 0.8 - 26 - e.vy) * k
       e.x += e.vx * dt
@@ -872,77 +546,125 @@ export function useFireEmbers(
     ctx.globalAlpha = 1
   }
 
-  function draw(ctx: CanvasRenderingContext2D, dt: number, w: number, h: number) {
-    const burns = fires.some(f => !f.reduced && (f.burns.length || f.heat > 0.2))
-    if (burns) ensureGas(w, h)
-    const sim = gas
-    if (sim) {
-      sim.block(fires)
-      feedGas(sim, dt)
-      sim.step(dt, time)
-      const look = gasLook ?? fires[0]?.look
-      if (look) sim.paint(look)
-      const gw = sim.w * sim.cell
-      const gh = sim.h * sim.cell
-      if (sim.smoky > 0.02) ctx.drawImage(sim.haze, 0, 0, gw, gh)
-      ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
-      if (sim.hot > 0.02) {
-        // Bloom: the flames shrunk to a few pixels and stretched back, which also lights the element
-        bloom ??= document.createElement('canvas')
-        const bw = Math.max(1, Math.round(gw / 11))
-        const bh = Math.max(1, Math.round(gh / 11))
-        if (bloom.width !== bw || bloom.height !== bh) {
-          bloom.width = bw
-          bloom.height = bh
-        }
-        const bc = bloom.getContext('2d')!
-        bc.clearRect(0, 0, bw, bh)
-        bc.imageSmoothingQuality = 'medium'
-        bc.drawImage(sim.fine, 0, 0, bw, bh)
-        ctx.globalAlpha = dark ? 0.42 : 0.16
-        ctx.drawImage(bloom, 0, 0, gw, gh)
-        ctx.globalAlpha = 1
-        ctx.drawImage(sim.fine, 0, 0, gw, gh)
-      }
-      if (!burns && sim.hot < 0.02 && sim.smoky < 0.02) {
-        gas = undefined
-        gasLook = undefined
-      }
+  /** Advances the fires, and the gas while there are flames */
+  function advance(dt: number) {
+    time += dt
+    for (let i = fires.length - 1; i >= 0; i--) {
+      const f = fires[i]!
+      burnOutline(f, dt, time)
+      f.glow = undefined
+      if (!burning(f)) fires.splice(i, 1)
     }
-    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
-    if (!sim) feedEmbersOnly(dt)
-    for (const f of fires) strokeCoals(ctx, f, dark ? [[15, 0.045], [10, 0.06], [6, 0.1], [3.2, 0.22], [1.4, 0.95]] : [[8, 0.07], [4.5, 0.12], [1.6, 0.95]])
-    drawEmbers(ctx, dt)
-    return !!gas || embers.length > 0
+    for (const o of [main, ...rooms]) {
+      const own = fires.filter(f => f.hearth === o)
+      const burns = own.some(f => !f.reduced && (f.burns.length || f.heat > 0.2))
+      const sim = burns ? ensureGas(o) : o.gas
+      if (!sim) {
+        for (const f of own) smoulderOnly(f, dt)
+        continue
+      }
+      sim.block(solids(o))
+      feedGas(o, sim, dt)
+      const look = o.look ?? own[0]?.look
+      if (look) sim.step(dt, time, look.flame, look.smoke, own.some(f => f.burns.length) ? Infinity : 2)
+      if (sim.hot > 0.02) blur(o, sim)
+      if (!burns && sim.hot < 0.02 && sim.smoky < 0.02) o.gas = o.look = undefined
+    }
   }
 
   /** A low smoulder needs no gas, only the odd ember */
-  function feedEmbersOnly(dt: number) {
-    for (const f of fires) {
-      if (!f.reduced && Math.random() < dt * f.heat * 4) ember(f.look, f.g.ox + rand(f.g.radius / 2, f.g.w - f.g.radius / 2), f.g.oy - 1, rand(-10, 10), -rand(25, 80))
-    }
+  function smoulderOnly(f: Fire, dt: number) {
+    if (!f.reduced && Math.random() < dt * f.heat * 4) ember(f, f.g.ox + rand(f.g.radius / 2, f.g.w - f.g.radius / 2), f.g.oy - 1, rand(-10, 10), -rand(25, 80))
   }
 
-  function sizeCanvas(cv: HTMLCanvasElement) {
+  /** Bloom: the flames shrunk to a few pixels and stretched back, which also lights the element */
+  function blur(o: Hearth, sim: Gas) {
+    const bloom = o.bloom ??= document.createElement('canvas')
+    const bw = Math.max(1, Math.round(sim.w * sim.cell / 11))
+    const bh = Math.max(1, Math.round(sim.h * sim.cell / 11))
+    if (bloom.width !== bw || bloom.height !== bh) {
+      bloom.width = bw
+      bloom.height = bh
+    }
+    const bc = bloom.getContext('2d')!
+    bc.clearRect(0, 0, bw, bh)
+    bc.imageSmoothingQuality = 'medium'
+    bc.drawImage(sim.flames(1), 0, 0, bw, bh)
+  }
+
+  function drawGas(ctx: CanvasRenderingContext2D, { x, y, gas, bloom }: Hearth, part: number) {
+    if (!gas) return
+    const gw = gas.w * gas.cell
+    const gh = gas.h * gas.cell
+    ctx.globalCompositeOperation = 'source-over'
+    if (gas.smoky > 0.02) ctx.drawImage(gas.haze, x, y, gw, gh)
+    if (gas.hot <= 0.02 || !bloom) return
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
+    ctx.globalAlpha = dark ? 0.42 : 0.16
+    ctx.drawImage(bloom, x, y, gw, gh)
+    ctx.globalAlpha = 1
+    ctx.drawImage(gas.flames(part), x, y, gw, gh)
+  }
+
+  /** Draws the flames `part` of the way through the latest step; the embers move on by `dt` */
+  function draw(ctx: CanvasRenderingContext2D, dt: number, part: number) {
+    drawGas(ctx, main, part)
+    for (const o of rooms) drawGas(ctx, o, part)
+    ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
+    for (const f of fires) strokeCoals(ctx, f, dark ? [[15, 0.045], [10, 0.06], [6, 0.1], [3.2, 0.22], [1.4, 0.95]] : [[8, 0.07], [4.5, 0.12], [1.6, 0.95]])
+    drawEmbers(ctx, dt)
+  }
+
+  /** Reads the layout: the canvas's size and scale, what clips it and where the elements are */
+  function place(cv: HTMLCanvasElement, now: number) {
+    stale = false
+    readAt = now
     zoom = scaleOf(cv)
-    const host = rectOf(cv, zoom)
+    const box = rectOf(cv, zoom)
+    host = box
     const dpr = densityOf(zoom)
-    const cw = Math.round(host.width * dpr)
-    const ch = Math.round(host.height * dpr)
+    const cw = Math.round(box.width * dpr)
+    const ch = Math.round(box.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
       cv.width = cw
       cv.height = ch
     }
-    return host
+    edges.measure(cv, box, zoom)
+    settle(box)
+    for (let i = fires.length - 1; i >= 0; i--) {
+      const f = fires[i]!
+      if (!f.el.isConnected) fires.splice(i, 1)
+      else if (track(f, box)) movingUntil = now + TRUST * 2
+    }
   }
 
-  function measure(el: HTMLElement, host: DOMRect): Geometry {
+  /** Puts the hearths in place */
+  function settle(box: DOMRect) {
+    main.w = box.width
+    main.h = box.height
+    for (let i = rooms.length - 1; i >= 0; i--) {
+      const o = rooms[i]!
+      if (!o.room?.isConnected) {
+        rooms.splice(i, 1)
+        continue
+      }
+      // As much space round the room as the canvas has round its parent
+      const r = rectOf(o.room, zoom)
+      const inner = rectOf(canvas.value!.parentElement!, zoom)
+      o.x = r.left - inner.left
+      o.y = r.top - inner.top
+      o.w = r.width + box.width - inner.width
+      o.h = r.height + box.height - inner.height
+    }
+  }
+
+  function measure(el: HTMLElement, box: DOMRect): Geometry {
     const rect = rectOf(el, zoom)
     const w = rect.width
     const h = rect.height
     const radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2)
     const perimeter = 2 * (w + h - 4 * radius) + 2 * Math.PI * radius
-    return { w, h, radius, perimeter, ox: rect.left - host.left, oy: rect.top - host.top }
+    return { w, h, radius, perimeter, ox: rect.left - box.left, oy: rect.top - box.top }
   }
 
   function lookFor(host: Element, css: string) {
@@ -961,43 +683,58 @@ export function useFireEmbers(
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     let f = fires.find(o => o.el === el && o.css === css)
     if (!f) {
-      if (sizes) unhold()
       const none = new Float32Array(0)
       zoom = scaleOf(cv)
-      f = { el, css, look, g: measure(el, rectOf(cv, zoom)), n: 0, step: 1, x: none, y: none, nx: none, ny: none, fuel: none, coal: none, burns: [], level: 0, heat: 0, reduced, still: false }
+      f = { el, css, look, hearth: rooms.find(o => o.target === el) ?? main, g: measure(el, rectOf(cv, zoom)), n: 0, step: 1, x: none, y: none, nx: none, ny: none, fuel: none, coal: none, burns: [], level: 0, heat: 0, reduced, still: false }
       sampleOutline(f)
       fires.push(f)
+      sizes?.observe(el)
     }
     f.look = look
     f.reduced = reduced
+    f.still = false
     return f
   }
 
-  /** Follows the element's layout while it burns */
-  function track(f: Fire, host: DOMRect) {
-    const g = measure(f.el, host)
+  /** Follows the element's layout; true when it changed */
+  function track(f: Fire, box: DOMRect) {
+    const g = measure(f.el, box)
     const near = (a: number, b: number) => Math.abs(a - b) < 0.01
     const same = near(g.w, f.g.w) && near(g.h, f.g.h) && near(g.radius, f.g.radius)
+    const put = near(g.ox, f.g.ox) && near(g.oy, f.g.oy)
+    if (same && put) return false
     f.g = g
+    f.glow = undefined
     if (!same) sampleOutline(f)
+    return true
   }
+
+  const gassy = () => !!main.gas || rooms.some(o => o.gas)
 
   function tick(now: number) {
     raf = 0
     const cv = canvas.value
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
-    const dt = Math.min(0.04, (now - last) / 1000 || 0.016)
+    const dt = Math.min(0.04, Math.max(0, now - last) / 1000)
     last = now
-    time += dt
-    const host = sizeCanvas(cv)
+    owed += dt
+    shown += dt
+    const loose = gassy() || embers.length > 0 || fires.some(f => f.burns.length)
+    const due = owed >= (loose ? STEP : GLOW_STEP)
+    // Between two steps of a lone glow nothing moves
+    if (!due && !loose && !stale) return void (raf = requestAnimationFrame(tick))
+    if (stale || (due && (now < movingUntil || now - readAt > TRUST || fires.some(f => f.burns.length)))) place(cv, now)
     // Nothing to draw on while a parent is hidden
-    if (!cv.width || !cv.height) return void (raf = requestAnimationFrame(tick))
-    for (let i = fires.length - 1; i >= 0; i--) {
-      const f = fires[i]!
-      track(f, host)
-      burnOutline(f, dt, time)
-      if (!burning(f)) fires.splice(i, 1)
+    if (!cv.width || !cv.height) {
+      stale = true
+      return void (raf = requestAnimationFrame(tick))
+    }
+    if (due) {
+      advance(Math.min(0.04, owed))
+      stepped = owed
+      shown = dt
+      owed = 0
     }
     const dpr = cv.width / Math.max(1, host.width)
     ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -1005,31 +742,46 @@ export function useFireEmbers(
     ctx.globalAlpha = 1
     ctx.clearRect(0, 0, cv.width, cv.height)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const busy = draw(ctx, dt, host.width, host.height)
-    fade.apply(ctx)
-    if (busy || fires.some(f => !f.still)) raf = requestAnimationFrame(tick)
-    else if (fires.length) hold(cv)
-    else stop()
+    draw(ctx, dt, Math.min(1, shown / stepped))
+    edges.paint(ctx)
+    if (gassy() || embers.length || fires.some(f => !f.still)) raf = requestAnimationFrame(tick)
+    else if (!fires.length) stop()
   }
 
-  /** A still smoulder is only drawn again when its place or size changes */
-  function hold(cv: HTMLCanvasElement) {
+  /** The layout may have changed; a still smoulder is drawn again for it */
+  function moved() {
+    stale = true
+    run()
+  }
+
+  /** The same for changes that go on for a while, such as a transition */
+  function moving() {
+    movingUntil = performance.now() + TRUST * 2
+    moved()
+  }
+
+  function listen(cv: HTMLCanvasElement) {
     if (sizes) return
-    sizes = new ResizeObserver(run)
+    sizes = new ResizeObserver(moved)
     sizes.observe(cv)
     for (const f of fires) sizes.observe(f.el)
-    document.addEventListener('scroll', run, { capture: true, passive: true })
+    document.addEventListener('scroll', moved, { capture: true, passive: true })
+    for (const type of MOVES) document.addEventListener(type, moving, { capture: true, passive: true })
   }
 
-  function unhold() {
+  function unlisten() {
     sizes?.disconnect()
     sizes = undefined
-    document.removeEventListener('scroll', run, true)
+    document.removeEventListener('scroll', moved, true)
+    for (const type of MOVES) document.removeEventListener(type, moving, true)
   }
 
   function run() {
     active.value = true
-    if (canvas.value) sight ??= watchOnScreen(canvas.value, look)
+    if (canvas.value) {
+      sight ??= watchOnScreen(canvas.value, look)
+      listen(canvas.value)
+    }
     if (!raf && seen) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
@@ -1043,6 +795,7 @@ export function useFireEmbers(
     if (!fires.some(f => f.level > 0)) return stop()
     if (raf) cancelAnimationFrame(raf)
     raf = 0
+    stale = true
     if (canvas.value) canvas.value.width = canvas.value.height = 0
   }
 
@@ -1052,10 +805,11 @@ export function useFireEmbers(
     sight?.()
     sight = undefined
     seen = true
-    if (sizes) unhold()
+    if (sizes) unlisten()
     fires.length = 0
     clear()
-    fade.reset()
+    edges.reset()
+    stale = true
     active.value = false
     // Release the backing store while idle
     if (canvas.value) canvas.value.width = canvas.value.height = 0
@@ -1075,12 +829,15 @@ export function useFireEmbers(
     if (!intensity) return
     const f = fireFor(cv, el, burst.color ?? opts.color ?? '')
     zoom = scaleOf(cv)
-    const host = rectOf(cv, zoom)
-    track(f, host)
+    const box = rectOf(cv, zoom)
+    host = box
+    settle(box)
+    track(f, box)
+    stale = true
     const { g } = f
     const from = origin && pointOf(origin, zoom)
-    const x = from ? from.x - host.left - g.ox : g.w / 2
-    const y = from ? from.y - host.top - g.oy : 0
+    const x = from ? from.x - box.left - g.ox : g.w / 2
+    const y = from ? from.y - box.top - g.oy : 0
     const onTop = Math.max(0, Math.min(g.w - 2 * g.radius, x - g.radius))
 
     if (f.reduced) f.coal.fill(preset === 'douse' ? 0.4 : 0.62)
@@ -1098,7 +855,8 @@ export function useFireEmbers(
         speed: preset === 'blaze' ? 650 : preset === 'ignite' ? Math.max(240, g.perimeter / 2 / 0.5) : 400,
       })
       if (f.burns.length > 6) f.burns.shift()
-      kindle(f, preset, s0, intensity)
+      f.hearth.look = f.look
+      if (preset === 'flare') spark(f, s0, intensity)
     }
     run()
   }
@@ -1108,21 +866,29 @@ export function useFireEmbers(
    * with the odd ember; from about a third small flames rise along the top. Reduced motion keeps only the glow.
    */
   function setSmoulder(level: number, opts: Pick<FireBurst, 'color' | 'target'> = {}) {
-    const cv = canvas.value
     const el = opts.target ?? target()
-    if (!cv || !el || typeof window === 'undefined') return
-    const css = opts.color ?? toValue(options).color ?? ''
-    for (const f of fires) f.level = 0
-    if (level <= 0) {
-      if (!seen) stop()
-      else if (fires.length) run()
-      return
+    if (el) setSmoulders([{ ...opts, target: el, level }])
+  }
+
+  /** The same for several elements under one canvas; those not in the list go out */
+  function setSmoulders(list: FireSmoulder[]) {
+    const cv = canvas.value
+    if (!cv || typeof window === 'undefined') return
+    for (const f of fires) {
+      f.level = 0
+      f.still = false
     }
-    fireFor(cv, el, css).level = Math.min(1, level)
-    run()
+    for (const { target: el, level, color, room } of list) {
+      const own = rooms.find(o => o.target === el)
+      if (own) own.room = room
+      else if (room) rooms.push({ target: el, room, x: 0, y: 0, w: 0, h: 0 })
+      if (level > 0) fireFor(cv, el, color ?? toValue(options).color ?? '').level = Math.min(1, level)
+    }
+    if (!seen && !fires.some(f => f.level > 0)) stop()
+    else if (fires.length) run()
   }
 
   onBeforeUnmount(stop)
 
-  return { trigger, setSmoulder, stop, active }
+  return { trigger, setSmoulder, setSmoulders, stop, active }
 }

@@ -12,8 +12,8 @@ export interface Habit {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount } from 'vue'
-import FireEmbers from '../../effects/fire-embers/FireEmbers.vue'
+import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
+import FireEmbers, { type FireSpot } from '../../effects/fire-embers/FireEmbers.vue'
 
 const props = withDefaults(defineProps<{
   title?: string
@@ -54,11 +54,19 @@ const pillar = (h: Habit) => Math.round(BASE + (props.height - BASE) * grown(h))
 // Flames mean done; a streak that still waits for today only glimmers
 const smoulder = (h: Habit) => !h.streak ? 0 : h.done ? 0.55 + 0.45 * grown(h) : 0.3
 
-const fires = new Map<Habit['id'], InstanceType<typeof FireEmbers>>()
-function setFire(id: Habit['id'], el: unknown) {
-  if (el) fires.set(id, el as InstanceType<typeof FireEmbers>)
-  else fires.delete(id)
+const fire = useTemplateRef<InstanceType<typeof FireEmbers>>('fire')
+const pillars = new Map<Habit['id'], HTMLElement>()
+function setPillar(id: Habit['id'], el: unknown) {
+  if (el instanceof HTMLElement) pillars.set(id, el)
+  else pillars.delete(id)
 }
+// One canvas for the whole row, with air for each torch
+const spots = computed<FireSpot[]>(() => habits.value.map(h => ({
+  target: () => pillars.get(h.id),
+  room: () => pillars.get(h.id)?.closest('button'),
+  smoulder: smoulder(h),
+  color: h.color,
+})))
 
 let timers: ReturnType<typeof setTimeout>[] = []
 function clearTimers() {
@@ -74,15 +82,19 @@ function toggle(habit: Habit) {
   habits.value = habits.value.map(h => h.id === habit.id ? updated : h)
   emit('toggle', updated)
   clearTimers()
-  const fire = fires.get(habit.id)
-  if (!done) return fire?.trigger(undefined, { preset: 'douse', intensity: 0.8 })
-  fire?.trigger(undefined, { preset: 'flare', intensity: 0.8 })
-  fire?.trigger(undefined, { preset: 'blaze', intensity: 1.2 })
+  const own = { target: pillars.get(habit.id), color: habit.color }
+  if (!done) return fire.value?.trigger(undefined, { ...own, preset: 'douse', intensity: 0.8 })
+  fire.value?.trigger(undefined, { ...own, preset: 'flare', intensity: 0.8 })
+  fire.value?.trigger(undefined, { ...own, preset: 'blaze', intensity: 1.2 })
   if (habits.value.some(h => h.id !== habit.id && !h.done)) return
   // The last torch sets off a wave along the whole row
   habits.value.forEach((h, i) => timers.push(setTimeout(() => {
-    fires.get(h.id)?.trigger(undefined, { preset: 'ignite', intensity: 1.7 })
-    fires.get(h.id)?.trigger(undefined, { preset: 'blaze', intensity: 1.7 })
+    const target = pillars.get(h.id)
+    if (!target) return
+    const box = target.getBoundingClientRect()
+    const top = { x: box.left + box.width / 2, y: box.top }
+    fire.value?.trigger(top, { target, color: h.color, preset: 'ignite', intensity: 1.7 })
+    fire.value?.trigger(top, { target, color: h.color, preset: 'blaze', intensity: 1.7 })
   }, 420 + i * 130)))
   emit('complete')
 }
@@ -104,16 +116,9 @@ function toggle(habit: Habit) {
       </div>
     </slot>
 
-    <ul class="mt-4 flex justify-between">
-      <li v-for="habit in habits" :key="habit.id" class="flex w-1/4 justify-center">
-        <FireEmbers
-          :ref="(el: unknown) => setFire(habit.id, el)"
-          :smoulder="smoulder(habit)"
-          :color="habit.color"
-          :disabled="disabled"
-          :spread="26"
-          target=".htb-pillar"
-        >
+    <FireEmbers ref="fire" :spots="spots" :disabled="disabled" :spread="26" class="mt-4 w-full">
+      <ul class="flex w-full justify-between">
+        <li v-for="habit in habits" :key="habit.id" class="flex w-1/4 justify-center">
           <button
             type="button"
             class="htb-torch group flex w-14 flex-col items-center outline-none"
@@ -125,16 +130,16 @@ function toggle(habit: Habit) {
             @click="toggle(habit)"
           >
             <span class="flex items-end" :style="{ height: `${height + 58}px` }">
-              <span class="htb-pillar relative flex w-13 flex-col items-center justify-between rounded-xl pt-2.5 pb-3" :style="{ height: `${pillar(habit)}px` }">
+              <span :ref="(el: unknown) => setPillar(habit.id, el)" class="htb-pillar relative flex w-13 flex-col items-center justify-between rounded-xl pt-2.5 pb-3" :style="{ height: `${pillar(habit)}px` }">
                 <span class="htb-count text-lg/5 font-semibold tracking-tight tabular-nums">{{ habit.streak }}</span>
                 <UIcon v-if="pillar(habit) > 72" :name="habit.icon" class="htb-icon size-4.5" />
               </span>
             </span>
             <span class="mt-2.5 max-w-full truncate text-xs/4 transition-colors" :class="habit.done ? 'font-medium text-highlighted' : 'text-muted group-hover:text-default'">{{ habit.name }}</span>
           </button>
-        </FireEmbers>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </FireEmbers>
   </section>
 </template>
 

@@ -1,3 +1,16 @@
+<script lang="ts">
+/** A continuous fire on one of several elements inside the slot */
+export interface FireSpot {
+  target: () => HTMLElement | null | undefined
+  /** 0–1, as `smoulder` */
+  smoulder: number
+  /** Defaults to the `color` prop */
+  color?: string
+  /** Gives this fire air of its own, round this element, so it doesn't lean towards its neighbours */
+  room?: () => HTMLElement | null | undefined
+}
+</script>
+
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useFireEmbers, type FireBurst, type FireOrigin, type FirePreset } from './useFireEmbers'
@@ -15,6 +28,8 @@ const props = withDefaults(defineProps<{
   spread?: number
   /** A continuous fire on the outline while above 0, up to 1: a glowing edge and embers, then small flames */
   smoulder?: number
+  /** Several continuous fires that share this canvas and one simulation, instead of `smoulder` */
+  spots?: FireSpot[]
   /** Selector inside the slot whose outline carries the effect; defaults to the first element */
   target?: string
   disabled?: boolean
@@ -25,6 +40,7 @@ const props = withDefaults(defineProps<{
   intensity: 1,
   spread: 48,
   smoulder: 0,
+  spots: undefined,
   target: undefined,
   disabled: false,
 })
@@ -41,7 +57,7 @@ function targetEl() {
   return found ?? (el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el)
 }
 
-const { trigger: fire, setSmoulder, active } = useFireEmbers(canvas, targetEl, computed(() => ({
+const { trigger: fire, setSmoulder, setSmoulders, active } = useFireEmbers(canvas, targetEl, computed(() => ({
   color: props.color,
   intensity: props.intensity,
 })))
@@ -58,9 +74,16 @@ function trigger(origin?: FireOrigin, burst?: FireBurst) {
   fire(origin ?? recent, { preset: props.preset, ...burst })
 }
 
-const smoulderNow = () => setSmoulder(props.disabled ? 0 : props.smoulder)
+function smoulderNow() {
+  if (!props.spots) return setSmoulder(props.disabled ? 0 : props.smoulder)
+  setSmoulders(props.spots.flatMap(({ target, smoulder, color, room }) => {
+    const el = target()
+    return el ? [{ target: el, level: props.disabled ? 0 : smoulder, color, room: room?.() ?? undefined }] : []
+  }))
+}
 onMounted(smoulderNow)
-watch(() => [props.smoulder, props.disabled, props.color], smoulderNow)
+// The elements of new spots are there only after the update
+watch(() => [props.smoulder, props.disabled, props.color, props.spots], smoulderNow, { flush: 'post' })
 watch(() => props.triggerOn, () => trigger())
 watch(active, (on) => {
   if (on) emit('start')

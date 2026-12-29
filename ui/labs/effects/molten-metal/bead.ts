@@ -23,6 +23,10 @@ export class Bead {
   readonly dome: number
   /** Per cell: rest shape divided by the distance to the edge, and the height of the wave in px */
   readonly data: Float32Array
+  /** Counts its changes */
+  turn = 0
+  /** Without any wave */
+  flat = true
   /** Middle of each active cell */
   private readonly px: Float32Array
   private readonly py: Float32Array
@@ -148,6 +152,7 @@ export class Bead {
     let sum = 0
     for (let i = 0; i < px.length; i++) sum += push[i] = Math.exp(-((px[i]! - x) ** 2 + (py[i]! - y) ** 2) / (reach * reach))
     const mean = sum / px.length
+    this.flat = false
     for (let i = 0; i < px.length; i++) speed[i]! -= (push[i]! - mean) * amount
   }
 
@@ -156,6 +161,8 @@ export class Bead {
     const { px, py, near, height, push, force, cell } = this
     const n = px.length
     const gravity = SPEED * SPEED
+    this.turn++
+    this.flat = false
     push.fill(0)
     if (finger.depth) {
       for (let i = 0; i < n; i++) {
@@ -203,6 +210,7 @@ export class Bead {
   still() {
     this.height.fill(0)
     this.speed.fill(0)
-    return this.show()
+    this.turn++
+    this.flat = true
   }
 }

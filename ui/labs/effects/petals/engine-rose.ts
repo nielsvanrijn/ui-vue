@@ -331,8 +331,6 @@ function createRose(): Engine {
     d[o + 13] = kind
     d[o + 14] = bare
     d[o + 15] = alpha
-    if (pos[2] < -30) pieces.far = true
-    if (pos[2] > 42) pieces.near = true
   }
 
   function free(bed: Bed, pos: Vec, turn: Quat, size: number, kind: number, more: Partial<Loose>) {

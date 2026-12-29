@@ -50,5 +50,5 @@ A change starts at the press that came just before it, and in the middle after a
 - Backgrounds, borders and shadows are left out of the copy; give an element `data-own-colour` to keep them. `relative z-20` keeps part of the control above the metal, like the thumb of a switch.
 - `pool.ts` is the liquid, on a grid of up to 9,000 nodes: an edge that moves by surface tension and by the pressure of the poured volume, waves over the wet part that bounce off the edge, and for a level a row of columns that pass liquid on.
 - `metal.ts` mirrors a small studio in that surface: a soft lamp with a sharp lower edge, a dark floor, a strip and a window. Under text the metal keeps to its light or its dark half. All instances share one WebGL2 context.
-- At rest it draws 30 times a second, not at all with `light`, `disabled` or `intensity` 0, and nothing out of sight.
+- At rest it draws 30 times a second, or 20 for a control up to 100 px high with a `drift` up to 1.5; not at all with `light`, `disabled` or `intensity` 0, and nothing out of sight.
 - With `prefers-reduced-motion: reduce` the metal is there or gone at once, stands still, and brightens for a moment on a press. Without WebGL2 the same pool is cut from a CSS gradient.

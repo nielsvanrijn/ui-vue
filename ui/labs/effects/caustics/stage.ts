@@ -350,7 +350,7 @@ export function useCausticsStage(
     if (bench?.lost) return refresh()
     const busy = waters.some(w => w.rings.length || w.level < 1 || Math.abs(w.wish - w.bright) > 0.01)
     // Calm water looks the same at 30 frames a second, and a ring needs no more than 60
-    if (now - last < (busy ? 12 : 28)) return next()
+    if (now - last < (busy ? 10 : 28)) return next()
     const dt = clamp((now - last) / 1000, 0, 0.05)
     last = now
     if (now - checked > 300) {

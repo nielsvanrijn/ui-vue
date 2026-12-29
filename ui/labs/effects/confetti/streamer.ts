@@ -205,6 +205,8 @@ const n: Vec = [0, 0, 0]
 const bi: Vec = [0, 0, 0]
 const radial: Vec = [0, 0, 0]
 const side: Vec = [0, 0, 0]
+/** Where the points are between two steps, with the first and the last once more */
+const knots = new Float32Array((NODES + 2) * 3)
 const line = new Float32Array(ALONG * 3)
 const winds = new Float32Array(ALONG * 3)
 const outs = new Float32Array(ALONG * 3)
@@ -228,13 +230,13 @@ export function wound(s: Streamer, pic: Picture, ahead: number) {
   const room = pic.ribbon()
   if (!room) return
   const { at, was } = s
-  const now = (i: number, c: number) => {
-    const o = clamp(i, 0, LINKS) * 3 + c
-    return was[o]! + (at[o]! - was[o]!) * ahead
+  for (let i = 0; i < NODES + 2; i++) {
+    const o = clamp(i - 1, 0, LINKS) * 3
+    for (let c = 0; c < 3; c++) knots[i * 3 + c] = was[o + c]! + (at[o + c]! - was[o + c]!) * ahead
   }
   for (let i = 0; i < NODES; i++) {
-    const a = Math.min(i, LINKS - 1)
-    const d = Math.hypot(now(a + 1, 0) - now(a, 0), now(a + 1, 1) - now(a, 1), now(a + 1, 2) - now(a, 2))
+    const a = (Math.min(i, LINKS - 1) + 1) * 3
+    const d = Math.hypot(knots[a + 3]! - knots[a]!, knots[a + 4]! - knots[a + 1]!, knots[a + 5]! - knots[a + 2]!)
     turns[i] = i ? turns[i - 1]! + s.winds[i]! : s.phase
     loose[i] = Math.sqrt(Math.max(s.link * s.link - d * d, 0)) / Math.abs(s.winds[i]!)
   }
@@ -243,7 +245,11 @@ export function wound(s: Streamer, pic: Picture, ahead: number) {
     const i = Math.min(Math.floor(f), LINKS - 1)
     const u = f - i
     for (let c = 0; c < 3; c++) {
-      const [p0, p1, p2, p3] = [now(i - 1, c), now(i, c), now(i + 1, c), now(i + 2, c)]
+      const o = i * 3 + c
+      const p0 = knots[o]!
+      const p1 = knots[o + 3]!
+      const p2 = knots[o + 6]!
+      const p3 = knots[o + 9]!
       line[j * 3 + c] = p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)))
     }
   }
@@ -267,7 +273,8 @@ export function wound(s: Streamer, pic: Picture, ahead: number) {
     const i = Math.min(Math.floor(f), LINKS - 1)
     const r = loose[i]! + (loose[i + 1]! - loose[i]!) * (f - i)
     const w = turns[i]! + (turns[i + 1]! - turns[i]!) * (f - i)
-    const [cw, sw] = [Math.cos(w), Math.sin(w)]
+    const cw = Math.cos(w)
+    const sw = Math.sin(w)
     for (let c = 0; c < 3; c++) {
       const out = n[c]! * cw + bi[c]! * sw
       outs[j * 3 + c] = out

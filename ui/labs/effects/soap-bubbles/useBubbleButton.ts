@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { addTicker } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 import { isDark, tintsOf } from './colour'
 import { bubble, joinPainter, type Bubble, type Painter, type Rgb } from './film'
@@ -34,6 +35,9 @@ const PRESETS: Record<BubbleButtonPreset, { mist: number, gone: number, grow: nu
   grand: { mist: 1.7, gone: 0.5, grow: 0.7, young: 3 },
 }
 
+/** Pictures per second at rest, where the film only creeps */
+const CREEP = 20
+
 interface Young { film: Bubble, vx: number, vy: number, wait: number, left: number, phase: number }
 
 /** Draws a button as a soap bubble on a canvas inside it, and pops it on demand */
@@ -57,6 +61,9 @@ export function useBubbleButton(
   let sight: IntersectionObserver | undefined
   let seen = false
   let raf = 0
+  let creep: (() => void) | undefined
+  /** Place of the canvas, as written last */
+  let placed = ''
   let last = 0
   let zoom = 1
   let dark = false
@@ -105,7 +112,12 @@ export function useBubbleButton(
     if (cv.width !== cw) cv.width = cw
     if (cv.height !== ch) cv.height = ch
     // Relative to the button's padding box, where an absolute child is laid out
-    Object.assign(cv.style, { left: `${view.l - host.clientLeft}px`, top: `${view.t - host.clientTop}px`, width: `${view.w}px`, height: `${view.h}px` })
+    const spot = `${view.l - host.clientLeft}px ${view.t - host.clientTop}px ${view.w}px ${view.h}px`
+    if (spot !== placed) {
+      placed = spot
+      const [left, top, width, height] = spot.split(' ')
+      Object.assign(cv.style, { left, top, width, height })
+    }
     return dpr
   }
 
@@ -210,11 +222,12 @@ export function useBubbleButton(
   /** Nothing moves on its own: a disabled button and reduced motion are drawn once */
   const calm = () => (reduced || !!toValue(options).disabled) && state === 'whole' && !mist.busy && !young.length && !dim
 
+  /** Only the film creeps */
+  const quiet = () => state === 'whole' && !dim && !mist.busy && !young.length && Math.abs(dent - down) < 0.01 && Math.abs(dentV) < 0.2 && shake < 0.002
+
   function frame(now: number) {
     raf = 0
-    const quiet = state === 'whole' && !mist.busy && !young.length && Math.abs(dent - down) < 0.01 && Math.abs(dentV) < 0.2 && shake < 0.002
-    // At rest the film only creeps, which 30 pictures a second show as well
-    if (now - last < (quiet ? 30 : 5)) return next()
+    if (now - last < 5) return next()
     const dt = clamp((now - last) / 1000, 0, 0.05)
     last = now
     if (dim) dim = Math.max(0, dim - dt * 2.4)
@@ -222,18 +235,25 @@ export function useBubbleButton(
     draw()
     const busy = state !== 'whole' || !!dim
     if (active.value && !busy) active.value = false
-    if (!calm()) next()
+    next()
   }
 
   function next() {
-    if (!raf && seen) raf = requestAnimationFrame(frame)
+    const goes = seen && !calm()
+    if (goes && quiet()) {
+      creep ??= addTicker((_, now) => raf || frame(now), CREEP)
+      return
+    }
+    creep?.()
+    creep = undefined
+    if (goes && !raf) raf = requestAnimationFrame(frame)
   }
 
   function wake() {
     if (!seen) return
     if (!raf) last = performance.now()
     draw()
-    if (!calm()) next()
+    next()
   }
 
   function restyle(burst: BubbleButtonBurst = {}) {
@@ -313,6 +333,8 @@ export function useBubbleButton(
   function settle() {
     cancelAnimationFrame(raf)
     raf = 0
+    creep?.()
+    creep = undefined
     mist.clear()
     young.length = 0
     state = 'whole'

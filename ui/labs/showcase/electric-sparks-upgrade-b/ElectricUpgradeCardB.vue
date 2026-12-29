@@ -243,7 +243,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
       <div ref="rail" class="euc-rail relative h-13 overflow-hidden rounded-2xl select-none" :class="{ 'opacity-50': disabled }">
         <span class="euc-fill absolute inset-0" aria-hidden="true" />
         <span class="euc-label absolute inset-0 grid place-items-center ps-10 text-sm font-medium" :class="{ 'opacity-0': upgraded }" aria-hidden="true">
-          <span class="euc-shine" :style="{ opacity: Math.max(0, 1 - level * 2.2) }">{{ slideLabel }}</span>
+          <span class="euc-shine" :style="{ opacity: Math.max(0, 1 - level * 2.2) }">{{ slideLabel }}<span class="euc-gleam"><span>{{ slideLabel }}</span></span></span>
         </span>
         <span class="euc-label euc-welcome absolute inset-0 grid place-items-center pe-10 text-sm font-semibold" :class="{ 'opacity-0': !upgraded }" aria-hidden="true">{{ upgradedLabel }}</span>
         <div
@@ -347,18 +347,34 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 }
 
 .euc-shine {
-  color: transparent;
-  background: linear-gradient(100deg, var(--ui-text-muted) 40%, var(--ui-text-highlighted) 50%, var(--ui-text-muted) 60%) 100% 0 / 300% 100%;
-  background-clip: text;
+  position: relative;
+  overflow: hidden;
+  color: var(--ui-text-muted);
+}
+
+/* A bright copy behind a soft slit; the copy moves against the slit, so its letters stay in place */
+.euc-gleam {
+  position: absolute;
+  inset: 0;
+  color: var(--ui-text-highlighted);
+  mask-image: linear-gradient(100deg, transparent 20%, #000, transparent 80%);
+  transform: translateX(-100%);
   animation: euc-shine 3.2s linear infinite;
 }
 
-.euc-moving .euc-shine {
+.euc-gleam > span {
+  display: block;
+  transform: translateX(100%);
+  animation: euc-shine 3.2s linear infinite reverse;
+}
+
+.euc-moving :is(.euc-gleam, .euc-gleam > span) {
   animation-play-state: paused;
 }
 
 @keyframes euc-shine {
-  to { background-position: 0% 0; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 
 .euc-thumb {
@@ -388,7 +404,8 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .euc-shine {
+  .euc-gleam,
+  .euc-gleam > span {
     animation: none;
   }
 

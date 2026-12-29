@@ -38,5 +38,5 @@ Events `start` (it breaks) and `end` (the surface is still again). Exposed: `tri
 - `metal.ts`: shades the surface by what it mirrors: a small room with a window, two lamps, dark walls, a bright horizon and the page itself. A liquid has two colours, for the light from above and from below; petrol has an oil film whose hue follows its thickness and the angle.
 - Under the metal lies a matt dish in the same colour. Behind text and icons the metal and the dish stay on the right side of a fixed brightness, so the label keeps its contrast while beads pass under it. This holds for text in the label colour, not for text with a colour of its own.
 - Beads stay inside whatever clips them and the sides of the window.
-- All instances share one WebGL2 context and copy their part onto their own 2D canvas; at rest they draw 30 times a second, out of sight not at all. Without WebGL2 the metal is a CSS gradient that brightens under a press.
+- All instances share one WebGL2 context and copy their part onto their own 2D canvas; at rest they draw 20 times a second, out of sight not at all. Without WebGL2 the metal is a CSS gradient that brightens under a press.
 - With `prefers-reduced-motion: reduce` the metal stands still and lights up for a moment on a press.

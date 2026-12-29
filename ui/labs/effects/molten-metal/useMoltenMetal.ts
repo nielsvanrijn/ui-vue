@@ -1,8 +1,9 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { addTicker } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 import { Bead } from './bead'
 import { blend, isDark, metalOf, resolve, type LiquidName, type Metal, type Rgb } from './liquids'
-import { joinForge, LINES, type Forge } from './metal'
+import { joinForge, LINES, type Forge, type Kept } from './metal'
 
 /**
  * - `calm`: the surface sinks in, a ring runs to the edge and back, and it settles in under a second
@@ -42,6 +43,8 @@ const CHANGE = 0.45
 /** Luminance behind the text: at least this under dark text, at most that under light text */
 const UNDER_DARK = 0.24
 const UNDER_LIGHT = 0.16
+/** Pictures per second at rest, where the reflections only drift by a fraction of a px */
+const REST = 20
 
 const clamp = (x: number, a = 0, b = 1) => x < a ? a : x > b ? b : x
 
@@ -65,6 +68,13 @@ export function useMoltenMetal(
   let sight: IntersectionObserver | undefined
   let seen = false
   let raf = 0
+  let rest: (() => void) | undefined
+  const kept: Kept = { w: 0, h: 0, key: '', next: '' }
+  /** Counts the changes of shape and text */
+  let stamp = 0
+  /** Place of the canvas and colour of the text, as written last */
+  let placed = ''
+  let inked = ''
   let last = 0
   let zoom = 1
   let reduced = false
@@ -109,6 +119,7 @@ export function useMoltenMetal(
   /** Finds the lines of text and the icons on the bead */
   function read() {
     text.fill(0)
+    stamp++
     if (!host || !bead) return
     const box = host.getBoundingClientRect()
     const mx = box.left + box.width / 2
@@ -156,6 +167,7 @@ export function useMoltenMetal(
     const r = Math.min(Math.max(own, 7), hw, hh)
     if (bead && Math.abs(bead.hw - hw) < 0.1 && Math.abs(bead.hh - hh) < 0.1 && Math.abs(bead.r - r) < 0.1) return
     bead = new Bead(hw, hh, r)
+    stamp++
     finger.reach = clamp(Math.min(hw, hh) * 0.44, 7, 22)
   }
 
@@ -181,21 +193,28 @@ export function useMoltenMetal(
     const ch = Math.round(h * dpr)
     if (cv.width !== cw) cv.width = cw
     if (cv.height !== ch) cv.height = ch
-    Object.assign(cv.style, { left: `${all.left - outer.left + left}px`, top: `${all.top - outer.top + top}px`, width: `${w}px`, height: `${h}px` })
+    const place = `${all.left - outer.left + left}px ${all.top - outer.top + top}px ${w}px ${h}px`
+    if (place !== placed) {
+      placed = place
+      const [x, y, width, height] = place.split(' ')
+      Object.assign(cv.style, { left: x, top: y, width, height })
+    }
     // Halfway from a light to a dark liquid the text turns, on a surface held between both
     const turns = !!from && (from.bright > 0.5) !== (to.bright > 0.5)
     const light = turns && change < 0.5 ? from!.bright > 0.5 : to.bright > 0.5
     const near = turns ? 1 - Math.abs(change * 2 - 1) : 0
-    const ok = forge.draw(bead, { ctx, w, h, x: PAD + box.width / 2 - left, y: PAD + box.height / 2 - top, dpr, text }, {
+    const ok = forge.draw(bead, { ctx, w, h, x: PAD + box.width / 2 - left, y: PAD + box.height / 2 - top, dpr, text, stamp }, {
       metal: shown,
       page,
       range: light ? [UNDER_DARK, 1 + (UNDER_DARK - 1) * near] : [UNDER_LIGHT * near, UNDER_LIGHT],
       time,
       seed: phase,
       flash: reduced ? Math.sin(Math.PI * flash) : sweep * Math.sin(Math.PI * flash) ** 2,
-    })
-    host.dataset.mmt = ok ? 'drawn' : 'plain'
-    wrap.style.setProperty('--mmt-ink', turns && change < 0.5 ? inks[0] : inks[1])
+    }, kept)
+    const state = ok ? 'drawn' : 'plain'
+    if (host.dataset.mmt !== state) host.dataset.mmt = state
+    const ink = turns && change < 0.5 ? inks[0] : inks[1]
+    if (ink !== inked) wrap.style.setProperty('--mmt-ink', inked = ink)
   }
 
   const calm = () => (reduced || !!toValue(options).disabled || !(forge?.ok || forge?.lost)) && !moving && !flash && change >= 1 && page === ground
@@ -230,26 +249,33 @@ export function useMoltenMetal(
     bead.still()
   }
 
+  const lively = () => moving || !!flash || change < 1 || page !== ground
+
   function frame(now: number) {
     raf = 0
-    // At rest the reflections only drift, which 30 pictures a second show as well
-    if (now - last < (moving || flash || change < 1 ? 5 : 31)) return next()
-    const dt = clamp((now - last) / 1000, 0, 0.034)
+    if (now - last < 5) return next()
+    const dt = clamp((now - last) / 1000, 0, lively() ? 0.034 : 0.1)
     last = now
     step(dt)
     draw()
-    if (!calm()) next()
+    next()
   }
 
   function next() {
-    if (!raf && seen) raf = requestAnimationFrame(frame)
+    const goes = seen && !calm()
+    if (!goes || lively()) {
+      rest?.()
+      rest = undefined
+      if (goes && !raf) raf = requestAnimationFrame(frame)
+    }
+    else rest ??= addTicker((_, now) => raf || frame(now), REST)
   }
 
   function wake() {
     if (!seen) return
     if (!raf) last = performance.now()
     draw()
-    if (!calm()) next()
+    next()
   }
 
   function restyle() {
@@ -344,6 +370,9 @@ export function useMoltenMetal(
   function settle() {
     cancelAnimationFrame(raf)
     raf = 0
+    rest?.()
+    rest = undefined
+    forge?.drop(kept)
     down = moving = false
     pulse = flash = finger.depth = 0
     if (change < 1) {

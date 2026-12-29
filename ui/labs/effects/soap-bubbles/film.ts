@@ -45,6 +45,26 @@ export const bubble = (over: Partial<Bubble> = {}): Bubble => ({
   ...over,
 })
 
+/** Side of the block of noise, after which it repeats: many times what one bubble shows */
+const SIDE = 32
+
+function noise() {
+  const block = new Uint8Array(SIDE ** 3)
+  const part = (v: number) => v - Math.floor(v)
+  for (let i = 0; i < block.length; i++) {
+    const at = [i % SIDE, Math.floor(i / SIDE) % SIDE, Math.floor(i / SIDE / SIDE)].map(v => v < SIDE / 2 ? v : v - SIDE)
+    let x = part(at[0]! * 0.1031)
+    let y = part(at[1]! * 0.103)
+    let z = part(at[2]! * 0.0973)
+    const mixed = x * (y + 33.33) + y * (x + 33.33) + z * (z + 33.33)
+    x += mixed
+    y += mixed
+    z += mixed
+    block[i] = Math.round(part((x + y) * z) * 255)
+  }
+  return block
+}
+
 const BODY_VERTEX = `#version 300 es
 uniform vec2 uView, uAt, uReach;
 out vec2 p;
@@ -56,8 +76,10 @@ void main() {
 
 const BODY_FRAGMENT = `#version 300 es
 precision highp float;
+precision highp sampler3D;
 in vec2 p;
 out vec4 color;
+uniform sampler3D uNoise;
 uniform vec4 uBody, uWave, uStem, uFrom, uDent, uHole, uFilm, uTint;
 uniform vec3 uLook;
 uniform float uDark, uRound;
@@ -65,18 +87,11 @@ uniform float uDark, uRound;
 // How hard a finger presses here
 float poke = 0.;
 
-float hash(vec3 q) {
-  q = fract(q * vec3(.1031, .1030, .0973));
-  q += dot(q, q.yxz + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
+// Smooth noise from a small tiling block of random numbers
 float noise(vec3 q) {
   vec3 i = floor(q), f = q - i;
   f = f * f * (3. - 2. * f);
-  vec2 e = vec2(0., 1.);
-  return mix(
-    mix(mix(hash(i), hash(i + e.yxx), f.x), mix(hash(i + e.xyx), hash(i + e.yyx), f.x), f.y),
-    mix(mix(hash(i + e.xxy), hash(i + e.yxy), f.x), mix(hash(i + e.xyy), hash(i + e.yyy), f.x), f.y), f.z);
+  return texture(uNoise, (i + f + .5) / ${SIDE}.).r;
 }
 
 // Light left over by the two faces of the film, averaged over what each cone of the eye sees
@@ -281,6 +296,8 @@ class Painter {
   private gl = this.cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false })
   private programs = new Map<string, Program>()
   private drops: { vao: WebGLVertexArrayObject, buffer: WebGLBuffer, room: number } | undefined
+  /** Whether the noise is there */
+  private stirred = false
   users = 0
 
   get lost() {
@@ -314,6 +331,13 @@ class Painter {
       this.programs.set(fragment, made)
     }
     gl.useProgram(made.id)
+    if (!this.stirred) {
+      this.stirred = true
+      gl.bindTexture(gl.TEXTURE_3D, gl.createTexture())
+      gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R8, SIDE, SIDE, SIDE)
+      gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, SIDE, SIDE, SIDE, gl.RED, gl.UNSIGNED_BYTE, noise())
+      for (const way of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, way, gl.LINEAR)
+    }
     return made.at
   }
 

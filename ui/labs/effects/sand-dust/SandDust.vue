@@ -33,7 +33,14 @@ const props = withDefaults(defineProps<{
   disabled: false,
 })
 
-const emit = defineEmits<{ start: [], end: [] }>()
+const emit = defineEmits<{
+  start: []
+  end: []
+  /** Nothing of the target stands any more; its grains may still be in the air */
+  crumbled: [target: HTMLElement]
+  /** The target is whole again */
+  restored: [target: HTMLElement]
+}>()
 
 const root = useTemplateRef<HTMLElement>('root')
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -48,7 +55,10 @@ function targetEl() {
 const { trigger: fire, setPour, active } = useSandDust(canvas, targetEl, computed(() => ({
   color: props.color,
   intensity: props.intensity,
-})))
+})), {
+  crumbled: el => emit('crumbled', el),
+  restored: el => emit('restored', el),
+})
 
 // Where the last press landed, so a v-model change starts under the pointer
 let press: (SandOrigin & { at: number }) | undefined

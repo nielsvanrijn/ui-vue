@@ -1,6 +1,6 @@
 # Ink and smoke
 
-Billowing ink. The whole canvas is a small body of water (or air) simulated on the GPU: velocity on a coarse grid, ink on a fine one, carried with a sharp filter so thin filaments survive. The element stands in it as a solid obstacle. The ink is lit as a volume, with light from the top left, bright folds and self-shadow.
+Billowing ink. The whole canvas is a small body of water (or air) simulated on the GPU, about 60 steps a second: velocity on a coarse grid, ink on a fine one, carried with a sharp filter so thin filaments survive. The element stands in it as a solid obstacle. The ink is lit as a volume, with light from the top left, bright folds and self-shadow.
 
 ```vue
 <InkSmoke :trigger-on="incognito" preset="swirl" target="button">
@@ -31,11 +31,16 @@ Events: `start` and `end` (nothing left to draw). Exposed: `trigger(origin?, { p
 
 Several elements under one canvas can vanish at the same time: give each its own `target`, and pass the same element to `end`.
 
+`stop()` ends all ink at once, for when nobody can see it any more; a drift goes on. `warm()` gets the shaders ready: hovering, focusing or pressing the content does that by itself, so it only helps before a trigger from elsewhere.
+
 ## Notes
 
 - All instances share one WebGL2 context; without WebGL2 or half-float textures soft puffs on the 2D canvas (`puffs.ts`) take its place.
+- Only the parts of the canvas with ink in or near them are computed and drawn, so a wisp costs little on a large canvas. On screens above 60 Hz the frames between two steps show the ink moved along the flow.
+- The first burst waits for the shaders where the browser compiles them in the background (`KHR_parallel_shader_compile`), so it starts a moment later instead of freezing the page.
 - The flow has one colour at a time: that of the latest burst.
 - A vanished element keeps its place in the layout but is `visibility: hidden`, through an animation, so its own styles stay untouched.
 - With `prefers-reduced-motion: reduce` a soft halo fades in and out, `drift` is a still halo and `vanish` a plain fade.
 - Where a clipping parent or the window side would cut the ink off, it fades out just before.
+- The picture has at most 2 px per layout px and 1.6 million px in all; soft ink looks no sharper beyond that.
 - `host.ts` holds the canvas, loop, colours and the hiding and returning of the element.

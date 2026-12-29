@@ -226,6 +226,12 @@ void main() { gl_Position = vec4(at, 0., 1.); }`
 
 export interface Program { id: WebGLProgram, at: Record<string, WebGLUniformLocation | null> }
 
+const kindsOf = (gl: WebGL2RenderingContext) => ({
+  four: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
+  two: [gl.RG16F, gl.RG, gl.HALF_FLOAT],
+  bytes: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+} as const)
+
 /** One WebGL context for every instance on the page; each copies its part onto its own 2D canvas */
 export class View {
   readonly cv = document.createElement('canvas')
@@ -236,7 +242,7 @@ export class View {
   private quad: WebGLVertexArrayObject | null = null
 
   constructor() {
-    this.gl = this.cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false })
+    this.gl = this.cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false, stencil: false })
     this.floats = !!this.gl && !!(this.gl.getExtension('EXT_color_buffer_float') || this.gl.getExtension('EXT_color_buffer_half_float'))
   }
 
@@ -304,23 +310,26 @@ export class View {
     }
   }
 
-  /** Two half-float layers to draw a surface into; none where the browser can't */
-  layers(w: number, h: number) {
+  /** Layers to draw a surface into, a number of half floats each or bytes; none where the browser can't */
+  layers(w: number, h: number, kinds: (keyof ReturnType<typeof kindsOf>)[]) {
     const gl = this.gl!
     if (!this.floats) return undefined
     const fbo = gl.createFramebuffer()
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-    const textures = ([[gl.RGBA16F, gl.RGBA], [gl.RG16F, gl.RG]] as const).map(([format, layout], i) => {
+    const all = kindsOf(gl)
+    const textures = kinds.map((kind, i) => {
+      const [format, layout, type] = all[kind]
       const t = gl.createTexture()
       gl.activeTexture(gl.TEXTURE0 + i)
       gl.bindTexture(gl.TEXTURE_2D, t)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-      gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, layout, gl.HALF_FLOAT, null)
+      gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, layout, type, null)
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)
       return t
     })
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+    gl.drawBuffers(kinds.map((_, i) => gl.COLOR_ATTACHMENT0 + i))
+    gl.activeTexture(gl.TEXTURE0)
     this.floats = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     const free = () => {
@@ -350,7 +359,7 @@ export class View {
     if (this.cv.height < h) this.cv.height = h
     gl.viewport(0, 0, w, h)
     gl.clearColor(0, 0, 0, 0)
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.clear(gl.COLOR_BUFFER_BIT)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     return { w, h, dpr }
@@ -488,7 +497,7 @@ export function useFrostStage(
       }
     }
     if (bare && ice.cover > 0) engine.grow(ice)
-    const closed = ice.held && ice.age > GROW
+    const closed = ice.age > GROW && (ice.held || ice.age < HOLD)
     return (ice.phase !== 'rest' && !closed) || ice.burst >= 0 || ice.cover !== before || (ice.wait > 0 && rest > 0)
   }
 
@@ -519,7 +528,8 @@ export function useFrostStage(
     const w = cv.offsetWidth
     const h = cv.offsetHeight
     zoom = scaleOf(cv)
-    const dpr = densityOf(zoom)
+    // The ice itself is drawn no finer than this either
+    const dpr = densityOf(zoom, 2)
     const cw = Math.round(w * dpr)
     const ch = Math.round(h * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -542,7 +552,7 @@ export function useFrostStage(
 
   /** Out of sight nothing is drawn: every ice jumps to where it ends up and waits there */
   function settle() {
-    for (let left = 500; left && ices.filter(o => advance(o, 0.04)).length; left--);
+    for (let left = 500; left && ices.filter(o => advance(o, 0.04) || (o.phase === 'freeze' && !o.held)).length; left--);
     if (!ices.some(o => o.chill || o.held)) stop()
   }
 

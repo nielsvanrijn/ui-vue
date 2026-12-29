@@ -114,7 +114,8 @@ void main() {
 
   float d = box(bent);
   float power = max(uAura, uLift * .85);
-  if (power > .002) {
+  // Beyond this distance nothing of the aura is left
+  if (power > .002 && abs(d) < 80.) {
     vec2 up = vec2(0., uTime * 26.);
     vec3 q = vec3((bent + up) * .017, uTime * .16);
     vec2 warp = vec2(fbm(q), fbm(q + 19.7));

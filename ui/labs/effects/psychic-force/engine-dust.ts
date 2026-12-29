@@ -1,13 +1,13 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
-import { clamp01, distance, edgeAt, GATHER, gatherAt, LENGTH, mix, noise, RELEASE, rgba, smooth, TAU, usePsychicField, type Engine, type Frame, type PsychicOptions, type Rgb, type Subject } from './field'
+import { clamp01, distance, edgeAt, GATHER, gatherAt, LENGTH, mix, noise, RELEASE, rgba, smooth, TAU, usePsychicField, type Engine, type Frame, type PsychicOptions, type Rgb, type Shape, type Subject } from './field'
+import { FIXED, Grains, REACH, TIERS, VIEW, type Cloud, type Forces, type Glow } from './grains'
 
 export type { PsychicBurst, PsychicOptions, PsychicOrigin, PsychicPreset } from './field'
 
-/** Dust around one element, in its own space with z towards the viewer */
-interface Dust {
-  key: string
+/** Where the grains of one element belong, in its own space with z towards the viewer */
+interface Lattice {
   n: number
-  /** Place in the lattice: position on the shell, outward normal, distance from the outline, share of the way round */
+  /** Place on the shell, outward normal, distance from the outline, share of the way round */
   hx: Float32Array
   hy: Float32Array
   nx: Float32Array
@@ -16,6 +16,10 @@ interface Dust {
   turn: Float32Array
   /** Fixed random number per grain, 0–1 */
   luck: Float32Array
+}
+
+/** Dust that is moved and drawn here, where the GPU can't do it */
+interface Dust extends Lattice {
   x: Float32Array
   y: Float32Array
   z: Float32Array
@@ -32,16 +36,20 @@ interface Dust {
   hidden: Uint8Array
 }
 
+interface Field { key: string, grains?: Grains, cloud?: Cloud, dust?: Dust }
+
 const MAX_GRAINS = 5200
 const SHELLS = 18
-const REACH = 76
-const TIERS = 9
-/** Distance of the viewer, for the perspective of the disc */
-const VIEW = 420
 
-function scatter(s: Subject, old?: Dust): Dust {
-  const { shape: g } = s
-  const key = `${g.w.toFixed(1)}|${g.h.toFixed(1)}|${g.r}`
+let grains: Grains | undefined
+function shared() {
+  if (!grains || grains.lost) grains = new Grains(GATHER, RELEASE)
+  return grains
+}
+
+const keyOf = (g: Shape) => `${g.w.toFixed(1)}|${g.h.toFixed(1)}|${g.r}`
+
+function scatter(g: Shape): Lattice {
   const point = { x: 0, y: 0, nx: 0, ny: 0 }
   const shells: { off: number, w: number, h: number, r: number, perimeter: number }[] = []
   let total = 0
@@ -61,7 +69,7 @@ function scatter(s: Subject, old?: Dust): Dust {
   const counts = shells.map(o => Math.round(o.perimeter / (gap * (o.off < 0 ? 2.1 : 0.8 + o.off / REACH * 0.45))))
   const n = counts.reduce((a, b) => a + b, 0)
   const f = () => new Float32Array(n)
-  const d: Dust = { key, n, hx: f(), hy: f(), nx: f(), ny: f(), off: f(), turn: f(), luck: f(), x: f(), y: f(), z: f(), vx: f(), vy: f(), vz: f(), heat: f(), tier: new Uint8Array(n), sx: f(), sy: f(), tx: f(), ty: f(), hidden: new Uint8Array(n) }
+  const d: Lattice = { n, hx: f(), hy: f(), nx: f(), ny: f(), off: f(), turn: f(), luck: f() }
   let i = 0
   shells.forEach((o, k) => {
     for (let j = 0; j < counts[k]!; j++, i++) {
@@ -76,51 +84,60 @@ function scatter(s: Subject, old?: Dust): Dust {
       d.off[i] = o.off
       d.turn[i] = Math.atan2(point.y / o.h, point.x / o.w)
       d.luck[i] = Math.random()
-      d.x[i] = d.hx[i]!
-      d.y[i] = d.hy[i]!
-      if (old && i < old.n) d.heat[i] = old.heat[i]!
     }
   })
   return d
 }
 
+function dustOf(l: Lattice, old?: Dust): Dust {
+  const { n } = l
+  const f = () => new Float32Array(n)
+  const d: Dust = { ...l, x: l.hx.slice(), y: l.hy.slice(), z: f(), vx: f(), vy: f(), vz: f(), heat: f(), tier: new Uint8Array(n), sx: f(), sy: f(), tx: f(), ty: f(), hidden: new Uint8Array(n) }
+  if (old) d.heat.set(old.heat.subarray(0, n))
+  return d
+}
+
+function pack(l: Lattice) {
+  const parts = [l.hx, l.hy, l.nx, l.ny, l.off, l.turn, l.luck]
+  const all = new Float32Array(l.n * FIXED)
+  for (let i = 0; i < all.length; i++) all[i] = parts[i % FIXED]![Math.floor(i / FIXED)]!
+  return all
+}
+
 function createDust(): Engine {
-  const fields = new Map<Subject, Dust>()
+  const fields = new Map<Subject, Field>()
+  const tones = new Float32Array((TIERS + 1) * 4)
+  let own: Grains | undefined
   const haze: HTMLCanvasElement[] = []
   let dark = true
 
-  /** Moves the grains one step; the bursts act on them only as forces and places to be */
-  function move(s: Subject, d: Dust, dt: number, time: number) {
+  /** The bursts act on the grains only as forces and places to be */
+  function forcesOn(s: Subject, dt: number, time: number): Forces {
     const { shape: g, aura, lift } = s
     const flat = ((g.h / 2 + REACH) / (g.w / 2 + REACH)) ** 0.85
-    let gather = 0
-    let fx = 0
-    let fy = 0
-    let age = 0
-    let slack = 0
-    // Fronts that crossed the dust since the last frame
-    const fronts: [number, number, number, number, number][] = []
+    const f: Forces = { dt, time, aura, lift, gather: 0, fx: 0, fy: 0, age: 0, slack: 0, fronts: [], flat }
     for (const b of s.bursts) {
-      if (b.preset === 'focus' && b.age < RELEASE) {
-        gather = gatherAt(b.age)
-        fx = b.x
-        fy = b.y
-        age = b.age
-      }
-      const strong = b.preset === 'focus' ? 1.35 : 1
+      if (b.preset === 'focus' && b.age < RELEASE) Object.assign(f, { gather: gatherAt(b.age), fx: b.x, fy: b.y, age: b.age })
       const t = b.preset === 'pulse' ? b.age : b.preset === 'focus' ? b.age - RELEASE : -1
       if (t < 0) continue
-      if (b.preset === 'focus' && !b.mark) {
+      if (b.preset === 'focus') {
+        if (!b.mark) f.blast = { x: b.x, y: b.y, power: b.power }
         b.mark = 1
-        blast(s, d, b.x, b.y, b.power)
+        f.slack = Math.max(f.slack, 1 - smooth(0.05, 0.5, t))
       }
-      if (b.preset === 'focus') slack = Math.max(slack, 1 - smooth(0.05, 0.5, t))
       else {
         const far = g.h / 2 + REACH + Math.hypot(b.x * flat, b.y) + 10
         const reach = (x: number) => far * (1 - (1 - clamp01(x / 0.72)) ** 1.9)
-        fronts.push([b.x, b.y, reach(t - dt), reach(t), b.power * strong * (1 - 0.5 * clamp01(t / 0.72))])
+        f.fronts.push([b.x, b.y, reach(t - dt), reach(t), b.power * (1 - 0.5 * clamp01(t / 0.72))])
       }
     }
+    return f
+  }
+
+  /** Moves the grains one step; grains.ts does the same on the GPU */
+  function move(s: Subject, d: Dust, { dt, time, aura, lift, gather, fx, fy, age, slack, blast: release, fronts, flat }: Forces) {
+    const { shape: g } = s
+    if (release) blast(s, d, release.x, release.y, release.power)
     const spin = time * 1.5
     const wide = 40 + 40 * aura
     const close = 0.4 + 0.26 * aura
@@ -296,21 +313,29 @@ function createDust(): Engine {
     }
   }
 
-  function hem(ctx: CanvasRenderingContext2D, s: Subject) {
-    const { shape: g, pose, ink } = s
+  /** Strokes along the outline: width, strength and colour */
+  function hemOf(s: Subject): [number, number, Rgb][] {
+    const { ink } = s
     let level = Math.max(s.aura * 0.75, s.lift * 0.8)
     for (const b of s.bursts) {
       const t = b.preset === 'pulse' ? b.age : b.preset === 'focus' ? b.age - RELEASE : -1
       if (t > 0) level = Math.max(level, smooth(0, 0.12, t) * (1 - clamp01(t / LENGTH.pulse)) ** 2 * b.power)
     }
-    if (level < 0.02) return
+    if (level < 0.02) return []
+    return dark
+      ? [[14, 0.05 * level, ink.base], [6, 0.1 * level, ink.base], [1.1, 0.62 * level, ink.warm]]
+      : [[10, 0.05 * level, ink.base], [1.1, 0.6 * level, ink.base]]
+  }
+
+  function hem(ctx: CanvasRenderingContext2D, s: Subject) {
+    const { shape: g, pose } = s
     ctx.save()
     ctx.translate(s.x + pose.x, s.y + pose.y)
     ctx.rotate(pose.turn * Math.PI / 180)
     ctx.scale(pose.scale, pose.scale)
-    for (const [w, a, c] of dark ? [[14, 0.05, ink.base], [6, 0.1, ink.base], [1.1, 0.62, ink.warm]] as const : [[10, 0.05, ink.base], [1.1, 0.6, ink.base]] as const) {
+    for (const [w, a, c] of hemOf(s)) {
       ctx.lineWidth = w
-      ctx.strokeStyle = rgba(c, a * level)
+      ctx.strokeStyle = rgba(c, a)
       ctx.beginPath()
       ctx.roundRect(-g.w / 2, -g.h / 2, g.w, g.h, g.r)
       ctx.stroke()
@@ -319,26 +344,30 @@ function createDust(): Engine {
   }
 
   /** The packed point is bright enough to glare */
+  function glareOf(s: Subject): Glow['glare'] {
+    const b = s.bursts.find(o => o.preset === 'focus')
+    if (!b) return undefined
+    const t = b.age - RELEASE
+    const level = t < 0 ? gatherAt(b.age) ** 3 : (1 - clamp01(t / 0.26)) ** 2
+    if (level < 0.01) return undefined
+    return { x: b.x, y: b.y, r: t < 0 ? 34 - 12 * smooth(GATHER, RELEASE, b.age) : 40 + 160 * t, power: level * (dark ? 1 : 0.42) }
+  }
+
   function glare(ctx: CanvasRenderingContext2D, s: Subject) {
-    for (const b of s.bursts) {
-      if (b.preset !== 'focus') continue
-      const t = b.age - RELEASE
-      const level = t < 0 ? gatherAt(b.age) ** 3 : (1 - clamp01(t / 0.26)) ** 2
-      if (level < 0.01) continue
-      const r = t < 0 ? 34 - 12 * smooth(GATHER, RELEASE, b.age) : 40 + 160 * t
-      const x = s.x + s.pose.x + b.x
-      const y = s.y + s.pose.y + b.y
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-      const k = level * (dark ? 1 : 0.42)
-      g.addColorStop(0, rgba(s.ink.core, k * 0.95))
-      g.addColorStop(0.14, rgba(s.ink.warm, k * 0.5))
-      g.addColorStop(0.42, rgba(s.ink.base, k * 0.18))
-      g.addColorStop(1, rgba(s.ink.base, 0))
-      ctx.fillStyle = g
-      ctx.beginPath()
-      ctx.arc(x, y, r, 0, TAU)
-      ctx.fill()
-    }
+    const o = glareOf(s)
+    if (!o) return
+    const { r, power: k } = o
+    const x = s.x + s.pose.x + o.x
+    const y = s.y + s.pose.y + o.y
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, rgba(s.ink.core, k * 0.95))
+    g.addColorStop(0.14, rgba(s.ink.warm, k * 0.5))
+    g.addColorStop(0.42, rgba(s.ink.base, k * 0.18))
+    g.addColorStop(1, rgba(s.ink.base, 0))
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, TAU)
+    ctx.fill()
   }
 
   /** Halves the frame step by step, so even single grains spread into an even haze, and lays it back over itself */
@@ -368,26 +397,76 @@ function createDust(): Engine {
     ctx.globalAlpha = 1
   }
 
+  /** The dust round an element, on the GPU where that works */
+  function fieldOf(s: Subject): Field {
+    const key = keyOf(s.shape)
+    const old = fields.get(s)
+    const now = own?.lost ? join() : own ?? join()
+    const kept = old?.grains === (now.ok ? now : undefined) ? old : undefined
+    if (kept?.key === key) return kept
+    const lattice = scatter(s.shape)
+    const made: Field = now.ok ? { key, grains: now, cloud: now.cloud(pack(lattice), kept?.cloud) } : { key, dust: dustOf(lattice, kept?.dust) }
+    fields.set(s, made)
+    return made
+  }
+
+  function join() {
+    own?.leave()
+    own = shared()
+    own.users++
+    return own
+  }
+
+  function drop(s: Subject) {
+    const { grains: from, cloud } = fields.get(s) ?? {}
+    if (from && cloud && !from.lost) from.free(cloud)
+    fields.delete(s)
+  }
+
+  const premultiplied = (c: Rgb, a: number) => [c.r / 255 * a, c.g / 255 * a, c.b / 255 * a, a]
+
+  function spray(f: Frame, s: Subject, from: Grains, cloud: Cloud) {
+    for (let k = 1; k <= TIERS; k++) tones.set(premultiplied(ramp(s, k / TIERS), 0.12 + 0.88 * k / TIERS), k * 4)
+    const strokes = hemOf(s)
+    const room = Array.from({ length: 3 - strokes.length }, () => 0)
+    from.paint(f.ctx, cloud, s, f.dpr, {
+      dark,
+      tones,
+      fine: f.crisp > 1.2,
+      hem: strokes.length ? { wide: [...strokes.map(o => o[0]), ...room], tones: [...strokes.flatMap(([, a, c]) => premultiplied(c, a)), ...room.flatMap(() => [0, 0, 0, 0])] } : undefined,
+      glare: glareOf(s),
+    })
+  }
+
   return {
     draw(f, subjects) {
-      for (const s of fields.keys()) if (!subjects.includes(s)) fields.delete(s)
+      for (const s of fields.keys()) if (!subjects.includes(s)) drop(s)
       if (!subjects.length) return false
       dark = subjects[0]!.ink.dark
       f.ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'
+      let plain = false
       for (const s of subjects) {
-        let d = fields.get(s)
-        const key = `${s.shape.w.toFixed(1)}|${s.shape.h.toFixed(1)}|${s.shape.r}`
-        if (!d || d.key !== key) fields.set(s, d = scatter(s, d))
-        move(s, d, f.dt, f.time)
-        hem(f.ctx, s)
-        paint(f.ctx, s, d)
-        glare(f.ctx, s)
+        const { grains: from, cloud, dust } = fieldOf(s)
+        const forces = forcesOn(s, f.dt, f.time)
+        if (from && cloud) {
+          from.step(cloud, s.shape, forces)
+          spray(f, s, from, cloud)
+        }
+        else if (dust) {
+          plain = true
+          move(s, dust, forces)
+          hem(f.ctx, s)
+          paint(f.ctx, s, dust)
+          glare(f.ctx, s)
+        }
       }
-      shine(f)
+      if (plain) shine(f)
       return false
     },
     clear() {
-      fields.clear()
+      for (const s of [...fields.keys()]) drop(s)
+      own?.leave()
+      own = undefined
       haze.length = 0
     },
   }

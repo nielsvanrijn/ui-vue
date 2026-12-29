@@ -7,8 +7,8 @@ const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useId } from 'vue'
-import FireEmbers from '../../effects/fire-embers/FireEmbers.vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import FireEmbers, { type FireSpot } from '../../effects/fire-embers/FireEmbers.vue'
 import { CALENDAR, TODAY, type HabitItem } from './data'
 import { daysOf, plural, type HabitDay } from './useHabitDay'
 
@@ -21,25 +21,32 @@ const lit = computed(() => props.day.habits.filter(h => h.done).length)
 
 const height = (h: HabitItem) => Math.round(LOW + (HIGH - LOW) * Math.sqrt(Math.min(1, daysOf(h) / FULL)))
 
-const fires = new Map<string, InstanceType<typeof FireEmbers>>()
-function setFire(id: string, el: unknown) {
-  if (el) fires.set(id, el as InstanceType<typeof FireEmbers>)
-  else fires.delete(id)
+const fire = useTemplateRef<InstanceType<typeof FireEmbers>>('fire')
+const pillars = new Map<string, HTMLElement>()
+function setPillar(id: string, el: unknown) {
+  if (el instanceof HTMLElement) pillars.set(id, el)
+  else pillars.delete(id)
 }
+// One canvas for the whole row, with air for each pillar
+const spots = computed<FireSpot[]>(() => props.day.habits.map(h => ({
+  target: () => pillars.get(h.id),
+  room: () => pillars.get(h.id)?.closest('button'),
+  smoulder: h.done ? 0.42 : 0,
+})))
 
 async function log() {
   const { id, done } = habit.value
   props.day.toggle(id)
   emit('logged', 1700)
   await nextTick()
-  const box = document.getElementById(`${uid}-${id}`)?.getBoundingClientRect()
-  const top = box && { x: box.left + box.width / 2, y: box.top }
-  if (done) return fires.get(id)?.trigger(top, { preset: 'douse', intensity: 0.7 })
-  fires.get(id)?.trigger(top, { preset: 'ignite', intensity: 1.1 })
-  fires.get(id)?.trigger(top, { preset: 'blaze', intensity: 1.5 })
+  const target = pillars.get(id)
+  if (!target) return
+  const box = target.getBoundingClientRect()
+  const top = { x: box.left + box.width / 2, y: box.top }
+  if (done) return fire.value?.trigger(top, { target, preset: 'douse', intensity: 0.7 })
+  fire.value?.trigger(top, { target, preset: 'ignite', intensity: 1.1 })
+  fire.value?.trigger(top, { target, preset: 'blaze', intensity: 1.5 })
 }
-
-const uid = useId()
 
 /** Arrow keys walk along the pillars, as in a radio group */
 function onKey(e: KeyboardEvent) {
@@ -83,27 +90,21 @@ const cells = computed(() => {
       </p>
     </header>
 
-    <div role="radiogroup" aria-label="Habit" class="mt-2 flex h-74 items-end gap-2" @keydown="onKey">
-      <FireEmbers
-        v-for="h in day.habits"
-        :key="h.id"
-        :ref="(el: unknown) => setFire(h.id, el)"
-        target=".hbk-pillar"
-        :smoulder="h.done ? 0.42 : 0"
-        :spread="28"
-        class="min-w-0 flex-1"
-      >
+    <FireEmbers ref="fire" :spots="spots" :spread="28" class="mt-2 w-full">
+      <div role="radiogroup" aria-label="Habit" class="flex h-74 w-full items-end gap-2" @keydown="onKey">
         <button
+          v-for="h in day.habits"
+          :key="h.id"
           type="button"
           role="radio"
-          class="hbk-pick w-full cursor-pointer outline-none"
+          class="hbk-pick min-w-0 flex-1 cursor-pointer outline-none"
           :class="h.done && 'hbk-lit'"
           :aria-checked="h.id === habit.id"
           :aria-label="`${h.name}, ${plural(daysOf(h), 'day')}${h.done ? ', lit today' : ''}`"
           :tabindex="h.id === habit.id ? 0 : -1"
           @click="picked = h.id"
         >
-          <span :id="`${uid}-${h.id}`" class="hbk-pillar relative isolate flex w-full flex-col items-center justify-between rounded-[20px] pt-3 pb-4" :style="{ height: `${height(h)}px` }">
+          <span :ref="(el: unknown) => setPillar(h.id, el)" class="hbk-pillar relative isolate flex w-full flex-col items-center justify-between rounded-[20px] pt-3 pb-4" :style="{ height: `${height(h)}px` }">
             <span class="hbk-count relative text-[26px]/8 font-semibold tracking-tight tabular-nums">
               <Transition name="hab-roll">
                 <span :key="daysOf(h)" class="block">{{ daysOf(h) }}</span>
@@ -113,8 +114,8 @@ const cells = computed(() => {
           </span>
           <span class="hbk-name mt-2 flex h-7 items-center justify-center truncate rounded-full text-[13px]/4 font-medium">{{ h.short }}</span>
         </button>
-      </FireEmbers>
-    </div>
+      </div>
+    </FireEmbers>
 
     <section class="hbk-card mt-4 rounded-[28px] p-4" :aria-label="habit.name">
       <div class="flex items-center justify-between gap-3 pl-1">

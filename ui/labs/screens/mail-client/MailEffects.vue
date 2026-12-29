@@ -41,7 +41,6 @@ const batches = shallowRef<Batch[]>([])
 const sands = new Map<number, InstanceType<typeof SandDust>>()
 const burners = shallowReactive(new Map<number, () => void>())
 const timers = new Set<ReturnType<typeof setTimeout>>()
-const frames = new Map<string, number>()
 let keys = 0
 
 onBeforeUnmount(clear)
@@ -97,15 +96,14 @@ function sheets(rows: EffectRow[]) {
   return runs
 }
 
-function hidden(ghost: Ghost) {
-  cancelAnimationFrame(frames.get(ghost.id) ?? 0)
-  const look = () => {
-    if (!ghost.node.isConnected) return frames.delete(ghost.id)
-    if (getComputedStyle(ghost.node).visibility !== 'hidden') return frames.set(ghost.id, requestAnimationFrame(look))
-    frames.delete(ghost.id)
-    emit('hidden', ghost.id)
-  }
-  frames.set(ghost.id, requestAnimationFrame(look))
+function crumbled(batch: Batch, node: HTMLElement) {
+  const ghost = batch.ghosts.find(g => g.node === node)
+  if (ghost && batch.state !== 'returning') emit('hidden', ghost.id)
+}
+
+function restored(batch: Batch, node: HTMLElement) {
+  const ghost = batch.ghosts.find(g => g.node === node)
+  if (ghost && batch.state === 'returning') finish(batch, ghost.id)
 }
 
 const duration = (b: Batch) => 1.25 + Math.min(0.9, b.ghosts.length * 0.14)
@@ -123,7 +121,6 @@ async function away(kind: EffectKind, rows: EffectRow[], origin?: { x: number, y
         const r = g.node.getBoundingClientRect()
         const inside = origin && origin.x >= r.left && origin.x <= r.right && origin.y >= r.top - 2 && origin.y <= r.bottom + 2
         sands.get(batch.key)?.trigger(inside ? origin : { x: r.right - 20, y: r.top + r.height / 2 }, { preset: 'dissolve', target: g.node })
-        hidden(g)
       }))
     }
     else {
@@ -150,25 +147,11 @@ async function back(kind: EffectKind, rows: EffectRow[]) {
     triggerRef(batches)
     await nextTick()
     for (const [i, g] of batch.ghosts.entries()) {
-      cancelAnimationFrame(frames.get(g.id) ?? 0)
       const run = () => sands.get(batch.key)?.trigger(undefined, { preset: 'restore', target: g.node })
       if (i) later(i * CASCADE * 0.6, run)
       else run()
-      // A row the sand had not reached yet never left
-      later(i * CASCADE * 0.6 + 60, () => whole(batch, g))
     }
   }
-}
-
-function whole(batch: Batch, g: Ghost) {
-  const look = () => {
-    if (!g.node.isConnected) return
-    // The effect holds a paused animation on a row until its last grain is home
-    if (g.node.getAnimations().length) return void frames.set(g.id, requestAnimationFrame(look))
-    frames.delete(g.id)
-    finish(batch, g.id)
-  }
-  look()
 }
 
 function finish(batch: Batch, id: string) {
@@ -196,8 +179,6 @@ function drop() {
 function clear() {
   timers.forEach(clearTimeout)
   timers.clear()
-  frames.forEach(cancelAnimationFrame)
-  frames.clear()
   batches.value = []
 }
 
@@ -231,7 +212,7 @@ defineExpose({ away, back, drop, clear })
     aria-hidden="true"
   >
     <div v-for="b in batches" :key="b.key" class="absolute" :style="px(b)">
-      <SandDust v-if="b.kind === 'sand'" :ref="el => keepSand(el, b.key)" class="size-full" :spread="180" @end="ended(b)">
+      <SandDust v-if="b.kind === 'sand'" :ref="el => keepSand(el, b.key)" class="size-full" :spread="180" @crumbled="crumbled(b, $event)" @restored="restored(b, $event)" @end="ended(b)">
         <div class="relative size-full">
           <div v-for="g in b.ghosts" :key="g.id" :ref="el => adopt(el, g)" class="absolute" :style="px(g)" />
         </div>

@@ -1,8 +1,9 @@
 import { onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { addTicker } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 import { light, LIQUIDS, liquidFrom, plain, resolve, type LiquidName, type Metal } from './liquids'
 import { clamp, lerp, smooth, TAU } from './math'
-import { joinStudio, LINES, SWELLS, type Studio } from './metal'
+import { joinStudio, LINES, SWELLS, type Kept, type Studio } from './metal'
 import { Pool, type Basin, type Flow } from './pool'
 
 /**
@@ -40,6 +41,9 @@ const PRESETS: Record<LiquidPoolPreset, Flow & { relief: number, drifts: boolean
 /** Room in px around the control for the shadow */
 const PAD = 9
 const BLEND = 0.45
+/** Pictures per second at rest: the reflections only creep, and on a small control by less */
+const REST = 30
+const REST_SMALL = 20
 
 interface Look extends Metal { ink: 'dark' | 'light' }
 interface Parts {
@@ -61,15 +65,18 @@ const forget = () => {
   pressed = undefined
 }
 
-/** Slow standing waves that fit the control, so they meet its sides at rest */
+/** Half waves across and down that suit a control */
+const halvesOf = (w: number, h: number): [number, number] => [Math.max(1, Math.round(w / 150)), Math.round(h / 150)]
+
+/** Slow standing waves that fit the control, so they meet its sides at rest; the shader knows their order */
 function swell(into: Float32Array, w: number, h: number, time: number, turn: number) {
-  const across = Math.max(1, Math.round(w / 150))
-  const down = Math.round(h / 150)
+  const [across, down] = halvesOf(w, h)
   const kinds = [[across, 0, 0.13], [0, Math.max(1, down), 0.11], [across + 1, down, 0.1], [across, down + 1, 0.08], [across + 2, 1, 0.06]] as const
   kinds.forEach(([i, j, steep], k) => {
     const kx = Math.PI * i / w
     const ky = Math.PI * j / h
-    into.set([kx, ky, steep / Math.hypot(kx, ky), turn * TAU + k * 1.7 + time * (0.21 + k * 0.05)], k * 4)
+    const now = steep / Math.hypot(kx, ky) * Math.cos(turn * TAU + k * 1.7 + time * (0.21 + k * 0.05))
+    into.set([kx * now, ky * now], k * 2)
   })
 }
 
@@ -80,7 +87,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
   /** The background for the pool where WebGL is missing */
   const fallback = ref<string>()
   const clips = createClips()
-  const swells = new Float32Array(SWELLS * 4)
+  const swells = new Float32Array(SWELLS * 2)
   const text = new Float32Array(LINES * 4)
   let studio: Studio | undefined
   let sheet: WebGLTexture | undefined
@@ -92,6 +99,17 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
   let query: MediaQueryList | undefined
   let seen = false
   let raf = 0
+  let resting: (() => void) | undefined
+  let rate = 0
+  const kept: Kept = { w: 0, h: 0, key: '', next: '' }
+  /** Counts the changes of the field and the text */
+  let stamp = 0
+  /** Last written styles */
+  let placed = ''
+  let inked = ''
+  let cut = ''
+  let cutFrom = ''
+  let shows = false
   let last = 0
   let zoom = 1
   let dark = false
@@ -147,6 +165,7 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
   /** Where text and icons lie on the liquid, so the metal can be calm there */
   function read() {
     moved = false
+    stamp++
     text.fill(0)
     const over = copy.value
     const el = target()
@@ -195,7 +214,9 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
     const cv = canvas.value
     // Release the backing store while there is nothing to show
     if (cv?.width) cv.width = cv.height = 0
-    if (copy.value) copy.value.style.visibility = 'hidden'
+    studio?.forget(kept)
+    if (copy.value && shows) copy.value.style.visibility = 'hidden'
+    shows = false
   }
 
   function draw() {
@@ -207,11 +228,16 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
     if (moved) read()
     const { basin } = pool
     const now = mix()
-    host.style.setProperty('--lpl-ink', now.ink === 'dark' ? '#0a0a0a' : '#fff')
+    if (now.ink !== inked) host.style.setProperty('--lpl-ink', (inked = now.ink) === 'dark' ? '#0a0a0a' : '#fff')
     // The copy covers what lies under the liquid and nothing beside it
-    const cut = pool.have >= 1 ? 'none' : `path("${pool.outline(left, top) || 'M0 0'}")`
-    over.style.clipPath = cut
-    over.style.visibility = 'visible'
+    const from = `${left} ${top}`
+    if (stale || !cut || from !== cutFrom) {
+      const path = pool.have >= 1 ? 'none' : `path("${pool.outline(left, top) || 'M0 0'}")`
+      if (path !== cut) over.style.clipPath = cut = path
+      cutFrom = from
+    }
+    if (!shows) over.style.visibility = 'visible'
+    shows = true
 
     if (studio?.lost) {
       studio.leave()
@@ -237,23 +263,29 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
     const ch = Math.round(h * density)
     if (cv.width !== cw) cv.width = cw
     if (cv.height !== ch) cv.height = ch
-    Object.assign(cv.style, { left: `${left + x}px`, top: `${top + y}px`, width: `${w}px`, height: `${h}px` })
+    const place = `${left + x}px ${top + y}px ${w}px ${h}px`
+    if (place !== placed) {
+      placed = place
+      const [px, py, width, height] = place.split(' ')
+      Object.assign(cv.style, { left: px, top: py, width, height })
+    }
     swell(swells, basin.w, basin.h, time, turn)
+    if (stale) stamp++
     sheet = studio.sheet(pool, sheet, stale)
     stale = false
     studio.draw({
       ctx, x, y, w, h, density, pool, metal: now, ink: now.ink === 'dark' ? 1 : 0, dark,
-      relief: preset().relief * power(), sway: time * 0.23 + turn * 6, flash, swells, text,
-    }, sheet)
+      relief: preset().relief * power(), sway: time * 0.23 + turn * 6, flash,
+      swells, halves: halvesOf(basin.w, basin.h), text, still: !pool.moving, stamp,
+    }, sheet, kept)
   }
 
   const busy = () => !!pool?.moving || blend < 1 || flash > 0
 
   function frame(now: number) {
     raf = 0
-    // At rest the reflections only creep, which 30 pictures a second show as well
-    if (now - last < (busy() ? 5 : 30)) return next()
-    const dt = clamp((now - last) / 1000, 0, 0.034)
+    if (now - last < 5) return next()
+    const dt = clamp((now - last) / 1000, 0, busy() ? 0.034 : 0.1)
     last = now
     pace += (drift() - pace) * (1 - Math.exp(-dt * 4))
     if (Math.abs(drift() - pace) < 0.01) pace = drift()
@@ -272,9 +304,16 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
   }
 
   function next() {
-    if (raf || !seen || !pool) return
-    const drifts = preset().drifts && power() > 0 && (drift() > 0 || pace > 0) && !toValue(options).disabled && !still() && !!(studio?.ok || studio?.lost) && pool.have > 0
-    if (busy() || drifts) raf = requestAnimationFrame(frame)
+    const goes = seen && !!pool
+    const drifts = goes && preset().drifts && power() > 0 && (drift() > 0 || pace > 0) && !toValue(options).disabled && !still() && !!(studio?.ok || studio?.lost) && pool!.have > 0
+    const small = goes && pool!.basin.h <= 100 && Math.max(drift(), pace) <= 1.5
+    const fps = !goes || busy() || !drifts ? 0 : small ? REST_SMALL : REST
+    if (fps !== rate) {
+      resting?.()
+      resting = fps ? addTicker((_, now) => raf || frame(now), fps) : undefined
+      rate = fps
+    }
+    if (goes && busy() && !raf) raf = requestAnimationFrame(frame)
   }
 
   /** Draws now, and goes on for as long as something moves */
@@ -366,6 +405,10 @@ export function useLiquidPool({ root, canvas, copy, target }: Parts, options: Ma
   function rest() {
     cancelAnimationFrame(raf)
     raf = 0
+    resting?.()
+    resting = undefined
+    rate = 0
+    studio?.forget(kept)
     if (pool?.moving) pool.set(share(), toValue(options).level !== undefined)
     arrive()
     stale = true

@@ -90,7 +90,8 @@ export interface Subject {
   reduced: boolean
 }
 
-export interface Frame { ctx: CanvasRenderingContext2D, dt: number, time: number, w: number, h: number, dpr: number }
+/** `crisp` is how many screen px there are to one px of the canvas, along a side */
+export interface Frame { ctx: CanvasRenderingContext2D, dt: number, time: number, w: number, h: number, dpr: number, crisp: number }
 
 export interface Engine {
   begin?: (s: Subject, b: Burst) => void
@@ -124,7 +125,7 @@ export const liftAt = (t: number, land = LAND) => smooth(0, 0.5, t) * (1 - smoot
 /** How far a focus has gathered, 0–1, back to 0 at once on release */
 export const gatherAt = (t: number) => t >= RELEASE ? 0 : clamp01(t / GATHER) ** 2 * (3 - 2 * clamp01(t / GATHER))
 
-const HASH = new Float32Array(1024)
+export const HASH = new Float32Array(1024)
 for (let i = 0; i < 1024; i++) {
   const v = Math.sin(i * 91.7 + 4.1) * 24634.6345
   HASH[i] = v - Math.floor(v)
@@ -382,12 +383,18 @@ export function usePsychicField(
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
     if (!seen) return settle()
+    // An aura drifts slowly, so on a fast screen every other frame is enough
+    if (now - last < 10 && !subjects.some(s => s.bursts.length || rigs.get(s.el)?.moving)) {
+      raf = requestAnimationFrame(tick)
+      return
+    }
     const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000))
     last = now
     time += dt
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    const dpr = densityOf(zoom)
+    // Dust and light are soft: more px than this can't be seen
+    const dpr = densityOf(zoom, 2)
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -424,7 +431,7 @@ export function usePsychicField(
       if (s.reduced) calmLight(ctx, s, Math.max(smooth(0, 1, s.calm), s.aura * 0.75))
     }
     const lively = subjects.filter(s => !s.reduced)
-    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr }, lively)) busy = true
+    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, crisp: densityOf(zoom) / dpr }, lively)) busy = true
     fade.apply(ctx)
     if (busy) raf = requestAnimationFrame(tick)
     else if (!subjects.length) stop()

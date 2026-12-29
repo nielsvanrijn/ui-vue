@@ -1,6 +1,7 @@
 import type { Rgb } from './colour'
 import type { Sheet } from './paper'
 import type { Box, View } from './stage'
+import { aim, Area, HERE, LAY_VERTEX, Lens as Blur, ON_PANE, paneOf, roomFor, Soft, type Pane, type Program } from '../lens'
 import { clamp, rotate, type Vec } from './math'
 
 export interface Frame {
@@ -22,6 +23,10 @@ export interface Lens {
 }
 
 const MAX_BOXES = 4
+/** Blur of the shadows in px */
+const SHADOW = 4.5
+/** Room in px round a piece for its soft edge */
+const EDGE = 3
 const SHEET = 20
 /** Points along a ribbon; two vertices each */
 export const ALONG = 170
@@ -79,7 +84,7 @@ const HEAD = `#version 300 es
 precision highp float;
 precision highp int;
 uniform vec2 uSize, uOff, uEye, uFar, uNear;
-uniform float uDpr, uDark, uDeep, uShade;
+uniform float uDark, uDeep, uShade;
 uniform int uLayer;
 uniform vec4 uFade;
 uniform vec4 uBox[${MAX_BOXES}];
@@ -87,19 +92,17 @@ uniform float uRound[${MAX_BOXES}];
 uniform int uBoxes;
 `
 
-const PLACE = `
+const PLACE = `${ON_PANE}
 vec4 place(vec3 p) {
   vec2 c;
   // A shadow falls down and to the right on the plane of the element
   if (uLayer == 2) c = p.xy + vec2(.8, 1.6) + max(p.z, 0.) * vec2(.2, .42);
   else c = uEye + (p.xy - uEye) / (1. - clamp(p.z / uDeep, -2., .7));
-  c = (c - uOff) / uSize * 2. - 1.;
-  return vec4(c.x, -c.y, clamp(-p.z / 900., -.99, .99), 1.);
+  return vec4(onPane(c - uOff), clamp(-p.z / 900., -.99, .99), 1.);
 }
 vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }`
 
-const SURROUND = `
-vec2 here() { vec2 p = gl_FragCoord.xy / uDpr; return vec2(p.x, uSize.y - p.y); }
+const SURROUND = `${HERE}
 float border(vec2 p) {
   vec4 m = smoothstep(vec4(-.01), uFade, vec4(p, uSize - p));
   return m.x * m.y * m.z * m.w;
@@ -237,33 +240,19 @@ void main() {
   color = vec4(clamp(lit, 0., 1.) * alpha, alpha);
 }`
 
-const FULL_VERTEX = `#version 300 es
-layout(location=0) in vec2 at;
-out vec2 vAt;
-void main() { vAt = at * .5 + .5; gl_Position = vec4(at, 0., 1.); }`
-
-/** Spreads a small layer through a round lens; a shadow only shows where something catches it */
-const LENS_FRAGMENT = `${HEAD}${SURROUND}
+/** A shadow only shows where something catches it */
+const SHADE_FRAGMENT = `${HEAD}${SURROUND}
 in vec2 vAt;
-uniform sampler2D uLoose;
-uniform vec2 uScale, uTexel;
-uniform float uRadius;
+uniform sampler2D uSoft;
 out vec4 color;
 void main() {
-  vec4 sum = vec4(0.);
-  vec2 q = vAt * uScale;
-  for (int i = 0; i < 28; i++) {
-    float r = sqrt((float(i) + .5) / 28.), a = float(i) * 2.399963;
-    sum += texture(uLoose, clamp(q + vec2(cos(a), sin(a)) * r * uRadius * uTexel, vec2(0.), uScale - uTexel));
-  }
-  color = sum / 28.;
-  if (uLayer == 2) {
-    float a = color.a * mix(uShade * (1. - uDark) * .3, uShade, inside(here()));
-    color = vec4(vec3(.10, .07, .12) * (1. - uDark) * a, a);
-  }
+  float a = texture(uSoft, vAt).a * mix(uShade * (1. - uDark) * .3, uShade, inside(here()));
+  color = vec4(vec3(.10, .07, .12) * (1. - uDark) * a, a);
 }`
 
-interface Program { id: WebGLProgram, at: Record<string, WebGLUniformLocation | null> }
+/** What is drawn together: its own sheets, and whether a ribbon reaches it */
+interface Layer { which: number, soft: Soft | undefined, data: Float32Array, first: number, count: number, strips: boolean }
+const layerOf = (which: number, soft: boolean): Layer => ({ which, soft: soft ? new Soft() : undefined, data: new Float32Array(0), first: 0, count: 0, strips: false })
 
 /** One WebGL context for every confetti on the page; each copies its part onto its own 2D canvas */
 export class Painter {
@@ -273,7 +262,10 @@ export class Painter {
   private programs = new Map<string, Program | undefined>()
   private shape?: { vao: WebGLVertexArrayObject, buffer: WebGLBuffer, count: number, room: number }
   private strip?: { vao: WebGLVertexArrayObject, buffer: WebGLBuffer, room: number }
-  private loose?: { w: number, h: number, fbo: WebGLFramebuffer, tex: WebGLTexture }
+  private blur?: Blur
+  /** Far, shadows, near and what is in focus */
+  private readonly layers = [layerOf(-1, true), layerOf(2, true), layerOf(1, true), layerOf(0, false)] as const
+  private readonly area = new Area()
 
   get lost() {
     return !!this.gl?.isContextLost()
@@ -307,11 +299,11 @@ export class Painter {
     return made
   }
 
-  private floats(count: number, slots: number, stride: number, first: number, each: number) {
+  private floats(count: number, slots: number, stride: number, first: number, each: number, skip = 0) {
     const gl = this.gl!
     for (let i = 0; i < slots; i++) {
       gl.enableVertexAttribArray(first + i)
-      gl.vertexAttribPointer(first + i, count, gl.FLOAT, false, stride * 4, i * count * 4)
+      gl.vertexAttribPointer(first + i, count, gl.FLOAT, false, stride * 4, (skip * stride + i * count) * 4)
       gl.vertexAttribDivisor(first + i, each)
     }
   }
@@ -375,24 +367,96 @@ export class Painter {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, length)
   }
 
-  private layer(w: number, h: number) {
-    if (this.loose && this.loose.w >= w && this.loose.h >= h) return this.loose
-    const gl = this.gl!
-    if (this.loose) {
-      gl.deleteTexture(this.loose.tex)
-      gl.deleteFramebuffer(this.loose.fbo)
-      w = Math.max(w, this.loose.w)
-      h = Math.max(h, this.loose.h)
+  /** Sorts the sheets by layer, uploads them and finds out where each layer is touched */
+  private sort(f: Frame, pic: Picture, lens: Lens, grid: { buffer: WebGLBuffer, room: number }) {
+    const { layers, area } = this
+    const { view, boxes, dark } = f
+    const { sheets, count, ribbons, strips } = pic
+    const [vw, vh] = [view.r - view.l, view.b - view.t]
+    const eye = boxes[0] ?? { x: vw / 2, y: vh / 2 }
+    area.reset()
+    for (const layer of layers) {
+      layer.count = 0
+      layer.strips = false
+      layer.soft?.reset(vw, vh)
+      if (layer.data.length < count * SHEET) layer.data = new Float32Array(sheets.length)
     }
-    const tex = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, tex)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
-    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE)
-    for (const way of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, way, gl.LINEAR)
-    const fbo = gl.createFramebuffer()
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
-    return this.loose = { w, h, fbo, tex }
+    const [far, shade, near, main] = layers
+    const take = (layer: Layer, o: number) => {
+      const to = layer.count++ * SHEET
+      for (let i = 0; i < SHEET; i++) layer.data[to + i] = sheets[o + i]!
+    }
+    const zoom = (z: number) => 1 / (1 - clamp(z / lens.deep, -2, 0.7))
+    /** The shadow of a point; on a dark page only the elements catch it */
+    const drop = (x: number, y: number, z: number, reach: number) => {
+      const wide = reach + SHADOW + EDGE
+      x += 0.8 + z * 0.2
+      y += 1.6 + z * 0.42
+      let caught = !dark
+      for (const b of boxes) if (Math.abs(x - b.x) < b.w / 2 + wide && Math.abs(y - b.y) < b.h / 2 + wide) caught = true
+      if (!caught) return false
+      shade.soft!.mark(x - view.l, y - view.t, wide)
+      return true
+    }
+
+    for (let i = 0; i < count; i++) {
+      const o = i * SHEET
+      const x = sheets[o]!
+      const y = sheets[o + 1]!
+      const z = sheets[o + 2]!
+      const size = Math.hypot(sheets[o + 8]!, sheets[o + 9]!)
+      const k = zoom(z)
+      const close = zoom(z + size)
+      const sx = eye.x + (x - eye.x) * k - view.l
+      const sy = eye.y + (y - eye.y) * k - view.t
+      const reach = size * close + Math.max(Math.abs(x - eye.x), Math.abs(y - eye.y)) * (close - k)
+      if (z < lens.far[0]) {
+        far.soft!.mark(sx, sy, reach + lens.far[2] + EDGE)
+        take(far, o)
+      }
+      if (z > lens.near[0]) {
+        near.soft!.mark(sx, sy, reach + lens.near[2] + EDGE)
+        take(near, o)
+      }
+      if (z > lens.far[1] && z < lens.near[1]) {
+        area.add(sx, sy, reach + EDGE)
+        take(main, o)
+      }
+      if (z >= 0 && drop(x, y, z, size * 1.4)) take(shade, o)
+    }
+
+    // Every third point of a ribbon, at one of its edges; the others lie within this reach
+    const wide = 14
+    for (let o = 0; o < strips * ALONG * 2 * RIBBON; o += RIBBON * 6) {
+      const x = ribbons[o]!
+      const y = ribbons[o + 1]!
+      const z = ribbons[o + 2]!
+      const k = zoom(z)
+      const sx = eye.x + (x - eye.x) * k - view.l
+      const sy = eye.y + (y - eye.y) * k - view.t
+      area.add(sx, sy, wide)
+      main.strips = true
+      if (z < lens.far[0] + wide) {
+        far.soft!.mark(sx, sy, wide + lens.far[2])
+        far.strips = true
+      }
+      if (z > lens.near[0] - wide) {
+        near.soft!.mark(sx, sy, wide + lens.near[2])
+        near.strips = true
+      }
+      if (z > -wide && drop(x, y, Math.max(z, 0), wide)) shade.strips = true
+    }
+
+    const gl = this.gl!
+    gl.bindBuffer(gl.ARRAY_BUFFER, grid.buffer)
+    if (grid.room < count) {
+      grid.room = sheets.length / SHEET
+      gl.bufferData(gl.ARRAY_BUFFER, layers.length * grid.room * SHEET * 4, gl.DYNAMIC_DRAW)
+    }
+    layers.forEach((layer, i) => {
+      layer.first = i * grid.room
+      if (layer.count) gl.bufferSubData(gl.ARRAY_BUFFER, layer.first * SHEET * 4, layer.data, 0, layer.count * SHEET)
+    })
   }
 
   draw(f: Frame, pic: Picture, lens: Lens) {
@@ -402,101 +466,82 @@ export class Painter {
     const [vw, vh] = [view.r - view.l, view.b - view.t]
     const w = f.ctx.canvas.width
     const h = f.ctx.canvas.height
-    if (this.cv.width < w) this.cv.width = w
-    if (this.cv.height < h) this.cv.height = h
     const n = Math.min(boxes.length, MAX_BOXES)
+    const spots = boxes.slice(0, MAX_BOXES).flatMap(b => [b.x, b.y, b.w / 2, b.h / 2])
+    const rounds = boxes.slice(0, MAX_BOXES).map(b => b.r)
 
-    const use = (p: Program | undefined, which: number, dpr: number) => {
+    const use = (p: Program | undefined, which: number, pane: Pane) => {
       if (!p) return false
       const { at } = p
       gl.useProgram(p.id)
+      aim(gl, p, pane)
       gl.uniform2f(at.uSize ?? null, vw, vh)
       gl.uniform2f(at.uOff ?? null, view.l, view.t)
       gl.uniform2f(at.uEye ?? null, boxes[0]?.x ?? vw / 2, boxes[0]?.y ?? vh / 2)
       gl.uniform2f(at.uFar ?? null, lens.far[0], lens.far[1])
       gl.uniform2f(at.uNear ?? null, lens.near[0], lens.near[1])
       gl.uniform1f(at.uDeep ?? null, lens.deep)
-      gl.uniform1f(at.uDpr ?? null, dpr)
       gl.uniform1f(at.uDark ?? null, f.dark ? 1 : 0)
       gl.uniform1f(at.uShade ?? null, f.dark ? 0.62 : 0.3)
       gl.uniform1i(at.uLayer ?? null, which)
       gl.uniform4f(at.uFade ?? null, ...fades)
-      gl.uniform4fv(at.uBox ?? null, boxes.slice(0, MAX_BOXES).flatMap(b => [b.x, b.y, b.w / 2, b.h / 2]))
-      gl.uniform1fv(at.uRound ?? null, boxes.slice(0, MAX_BOXES).map(b => b.r))
+      gl.uniform4fv(at.uBox ?? null, spots)
+      gl.uniform1fv(at.uRound ?? null, rounds)
       gl.uniform1i(at.uBoxes ?? null, n)
       return true
     }
 
+    const [far, shade, near, main] = this.layers
+    const blur = this.blur ??= new Blur(gl, (...o) => this.program(...o))
+    const papers = this.program('sheet', SHEET_VERTEX, SHEET_FRAGMENT)
+    const shadow = this.program('shade', LAY_VERTEX, SHADE_FRAGMENT)
+    const ribbons = pic.strips ? this.program('ribbon', RIBBON_VERTEX, RIBBON_FRAGMENT) : undefined
     const grid = this.grid()
     const strips = this.strips()
-    if (pic.count) this.fill(grid, pic.sheets, pic.count * SHEET)
+    this.sort(f, pic, lens, grid)
     if (pic.strips) this.fill(strips, pic.ribbons, pic.strips * ALONG * 2 * RIBBON)
-    // Compiled up front, so the first blurred sheet doesn't hold up a frame
-    const spread = this.program('lens', FULL_VERTEX, LENS_FRAGMENT)
-    const papers = this.program('sheet', SHEET_VERTEX, SHEET_FRAGMENT)
-    const ribbons = pic.strips ? this.program('ribbon', RIBBON_VERTEX, RIBBON_FRAGMENT) : undefined
-    const all = (which: number, dpr: number) => {
-      if (pic.count && use(papers, which, dpr)) {
+
+    const all = (layer: Layer, pane: Pane) => {
+      if (layer.count && use(papers, layer.which, pane)) {
         gl.bindVertexArray(grid.vao)
-        gl.drawElementsInstanced(gl.TRIANGLES, grid.count, gl.UNSIGNED_SHORT, 0, pic.count)
+        gl.bindBuffer(gl.ARRAY_BUFFER, grid.buffer)
+        this.floats(4, SHEET / 4, SHEET, 1, 1, layer.first)
+        gl.drawElementsInstanced(gl.TRIANGLES, grid.count, gl.UNSIGNED_SHORT, 0, layer.count)
       }
-      if (pic.strips && use(ribbons, which, dpr)) {
+      if (layer.strips && use(ribbons, layer.which, pane)) {
         gl.bindVertexArray(strips.vao)
         gl.drawElements(gl.TRIANGLES, pic.strips * (ALONG - 1) * 6, gl.UNSIGNED_SHORT, 0)
       }
-    }
-    const wipe = (cw: number, ch: number, mask: number) => {
-      gl.viewport(0, 0, cw, ch)
-      gl.enable(gl.SCISSOR_TEST)
-      gl.scissor(0, 0, cw, ch)
-      gl.clear(mask)
-      gl.disable(gl.SCISSOR_TEST)
-    }
-    /** Draws a layer small and lays it over the picture through the lens */
-    const blurred = (which: -1 | 1 | 2, blur: number) => {
-      const res = clamp(3.4 / blur, 0.3, 0.8)
-      const sw = Math.ceil(vw * res)
-      const sh = Math.ceil(vh * res)
-      const loose = this.layer(sw, sh)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, loose.fbo)
-      wipe(sw, sh, gl.COLOR_BUFFER_BIT)
-      all(which, res)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.viewport(0, 0, w, h)
-      if (!use(spread, which, f.dpr)) return
-      const { at } = spread!
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, loose.tex)
-      gl.uniform1i(at.uLoose ?? null, 0)
-      gl.uniform2f(at.uScale ?? null, sw / loose.w, sh / loose.h)
-      gl.uniform2f(at.uTexel ?? null, 1 / loose.w, 1 / loose.h)
-      gl.uniform1f(at.uRadius ?? null, blur * res)
-      gl.bindVertexArray(grid.vao)
-      gl.drawElements(gl.TRIANGLES, grid.count, gl.UNSIGNED_SHORT, 0)
-    }
-
-    let [far, near, over] = [false, false, false]
-    for (let i = 0; i < pic.count; i++) {
-      const z = pic.sheets[i * SHEET + 2]!
-      if (z < lens.far[0]) far = true
-      if (z > lens.near[0]) near = true
-      if (z >= 0) over = true
     }
 
     gl.clearColor(0, 0, 0, 0)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.disable(gl.DEPTH_TEST)
-    wipe(w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    if (far) blurred(-1, lens.far[2])
-    if (over || pic.strips) blurred(2, 4.5)
+    for (const [layer, radius] of [[far, lens.far[2]], [shade, SHADOW], [near, lens.near[2]]] as const) {
+      blur.prepare(layer.soft!, vw, vh, clamp(3.4 / radius, 0.3, 0.8), radius, pane => all(layer, pane))
+      this.area.join(layer.soft!.area)
+    }
+
+    const pane = paneOf(this.area, { w: vw, h: vh, pw: w, ph: h, scale: f.dpr })
+    if (!pane) return
+    const [cw, ch] = [roomFor(this.cv.width, pane.w, w), roomFor(this.cv.height, pane.h, h)]
+    if (this.cv.width !== cw) this.cv.width = cw
+    if (this.cv.height !== ch) this.cv.height = ch
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.viewport(0, 0, pane.w, pane.h)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    blur.lay(far.soft!, pane)
+    if (use(shadow, 2, pane)) blur.lay(shade.soft!, pane, shadow)
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
-    all(0, f.dpr)
+    all(main, pane)
     gl.disable(gl.DEPTH_TEST)
-    if (near) blurred(1, lens.near[2])
+    blur.lay(near.soft!, pane)
     gl.bindVertexArray(null)
-    f.ctx.drawImage(this.cv, 0, this.cv.height - h, w, h, 0, 0, w, h)
+    // The depth is done with, so a phone needn't write it to memory
+    gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH])
+    f.ctx.drawImage(this.cv, 0, ch - pane.h, pane.w, pane.h, pane.x, pane.y, pane.w, pane.h)
   }
 
   leave() {

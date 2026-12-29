@@ -8,10 +8,10 @@ A habit tracker as a row of torches. Each pillar is as tall as its streak and is
 
 ## How the fire is used
 
-- Every pillar has its own `FireEmbers` with its own `color`; `smoulder` is high when done (rising with the streak) and just above the glow when it is not.
+- One `FireEmbers` round the row has a spot per pillar with its own `color` and room; `smoulder` is high when done (rising with the streak) and just above the glow when it is not.
 - Lighting one plays `flare` and `blaze` while the pillar grows; undoing it plays `douse`.
 - The last open habit sets off `ignite` and `blaze` along the whole row.
-- The pillar is the effect's `target` inside a column of fixed height, so the canvas and its flames survive the change in height.
+- The pillar is the spot's `target`, the button round it, of a fixed height, its `room`, so the flames survive the change in height.
 
 ## Props
 

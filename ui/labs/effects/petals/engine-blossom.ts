@@ -286,8 +286,6 @@ function createBlossom(): Engine {
     d[o + 13] = kind
     d[o + 14] = bare
     d[o + 15] = alpha
-    if (pos[2] < -30) pieces.far = true
-    if (pos[2] > 42) pieces.near = true
   }
 
   /** Moves one flower and draws it; true while it changes */

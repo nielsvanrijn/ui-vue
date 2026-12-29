@@ -37,7 +37,7 @@ Events `start` / `end`; exposed `trigger(origin?, { preset, color, intensity, ta
 
 ## Notes
 
-- A sheet of up to 34,000 points goes through the water once per colour channel. A pixel gets as much light as the area of surface that ends up in it, so folds add up by themselves.
+- The slope of the water is worked out once for every point of a sheet of about 34,000 at most (transform feedback); the sheet is then drawn once per colour channel, each bent a little differently. A pixel gets as much light as the area of surface that ends up in it, so folds add up by themselves.
 - A ring is a round hump of water taken apart into 72 standing waves (Bessel functions) that each keep their own time. The sides reflect through mirrored drops. Up to four rings at once.
 - The light lies over the element (`screen` on dark, `multiply` on light) and holds back behind lines of text (the first twelve). Put `relative z-20` on a control to keep it above the water.
 - `bench.ts` holds the WebGL2 context, shared by all instances; `stage.ts` the canvas, loop, colours and timing; `useCaustics.ts` the water and the light.

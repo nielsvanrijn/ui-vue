@@ -14,6 +14,8 @@ export class Waves {
   cell = 4
   /** Slopes in x and y per cell, for the shader */
   readonly slopes = new Float32Array(COLUMNS * ROWS * 2)
+  /** Counts the changes of `slopes` */
+  turn = 0
   /** Whether anything still moves */
   awake = false
   private h = new Float32Array(COLUMNS * ROWS)
@@ -35,6 +37,7 @@ export class Waves {
     this.h.fill(0)
     this.v.fill(0)
     this.slopes.fill(0)
+    this.turn++
     this.awake = false
   }
 
@@ -86,6 +89,7 @@ export class Waves {
         most = Math.max(most, Math.abs(sx), Math.abs(sy))
       }
     }
+    this.turn++
     if (most < 0.005) this.clear()
   }
 }

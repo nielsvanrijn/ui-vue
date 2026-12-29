@@ -44,5 +44,5 @@ Events `start` / `end` (not for the breeze); exposed `trigger(origin?, { preset,
 
 - `stage.ts` holds the canvas, loop and waiting; `render.ts` the shared WebGL2 painter and shaders; `air.ts` the wind and the flight; `engine-blossom.ts` and `engine-rose.ts` what grows, with the petal shader of each.
 - All instances share one WebGL2 context and copy their part onto their own 2D canvas; without WebGL2 only a soft halo is left. A held bloom that stands still needs no loop.
-- Petals well in front of or behind the focus are drawn small and spread through a round lens blur.
+- Petals well in front of or behind the focus are drawn small and spread through a round lens blur (`../lens.ts`, shared with confetti), only where one touches the layer. Small petals take a coarser grid.
 - With `prefers-reduced-motion: reduce` a still bloom, or petals already lying down, fades in and out, and the breeze is off.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { warm } from './fluid'
+import { warm as prepare } from './fluid'
 import type { InkBurst, InkOrigin, InkPreset } from './host'
 import { useInkSmoke } from './useInkSmoke'
 
@@ -43,7 +43,7 @@ function targetEl() {
   return found ?? (el.firstElementChild instanceof HTMLElement ? el.firstElementChild : el)
 }
 
-const { trigger: fire, setDrift, end: restore, active } = useInkSmoke(canvas, targetEl, computed(() => ({
+const { trigger: fire, setDrift, end: restore, stop, active } = useInkSmoke(canvas, targetEl, computed(() => ({
   color: props.color,
   intensity: props.intensity,
 })))
@@ -52,7 +52,12 @@ const { trigger: fire, setDrift, end: restore, active } = useInkSmoke(canvas, ta
 let press: (InkOrigin & { at: number }) | undefined
 function onPointerDown(e: PointerEvent) {
   press = { x: e.clientX, y: e.clientY, at: performance.now() }
-  if (!props.disabled && !matchMedia('(prefers-reduced-motion: reduce)').matches) warm()
+  warm()
+}
+
+/** Gets the shaders ready before they are needed; worth calling a moment before a trigger from elsewhere */
+function warm() {
+  if (!props.disabled && !matchMedia('(prefers-reduced-motion: reduce)').matches) prepare()
 }
 
 function trigger(origin?: InkOrigin, burst?: InkBurst) {
@@ -86,11 +91,11 @@ watch(active, (on) => {
   else emit('end')
 })
 
-defineExpose({ trigger, end })
+defineExpose({ trigger, end, stop, warm })
 </script>
 
 <template>
-  <span ref="root" class="relative inline-flex" @pointerdown.capture="onPointerDown">
+  <span ref="root" class="relative inline-flex" @pointerenter="warm" @focusin="warm" @pointerdown.capture="onPointerDown">
     <slot />
     <canvas
       ref="canvas"

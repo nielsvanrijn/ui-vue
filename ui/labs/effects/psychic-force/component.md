@@ -51,9 +51,9 @@ force.value?.release()
 
 - `useDustPsychicForce(canvas, target, options)` and `useLensPsychicForce(canvas, target, options)` are the engines, for drawing on a canvas of your own. Each returns `trigger`, `release`, `setAura(level, { color?, target? })` (0 lets the aura die away), `stop` and `active`.
 - `field.ts` holds everything that isn't drawing (canvas, loop, colours, the springs on the element), shared by both engines.
-- The dust is drawn in nine classes of light, one path each, so the number of strokes stays the same however many grains there are.
-- Every lens shares one WebGL context and copies its part onto its own 2D canvas, so many on a page never run into the browser's limit. Without WebGL only a glow of the outline is left.
+- The dust lives on the GPU (`grains.ts`): a vertex shader moves the grains and keeps the result (transform feedback), they are drawn as one instanced batch in nine classes of light, and the haze is laid over them there too. The page's own thread only passes on the forces. Without WebGL2 `engine-dust.ts` does the same steps in JavaScript and draws the grains as 2D strokes.
+- All dust shares one WebGL context, every lens another, and each instance copies its part onto its own 2D canvas, so many on a page never run into the browser's limit. Without WebGL only a glow of the outline is left of the lens.
 - The push, float and tremble are one additive animation on the target, so its own styles stay as they are; it is cancelled as soon as the element is at rest.
-- A canvas is sized to the device pixel ratio only while something is drawn and released afterwards; the loop stops when nothing is alive and on unmount. A theme switch recolours a running aura.
+- A canvas is sized to the device pixel ratio, up to 2, only while something is drawn and released afterwards; the loop stops when nothing is alive and on unmount. An aura alone draws at most 60 to 90 frames a second. A theme switch recolours a running aura.
 - With `prefers-reduced-motion: reduce` a trigger is a brief glow of the outline, a held lift and the aura a still one, without movement of the element.
 - The canvases extend `spread` px past the wrapper: an ancestor with `overflow: hidden` will clip them. What it draws fades out just before that edge.

@@ -62,5 +62,5 @@ Clicking a bubble pops it from the point of the click. The canvas never takes th
 
 - `film.ts` draws the film: the colours are the interference of white light in a film that is thin at the top and thicker below, for the angle at which each point is seen. Front and back both show, each with the same window mirrored in it. Under a finger the film gets thinner, which bends the colour bands round it.
 - `mist.ts`: the film tears from one point; the opening runs round and droplets leave along its edge.
-- All instances share one WebGL2 context and copy their part onto their own 2D canvas. `SoapBubbles` releases it while idle; `BubbleButton` draws 30 times a second at rest and releases it out of sight. Without WebGL2 both are drawn clear with a coloured rim.
+- All instances share one WebGL2 context and copy their part onto their own 2D canvas. `SoapBubbles` releases it while idle; `BubbleButton` draws 20 times a second at rest and releases it out of sight. Without WebGL2 both are drawn clear with a coloured rim.
 - With `prefers-reduced-motion: reduce` the blown bubbles hang still above the element and fade in and out; the button's film stands still and dims for a moment on a click.

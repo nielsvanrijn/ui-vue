@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, onMounted, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { addTicker } from '../../../motion'
 import { createClips, densityOf, openPart, pointOf, rectOf, scaleOf } from '../space'
 import { Beads, type Plate, type Room, type Throw } from './beads'
 import { blend, dress, dressIn, isDark, plainOf, resolve, type Dressed, type LiquidName, type Look } from './liquids'
@@ -46,6 +47,8 @@ const PRESETS: Record<MercuryBeadsPreset, Throw & { spread: number }> = {
 const REST = 15
 /** Seconds after which a broken skin has let go of a control that has changed */
 const LOOSE = 0.3
+/** Pictures per second at rest, where the light only creeps */
+const CREEP = 20
 
 /** Draws the metal skin of a control on a canvas behind its content, and breaks it into beads on demand */
 export function useMercuryBeads(
@@ -80,6 +83,9 @@ export function useMercuryBeads(
   let sight: IntersectionObserver | undefined
   let seen = false
   let raf = 0
+  let creep: (() => void) | undefined
+  /** Place of the canvas, as written last */
+  let placed = ''
   let last = 0
   let zoom = 1
   let dark = false
@@ -193,12 +199,12 @@ export function useMercuryBeads(
     if (cv.width !== cw) cv.width = cw
     if (cv.height !== ch) cv.height = ch
     const outer = rectOf(host, zoom)
-    Object.assign(cv.style, {
-      left: `${box.left - outer.left + plate.hw + view.l - host.clientLeft}px`,
-      top: `${box.top - outer.top + plate.hh + view.t - host.clientTop}px`,
-      width: `${view.w}px`,
-      height: `${view.h}px`,
-    })
+    const spot = `${box.left - outer.left + plate.hw + view.l - host.clientLeft}px ${box.top - outer.top + plate.hh + view.t - host.clientTop}px ${view.w}px ${view.h}px`
+    if (spot !== placed) {
+      placed = spot
+      const [left, top, width, height] = spot.split(' ')
+      Object.assign(cv.style, { left, top, width, height })
+    }
     const o = toValue(options)
     const count = beads.show(plate)
     if (!count && !shown.value && !forming) return ctx.clearRect(0, 0, cw, ch)
@@ -216,8 +222,10 @@ export function useMercuryBeads(
     if (ok !== drawn.value) drawn.value = ok
   }
 
+  /** Only the light moves */
+  const quiet = () => !beads.busy && !waves.awake && !finger && change >= 1 && !flash && shown.value === 1
   /** Nothing moves on its own: a disabled control and reduced motion are drawn once */
-  const still = () => (reduced || !!toValue(options).disabled) && !beads.busy && !waves.awake && change >= 1 && !flash && shown.value === 1
+  const still = () => (reduced || !!toValue(options).disabled) && quiet()
 
   function step(dt: number) {
     if (!reduced) time += dt
@@ -241,26 +249,31 @@ export function useMercuryBeads(
 
   function frame(now: number) {
     raf = 0
-    const quiet = !beads.busy && !waves.awake && change >= 1 && !flash && shown.value === 1
-    // At rest the light only creeps, which 30 pictures a second show as well
-    if (now - last < (quiet ? 31 : 5)) return next()
-    const dt = clamp((now - last) / 1000, 0, 0.034)
+    if (now - last < 5) return next()
+    const dt = clamp((now - last) / 1000, 0, quiet() ? 0.1 : 0.034)
     last = now
     step(dt)
     draw()
     if (active.value && !beads.busy && !waves.awake && !flash) active.value = false
-    if (!still()) next()
+    next()
   }
 
   function next() {
-    if (!raf && seen && (painter?.ok || painter?.lost)) raf = requestAnimationFrame(frame)
+    const goes = seen && !still() && !!(painter?.ok || painter?.lost)
+    if (goes && quiet()) {
+      creep ??= addTicker((_, now) => raf || frame(now), CREEP)
+      return
+    }
+    creep?.()
+    creep = undefined
+    if (goes && !raf) raf = requestAnimationFrame(frame)
   }
 
   function wake() {
     if (!seen) return
     if (!raf) last = performance.now()
     draw()
-    if (!still()) next()
+    next()
   }
 
   function dressUp(over?: MercuryBeadsBurst) {
@@ -347,6 +360,8 @@ export function useMercuryBeads(
   function settle() {
     cancelAnimationFrame(raf)
     raf = 0
+    creep?.()
+    creep = undefined
     if (beads.busy) shown.value = 1
     beads.clear()
     waves.clear()

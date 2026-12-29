@@ -21,10 +21,14 @@ interface Drop { x: number, y: number, at: number }
 const drops = ref<Drop[]>([])
 const FALL = 300
 const DRY = 2050
+/** Until the moving ink has faded out over its copy, as in the style below */
+const FADE = 900
 
 let timers: ReturnType<typeof setTimeout>[] = []
 const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms))
+let round = 0
 function halt() {
+  round++
   timers.forEach(clearTimeout)
   timers = []
   drops.value = []
@@ -41,6 +45,7 @@ function pour() {
     return
   }
   cover.value = 'wet'
+  effect.value?.warm()
   const flip = Math.random() < 0.5
   drops.value = [
     { x: between(0.44, 0.52), y: between(0.4, 0.55), at: 0 },
@@ -75,8 +80,19 @@ function dry() {
   to.width = Math.round(area.width * k)
   to.height = Math.round(area.height * k)
   to.getContext('2d')?.drawImage(wet, (from.left - area.left) * k, (from.top - area.top) * k)
-  print.value = to.toDataURL('image/png')
-  cover.value = 'dry'
+  // Encoding a picture this size at once would hold up the page
+  const mine = round
+  to.toBlob((blob) => {
+    if (!blob) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (mine !== round) return
+      print.value = reader.result as string
+      cover.value = 'dry'
+      later(() => effect.value?.stop(), FADE + 100)
+    }
+    reader.readAsDataURL(blob)
+  }, 'image/png')
 }
 
 // Out of sight the ink is gone at once, so the cover dries as it lies

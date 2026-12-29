@@ -22,7 +22,7 @@ const INKS: CoverInk[] = [
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { useOnScreen } from '../../../motion'
 import InkSmoke from '../../effects/ink-smoke/InkSmoke.vue'
 
@@ -66,6 +66,7 @@ const emit = defineEmits<{
 defineSlots<{ avatar?: () => unknown }>()
 
 const id = useId()
+const self = getCurrentInstance()
 const effect = useTemplateRef<InstanceType<typeof InkSmoke>>('effect')
 const paper = useTemplateRef<HTMLElement>('paper')
 const print = useTemplateRef<HTMLCanvasElement>('print')
@@ -84,6 +85,8 @@ const cover = ref<'blank' | 'wet' | 'dry' | 'wash'>('blank')
 
 const FALL = 300
 const DRY = 1950
+/** Until the moving ink has faded out over its copy, as in the style below */
+const FADE = 900
 let timers: ReturnType<typeof setTimeout>[] = []
 const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms))
 function halt() {
@@ -102,6 +105,7 @@ function pour() {
     return
   }
   cover.value = 'wet'
+  effect.value?.warm()
   const flip = Math.random() < 0.5
   const falls: Drop[] = [
     { x: 0.5, y: between(0.42, 0.55), at: 0 },
@@ -137,7 +141,15 @@ function dry() {
   to.getContext('2d')?.drawImage(wet, (from.left - area.left) * k, (from.top - area.top) * k)
   cover.value = 'dry'
   drops.value = []
-  emit('cover', to.toDataURL('image/png'))
+  later(() => effect.value?.stop(), FADE + 100)
+  if (!self?.vnode.props?.onCover) return
+  // Encoding a picture this size at once would hold up the page
+  to.toBlob((blob) => {
+    if (!blob) return
+    const reader = new FileReader()
+    reader.onload = () => emit('cover', reader.result as string)
+    reader.readAsDataURL(blob)
+  }, 'image/png')
 }
 
 async function publish() {

@@ -1,30 +1,33 @@
 import type { Bed, Frame, Rgb } from './stage'
 import { clamp } from './stage'
+import { aim, Area, HERE, Lens, ON_PANE, paneOf, roomFor, Soft, type Pane, type Program } from '../lens'
 
 export const MAX_BEDS = 4
 const VEIL_SIZE = 0.75
+/** Depth where a piece starts to blur, where it is fully blurred, and the blur in px; the petal shaders have the same depths */
+const FAR = [-34, -58, 3.2] as const
+const NEAR = [46, 78, 5] as const
+/** Room in px round a piece for its soft edge */
+const EDGE = 3
 
 export const HEAD = `#version 300 es
 precision highp float;
 uniform vec2 uSize;
-uniform float uDpr, uDark;
+uniform float uDark;
 uniform vec4 uView, uFade;
 uniform vec4 uBox[${MAX_BEDS}];
 uniform float uRound[${MAX_BEDS}];
 uniform int uBoxes;
 `
 
-export const PLACE = `
-vec4 place(vec3 p) {
-  vec2 c = uSize * .5 + (p.xy - uSize * .5) / (1. - clamp(p.z / 620., -1., .6));
-  c = c / uSize * 2. - 1.;
-  return vec4(c.x, -c.y, clamp(-p.z / 400., -.99, .99), 1.);
-}
+export const PLACE = `${ON_PANE}
+vec2 seen(vec3 p) { return uSize * .5 + (p.xy - uSize * .5) / (1. - clamp(p.z / 620., -1., .6)); }
+float depth(float z) { return clamp(-z / 400., -.99, .99); }
+vec4 place(vec3 p) { return vec4(onPane(seen(p)), depth(p.z), 1.); }
 vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }`
 
-export const SURROUND = `
+export const SURROUND = `${HERE}
 out vec4 color;
-vec2 here() { vec2 p = gl_FragCoord.xy / uDpr; return vec2(p.x, uSize.y - p.y); }
 /** Fades out where the canvas ends or a clipping parent would cut it off */
 float border(vec2 p) {
   vec4 m = smoothstep(vec4(0.), uFade, vec4(p - uView.xy, uView.zw - p));
@@ -68,9 +71,9 @@ flat out vec4 vTint;
 out float vZ;
 out vec2 vP;
 ${PLACE}
+vec2 upward(vec2 p) { return vec2(p.x, uSize.y - p.y); }
 void main() {
-  vec4 a = place(iA.xyz), b = place(iB.xyz);
-  vec2 pa = (a.xy * .5 + .5) * uSize, pb = (b.xy * .5 + .5) * uSize;
+  vec2 pa = upward(seen(iA.xyz)), pb = upward(seen(iB.xyz));
   vec2 along = pb - pa;
   float len = length(along);
   along = len > 1e-4 ? along / len : vec2(1., 0.);
@@ -81,7 +84,7 @@ void main() {
   vTint = iTint;
   vZ = mix(iA.z, iB.z, at.y);
   vP = p;
-  gl_Position = vec4(p / uSize * 2. - 1., mix(a.z, b.z, at.y), 1.);
+  gl_Position = vec4(onPane(upward(p)), mix(depth(iA.z), depth(iB.z), at.y), 1.);
 }`
 
 const STRAND_FRAGMENT = `${HEAD}${SURROUND}
@@ -110,7 +113,7 @@ void main() {
   color = vec4(min(lit, 1.) * alpha, alpha);
 }`
 
-const SHADE_VERTEX = `${HEAD}
+const SHADE_VERTEX = `${HEAD}${ON_PANE}
 layout(location=0) in vec2 at;
 layout(location=1) in vec4 iSpot;
 layout(location=2) in vec4 iForm;
@@ -126,8 +129,7 @@ void main() {
   vAt = q * 1.9;
   vForm = iForm;
   vTint = iTint;
-  vec2 c = p / uSize * 2. - 1.;
-  gl_Position = vec4(c.x, -c.y, 0., 1.);
+  gl_Position = vec4(onPane(p), 0., 1.);
 }`
 
 const SHADE_FRAGMENT = `${HEAD}${SURROUND}
@@ -144,33 +146,6 @@ void main() {
   if (vForm.z < .5) color = vec4(vTint.rgb, 1.) * a * mix(.3, 1., inside(p));
   else color = vec4(vTint.rgb * body * body * vTint.a * border(p), 0.);
 }`
-
-const FULL_VERTEX = `#version 300 es
-layout(location=0) in vec2 at;
-out vec2 vAt;
-void main() { vAt = vec2(at.x * .5 + .5, at.y); gl_Position = vec4(at.x, at.y * 2. - 1., 0., 1.); }`
-
-/** A round lens blur of a loose layer */
-const LENS_FRAGMENT = `#version 300 es
-precision highp float;
-in vec2 vAt;
-uniform sampler2D uLoose;
-uniform vec2 uScale, uTexel;
-uniform float uRadius;
-out vec4 color;
-void main() {
-  vec4 sum = vec4(0.);
-  vec2 q = vAt * uScale;
-  float turn = 2.399963;
-  for (int i = 0; i < 40; i++) {
-    float r = sqrt((float(i) + .5) / 40.);
-    float a = float(i) * turn;
-    sum += texture(uLoose, clamp(q + vec2(cos(a), sin(a)) * r * uRadius * uTexel, vec2(0.), uScale - uTexel));
-  }
-  color = sum / 40.;
-}`
-
-interface Program { id: WebGLProgram, at: Record<string, WebGLUniformLocation | null> }
 
 /** Instances of one kind of piece, refilled every frame */
 export class Batch {
@@ -195,13 +170,8 @@ export class Pieces {
   readonly petals = new Batch(16, 256)
   readonly strands = new Batch(12, 256)
   readonly shades = new Batch(12, 128)
-  /** Whether anything is far enough from the focus to be blurred */
-  far = false
-  near = false
-
   reset() {
     this.petals.count = this.strands.count = this.shades.count = 0
-    this.far = this.near = false
   }
 
   shade(x: number, y: number, ax: number, ay: number, short: number, soft: number, glow: boolean, c: Rgb, alpha: number) {
@@ -239,6 +209,13 @@ export class Pieces {
   }
 }
 
+/** Petals that are drawn together, on a grid of `cells` × `cells` */
+interface Layer { side: number, cells: number, soft: Soft, petals: Batch }
+const layerOf = (side: number, cells: number): Layer => ({ side, cells, soft: new Soft(), petals: new Batch(16) })
+/** Length in canvas px up to which a petal takes the middle and the coarsest grid */
+const SMALL = 30
+const TINY = 13
+
 interface Mesh { vao: WebGLVertexArrayObject | null, buffer: WebGLBuffer | null, indices: number, room: number }
 
 /** One WebGL context for every instance on the page; each copies its part onto its own 2D canvas */
@@ -248,7 +225,10 @@ class Painter {
   users = 0
   private programs = new Map<string, Program | undefined>()
   private meshes = new Map<string, Mesh>()
-  private loose?: { w: number, h: number, fbo: WebGLFramebuffer | null, tex: WebGLTexture | null }
+  private lens?: Lens
+  /** The petals sorted by layer: far, near, and in focus by size */
+  private readonly layers = [layerOf(-1, 8), layerOf(1, 8), layerOf(0, 10), layerOf(0, 6), layerOf(0, 4)] as const
+  private readonly area = new Area()
   private boxes = new Float32Array(MAX_BEDS * 4)
   private rounds = new Float32Array(MAX_BEDS)
   private inks = [new Float32Array(MAX_BEDS * 3), new Float32Array(MAX_BEDS * 3), new Float32Array(MAX_BEDS * 3)]
@@ -340,26 +320,70 @@ class Painter {
     gl.drawElementsInstanced(gl.TRIANGLES, m.indices, gl.UNSIGNED_SHORT, 0, count)
   }
 
-  private layer(w: number, h: number) {
-    if (this.loose && this.loose.w >= w && this.loose.h >= h) return this.loose
-    const gl = this.gl!
-    if (this.loose) {
-      gl.deleteTexture(this.loose.tex)
-      gl.deleteFramebuffer(this.loose.fbo)
-      w = Math.max(w, this.loose.w)
-      h = Math.max(h, this.loose.h)
+  /** Sorts the petals by layer and finds out where each layer is touched */
+  private sort(f: Frame, pieces: Pieces, dpr: number) {
+    const { layers, area } = this
+    const { data: d, count, stride } = pieces.petals
+    const [far, near, large, small, tiny] = layers
+    for (const layer of layers) {
+      layer.petals.count = 0
+      if (layer.side) layer.soft.reset(f.w, f.h)
     }
-    const tex = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, tex)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
-    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE)
-    for (const way of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, way, gl.LINEAR)
-    const fbo = gl.createFramebuffer()
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-    this.loose = { w, h, fbo, tex }
-    return this.loose
+    area.reset()
+    const take = (layer: Layer, o: number) => {
+      const to = layer.petals.next()
+      for (let i = 0; i < stride; i++) layer.petals.data[to + i] = d[o + i]!
+    }
+    const zoom = (z: number) => 1 / (1 - clamp(z / 620, -1, 0.6))
+    const [mx, my] = [f.w / 2, f.h / 2]
+    for (let i = 0; i < count; i++) {
+      const o = i * stride
+      const x = d[o]! - mx
+      const y = d[o + 1]! - my
+      const z = d[o + 2]!
+      const size = d[o + 3]!
+      const a = d[o + 4]!
+      const b = d[o + 5]!
+      const c = d[o + 6]!
+      const w = d[o + 7]!
+      const curl = Math.min(Math.abs(d[o + 8]!), 2)
+      const cup = d[o + 9]!
+      const wide = d[o + 10]!
+      // How far it comes forward and goes back, from its half length, half width and hollow
+      const hollow = curl * 0.4 + cup * wide * wide + 0.1
+      const thick = size * (0.65 * Math.abs(2 * (b * c + a * w)) + wide * Math.abs(2 * (a * c - b * w)) + hollow * Math.abs(1 - 2 * (a * a + b * b)))
+      const k = zoom(z)
+      const close = zoom(z + thick)
+      const reach = size * Math.hypot(0.65, wide, hollow) * close + Math.max(Math.abs(x), Math.abs(y)) * (close - k)
+      const sx = mx + x * k
+      const sy = my + y * k
+      if (z - thick < FAR[0]) {
+        far.soft.mark(sx, sy, reach + FAR[2] + EDGE)
+        take(far, o)
+      }
+      if (z + thick > NEAR[0]) {
+        near.soft.mark(sx, sy, reach + NEAR[2] + EDGE)
+        take(near, o)
+      }
+      if (z + thick > FAR[1] && z - thick < NEAR[1]) {
+        area.add(sx, sy, reach + EDGE)
+        // The pointed tip of a leaf (kind 1) shows a coarse grid much sooner than a round petal
+        const long = size * close * dpr * (d[o + 13] === 1 ? 3 : 1)
+        take(long > SMALL ? large : long > TINY ? small : tiny, o)
+      }
+    }
+    const { strands, shades } = pieces
+    const line = strands.data
+    for (let o = 0; o < strands.count * strands.stride; o += strands.stride) {
+      for (let e = o; e < o + 8; e += 4) {
+        const k = zoom(line[e + 2]!)
+        area.add(mx + (line[e]! - mx) * k, my + (line[e + 1]! - my) * k, line[e + 3]! * 1.5 + EDGE)
+      }
+    }
+    const s = shades.data
+    for (let o = 0; o < shades.count * shades.stride; o += shades.stride) {
+      area.add(s[o]!, s[o + 1]!, (Math.hypot(s[o + 2]!, s[o + 3]!) + s[o + 4]!) * 1.9)
+    }
   }
 
   draw(f: Frame, beds: Bed[], pieces: Pieces, look: PetalLook) {
@@ -367,8 +391,6 @@ class Painter {
     const dpr = Math.min(f.dpr, 2, Math.sqrt(1_600_000 / (f.w * f.h)))
     const w = Math.ceil(f.w * dpr)
     const h = Math.ceil(f.h * dpr)
-    if (this.cv.width < w) this.cv.width = w
-    if (this.cv.height < h) this.cv.height = h
 
     const [l, t, r, b] = f.view
     const fades = [l, t, r, b].map((side, i) => {
@@ -383,12 +405,12 @@ class Painter {
       this.rounds[i] = o.r
       ;[o.ink.pale, o.ink.base, o.ink.deep].forEach((c, k) => this.inks[k]!.set([c.r / 255, c.g / 255, c.b / 255], i * 3))
     }
-    const use = (p: Program | undefined, scale = dpr) => {
+    const use = (p: Program | undefined, pane: Pane) => {
       if (!p) return false
       const { at } = p
       gl.useProgram(p.id)
+      aim(gl, p, pane)
       gl.uniform2f(at.uSize ?? null, f.w, f.h)
-      gl.uniform1f(at.uDpr ?? null, scale)
       gl.uniform1f(at.uDark ?? null, beds[0]?.ink.dark ? 1 : 0)
       gl.uniform4f(at.uView ?? null, l, t, r, b)
       gl.uniform4fv(at.uFade ?? null, fades)
@@ -402,72 +424,57 @@ class Painter {
     }
 
     const petal = this.program(`petal-${look.name}`, look.vertex, look.fragment)
-    const petals = this.mesh('petal', 10, 10, 4)
-    if (pieces.petals.count) this.fill(petals, pieces.petals)
+    const lens = this.lens ??= new Lens(gl, (...o) => this.program(...o))
+    this.sort(f, pieces, dpr)
+    const [far, near, ...focus] = this.layers
+    const all = (layer: Layer, pane: Pane) => {
+      if (!layer.petals.count || !use(petal, pane)) return
+      gl.uniform1f(petal!.at.uLayer ?? null, layer.side)
+      // A buffer for each layer, so none is refilled while an earlier draw still needs it
+      const m = this.mesh(`petal${this.layers.indexOf(layer)}`, layer.cells, layer.cells, 4)
+      this.fill(m, layer.petals)
+      this.instances(m, layer.petals.count)
+    }
+
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
     gl.clearColor(0, 0, 0, 0)
-
-    // Compiled up front, so the first piece out of focus doesn't hold up a frame
-    this.program('lens', FULL_VERTEX, LENS_FRAGMENT)
-    const sw = Math.ceil(f.w * VEIL_SIZE)
-    const sh = Math.ceil(f.h * VEIL_SIZE)
-    /** Draws the pieces out of focus small, then spreads them through a round lens */
-    const blurred = (side: -1 | 1, radius: number) => {
-      const loose = this.layer(sw, sh)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, loose.fbo)
-      gl.viewport(0, 0, sw, sh)
-      gl.clear(gl.COLOR_BUFFER_BIT)
-      gl.disable(gl.DEPTH_TEST)
-      if (use(petal, VEIL_SIZE)) {
-        gl.uniform1f(petal!.at.uLayer ?? null, side)
-        this.instances(petals, pieces.petals.count)
-      }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-      gl.viewport(0, 0, w, h)
-      const lens = this.program('lens', FULL_VERTEX, LENS_FRAGMENT)
-      if (!lens) return
-      gl.useProgram(lens.id)
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, loose.tex)
-      gl.uniform1i(lens.at.uLoose ?? null, 0)
-      gl.uniform2f(lens.at.uScale ?? null, sw / loose.w, sh / loose.h)
-      gl.uniform2f(lens.at.uTexel ?? null, 1 / loose.w, 1 / loose.h)
-      gl.uniform1f(lens.at.uRadius ?? null, radius * VEIL_SIZE)
-      const quad = this.mesh('full', 1, 1, 0)
-      gl.bindVertexArray(quad.vao)
-      gl.drawElements(gl.TRIANGLES, quad.indices, gl.UNSIGNED_SHORT, 0)
+    gl.disable(gl.DEPTH_TEST)
+    for (const [layer, radius] of [[far, FAR[2]], [near, NEAR[2]]] as const) {
+      lens.prepare(layer.soft, f.w, f.h, VEIL_SIZE, radius, pane => all(layer, pane))
+      this.area.join(layer.soft.area)
     }
 
-    gl.viewport(0, 0, w, h)
-    gl.enable(gl.SCISSOR_TEST)
-    gl.scissor(0, 0, w, h)
+    const pane = paneOf(this.area, { w: f.w, h: f.h, pw: w, ph: h, scale: dpr })
+    if (!pane) return
+    const [cw, ch] = [roomFor(this.cv.width, pane.w, w), roomFor(this.cv.height, pane.h, h)]
+    if (this.cv.width !== cw) this.cv.width = cw
+    if (this.cv.height !== ch) this.cv.height = ch
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.viewport(0, 0, pane.w, pane.h)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.disable(gl.SCISSOR_TEST)
-
-    if (pieces.far) blurred(-1, 3.2)
-    gl.disable(gl.DEPTH_TEST)
-    if (pieces.shades.count && use(this.program('shade', SHADE_VERTEX, SHADE_FRAGMENT))) {
+    lens.lay(far.soft, pane)
+    if (pieces.shades.count && use(this.program('shade', SHADE_VERTEX, SHADE_FRAGMENT), pane)) {
       const m = this.mesh('shade', 1, 1, 3)
       this.fill(m, pieces.shades)
       this.instances(m, pieces.shades.count)
     }
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
-    if (pieces.petals.count && use(petal)) {
-      gl.uniform1f(petal!.at.uLayer ?? null, 0)
-      this.instances(petals, pieces.petals.count)
-    }
-    if (pieces.strands.count && use(this.program('strand', STRAND_VERTEX, STRAND_FRAGMENT))) {
+    for (const layer of focus) all(layer, pane)
+    if (pieces.strands.count && use(this.program('strand', STRAND_VERTEX, STRAND_FRAGMENT), pane)) {
       gl.depthMask(false)
       const m = this.mesh('strand', 1, 1, 3)
       this.fill(m, pieces.strands)
       this.instances(m, pieces.strands.count)
       gl.depthMask(true)
     }
-    if (pieces.near) blurred(1, 5)
+    gl.disable(gl.DEPTH_TEST)
+    lens.lay(near.soft, pane)
     gl.bindVertexArray(null)
-    f.ctx.drawImage(this.cv, 0, this.cv.height - h, w, h, 0, 0, w / dpr, h / dpr)
+    // The depth is done with, so a phone needn't write it to memory
+    gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH])
+    f.ctx.drawImage(this.cv, 0, ch - pane.h, pane.w, pane.h, pane.x / dpr, pane.y / dpr, pane.w / dpr, pane.h / dpr)
   }
 
   leave() {

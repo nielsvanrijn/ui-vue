@@ -46,5 +46,6 @@ Events `start` / `end`; exposed `trigger(origin?, { kind, preset, color, colors,
 - Paper passes in front of the element, with a soft shadow, or behind it.
 - A streamer is a chain of points; the paper a link has to spare winds round it. That one rule makes it a tight roll at first, straight in flight and curled after.
 - `cannon.ts`, `rain.ts` and `popper.ts` (with `streamer.ts`) are the kinds; `paper.ts` holds the flight and landing, `render.ts` the WebGL2 painter, `stage.ts` the canvas and loop, `colour.ts` the papers.
+- Paper out of focus and the shadows are drawn small and spread through a round lens blur (`../lens.ts`, shared with petals), only where paper touches the layer.
 - All instances share one WebGL2 context and copy their part onto their own 2D canvas, which is 0×0 while idle. Without WebGL2 the paper is drawn flat, in one tone per sheet.
 - With `prefers-reduced-motion: reduce` a few sheets already lie on the top edge and only fade in and out.

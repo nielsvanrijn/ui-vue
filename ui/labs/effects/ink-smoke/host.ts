@@ -83,12 +83,13 @@ export interface Frame {
   time: number
   w: number
   h: number
-  dpr: number
   /** Part of the canvas that no clipping parent or window side cuts off: left, top, right, bottom */
   view: [number, number, number, number]
 }
 
 export interface Engine {
+  /** False while the engine is still getting itself ready; everything waits for that */
+  ready: () => boolean
   /** Seconds the element takes to dissolve */
   dissolve: number
   /** Mask that leaves what is still there of the element at `v.p` */
@@ -102,6 +103,9 @@ export interface Engine {
 
 export const TAU = Math.PI * 2
 const RETURN = 0.6
+/** The picture gets no sharper than this: px per layout px, and px in all */
+const MAX_DENSITY = 2
+const MAX_AREA = 1600000
 
 export const rand = (a: number, b: number) => a + Math.random() * (b - a)
 export const clamp = (v: number, a = 0, b = 1) => v < a ? a : v > b ? b : v
@@ -302,12 +306,18 @@ export function useInkHost(
     const ctx = cv?.getContext('2d')
     if (!cv || !ctx) return stop()
     if (!seen) return settle()
-    const dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000))
+    if (subjects.some(s => !s.reduced) && !engine.ready()) {
+      last = now
+      raf = requestAnimationFrame(tick)
+      return
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
     last = now
     time += dt
     zoom = scaleOf(cv)
     const host = rectOf(cv, zoom)
-    const dpr = densityOf(zoom)
+    // The ink is soft, but the line of a still halo is not
+    const dpr = subjects.some(s => s.reduced) ? densityOf(zoom) : Math.min(densityOf(zoom), MAX_DENSITY, Math.sqrt(MAX_AREA / (host.width * host.height || 1)))
     const cw = Math.round(host.width * dpr)
     const ch = Math.round(host.height * dpr)
     if (cv.width !== cw || cv.height !== ch) {
@@ -333,12 +343,12 @@ export function useInkHost(
     ctx.clearRect(0, 0, cw, ch)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     for (const s of subjects) if (s.reduced) halo(ctx, s, Math.max(smooth(0, 1, s.calm), s.drift * 0.7))
-    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, dpr, view: openPart(host, clips.of(cv), zoom) }, subjects)) busy = true
+    if (engine.draw({ ctx, dt, time, w: host.width, h: host.height, view: openPart(host, clips.of(cv), zoom) }, subjects)) busy = true
     if (busy) raf = requestAnimationFrame(tick)
     else if (!held) stop()
   }
 
-  /** Out of sight nothing is drawn: elements are gone or back at once, and only a drift waits */
+  /** Ends everything at once: elements are gone or back, and only a drift stays. Also for out of sight, where nothing is drawn */
   function settle() {
     for (const s of subjects) {
       if (s.veil) stepVeil(s, s.veil, Infinity)
@@ -473,5 +483,5 @@ export function useInkHost(
     veils.clear()
   })
 
-  return { trigger, setDrift, end, stop, active }
+  return { trigger, setDrift, end, stop: settle, active }
 }

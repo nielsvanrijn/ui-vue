@@ -445,17 +445,24 @@ export class Pool {
     // The same smoothing as the shader's, so both agree on where the edge runs
     shore.fill(-1)
     for (let y = 0; y < ny; y++) {
+      const here = y * nx
+      const up = y ? -nx : 0
+      const down = y < ny - 1 ? nx : 0
+      const row = (y + 1) * mx + 1
+      // Sums of three nodes above each other, which move along the row
+      const sum = (x: number) => field[(here + up + x) * 2]! + 4 * field[(here + x) * 2]! + field[(here + down + x) * 2]!
+      let before = sum(0)
+      let at = before
       for (let x = 0; x < nx; x++) {
-        let sum = 0
-        for (let b = -1; b < 2; b++) {
-          const row = clamp(y + b, 0, ny - 1) * nx
-          for (let a = -1; a < 2; a++) sum += (a ? 1 : 4) * (b ? 1 : 4) * field[(row + clamp(x + a, 0, nx - 1)) * 2]!
-        }
-        shore[(y + 1) * mx + x + 1] = sum / 36 || 1e-6
+        const after = x < nx - 1 ? sum(x + 1) : at
+        shore[row + x] = (before + 4 * at + after) / 36 || 1e-6
+        before = at
+        at = after
       }
     }
     // Each side of a cell that the edge crosses points to the next one, with the pool on the same hand
     next.fill(-1)
+    const starts: number[] = []
     for (let y = 0; y < my - 1; y++) {
       for (let x = 0; x < mx - 1; x++) {
         const i = y * mx + x
@@ -468,6 +475,7 @@ export class Pool {
         const left = i * 2 + 1
         const bottom = (i + mx) * 2
         const right = (i + 1) * 2 + 1
+        starts.push(i * 2, i * 2 + 1)
         const sides = [[a, b, top], [b, c, right], [c, d, bottom], [d, a, left]] as const
         const out = sides.filter(s => s[0] && !s[1])
         const back = sides.filter(s => !s[0] && s[1])
@@ -483,7 +491,7 @@ export class Pool {
       }
     }
     let path = ''
-    for (let first = 0; first < next.length; first++) {
+    for (const first of starts) {
       if (next[first]! < 0) continue
       let at = first
       let pen = 'M'

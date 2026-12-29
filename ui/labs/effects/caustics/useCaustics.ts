@@ -8,19 +8,28 @@ const TAU = Math.PI * 2
 /** Seconds the main waves take to pass */
 const PERIOD = 7
 
-/** Sunlight through the surface, bent by its slope onto the floor. Each colour bends a little differently. */
-const FALL = `#version 300 es
+/** Where a corner of the sheet lies on the water */
+const GRID = `
+uniform vec4 field;
+uniform int columns;
+uniform float rows;
+vec2 corner() {
+  int row = gl_VertexID / columns;
+  return field.xy + field.zw * vec2(float(gl_VertexID - row * columns) / float(columns - 1), float(row) / rows);
+}`
+
+/** The slope of the water in every corner of the sheet, shared by the three colours */
+const SLOPE = `#version 300 es
 precision highp float;
 uniform vec4 waves[${WAVES}];
 uniform vec4 rings[4];
 uniform float hush[4];
-uniform vec4 field, area;
-uniform int columns;
-uniform float rows, depth, reach;
+uniform int drops;
+uniform float depth, reach;
 uniform sampler2D swell;
 uniform vec2 still;
-out vec2 from;
-out vec3 tone;
+out vec2 slope;
+${GRID}
 const float BACK = .4;
 /** Slope of a ring at a distance from its drop */
 vec2 ring(vec2 d, int i) {
@@ -30,22 +39,32 @@ vec2 ring(vec2 d, int i) {
   return d / r * mix(texelFetch(swell, ivec2(n, i), 0).r, texelFetch(swell, ivec2(n + 1, i), 0).r, fract(at));
 }
 void main() {
-  int row = gl_VertexID / columns;
-  vec2 p = field.xy + field.zw * vec2(float(gl_VertexID - row * columns) / float(columns - 1), float(row) / rows);
-  vec2 slope = vec2(0.);
+  vec2 p = corner();
+  slope = vec2(0.);
   for (int i = 0; i < ${WAVES}; i++) slope += waves[i].xy * waves[i].w * cos(dot(waves[i].xy, p) + waves[i].z);
   // A ring smooths the water it runs over, or it would drown in the net; the waves come back behind it
   float rough = 1.;
-  for (int i = 0; i < 4; i++) rough *= 1. - hush[i] * (1. - smoothstep(rings[i].z + 25., rings[i].z * 1.3 + 130., distance(p, rings[i].xy)));
+  for (int i = 0; i < drops; i++) rough *= 1. - hush[i] * (1. - smoothstep(rings[i].z + 25., rings[i].z * 1.3 + 130., distance(p, rings[i].xy)));
   slope *= depth * rough;
-  for (int i = 0; i < 4; i++) {
-    if (rings[i].w <= 0.) continue;
+  for (int i = 0; i < drops; i++) {
     vec2 c = rings[i].xy;
     // The sides of the water send the ring back, as if it came from a mirrored drop
     slope += rings[i].w * (ring(p - c, i) + BACK * (
       ring(p - vec2(-c.x, c.y), i) + ring(p - vec2(2. * still.x - c.x, c.y), i)
       + ring(p - vec2(c.x, -c.y), i) + ring(p - vec2(c.x, 2. * still.y - c.y), i)));
   }
+}`
+
+/** Sunlight through the surface, bent by its slope onto the floor. Each colour bends a little differently. */
+const FALL = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 slope;
+uniform vec4 area;
+out vec2 from;
+out vec3 tone;
+${GRID}
+void main() {
+  vec2 p = corner();
   float bend = 1. + .035 * float(gl_InstanceID - 1);
   vec2 at = (p + slope * bend - area.xy) / area.zw;
   from = p;
@@ -260,27 +279,38 @@ const engine: Engine = {
     const nx = Math.ceil(field[2] / step)
     const ny = Math.ceil(field[3] / step)
 
-    w.plate.open()
-    upload(gl, spread(w, reach, zoom))
-    const fall = bench.use(GATHER, FALL).at
-    gl.uniform4fv(fall.waves!, sea(w, o.seed, length))
-    rings.fill(0)
-    hush.fill(0)
-    w.rings.forEach((ring, i) => {
-      const gone = Math.max(0, 1 - ring.age / engine.life)
-      rings.set([ring.x, ring.y, ring.age * PACE * zoom, PUSH * zoom * gone ** 1.1 * Math.min(1, ring.age * 6)], i * 4)
-      hush[i] = 0.93 * ease(ring.age / 0.25) * (1 - ease((ring.age - 1) / 2.6))
+    const grid = (at: Record<string, WebGLUniformLocation | null>) => {
+      gl.uniform4f(at.field!, ...field)
+      gl.uniform1i(at.columns!, nx + 1)
+      gl.uniform1f(at.rows!, ny)
+    }
+    if (w.rings.length) {
+      upload(gl, spread(w, reach, zoom))
+      rings.fill(0)
+      hush.fill(0)
+      w.rings.forEach((ring, i) => {
+        const gone = Math.max(0, 1 - ring.age / engine.life)
+        rings.set([ring.x, ring.y, ring.age * PACE * zoom, PUSH * zoom * gone ** 1.1 * Math.min(1, ring.age * 6)], i * 4)
+        hush[i] = 0.93 * ease(ring.age / 0.25) * (1 - ease((ring.age - 1) / 2.6))
+      })
+    }
+    bench.work(SLOPE, 'slope', nx, ny, (at) => {
+      grid(at)
+      gl.uniform4fv(at.waves!, sea(w, o.seed, length))
+      gl.uniform1f(at.depth!, DEPTH + w.bright * 0.2)
+      gl.uniform1i(at.swell!, 1)
+      gl.uniform1i(at.drops!, w.rings.length)
+      if (!w.rings.length) return
+      gl.uniform4fv(at.rings!, rings)
+      gl.uniform1fv(at.hush!, hush)
+      gl.uniform2f(at.still!, w.box.w, w.box.h)
+      gl.uniform1f(at.reach!, reach)
     })
-    gl.uniform4fv(fall.rings!, rings)
-    gl.uniform1fv(fall.hush!, hush)
-    gl.uniform4f(fall.field!, ...field)
+
+    w.plate.open()
+    const fall = bench.use(GATHER, FALL).at
+    grid(fall)
     gl.uniform4f(fall.area!, area.x - w.box.x, area.y - w.box.y, area.w, area.h)
-    gl.uniform1i(fall.columns!, nx + 1)
-    gl.uniform1f(fall.rows!, ny)
-    gl.uniform1f(fall.depth!, DEPTH + w.bright * 0.2)
-    gl.uniform1i(fall.swell!, 1)
-    gl.uniform2f(fall.still!, w.box.w, w.box.h)
-    gl.uniform1f(fall.reach!, reach)
     gl.uniform1f(fall.density!, density)
     bench.sheet(nx, ny, 3)
     w.plate.close()

@@ -35,6 +35,8 @@ The element is ground into its own pixels, up to 44,000 grains, and a small wind
 ## Events and methods
 
 - `start` / `end`: the sand started moving / came to rest. A dissolved element stays hidden after `end`.
+- `crumbled(target)`: nothing of an element stands any more, so its gap can close; its grains may still be in the air.
+- `restored(target)`: an element is whole again. Both come once per target, also out of view and with reduced motion, and at once when there is nothing left to do.
 - `trigger(origin?, { preset, color, intensity, target })` (exposed): `origin` is `{ x, y }` in client coordinates; without it the press of the past 800 ms is used, then the element's centre. `restore` works at any moment, also halfway a `dissolve`, and does nothing on an element that is whole.
 
 ## Notes

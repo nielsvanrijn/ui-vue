@@ -343,8 +343,15 @@ onBeforeUnmount(() => {
 .ecn-flow {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, var(--ecn-color), color-mix(in oklab, var(--ecn-color) 35%, white) 50%, var(--ecn-color)) 0 0 / 48px 100%;
   clip-path: inset(0 100% 0 0);
+}
+
+/* One tile longer than the cable, so it can slide without a repaint */
+.ecn-flow::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -48px;
+  background: linear-gradient(90deg, var(--ecn-color), color-mix(in oklab, var(--ecn-color) 35%, white) 50%, var(--ecn-color)) 0 0 / 48px 100%;
 }
 
 .ecn-left .ecn-flow { clip-path: inset(0 0 0 100%); }
@@ -352,11 +359,14 @@ onBeforeUnmount(() => {
 .ecn-on .ecn-flow {
   clip-path: inset(0);
   transition: clip-path 0.22s 0.1s linear;
+}
+
+.ecn-on .ecn-flow::before {
   animation: ecn-flow 0.9s linear infinite;
 }
 
 @keyframes ecn-flow {
-  to { background-position: 48px 0; }
+  to { transform: translateX(48px); }
 }
 
 .ecn-dot {
@@ -374,7 +384,8 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .ecn .ecn-half,
   .ecn .ecn-tile,
-  .ecn .ecn-flow {
+  .ecn .ecn-flow,
+  .ecn .ecn-flow::before {
     transition: none;
     animation: none;
   }

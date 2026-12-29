@@ -76,9 +76,13 @@ const rows = computed(() => props.services.map((service) => {
     last,
     status: last === undefined ? undefined : statusOf(last),
     pending: state?.sent !== undefined,
-    shown: state?.sent !== undefined ? Math.max(0, Math.round(now.value - state.sent)) : last,
+    shown: state?.sent !== undefined ? state.sent : last,
   }
 }))
+/** The running time on its own, so a tick renders this number and not the whole board */
+const Elapsed = (p: { since: number }) => String(Math.max(0, Math.round(now.value - p.since)))
+Elapsed.props = ['since']
+
 const busy = computed(() => rows.value.some(r => r.pending))
 const summary = computed(() => {
   const down = rows.value.filter(r => r.status === 'down')
@@ -168,7 +172,7 @@ defineExpose({ pingAll })
               <span class="text-2xl/7 font-semibold tracking-tight whitespace-nowrap tabular-nums" :class="pending ? 'text-toned' : 'text-highlighted'">
                 <template v-if="shown === null">Down</template>
                 <template v-else-if="shown === undefined">–</template>
-                <template v-else>{{ shown }}<span class="ml-1 text-xs font-normal tracking-normal text-toned">ms</span></template>
+                <template v-else><Elapsed v-if="pending" :since="shown" /><template v-else>{{ shown }}</template><span class="ml-1 text-xs font-normal tracking-normal text-toned">ms</span></template>
               </span>
               <span class="mb-1 flex h-5 items-end gap-0.5" aria-hidden="true">
                 <span

@@ -1,6 +1,6 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import { fracture, roundedPoly, shardCount, type Shard } from './fracture'
-import { GLACIER, MAX_DROPS, MAX_ICICLES, MAX_SITES, RELIGHT, SURFACE } from './glacier'
+import { baked, FIELDS, GLACIER, MAX_DROPS, MAX_ICICLES, MAX_SITES, RELIGHT, SURFACE } from './glacier'
 import { SHARD_FRAGMENT, SHARD_SIZES, SHARD_VERTEX, shatter, SPARK_FRAGMENT, SPARK_VERTEX } from './shatter'
 import { clamp, colour, plainIce, rand, smooth, useFrostStage, View, type Engine, type Frame, type FrostOptions, type Ice } from './stage'
 
@@ -22,9 +22,15 @@ interface Block {
   /** The surface of still ice; `kept` once it holds the current look */
   layers?: ReturnType<View['layers']>
   kept: boolean
+  /** The fields the growing ice is made of, and the size and place they belong to */
+  fields?: NonNullable<ReturnType<View['layers']>> & { key: string, corner: [number, number] }
   wet: boolean
   loose?: { mesh: ReturnType<View['array']>, sparks: ReturnType<View['array']> }
 }
+
+const [GROWING, STANDING] = [baked(GLACIER), baked(SURFACE)]
+/** Room round the element for the fat rim, and under it for icicles and drops */
+const [RIM, FALL] = [26, 100]
 
 const SHARD_IN = ['spot', 'face', 'from', 'spin']
 const SPARK_IN = ['spot', 'kind']
@@ -149,9 +155,10 @@ function createGlacier(): Engine {
       colour(gl, at.uCore, ice.ink.core)
       return at
     }
-    const surface = (name: string, fragment: string) => {
+    const surface = (name: string, fragment: string, set?: (at: Record<string, WebGLUniformLocation | null>) => void) => {
       const at = use(name, fragment)
       if (at) {
+        gl.uniform2f(at.uShift ?? null, 0, 0)
         gl.uniform2f(at.uHalf ?? null, ice.w / 2, ice.h / 2)
         gl.uniform1f(at.uRadius ?? null, ice.r)
         gl.uniform1f(at.uPower ?? null, 0.5 + 0.5 * ice.power)
@@ -166,8 +173,49 @@ function createGlacier(): Engine {
         gl.uniform1i(at.uSites ?? null, b.shards.length)
         gl.uniform1i(at.uShape ?? null, 0)
         gl.uniform1i(at.uInner ?? null, 1)
+        set?.(at)
         v.fill()
       }
+    }
+    const show = (textures: (WebGLTexture | null)[]) => textures.forEach((t, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i)
+      gl.bindTexture(gl.TEXTURE_2D, t)
+    })
+    /** Works out the fields when they are not there yet; false where the browser can't */
+    const lay = () => {
+      const rim = RIM * Math.max(1, ice.power)
+      const left = Math.max(0, Math.floor((ice.x - ice.w / 2 - rim) * size.dpr))
+      const right = Math.min(size.w, Math.ceil((ice.x + ice.w / 2 + rim) * size.dpr))
+      const low = Math.max(0, Math.floor((f.h - ice.y - ice.h / 2 - FALL) * size.dpr))
+      const high = Math.min(size.h, Math.ceil((f.h - ice.y + ice.h / 2 + rim) * size.dpr))
+      const key = [left, right, low, high, ice.x, ice.y, ice.k, size.dpr].join()
+      if (b.fields?.key === key) return true
+      const [w, h] = [Math.max(1, right - left), Math.max(1, high - low)]
+      if (b.fields?.w !== w || b.fields.h !== h) {
+        b.fields?.free()
+        const made = v.layers(w, h, ['four', 'four', 'four', 'bytes'])
+        b.fields = made && { ...made, key, corner: [left, low] }
+      }
+      if (!b.fields) return false
+      Object.assign(b.fields, { key, corner: [left, low] })
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b.fields.fbo)
+      gl.viewport(0, 0, w, h)
+      gl.disable(gl.BLEND)
+      surface('fields', FIELDS, at => gl.uniform2f(at.uShift ?? null, left, low))
+      gl.enable(gl.BLEND)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.viewport(0, 0, size.w, size.h)
+      return true
+    }
+    /** The full surface, from the fields where that works */
+    const form = (name: string, whole: string, fast: string) => {
+      if (!b.fields) return surface(name, whole)
+      show(b.fields.textures)
+      const { corner } = b.fields
+      surface(`${name} baked`, fast, (at) => {
+        ['uField', 'uRight', 'uBelow', 'uAir'].forEach((key, i) => gl.uniform1i(at[key] ?? null, i))
+        gl.uniform2i(at.uCorner ?? null, ...corner)
+      })
     }
     if (ice.cover > 0) {
       const look = b.wet || ice.melt || ice.crack ? '' : [ice.cover, ice.power, ice.w, ice.h, ice.r, ice.k, ice.x, ice.y, f.w, size.w, size.h].join()
@@ -177,28 +225,31 @@ function createGlacier(): Engine {
       if (still && !b.kept) {
         if (b.layers?.w !== size.w || b.layers.h !== size.h) {
           b.layers?.free()
-          b.layers = v.layers(size.w, size.h)
+          b.layers = v.layers(size.w, size.h, ['four', 'two'])
         }
         if (b.layers) {
+          lay()
           gl.bindFramebuffer(gl.FRAMEBUFFER, b.layers.fbo)
           gl.disable(gl.BLEND)
-          surface('surface', SURFACE)
+          form('surface', SURFACE, STANDING)
           gl.enable(gl.BLEND)
           gl.bindFramebuffer(gl.FRAMEBUFFER, null)
           b.kept = true
+          b.fields?.free()
+          b.fields = undefined
           // A quiet moment to compile what a burst needs, which would otherwise hold it up
           v.program('shard', SHARD_FRAGMENT, SHARD_VERTEX, SHARD_IN)
           v.program('spark', SPARK_FRAGMENT, SPARK_VERTEX, SPARK_IN)
         }
       }
       if (b.kept && b.layers) {
-        b.layers.textures.forEach((t, i) => {
-          gl.activeTexture(gl.TEXTURE0 + i)
-          gl.bindTexture(gl.TEXTURE_2D, t)
-        })
+        show(b.layers.textures)
         surface('relight', RELIGHT)
       }
-      else surface('glacier', GLACIER)
+      else {
+        lay()
+        form('glacier', GLACIER, GROWING)
+      }
     }
     if (b.loose && ice.burst >= 0) {
       if (use('shard', SHARD_FRAGMENT, SHARD_VERTEX, SHARD_IN)) {
@@ -247,6 +298,7 @@ function createGlacier(): Engine {
         if (!b.view.ok) continue
         freeLoose(b)
         b.layers?.free()
+        b.fields?.free()
       }
       blocks.clear()
       own?.leave()

@@ -11,6 +11,9 @@ interface Paint {
   ramp: string[]
   /** Soft round light in the colour with a hot centre */
   glow: HTMLCanvasElement
+  /** Pieces of thread (x, y, x, y) and glints (x, y, radius) that look the same, each group drawn in one go */
+  lines: Map<number, number[]>
+  dots: Map<number, number[]>
 }
 
 /** A star of a willow: a point on a closed-form path that leaves a thread of light behind it */
@@ -81,6 +84,9 @@ const MAX_GLINTS = 500
 /** Speed at which light left behind sinks, px/s */
 const SINK = 9
 const RAMP = 16
+/** Steps of opacity, and of width per px, that pieces of thread are grouped by */
+const SHADES = 20
+const WIDTHS = 10
 const WHITE: Rgb = { r: 255, g: 255, b: 255 }
 const BLACK: Rgb = { r: 0, g: 0, b: 0 }
 
@@ -157,7 +163,7 @@ function makePaint(color: Rgb, dark: boolean): Paint {
     ctx.fillStyle = g
     ctx.fillRect(0, 0, r * 2, r * 2)
   })
-  return { ramp, glow }
+  return { ramp, glow, lines: new Map(), dots: new Map() }
 }
 
 /** Spreads the drawn light softly over its surroundings, through copies at a quarter and an eighth of the size */
@@ -192,6 +198,47 @@ function createBloom() {
     release() {
       for (const { cv } of levels) cv.width = cv.height = 0
     },
+  }
+}
+
+function gather(groups: Map<number, number[]>, key: number) {
+  let group = groups.get(key)
+  if (!group) groups.set(key, group = [])
+  return group
+}
+
+/** Draws the gathered pieces of thread */
+function strokeLines(ctx: CanvasRenderingContext2D, { ramp, lines }: Paint) {
+  for (const [key, group] of lines) {
+    if (!group.length) continue
+    ctx.strokeStyle = ramp[key % RAMP]!
+    ctx.globalAlpha = (Math.floor(key / RAMP) % 64) / SHADES
+    ctx.lineWidth = Math.floor(key / RAMP / 64) / WIDTHS
+    ctx.beginPath()
+    for (let i = 0; i < group.length; i += 4) {
+      ctx.moveTo(group[i]!, group[i + 1]!)
+      ctx.lineTo(group[i + 2]!, group[i + 3]!)
+    }
+    ctx.stroke()
+    group.length = 0
+  }
+}
+
+/** Draws the gathered glints */
+function fillDots(ctx: CanvasRenderingContext2D, { ramp, dots }: Paint) {
+  for (const [key, group] of dots) {
+    if (!group.length) continue
+    ctx.fillStyle = ramp[key % RAMP]!
+    ctx.globalAlpha = Math.floor(key / RAMP) / SHADES
+    ctx.beginPath()
+    for (let i = 0; i < group.length; i += 3) {
+      const x = group[i]!
+      const r = group[i + 2]!
+      ctx.moveTo(x + r, group[i + 1]!)
+      ctx.arc(x, group[i + 1]!, r, 0, Math.PI * 2)
+    }
+    ctx.fill()
+    group.length = 0
   }
 }
 
@@ -351,8 +398,8 @@ export function useWillowFireworks(
     flashes.push({ x, y, radius: radius * 1.3, age: 0, life: 0.22, soft: false, paint })
   }
 
-  function drawThread(ctx: CanvasRenderingContext2D, t: Thread, dt: number) {
-    const { ramp } = t.paint
+  /** Gathers the pieces of a thread, and lets its glints go */
+  function drawThread(t: Thread, dt: number) {
     const head = Math.min(t.age, t.life)
     const tail = Math.max(0, t.age - t.trail)
     const step = (head - tail) / SEGMENTS
@@ -368,28 +415,13 @@ export function useWillowFireworks(
       // Bright at the head, dimmer as the star burns down and as the light it left cools
       const a = (1 - cool) ** 1.15 * (1 - 0.4 * burn * burn) * t.level
       if (a > 0.01) {
-        ctx.globalAlpha = Math.min(1, a * (dark ? 0.95 : 1))
-        ctx.strokeStyle = ramp[Math.min(RAMP - 1, ((cool * 0.65 + burn * 0.45) * RAMP) | 0)]!
-        ctx.lineWidth = t.width * (0.45 + 0.75 * (1 - cool))
-        ctx.beginPath()
-        ctx.moveTo(x, y)
-        ctx.lineTo(px, py)
-        ctx.stroke()
+        const shade = Math.max(1, Math.round(Math.min(1, a * (dark ? 0.95 : 1)) * SHADES))
+        const wide = Math.max(1, Math.round(t.width * (0.45 + 0.75 * (1 - cool)) * WIDTHS))
+        const hue = Math.min(RAMP - 1, ((cool * 0.65 + burn * 0.45) * RAMP) | 0)
+        gather(t.paint.lines, (wide * 64 + shade) * RAMP + hue).push(x, y, px, py)
       }
       x = px
       y = py
-    }
-    if (t.age < t.life) {
-      const burn = t.age / t.life
-      const a = (1 - burn) ** 0.7 * t.level
-      if (dark) light(ctx, t.paint, x, y, 5.5 * t.width, a)
-      else {
-        ctx.globalAlpha = a
-        ctx.fillStyle = ramp[0]!
-        ctx.beginPath()
-        ctx.arc(x, y, t.width * 0.95, 0, Math.PI * 2)
-        ctx.fill()
-      }
     }
     // Glints fall out of the whole thread, most of them once it hangs
     t.carry += dt * t.shed * Math.min(1, t.age / 0.5)
@@ -399,6 +431,17 @@ export function useWillowFireworks(
       place(t, s, t.age - s)
       glint(px + rand(-1.2, 1.2), py + rand(-1.2, 1.2), rand(-5, 5), rand(6, 24), rand(0.14, 0.3 + t.trail * 0.25), rand(0.5, 1), rand(0, 0.5), t.paint)
     }
+  }
+
+  function drawHead(ctx: CanvasRenderingContext2D, t: Thread) {
+    const a = (1 - t.age / t.life) ** 0.7 * t.level
+    place(t, t.age, 0)
+    if (dark) return light(ctx, t.paint, px, py, 5.5 * t.width, a)
+    ctx.globalAlpha = a
+    ctx.fillStyle = t.paint.ramp[0]!
+    ctx.beginPath()
+    ctx.arc(px, py, t.width * 0.95, 0, Math.PI * 2)
+    ctx.fill()
   }
 
   function drawRocket(ctx: CanvasRenderingContext2D, r: Rocket, dt: number) {
@@ -450,13 +493,11 @@ export function useWillowFireworks(
       g.y += g.vy * dt
       const t = g.age / g.life
       const a = Math.sin(Math.PI * Math.sqrt(t)) * (Math.random() < 0.25 ? 0.3 : 1)
-      ctx.globalAlpha = a
-      ctx.fillStyle = g.paint.ramp[((g.hue + t * 0.4) * RAMP) | 0]!
-      ctx.beginPath()
-      ctx.arc(g.x, g.y, g.size * (dark ? 0.8 : 1), 0, Math.PI * 2)
-      ctx.fill()
+      const shade = Math.round(a * SHADES)
+      if (shade) gather(g.paint.dots, shade * RAMP + ((g.hue + t * 0.4) * RAMP | 0)).push(g.x, g.y, g.size * (dark ? 0.8 : 1))
       if (dark && g.size > 0.72) light(ctx, g.paint, g.x, g.y, g.size * 5, a * 0.8)
     }
+    for (const paint of paints.values()) fillDots(ctx, paint)
   }
 
   function draw(ctx: CanvasRenderingContext2D, dt: number) {
@@ -481,8 +522,10 @@ export function useWillowFireworks(
     }
     for (const t of threads) {
       t.age += dt
-      if (t.age > 0 && t.age < t.life + t.trail) drawThread(ctx, t, dt)
+      if (t.age > 0 && t.age < t.life + t.trail) drawThread(t, dt)
     }
+    for (const paint of paints.values()) strokeLines(ctx, paint)
+    for (const t of threads) if (t.age > 0 && t.age < t.life) drawHead(ctx, t)
     drawGlints(ctx, dt)
     bloom?.apply(ctx, width, height, dark, 1)
 

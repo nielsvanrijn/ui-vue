@@ -77,30 +77,40 @@ const DRY = 2.6
 function copyInk() {
   const from = effect.value?.$el.querySelector(':scope > canvas') as HTMLCanvasElement | null
   const start = performance.now()
+  /** Where the ink lies on each copy, in its px; only a new size of the ink canvas changes that */
+  let copies: { ctx: CanvasRenderingContext2D, w: number, h: number, x: number, y: number }[] = []
+  let size = ''
   const step = (now: number) => {
     const t = (now - start) / 1000
     const follow = t < WET ? 1 : 1 - (t - WET) / (DRY - WET)
     // Out of sight there is no ink to copy, so the marbling stays as it is
-    if (follow <= 0 || !onScreen.value) return
+    if (follow <= 0) return effect.value?.stop()
+    if (!onScreen.value) return
     raf = requestAnimationFrame(step)
     if (!from?.width) return
-    const b = from.getBoundingClientRect()
-    const k = from.width / b.width
-    for (const to of [stain.value, print.value]) {
-      const ctx = to?.getContext('2d')
-      if (!to || !ctx) continue
-      const w = Math.round(to.clientWidth * k)
-      const h = Math.round(to.clientHeight * k)
-      if (to.width !== w || to.height !== h) {
-        to.width = w
-        to.height = h
-      }
-      const a = to.getBoundingClientRect()
+    if (size !== `${from.width} ${from.height}`) {
+      size = `${from.width} ${from.height}`
+      const b = from.getBoundingClientRect()
+      const k = from.width / b.width
+      copies = [stain.value, print.value].flatMap((to) => {
+        const ctx = to?.getContext('2d')
+        if (!to || !ctx) return []
+        const a = to.getBoundingClientRect()
+        const w = Math.round(to.clientWidth * k)
+        const h = Math.round(to.clientHeight * k)
+        if (to.width !== w || to.height !== h) {
+          to.width = w
+          to.height = h
+        }
+        return [{ ctx, w, h, x: (b.left - a.left) * k, y: (b.top - a.top) * k }]
+      })
+    }
+    for (const { ctx, w, h, x, y } of copies) {
       ctx.globalAlpha = follow ** 3
       ctx.globalCompositeOperation = 'destination-out'
       ctx.fillRect(0, 0, w, h)
       ctx.globalCompositeOperation = 'lighter'
-      ctx.drawImage(from, (b.left - a.left) * k, (b.top - a.top) * k)
+      ctx.drawImage(from, x, y)
     }
   }
   raf = requestAnimationFrame(step)

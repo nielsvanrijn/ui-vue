@@ -1,4 +1,4 @@
-import { noise } from './stage'
+import { noise, noiseRow } from './stage'
 
 const PASSES = 14
 
@@ -10,13 +10,19 @@ export class Wind {
   readonly block: Float32Array
   /** Air pushed into each cell, for puffs */
   readonly source: Float32Array
-  /** Pull towards passing streaks: sand on the wind runs together in snakes, which air alone never does */
+  /**
+   * `v` with a pull towards passing streaks: sand on the wind runs together in snakes, which air alone never
+   * does. This is what carries the sand
+   */
+  readonly fall: Float32Array
   private readonly streak: Float32Array
   private un: Float32Array
   private vn: Float32Array
-  private readonly p: Float32Array
+  readonly p: Float32Array
   private readonly div: Float32Array
   private readonly curl: Float32Array
+  /** One row each of the noise the gusts are made of */
+  private readonly rows: Float32Array[]
   /** Result of the last `sample` */
   x = 0
   y = 0
@@ -33,11 +39,21 @@ export class Wind {
     this.block = new Float32Array(n)
     this.source = new Float32Array(n)
     this.streak = new Float32Array(n)
+    this.fall = new Float32Array(n)
+    this.rows = Array.from({ length: 4 }, () => new Float32Array(w))
+  }
+
+  /** Goes on with the air of another grid, where the two overlap */
+  inherit(from: Wind) {
+    const w = Math.min(this.w, from.w)
+    for (let y = Math.min(this.h, from.h) - 1; y >= 0; y--) {
+      for (const key of ['u', 'v', 'p', 'fall'] as const) this[key].set(from[key].subarray(y * from.w, y * from.w + w), y * this.w)
+    }
   }
 
   /** Wind speed in px/s at a canvas position, written to `x` and `y` */
   sample(px: number, py: number) {
-    const { w, h, u, v, streak } = this
+    const { w, h, u, fall } = this
     let gx = px / this.cell - 0.5
     let gy = py / this.cell - 0.5
     gx = gx < 0 ? 0 : gx > w - 1.001 ? w - 1.001 : gx
@@ -52,14 +68,17 @@ export class Wind {
     const c = (1 - fx) * fy
     const d = fx * fy
     this.x = u[j]! * a + u[j + 1]! * b + u[j + w]! * c + u[j + w + 1]! * d
-    this.y = (v[j]! + streak[j]!) * a + (v[j + 1]! + streak[j + 1]!) * b + (v[j + w]! + streak[j + w]!) * c + (v[j + w + 1]! + streak[j + w + 1]!) * d
+    this.y = fall[j]! * a + fall[j + 1]! * b + fall[j + w]! * c + fall[j + w + 1]! * d
   }
 
   /** A puff: air that pushes out in all directions from a point */
   puff(px: number, py: number, radius: number, strength: number) {
     const { w, h, cell } = this
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
+    const reach = radius * 2.5
+    const right = Math.min(w - 1, (px + reach) / cell)
+    const bottom = Math.min(h - 1, (py + reach) / cell)
+    for (let y = Math.max(1, (py - reach) / cell | 0); y < bottom; y++) {
+      for (let x = Math.max(1, (px - reach) / cell | 0); x < right; x++) {
         const d = Math.hypot((x + 0.5) * cell - px, (y + 0.5) * cell - py) / radius
         if (d < 2.5) this.source[y * w + x] = this.source[y * w + x]! + strength * Math.exp(-d * d)
       }
@@ -90,24 +109,28 @@ export class Wind {
 
   /** `blow` is the mean wind to the right in px/s, `lift` the share of it that goes up */
   step(dt: number, time: number, blow: number, lift: number) {
-    const { w, h, cell, block, curl, div, p, source } = this
+    const { w, h, cell, block, curl, div, p, source, streak, fall } = this
+    const [fronts, eddies, swells, lifts] = this.rows as [Float32Array, Float32Array, Float32Array, Float32Array]
     let { u, v } = this
     const pull = 1 - Math.exp(-dt * (blow ? 3.4 : 0.8))
     const rough = Math.abs(blow)
     const run = time * blow / cell
     for (let y = 0, i = 0; y < h; y++) {
+      // Gust fronts travel along with the wind; the eddies in them are smaller and faster
+      noiseRow(fronts, w, -run * 0.05, 0.05, y * 0.05 + time * 0.5)
+      noiseRow(eddies, w, 31 - run * 0.8 * 0.17, 0.17, y * 0.17 + time * 1.3)
+      noiseRow(swells, w, 77 - run * 0.7 * 0.06, 0.06, y * 0.07 - time * 0.9)
+      noiseRow(lifts, w, 13 - run * 0.75 * 0.16, 0.16, y * 0.18 + time)
       for (let x = 0; x < w; x++, i++) {
-        // Gust fronts travel along with the wind; the eddies in them are smaller and faster
-        const front = noise((x - run) * 0.05, y * 0.05 + time * 0.5)
-        const eddy = noise((x - run * 0.8) * 0.17 + 31, y * 0.17 + time * 1.3)
-        const goalU = blow * (1 + 0.6 * front + 0.4 * eddy)
-        const goalV = -rough * lift + rough * (0.55 * noise((x - run * 0.7) * 0.06 + 77, y * 0.07 - time * 0.9) + 0.6 * noise((x - run * 0.75) * 0.16 + 13, y * 0.18 + time))
+        const front = fronts[x]!
+        const goalU = blow * (1 + 0.6 * front + 0.4 * eddies[x]!)
+        const goalV = rough * (0.55 * swells[x]! + 0.6 * lifts[x]! - lift)
         const sx = (x - run * 0.9) * 0.045
         const sy = y * 0.3 + front * 2.5 + x * 0.05
-        this.streak[i] = (noise(sx, sy + 0.35) - noise(sx, sy - 0.35)) * rough * 0.62
-        const open = 1 - block[i]!
-        u[i] = (u[i]! + (goalU - u[i]!) * pull) * (0.18 + 0.82 * open)
-        v[i] = (v[i]! + (goalV - v[i]!) * pull) * (0.18 + 0.82 * open)
+        streak[i] = (noise(sx, sy + 0.35) - noise(sx, sy - 0.35)) * rough * 0.62
+        const open = 0.18 + 0.82 * (1 - block[i]!)
+        u[i] = (u[i]! + (goalU - u[i]!) * pull) * open
+        v[i] = (v[i]! + (goalV - v[i]!) * pull) * open
       }
     }
 
@@ -141,10 +164,11 @@ export class Wind {
       }
     }
     source.fill(0)
-    for (let k = 0; k < PASSES; k++) {
+    // Every other cell in turn, like a chessboard, so no cell has to wait for the one before it
+    for (let k = 0; k < PASSES * 2; k++) {
       for (let y = 1; y < h - 1; y++) {
-        for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) {
-          p[i] = p[i]! + ((p[i - 1]! + p[i + 1]! + p[i - w]! + p[i + w]! - div[i]!) * 0.25 - p[i]!) * 1.5
+        for (let i = y * w + 1 + ((y + k) & 1), end = y * w + w - 1; i < end; i += 2) {
+          p[i] = (p[i - 1]! + p[i + 1]! + p[i - w]! + p[i + w]! - div[i]!) * 0.375 - p[i]! * 0.5
         }
       }
     }
@@ -154,5 +178,6 @@ export class Wind {
         v[i] = v[i]! - (p[i + w]! - p[i - w]!) * 0.5
       }
     }
+    for (let i = 0; i < fall.length; i++) fall[i] = v[i]! + streak[i]!
   }
 }

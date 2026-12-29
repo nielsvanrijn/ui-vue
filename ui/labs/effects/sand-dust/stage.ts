@@ -32,6 +32,13 @@ export interface SandBurst {
   intensity?: number
 }
 
+export interface SandEvents {
+  /** Nothing of an element stands any more; its grains may still be in the air */
+  crumbled?: (el: HTMLElement) => void
+  /** An element is whole again */
+  restored?: (el: HTMLElement) => void
+}
+
 export interface Rgb { r: number, g: number, b: number }
 
 export interface Ink {
@@ -51,10 +58,12 @@ export interface Body {
   y: number
   w: number
   h: number
-  r: number
   ink: Ink
   veil: Veil
   state: 'solid' | 'leaving' | 'gone' | 'returning'
+  /** Hides it for good, and shows all of it again; both tell the outside */
+  gone: () => void
+  whole: () => void
 }
 
 export interface Frame {
@@ -93,7 +102,6 @@ export interface Engine {
 export const SAND = '#d6b47a'
 /** Px the pour falls by default */
 export const FALL = 74
-export const TAU = Math.PI * 2
 /** Longest step in seconds the sand stays steady at, and how many a slow frame may take */
 const STEP = 0.034
 const STEPS = 3
@@ -127,34 +135,59 @@ export function noise(x: number, y: number) {
   return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1
 }
 
-/** Signed distance to the outline of a body, negative inside; x and y relative to its top left */
-export function distance(b: { w: number, h: number, r: number }, x: number, y: number) {
-  const qx = Math.abs(x - b.w / 2) - b.w / 2 + b.r
-  const qy = Math.abs(y - b.h / 2) - b.h / 2 + b.r
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - b.r
+/** `noise(x0 + i * dx, y)` for the first `n` places of `out`: neighbours on a row share most of the work */
+export function noiseRow(out: Float32Array, n: number, x0: number, dx: number, y: number) {
+  const yi = Math.floor(y)
+  const fy = y - yi
+  const v = fy * fy * (3 - 2 * fy)
+  let xi = NaN
+  let from = 0
+  let to = 0
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * dx
+    const cell = Math.floor(x)
+    if (cell !== xi) {
+      xi = cell
+      const a = HASH[(xi + yi * 61) & 1023]!
+      const b = HASH[(xi + 1 + yi * 61) & 1023]!
+      from = a + (HASH[(xi + (yi + 1) * 61) & 1023]! - a) * v
+      to = b + (HASH[(xi + 1 + (yi + 1) * 61) & 1023]! - b) * v
+    }
+    const fx = x - xi
+    out[i] = (from + (to - from) * fx * fx * (3 - 2 * fx)) * 2 - 1
+  }
 }
 
-/** Resolves any CSS colour (vars, oklch, …) to RGB by painting it */
-function resolve(host: Element, css: string): Rgb | undefined {
-  const probe = document.createElement('span')
-  probe.style.color = css
-  if (!probe.style.color) return undefined
-  probe.style.display = 'none'
-  host.appendChild(probe)
-  const computed = getComputedStyle(probe).color
-  probe.remove()
-  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
-  if (!c || !computed) return undefined
-  c.fillStyle = computed
-  c.fillRect(0, 0, 1, 1)
-  const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data
-  return a ? { r: r!, g: g!, b: b! } : undefined
+let paint: CanvasRenderingContext2D | null | undefined
+
+/** Resolves CSS colours (vars, oklch, …) to RGB by painting them */
+function resolve(host: Element, ...colours: string[]): (Rgb | undefined)[] {
+  const probes = colours.map((css) => {
+    const probe = document.createElement('span')
+    probe.style.color = css
+    return probe
+  })
+  const box = document.createElement('span')
+  box.style.display = 'none'
+  box.append(...probes)
+  host.appendChild(box)
+  const computed = probes.map(p => p.style.color && getComputedStyle(p).color)
+  box.remove()
+  const c = paint ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  return computed.map((colour) => {
+    if (!c || !colour) return undefined
+    c.clearRect(0, 0, 1, 1)
+    c.fillStyle = colour
+    c.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data
+    return a ? { r: r!, g: g!, b: b! } : undefined
+  })
 }
 
 function mixInk(host: Element, css?: string): Ink {
-  const bg = resolve(host, 'var(--ui-bg)')
+  const [bg, own] = resolve(host, 'var(--ui-bg)', css ?? SAND)
   const dark = bg ? 0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b < 128 : matchMedia('(prefers-color-scheme: dark)').matches
-  const base = resolve(host, css ?? SAND) ?? { r: 214, g: 180, b: 122 }
+  const base = own ?? { r: 214, g: 180, b: 122 }
   const [r, g, b] = shade([base.r, base.g, base.b], l => l * 0.88, c => c * 1.2, -5)
   const sand = dark ? base : { r, g, b }
   return { dark, sand, page: bg ?? (dark ? { r: 10, g: 10, b: 10 } : { r: 255, g: 255, b: 255 }), own: !css }
@@ -163,15 +196,17 @@ function mixInk(host: Element, css?: string): Ink {
 /** Clips or hides an element through one paused animation, so its own styles stay as they are */
 class Veil {
   private anim?: Animation
+  private hidden = false
 
   constructor(private el: HTMLElement) {}
 
+  /** The animation stands still at its end, so the browser reads one keyframe */
   private set(frame: Keyframe) {
-    if (this.anim) (this.anim.effect as KeyframeEffect).setKeyframes([frame, frame])
-    else {
-      this.anim = this.el.animate([frame, frame], { duration: 1, fill: 'both' })
-      this.anim.pause()
-    }
+    this.hidden = 'visibility' in frame
+    if (this.anim) return (this.anim.effect as KeyframeEffect).setKeyframes([frame])
+    this.anim = this.el.animate([frame], { duration: 1, fill: 'both' })
+    this.anim.pause()
+    this.anim.currentTime = 1
   }
 
   /** Shows only the part inside an SVG path, in the element's own px */
@@ -179,13 +214,17 @@ class Veil {
     this.set({ clipPath: path ? `path("${path}")` : 'inset(50%)' })
   }
 
+  /** Whether it was not hidden yet */
   hide() {
+    if (this.hidden) return false
     this.set({ visibility: 'hidden' })
+    return true
   }
 
   show() {
     this.anim?.cancel()
     this.anim = undefined
+    this.hidden = false
   }
 }
 
@@ -348,6 +387,7 @@ export function useSandStage(
   target: () => HTMLElement | null | undefined,
   options: MaybeRefOrGetter<SandOptions>,
   engine: Engine,
+  events: SandEvents = {},
 ) {
   const active = ref(false)
   const bodies = new Map<HTMLElement, Body>()
@@ -374,13 +414,21 @@ export function useSandStage(
     b.y = r.top - host.top
     b.w = r.width
     b.h = r.height
-    b.r = Math.min(parseFloat(getComputedStyle(b.el).borderTopLeftRadius) || 0, r.width / 2, r.height / 2)
   }
 
   function bodyFor(cv: HTMLCanvasElement, el: HTMLElement, css?: string): Body {
     let b = bodies.get(el)
     const ink = mixInk(cv.parentElement ?? el, css)
-    if (!b) bodies.set(el, b = { el, x: 0, y: 0, w: 0, h: 0, r: 0, ink, veil: new Veil(el), state: 'solid' })
+    if (!b) {
+      const veil = new Veil(el)
+      const gone = () => void (veil.hide() && events.crumbled?.(el))
+      const whole = () => {
+        veil.show()
+        b!.state = 'solid'
+        events.restored?.(el)
+      }
+      bodies.set(el, b = { el, x: 0, y: 0, w: 0, h: 0, ink, veil, state: 'solid', gone, whole })
+    }
     b.ink = ink
     zoom = scaleOf(cv)
     measure(b, rectOf(cv, zoom))
@@ -529,7 +577,8 @@ export function useSandStage(
     fades.set(el, fade)
     fade.onfinish = () => {
       fades.delete(el)
-      if (away) b.veil.hide()
+      if (away) b.gone()
+      else b.whole()
       settle()
     }
   }
@@ -544,7 +593,13 @@ export function useSandStage(
     const preset = burst.preset ?? 'dissolve'
     const state = bodies.get(el)?.state ?? 'solid'
     const away = state === 'gone' || state === 'leaving'
-    if (preset === 'dissolve' ? away : preset === 'restore' ? !away : !power || state === 'gone') return
+    if (preset === 'dissolve' ? away : preset === 'restore' ? !away : !power || state === 'gone') {
+      // Nothing to do, but whoever waits for it hears that it is so
+      if (fades.has(el)) return
+      if (preset === 'dissolve' && state === 'gone') events.crumbled?.(el)
+      if (preset === 'restore' && state === 'solid') events.restored?.(el)
+      return
+    }
     const b = bodyFor(cv, el, burst.color ?? opts.color)
     if (plain()) return calmly(b, preset)
     const host = rectOf(cv, zoom)

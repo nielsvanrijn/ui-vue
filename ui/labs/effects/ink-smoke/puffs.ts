@@ -85,15 +85,17 @@ export class Puffs implements Flow {
     return cv
   }
 
-  show({ ctx, view }: Frame, look: Look) {
+  show({ ctx, view }: Frame, look: Look, ahead: number) {
     const tint = JSON.stringify([look.deep, look.lit])
     if (!this.sprite || tint !== this.tint) this.sprite = this.paint(look)
     this.tint = tint
     const [l, t, r, b] = view
     for (const p of this.puffs) {
-      const rim = [p.x - l, p.y - t, r - p.x, b - p.y].map((d, i) => smooth(p.r * 0.5, p.r * 0.5 + look.fades[i]!, d))
+      const x = p.x + p.vx * ahead
+      const y = p.y + p.vy * ahead
+      const rim = [x - l, y - t, r - x, b - y].map((d, i) => smooth(p.r * 0.5, p.r * 0.5 + look.fades[i]!, d))
       ctx.globalAlpha = 0.17 * smooth(0, 0.12, p.age) * (1 - smooth(p.life * 0.35, p.life, p.age)) * Math.min(...rim)
-      ctx.drawImage(this.sprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2)
+      ctx.drawImage(this.sprite, x - p.r, y - p.r, p.r * 2, p.r * 2)
     }
     ctx.globalAlpha = 1
   }

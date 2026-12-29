@@ -1,7 +1,10 @@
 import type { Look } from './liquids'
+import { boxDistance } from './math'
 import { COLUMNS, ROWS, type Waves } from './waves'
 
 export const MOST = 48
+/** Beads one tile of the picture can take into account */
+const NEAR = 16
 /** Text and icons that need calm metal behind them */
 export const CALM = 6
 
@@ -40,16 +43,23 @@ export interface Scene {
 
 const VERTEX = `#version 300 es
 uniform vec4 uView;
+/** A tile as a part of the canvas, and the beads that count in it */
+layout(location = 0) in vec4 aTile;
+layout(location = 1) in uvec4 aNear;
 out vec2 p;
+flat out uvec4 near_;
 void main() {
-  vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  vec2 c = aTile.xy + vec2(gl_VertexID & 1, gl_VertexID >> 1) * aTile.zw;
+  near_ = aNear;
   p = c * uView.xy - uView.zw;
   gl_Position = vec4(c.x * 2. - 1., 1. - c.y * 2., 0., 1.);
 }`
 
 const FRAGMENT = `#version 300 es
 precision highp float;
+precision highp int;
 in vec2 p;
+flat in uvec4 near_;
 out vec4 color;
 uniform vec4 uBox, uBead[${MOST}], uForm[${MOST}], uCalm[${CALM}], uGrid;
 uniform vec3 uUp, uLow, uBed;
@@ -57,7 +67,6 @@ uniform vec3 uLook;
 uniform vec4 uState;
 uniform vec2 uDrift;
 uniform float uDensity, uTime, uInk, uNeck;
-uniform int uCount;
 uniform sampler2D uWaves;
 
 const vec3 EYE = vec3(.2126, .7152, .0722);
@@ -136,15 +145,16 @@ float hash(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.545
 void main() {
   float cap = uBox.w, k = uNeck;
   vec3 box = outline(p, uBox.z);
-  // Further in, liquid rounds a tight corner off
-  vec3 inner = outline(p, min(min(uBox.x, uBox.y), max(uBox.z, cap * 1.15)));
   float d = box.z, w = cap, e = 2.1, whole = 1.;
-  vec2 g = inner.xy;
+  // Further in, liquid rounds a tight corner off
+  vec2 g = outline(p, min(min(uBox.x, uBox.y), max(uBox.z, cap * 1.15))).xy;
 
-  if (uCount > 0) {
+  if (near_.x > 0u) {
     float sum = 0., slack = 0., wide = 0., bend = 0., flat_ = 0.;
     vec2 lean = vec2(0.);
-    for (int i = 0; i < uCount; i++) {
+    for (int n = 0; n < ${NEAR}; n++) {
+      int i = int(near_[n / 4] >> (n % 4 * 8) & 255u) - 1;
+      if (i < 0) break;
       vec4 b = uBead[i], f = uForm[i];
       vec2 q = p - b.xy;
       float along = dot(q, f.xy);
@@ -185,18 +195,22 @@ void main() {
     text = max(text, 1. - smoothstep(1., 22., length(q)));
   }
 
-  // Contact shadow, a little below the metal
-  float near = max(d - g.y * 2.5, 0.);
-  float shade = uState.y * exp(-near / max(w * .26, .8)) * mix(.45, 1., smoothstep(-1., .6, g.y)) * fall(14., 5., d);
+  float shade = 0., under = 0.;
+  vec3 dish = vec3(0.);
+  if (cover < 1.) {
+    // Contact shadow, a little below the metal
+    float near = max(d - g.y * 2.5, 0.);
+    shade = uState.y * exp(-near / max(w * .26, .8)) * mix(.45, 1., smoothstep(-1., .6, g.y)) * fall(14., 5., d);
 
-  // The dish the metal lies in: satin, in shade under its upper edge and lit at the lower one
-  float lip = exp(min(box.z, 0.) / 2.2) * uState.z;
-  vec3 dish = uBed * (.9 + .3 * smoothstep(-1., 1., p.y / uBox.y) - .1 * p.x / uBox.x);
-  dish *= 1. - .62 * exp(min(box.z, 0.) / 6.) * fall(.4, -.7, box.y);
-  dish += (uBed + .06) * .7 * lip * smoothstep(.3, 1., box.y);
-  dish *= 1. - .5 * exp(-max(d, 0.) / max(w * .3, 1.));
-  dish = guard(dish, text);
-  float under = uState.z * clamp(.5 - (box.z + .8) * uDensity, 0., 1.);
+    // The dish the metal lies in: satin, in shade under its upper edge and lit at the lower one
+    float lip = exp(min(box.z, 0.) / 2.2) * uState.z;
+    dish = uBed * (.9 + .3 * smoothstep(-1., 1., p.y / uBox.y) - .1 * p.x / uBox.x);
+    dish *= 1. - .62 * exp(min(box.z, 0.) / 6.) * fall(.4, -.7, box.y);
+    dish += (uBed + .06) * .7 * lip * smoothstep(.3, 1., box.y);
+    dish *= 1. - .5 * exp(-max(d, 0.) / max(w * .3, 1.));
+    dish = guard(dish, text);
+    under = uState.z * clamp(.5 - (box.z + .8) * uDensity, 0., 1.);
+  }
 
   vec3 metal = vec3(0.);
   if (cover > 0.) {
@@ -242,6 +256,11 @@ void main() {
   color = vec4(clamp(c, 0., a), a);
 }`
 
+/** Smallest side of a tile in px */
+const TILE = 28
+/** Past this distance from the metal nothing shows, in px */
+const REACH = 14
+
 /** One WebGL context for every instance on the page; each copies its part onto its own 2D canvas */
 class Painter {
   readonly cv = document.createElement('canvas')
@@ -249,6 +268,11 @@ class Painter {
   private at: Record<string, WebGLUniformLocation | null> | undefined
   private program: WebGLProgram | undefined
   private failed = false
+  private tiles: ArrayBuffer | undefined
+  private readonly most = new Float32Array(MOST)
+  /** The waves the texture holds, and since which change */
+  private sent: Waves | undefined
+  private turn = 0
   users = 0
 
   get lost() {
@@ -284,8 +308,69 @@ class Painter {
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE)
     for (const way of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, way, gl.LINEAR)
     gl.useProgram(id)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    for (const at of [0, 1]) {
+      gl.enableVertexAttribArray(at)
+      gl.vertexAttribDivisor(at, 1)
+    }
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0)
+    gl.vertexAttribIPointer(1, 4, gl.UNSIGNED_INT, 32, 16)
     this.program = id
     return at
+  }
+
+  /** Fills the buffer with the tiles that have something to show, each with the beads near it; returns how many */
+  private cut(s: Scene) {
+    const { box, beads, forms, count, neck, w, h } = s
+    const nx = count ? Math.ceil(w / TILE) : 1
+    const ny = count ? Math.ceil(h / TILE) : 1
+    if (!this.tiles || this.tiles.byteLength < nx * ny * 32) this.tiles = new ArrayBuffer(nx * ny * 32)
+    const places = new Float32Array(this.tiles)
+    const near = new Uint8Array(this.tiles)
+    const tw = w / nx
+    const th = h / ny
+    const half = Math.hypot(tw, th) / 2
+    const { most } = this
+    let n = 0
+    for (let y = 0; y < ny; y++) {
+      for (let x = 0; x < nx; x++) {
+        const cx = (x + 0.5) * tw - box.x
+        const cy = (y + 0.5) * th - box.y
+        // What each bead reaches at most in this tile, and the best of what they reach at least
+        let sure = -Infinity
+        let top = -Infinity
+        for (let i = 0; i < count; i++) {
+          const j = i * 4
+          const qx = cx - beads[j]!
+          const qy = cy - beads[j + 1]!
+          const stretch = beads[j + 3]!
+          const side = Math.sqrt(stretch)
+          const along = (qx * forms[j]! + qy * forms[j + 1]!) / stretch
+          const across = (qx * forms[j + 1]! - qy * forms[j]!) * side
+          const slip = half * Math.max(1 / stretch, side)
+          const mid = beads[j + 2]! - Math.sqrt(along * along + across * across)
+          most[i] = mid + slip
+          if (mid - slip > sure) sure = mid - slip
+          if (mid + slip > top) top = mid + slip
+        }
+        if (count && top + neck * Math.log(count) < -REACH && boxDistance(cx, cy, box.hw, box.hh, box.r) - half > 1) continue
+        places[n * 8] = x / nx
+        places[n * 8 + 1] = y / ny
+        places[n * 8 + 2] = 1 / nx
+        places[n * 8 + 3] = 1 / ny
+        const from = n++ * 32 + 16
+        near.fill(0, from, from + NEAR)
+        for (let k = 0; k < count && k < NEAR; k++) {
+          let best = 0
+          for (let i = 1; i < count; i++) if (most[i]! > most[best]!) best = i
+          // A bead this much further away than another adds nothing to see
+          if (most[best]! < sure - neck * 8) break
+          near[from + k] = best + 1
+          most[best] = -Infinity
+        }
+      }
+    }
+    return n
   }
 
   /** Draws a scene; false when WebGL2 is not there */
@@ -313,15 +398,21 @@ class Painter {
     gl.uniform1f(at.uTime!, s.time)
     gl.uniform1f(at.uInk!, s.ink)
     gl.uniform1f(at.uNeck!, s.neck)
-    gl.uniform1i(at.uCount!, s.count)
     if (s.count) {
       gl.uniform4fv(at.uBead!, s.beads, 0, s.count * 4)
       gl.uniform4fv(at.uForm!, s.forms, 0, s.count * 4)
     }
     gl.uniform4fv(at.uCalm!, s.calm)
     gl.uniform4f(at.uGrid!, waves.nx, waves.ny, waves.cell, 0)
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, waves.nx, waves.ny, gl.RG, gl.FLOAT, waves.slopes, 0)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    if (this.sent !== waves || this.turn !== waves.turn) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, waves.nx, waves.ny, gl.RG, gl.FLOAT, waves.slopes, 0)
+      this.sent = waves
+      this.turn = waves.turn
+    }
+    const tiles = this.cut(s)
+    gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(this.tiles!, 0, tiles * 32), gl.STREAM_DRAW)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, tiles)
     s.ctx.clearRect(0, 0, cw, ch)
     s.ctx.drawImage(this.cv, 0, this.cv.height - ch, cw, ch, 0, 0, cw, ch)
     return true
