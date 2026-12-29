@@ -164,6 +164,8 @@ export interface WorkArea {
   active: Ref<string | undefined>
   /** Whether the work area is unfolded */
   panelOpen: Ref<boolean>
+  /** Whether the work area is a drawer over the page now (narrow shells); set by the shell */
+  drawer: Ref<boolean>
   /** Brings an artifact's tab to the front, opening it (and the work area) if needed */
   open: (name: string, from?: string) => void
   /** Brings a tab to the front by id, artifact name or key */
@@ -314,6 +316,7 @@ export function useWorkArea(options: WorkAreaOptions = {}, defaultOpen = true): 
     tabs,
     active,
     panelOpen,
+    drawer: ref(false),
     open,
     show,
     openNew,

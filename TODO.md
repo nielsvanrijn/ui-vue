@@ -1,6 +1,6 @@
 # TODO: catalogue of the original
 
-Everything the original offers, checked against `ui/agentui/`. Item list from its public listing pages, cross-checked with its public repo and per-item docs (all five sections matched one to one). Item list snapshot of 2026-12-17; status updated 2026-12-17.
+Everything the original offers, checked against `ui/agentui/`. Item list from its public listing pages, cross-checked with its public repo and per-item docs (all five sections matched one to one). Item list snapshot of 2026-12-29; status updated 2026-12-29.
 
 **Done**: ✅ a folder `ui/agentui/<category>/<slug>/` with `meta.ts` and `demo.vue` · 🟡 partial · ⬜ not started · ❌ not planned (code may exist but is hidden; left out of the progress counts).
 
@@ -23,12 +23,12 @@ Remaining = not started (⬜). Progress = (done + partial) / (total − not plan
 
 | Section | Priority | Total | Done | Partial | Not planned | Remaining | Progress | Free | Pro |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Components | high | 194 | 191 | 0 | 3 | 0 | 100% | 51 | 143 |
-| Blocks | high | 17 | 17 | 0 | 0 | 0 | 100% | 2 | 15 |
-| Illustrations | medium | 31 | 31 | 0 | 0 | 0 | 100% | 18 | 13 |
+| Components | high | 207 | 204 | 0 | 3 | 0 | 100% | 51 | 156 |
+| Blocks | high | 22 | 22 | 0 | 0 | 0 | 100% | 2 | 20 |
+| Illustrations | medium | 32 | 32 | 0 | 0 | 0 | 100% | 18 | 14 |
 | Motion | medium | 11 | 11 | 0 | 0 | 0 | 100% | 4 | 7 |
-| Screens | low | 64 | 64 | 0 | 0 | 0 | 100% | 0 | 64 |
-| **All** | | **317** | **314** | **0** | **3** | **0** | **100%** | **75** | **242** |
+| Screens | low | 69 | 69 | 0 | 0 | 0 | 100% | 0 | 69 |
+| **All** | | **341** | **338** | **0** | **3** | **0** | **100%** | **75** | **266** |
 
 ## Components
 
@@ -36,6 +36,19 @@ Priority **high**. Nothing left to build.
 
 | Done | Priority | Name | Tier | Group | Difficulty | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| ✅ | high | Agent Group | pro | Agents | M: ours ~477 lines: pill unfolding into a lead with its subagents, logos fly to their rows | `agent-group` (ours: `agents/`) |
+| ✅ | high | Agent Health Card | pro | Agents | L: ours ~769 lines: uptime strips per agent, folds | `agent-health-card` (ours: `agents/`) |
+| ✅ | high | Agent Incident Card | pro | Agents | L: ours ~871 lines: error curve morphing from Ongoing to Resolved | `agent-incident-card` (ours: `agents/`) |
+| ✅ | high | Agent Task Log | pro | Agents | L: ours ~657 lines: board column with log lines, chat and New Task | `agent-task-log` (ours: `agents/`) |
+| ✅ | high | Handoff Request | pro | Agents | M: ours ~428 lines: waiting customer an agent hands to a person | `handoff-request` (ours: `agents/`) |
+| ✅ | high | Agent Observability Stack | pro | Agents | XL: ours ~1105 lines: swipeable card stack, seven chart types | `agent-observability-stack` (ours: `agents/`) |
+| ✅ | high | Agent Swimlane Card | pro | Agents | L: ours ~639 lines: folding card with live lanes and handoff lines | `agent-swimlane-card` (ours: `agents/`) |
+| ✅ | high | Agent Task Card | pro | Agents | XL: ours ~1152 lines: folding card with branching subtasks and retries | `agent-task-card` (ours: `agents/`) |
+| ✅ | high | Cache Flow | pro | Agents | L: ours ~835 lines: dotted flow of requests through a cache | `cache-flow` (ours: `agents/`) |
+| ✅ | high | Merge Queue | pro | Agents | M: ours ~537 lines: branch graph merging in turn | `merge-queue` (ours: `agents/`) |
+| ✅ | high | Model Cascade | pro | Agents | M: ours ~551 lines: items passing from small to large model to person | `model-cascade` (ours: `agents/`) |
+| ✅ | high | Multi-Agent Run | pro | Agents | L: ours ~685 lines: leads and subagents following the newest work | `multi-agent-run` (ours: `agents/`) |
+| ✅ | high | Tool Call Lens | pro | Agents | L: ours ~885 lines: latency scatter with a draggable time window | `tool-call-lens` (ours: `agents/`) |
 | ✅ | high | Agent Activity Log | pro | Agents | L: ours ~723 lines: diagram layout | `agent-activity-log` (ours: `agents/`) |
 | ✅ | high | Agent Board | pro | Agents | L: ours ~793 lines | `agent-board` (ours: `agents/`) |
 | ✅ | high | Agent Branches | pro | Agents | L: ours ~787 lines: diagram layout | `agent-branches` (ours: `agents/`) |
@@ -237,6 +250,11 @@ Priority **high**. Nothing left to build.
 
 | Done | Priority | Name | Tier | Group | Difficulty | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| ✅ | high | Agent Ops Sidebar | pro | Sidebars | L: ours ~673 lines: pinned agents with switches, 24-hour chart | `agent-ops-sidebar` (ours: `blocks/`) |
+| ✅ | high | Automation Sidebar | pro | Sidebars | M: ours ~552 lines: pinned workflows with run history | `automation-sidebar` (ours: `blocks/`) |
+| ✅ | high | Platform Sidebar | pro | Sidebars | M: ours ~564 lines: environments and GPU hours | `platform-sidebar` (ours: `blocks/`) |
+| ✅ | high | Research Sidebar | pro | Sidebars | M: ours ~547 lines: project tree, sources and model | `research-sidebar` (ours: `blocks/`) |
+| ✅ | high | Support Sidebar | pro | Sidebars | L: ours ~645 lines: views, channels, team and reply times | `support-sidebar` (ours: `blocks/`) |
 | ✅ | high | Agent Overview | pro | Agents | S: ours ~53 lines: composes six agent chart cards | `agent-overview` (ours: `blocks/`) |
 | ✅ | high | Live Session | pro | Agents | M: ours ~353 lines: conversation, plan and context linked by selection | `live-session` (ours: `blocks/`) |
 | ✅ | high | Mission Control | pro | Agents | XL: ours ~1183 lines: curve, fleet tree and inbox sharing one filter | `mission-control` (ours: `blocks/`) |
@@ -261,6 +279,7 @@ Priority **medium**. Nothing left to build.
 
 | Done | Priority | Name | Tier | Group | Difficulty | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| ✅ | medium | Screen Reveal | pro | Product scenes | M: ours ~448 lines: app screens revealed under a moving camera | `screen-reveal` (ours: `illustrations/`) |
 | ✅ | medium | Agent Team | free | Card illustrations | M: ours ~392 lines: typed prompt branching into agent cards | `agent-team` (ours: `illustrations/`) |
 | ✅ | medium | Cover Flow | free | Card illustrations | L: ours ~681 lines: 3D carousel with spring, drag and flick | `cover-flow` (ours: `illustrations/`) |
 | ✅ | medium | Empty Calendar | free | Card illustrations | S: ours ~154 lines: card stack fanning on hover | `empty-calendar` (ours: `illustrations/`) |
@@ -317,6 +336,11 @@ Priority **low**. Nothing left to build.
 
 | Done | Priority | Name | Tier | Group | Difficulty | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| ✅ | low | App Shell Floating | pro | App screens | S: ours ~18 lines: layout of `app-shell` | `app-shell-floating` (ours: `screens/`) |
+| ✅ | low | App Shell Island | pro | App screens | S: ours ~18 lines: layout of `app-shell` | `app-shell-island` (ours: `screens/`) |
+| ✅ | low | Agent / Coordination | pro | App screens | XL: ours ~1160 lines: task board per agent with drag and dependencies | `agent-coordination` (ours: `screens/`) |
+| ✅ | low | Pull Requests / List | pro | App screens | L: ours ~691 lines: list with a stacked-branch graph | `pull-requests` (ours: `screens/`) |
+| ✅ | low | Agent / Decisions | pro | App screens | XL: ours ~1587 lines: queue of approvals: mail, code, design, contract, budget | `decisions` (ours: `screens/`) |
 | ✅ | low | App Shell Inset | pro | App screens | XL: ours ~6300 lines: collapsible sidebar with chat menus, pin and drag, apps rail, resizable work area with editable document, sheet and folder, 34 props; base of every screen | `app-shell` (ours: `screens/`) |
 | ✅ | low | Accounts / Database | pro | App screens | L: ours ~634 lines: airy table with Filter Menu | `accounts-database` (ours: `screens/`) |
 | ✅ | low | Agent / Activity | pro | App screens | L: ours ~676 lines: day-grouped step log with undo | `agent-activity` (ours: `screens/`) |

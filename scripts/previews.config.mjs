@@ -41,6 +41,8 @@ export const items = {
   // The shells are about their sidebar
   'agentui/app-shell': frame(0, 0, 900),
   'agentui/app-shell-flat': frame(0, 0, 900),
+  'agentui/app-shell-floating': frame(0, 0, 900),
+  'agentui/app-shell-island': frame(0, 0, 900),
   'agentui/assistant-home': frame(500, 190, 712),
   'agentui/assistant-overview': frame(456, 150, 800),
   'agentui/brand-regions': frame(272, 0, 1000),
@@ -54,6 +56,9 @@ export const items = {
   'agentui/settings-members': frame(400, 0, 800),
   'agentui/settings-subscription': frame(400, 0, 800),
   'agentui/workflow-builder': frame(560, 40, 700),
+
+  // The camera has settled and the list has come in
+  'agentui/screen-reveal': { until: `!!document.querySelector('.ui-srv[data-state="done"]')`, settle: 1200 },
 
   // The picture is complete after about six seconds
   'librariesdev/image-generation': { settle: 7000 },

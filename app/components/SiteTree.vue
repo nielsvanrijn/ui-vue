@@ -13,7 +13,7 @@ const route = useRoute()
 
 const itemKey = (collection: string, slug: string) => `i:${collection}/${slug}`
 
-const items = computed<NavNode[]>(() =>
+const tree = computed<NavNode[]>(() =>
   collections.map((c) => {
     const leaf = (e: CatalogEntry): NavNode => ({ key: itemKey(c.id, e.slug), label: e.name, to: `/${c.id}/${e.slug}` })
     return {
@@ -37,6 +37,27 @@ const items = computed<NavNode[]>(() =>
   }),
 )
 
+const query = ref('')
+const words = computed(() => queryWords(query.value))
+
+/** Items need one word in their own name, the rest may be in the branches above; a branch found by name alone stays whole */
+function narrow(list: NavNode[], above: string): NavNode[] {
+  return list.flatMap((n) => {
+    const own = normalize(n.label ?? '')
+    const all = `${above} ${own}`
+    const found = words.value.every(w => all.includes(w)) && words.value.some(w => own.includes(w))
+    if (!n.children) return found && n.key.startsWith('i:') ? [n] : []
+    const children = narrow(n.children, all)
+    if (children.length) return [{ ...n, meta: n.meta && String(leavesOf(children).length), children }]
+    return found ? [n] : []
+  })
+}
+const leavesOf = (list: NavNode[]): NavNode[] => list.flatMap(n => (n.children ? leavesOf(n.children) : n.key.startsWith('i:') ? [n] : []))
+const branchesOf = (list: NavNode[]): string[] => list.flatMap(n => (n.children ? [n.key, ...branchesOf(n.children)] : []))
+
+const items = computed(() => (words.value.length ? narrow(tree.value, '') : tree.value))
+const results = computed(() => leavesOf(items.value))
+
 // Keys of every node by route, with the keys of its ancestors
 const index = computed(() => {
   const map = new Map<string, { node: NavNode, ancestors: string[] }>()
@@ -46,7 +67,7 @@ const index = computed(() => {
       if (n.children) walk(n.children, [...trail, n.key])
     }
   }
-  walk(items.value, [])
+  walk(tree.value, [])
   return map
 })
 
@@ -59,6 +80,14 @@ watch(() => current.value?.ancestors, (keys) => {
   if (add.length) expanded.value = [...expanded.value, ...add]
 })
 
+// A filtered tree opens in full; its own folding is dropped with the filter
+const unfolded = ref<string[]>([])
+watch(words, () => (unfolded.value = words.value.length ? branchesOf(items.value) : []), { flush: 'sync' })
+const shown = computed({
+  get: () => (words.value.length ? unfolded.value : expanded.value),
+  set: keys => words.value.length ? (unfolded.value = keys) : (expanded.value = keys),
+})
+
 // Bring the current page's row into view inside the scrolling aside, without moving the page
 const root = useTemplateRef<{ $el: HTMLElement }>('root')
 function reveal() {
@@ -68,10 +97,29 @@ function reveal() {
   if (!row || !box) return
   const r = row.getBoundingClientRect()
   const b = box.getBoundingClientRect()
-  if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 3
+  // The filter covers the top of the box
+  if (r.top < b.top + 64 || r.bottom > b.bottom) box.scrollTop += r.top - b.top - b.height / 3
 }
 onMounted(() => nextTick(reveal))
 watch(() => route.path, () => nextTick(reveal))
+
+function clear() {
+  query.value = ''
+  nextTick(reveal)
+}
+function onFilterKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && query.value) {
+    // Only clears; the menu drawer around it stays open
+    e.preventDefault()
+    e.stopPropagation()
+    clear()
+  }
+  else if (e.key === 'Enter' && !e.isComposing && words.value.length && results.value[0]?.to) navigateTo(results.value[0].to)
+  else if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    root.value?.$el.querySelector<HTMLElement>('[role="treeitem"]')?.focus()
+  }
+}
 
 // Selection follows the route: links navigate, branches only open and close
 function onSelect(e: { preventDefault: () => void, detail: { originalEvent: Event } }, item: NavNode) {
@@ -81,37 +129,64 @@ function onSelect(e: { preventDefault: () => void, detail: { originalEvent: Even
     if (keyboard) navigateTo(item.to)
   }
   else if (keyboard) {
-    expanded.value = expanded.value.includes(item.key) ? expanded.value.filter(k => k !== item.key) : [...expanded.value, item.key]
+    shown.value = shown.value.includes(item.key) ? shown.value.filter(k => k !== item.key) : [...shown.value, item.key]
   }
 }
 </script>
 
 <template>
-  <UTree
-    ref="root"
-    v-model:expanded="expanded"
-    :items="items"
-    :model-value="current?.node"
-    :get-key="(i: NavNode) => i.key"
-    color="neutral"
-    size="sm"
-    :on-select="onSelect"
-    :ui="{ listWithChildren: 'ms-3.5' }"
-    aria-label="Components"
-  >
-    <template #item-wrapper="{ item, selected }">
-      <component
-        :is="item.to ? NuxtLink : 'div'"
-        :to="item.to"
-        :aria-current="selected && item.to ? 'page' : undefined"
-        :class="item.children ? 'stn stn-branch' : 'stn'"
+  <div>
+    <div class="sticky top-0 z-10 bg-(--stn-bg,var(--aui-page)) px-2.5 pt-4 pb-3">
+      <UInput
+        v-model="query"
+        icon="i-lucide-search"
+        placeholder="Filter components"
+        aria-label="Filter components"
+        size="sm"
+        class="w-full"
+        :ui="{ base: 'text-base min-[861px]:text-xs', trailing: 'pe-0.5' }"
+        autocomplete="off"
+        spellcheck="false"
+        @keydown="onFilterKey"
       >
-        <UIcon v-if="item.icon" :name="item.icon" class="stn-icon" />
-        <span class="truncate">{{ item.label }}</span>
-        <span v-if="item.meta" class="stn-meta">{{ item.meta }}</span>
-      </component>
-    </template>
-  </UTree>
+        <template v-if="query" #trailing>
+          <UButton icon="i-lucide-x" color="neutral" variant="link" size="xs" aria-label="Clear the filter" @click="clear" />
+        </template>
+      </UInput>
+      <p class="sr-only" role="status">
+        <template v-if="words.length">{{ results.length }} {{ results.length === 1 ? 'item' : 'items' }}</template>
+      </p>
+    </div>
+    <UTree
+      v-if="items.length"
+      ref="root"
+      v-model:expanded="shown"
+      :items="items"
+      :model-value="current?.node"
+      :get-key="(i: NavNode) => i.key"
+      color="neutral"
+      size="sm"
+      :on-select="onSelect"
+      :ui="{ listWithChildren: 'ms-3.5' }"
+      aria-label="Components"
+    >
+      <template #item-wrapper="{ item, selected }">
+        <component
+          :is="item.to ? NuxtLink : 'div'"
+          :to="item.to"
+          :aria-current="selected && item.to ? 'page' : undefined"
+          :class="item.children ? 'stn stn-branch' : 'stn'"
+        >
+          <UIcon v-if="item.icon" :name="item.icon" class="stn-icon" />
+          <span class="truncate">{{ item.label }}</span>
+          <span v-if="item.meta" class="stn-meta">{{ item.meta }}</span>
+        </component>
+      </template>
+    </UTree>
+    <p v-else class="px-2.5 py-2 text-xs break-words text-muted">
+      Nothing matches “{{ query.trim() }}”.
+    </p>
+  </div>
 </template>
 
 <style>

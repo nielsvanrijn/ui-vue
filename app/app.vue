@@ -17,7 +17,7 @@ const credited = collections.filter(c => c.notice)
         content: 'min-[861px]:hidden',
         overlay: 'min-[861px]:hidden',
         header: 'px-4 sm:px-4 min-[641px]:px-7',
-        body: 'p-4 sm:p-4 min-[641px]:px-7',
+        body: 'p-4 pt-0 sm:p-4 sm:pt-0 min-[641px]:px-7 scroll-pt-16',
       }"
     >
       <template #right>
@@ -34,14 +34,14 @@ const credited = collections.filter(c => c.notice)
       </template>
 
       <template #body>
-        <SiteTree class="-mx-2.5" />
+        <SiteTree class="-mx-2.5 [--stn-bg:var(--ui-bg)]" />
       </template>
     </UHeader>
 
     <UMain>
       <!-- Sidebar 256px plus a 1px rule; the content column keeps 28px left and 37px right like the original -->
       <div class="mx-auto max-w-[1736px] min-[861px]:grid min-[861px]:grid-cols-[257px_minmax(0,1fr)]">
-        <aside class="sticky top-(--ui-header-height) hidden self-start h-[calc(100vh-var(--ui-header-height))] overflow-y-auto border-e border-default px-4 py-8 min-[861px]:block">
+        <aside class="sticky top-(--ui-header-height) hidden self-start h-[calc(100vh-var(--ui-header-height))] overflow-y-auto border-e border-default px-4 pb-8 scroll-pt-16 min-[861px]:block">
           <SiteTree class="-mx-2.5" />
         </aside>
         <div class="min-w-0 px-4 min-[641px]:px-7 min-[861px]:pe-[37px]">
@@ -51,14 +51,14 @@ const credited = collections.filter(c => c.notice)
     </UMain>
 
     <USeparator />
-    <UFooter :ui="{ root: 'py-6 lg:py-8', container: 'lg:items-start', left: 'lg:max-w-3xl' }">
+    <UFooter :ui="{ root: 'py-5', container: 'block max-w-[1736px] px-4 py-0 sm:px-4 min-[641px]:px-7 lg:block lg:px-7 lg:py-0', left: 'mt-0 block' }">
       <template #left>
-        <div class="space-y-3 text-start">
+        <div class="grid gap-x-8 gap-y-4 text-start md:grid-cols-3">
           <CollectionNotice v-for="c in credited" :key="c.id" :collection="c" compact />
-          <p class="text-xs text-dimmed">
-            Site and own code © 2026 Niels, MIT.
-          </p>
         </div>
+        <p class="mt-4 text-[11px]/4 text-dimmed">
+          Site and own code © 2026 Niels, MIT.
+        </p>
       </template>
     </UFooter>
   </UApp>

@@ -4,7 +4,7 @@ The frame every screen sits in: a collapsible, resizable sidebar (workspace menu
 
 ## Files
 
-- `AppShell.vue`: the shell. `layout="flat"` gives App Shell Flat (see `../app-shell-flat`).
+- `AppShell.vue`: the shell. `layout="flat"` gives App Shell Flat (see `../app-shell-flat`), `"floating"` and `"island"` give App Shell Floating and Island (`../app-shell-floating`, `../app-shell-island`).
 - `shell.ts`: types, `useWorkArea()`, `useShellWorkArea()`, `useShell()`, defaults, `fileKind()` / `FILE_ICON`.
 - `WorkspacePanel.vue`: a New tab's content (address, Tools, Suggested). Usable on its own.
 - `ArtifactView.vue`: what an artifact tab shows: read-only by default; with `editable` a file header (glyph tile, name, from · updated · item count) over the editable viewers below.
@@ -61,7 +61,7 @@ The shell fills its parent (`h-full w-full`). On the docs site a screen's demo g
 | `defaultCollapsed` / `v-model:collapsed` | `boolean` | `false` | Sidebar folded to a 48px icon rail with tooltips |
 | `rail` | `'default' \| 'apps'` | `'default'` | `apps`: the folded sidebar is a 52px column of app icons (34px, 18px glyphs) under a 30px workspace logo that opens the workspace menu, without search; `nav` items on top (`dot` adds an unread dot), `railFoot` at the bottom above the account. The `sidebar` slot still fills the expanded / drawer sidebar |
 | `railFoot` / `railActive` | `ShellNavItem[]` / `string` | | Bottom items of the apps rail; the rail item marked current (default `active`) |
-| `layout` | `'inset' \| 'flat'` | inset, or flat under `[data-shell="flat"]` | |
+| `layout` | `'inset' \| 'flat' \| 'floating' \| 'island'` | inset, or flat under `[data-shell="flat"]` | |
 | `userMenu` / `workspaceMenu` | `DropdownMenuItem[][]` | built-in menus | Replace the account / workspace menus |
 | `back` | `string` | | A "‹ label" back button (e.g. `"Settings"`) in place of the workspace menu; emits `back`. The rail shows the chevron instead of the logo |
 
@@ -85,13 +85,13 @@ The shell fills its parent (`h-full w-full`). On the docs site a screen's demo g
 
 ### Shell API
 
-`useShell()` inside the page (or any slot) returns `{ openSearch() }`; the same `openSearch` is exposed on the component ref (also on App Shell Flat). Use it instead of dispatching a fake ⌘K.
+`useShell()` inside the page (or any slot) returns `{ openSearch() }`; the same `openSearch` is exposed on the component ref (also on App Shell Flat, Floating and Island). Use it instead of dispatching a fake ⌘K.
 
 ### Work area
 
 `WorkAreaOptions`: `tabs` (your own `{ id, title, icon?, iconClass?, count?, content? }` – `icon` is an Iconify name or a component drawn in its place, e.g. an app's 16px logo tile – and artifacts `{ artifact, from? }`; `iconClass` styles the icon, e.g. `text-(--as-file-doc)`), `defaultTabs` (ids open at the start and after the last tab was closed; `"new"` adds a New tab; default: every tab, or one New tab), `initialTabs`, `artifacts` (by file name), `newTab` (`{ tools?, sources?, onOpen? }`, or `false` for no + and no New tabs; may be a ref or getter, so it can change), `editable` (artifacts open in the editable viewers; off by default), `onOpenArtifact`, `onArtifactChange`.
 
-`useWorkArea(options, defaultOpen?)` returns the state (`tabs`, `active`, `panelOpen` refs) and `open(name, from?)`, `show(id)`, `openNew()`, `close(key)`, `closeOthers`, `closeRight`, `closeAll`, `artifact(name)`, `setArtifact(name, value)`, `replace(key, name, from?)`. Pass it as `work-area` when the page opens artifacts itself; inside the page `useShellWorkArea()` returns the same object.
+`useWorkArea(options, defaultOpen?)` returns the state (`tabs`, `active`, `panelOpen` refs, and `drawer`: whether it is a drawer now) and `open(name, from?)`, `show(id)`, `openNew()`, `close(key)`, `closeOthers`, `closeRight`, `closeAll`, `artifact(name)`, `setArtifact(name, value)`, `replace(key, name, from?)`. Pass it as `work-area` when the page opens artifacts itself; inside the page `useShellWorkArea()` returns the same object.
 
 `ShellArtifact`: `{ updated?, doc?: { title, paragraphs?, bullets?, html? }, table?: string[][], sheet?: { widths?, styles? }, code?, image?: { x, y, w, h, tone? }[] (120 × 80 grid), files?: (string | ShellFile)[], preview?: Component }`. Bullets starting with `[ ] ` / `[x] ` render as a checklist. `sheet.styles` are by `"row:col"` (0-based): `{ bold?, format?: 'general' | 'number' | 'percent' | 'currency' }`.
 
@@ -116,7 +116,7 @@ Read-only (default): `=SUM/AVERAGE/MIN/MAX/COUNT(A1:B2)` cells are worked out. E
 - ⌘K / Ctrl+K opens the search palette (menu, projects or groups, chats), unless an editor (a contenteditable or a handler that prevented it) uses the key.
 - Chat rows: ⋯ (labelled "Options for …") and pin ("Pin …" / "Unpin …", `aria-pressed`) per row; rename in place (Enter keeps, Esc drops).
 - The work area is a labelled `aside`, `inert` while folded. Sidebar items are buttons with `aria-current="page"`; in the rail every icon has a label and a tooltip.
-- At 900px of shell width and below, the sidebar (264px) and the work area (360px, up to the width minus 56px; flat 30px) become drawers that slide in over a scrim; the sidebar drawer leaves out the what's new stack and closes on Escape. At 600px and below the inset page sits 6px from the edges, and the root carries `data-tight` (as it carries `data-narrow` at 900px and below) for screens that change layout there. A page that draws its own header adds `var(--as-lead, 0px)` to its left padding and `var(--as-trail, 0px)` to its right padding: 32px and 30px (only with a work area) while narrow, so the open buttons don't cover it.
+- At 900px of shell width and below, the sidebar (264px) and the work area (360px, up to the width minus 56px; flat 30px) become drawers that slide in over a scrim; the work area's drawer starts closed, opens with `show()`, `open()` or `panelOpen`, and an unfolded work area comes back when the shell widens; the sidebar drawer leaves out the what's new stack and closes on Escape. At 600px and below the inset page sits 6px from the edges, and the root carries `data-tight` (as it carries `data-narrow` at 900px and below) for screens that change layout there. A page that draws its own header adds `var(--as-lead, 0px)` to its left padding and `var(--as-trail, 0px)` to its right padding: 32px and 30px (only with a work area) while narrow, so the open buttons don't cover it.
 
 ## Comparison with the original
 

@@ -252,7 +252,10 @@ const loaderLabel = computed(() => {
 watch(() => waitingStep.value, (s) => {
   const tab = wa.tabs.value.find(t => t.id === 'input')
   if (tab) tab.count = s ? 1 : undefined
-  if (s) wa.show('input')
+  if (!s) return
+  // As a drawer it would cover the page unasked, so it only brings the tab forward
+  if (wa.drawer.value) wa.active.value = tab?.key ?? wa.active.value
+  else wa.show('input')
 })
 
 const runMenu = computed(() => [[

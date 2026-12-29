@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 
-export type ShellLayout = 'inset' | 'flat'
+export type ShellLayout = 'inset' | 'flat' | 'floating' | 'island'
 
 export interface ShellHeader {
   /** The page's title; the open page's name by default */
@@ -100,7 +100,7 @@ const props = withDefaults(defineProps<{
   /** Start folded to an icon rail */
   defaultCollapsed?: boolean
   collapsed?: boolean
-  /** Inset: the page as a rounded panel on the grey page. Flat: edge to edge, split by hairlines. Default: flat under an ancestor with data-shell="flat", otherwise inset */
+  /** Inset: the page as a rounded panel on the grey page. Flat: edge to edge, split by hairlines. Floating and island: the sidebar and the work area as cards beside a page without a frame. Default: flat under an ancestor with data-shell="flat", otherwise inset */
   layout?: ShellLayout
   /** Replace the account menu */
   userMenu?: DropdownMenuItem[][]
@@ -217,6 +217,8 @@ function setCollapsed(v: boolean) {
 const flatAncestor = ref(false)
 const layout = computed<ShellLayout>(() => props.layout ?? (flatAncestor.value ? 'flat' : 'inset'))
 const flat = computed(() => layout.value === 'flat')
+// Floating and island: the sidebar and the work area are layers of their own, 8px from the edges
+const layered = computed(() => layout.value === 'floating' || layout.value === 'island')
 
 // Container width drives the drawers and the work area's growth past 1440px
 const width = ref(1440)
@@ -224,7 +226,19 @@ const narrow = computed(() => width.value <= NARROW)
 // Phone widths: the inset page sits 6px from the edges instead of 8px
 const tight = computed(() => width.value <= 600)
 const sideDrawer = ref(false)
-const panelDrawer = ref(false)
+// While narrow the work area is a drawer, open when `panelOpen` is; it starts closed and unfolds again when the shell widens
+const panelDrawer = computed(() => narrow.value && panelOpen.value)
+let unfoldWide = false
+watch(narrow, (now) => {
+  if (!wa) return
+  wa.drawer.value = now
+  const open = wa.panelOpen.value
+  wa.panelOpen.value = now ? false : open || unfoldWide
+  unfoldWide = now && open
+  // A resize doesn't slide the columns
+  clearTimeout(animTimer)
+  animating.value = false
+}, { flush: 'sync' })
 // The docs site hides its Full screen exit button while a drawer is open
 const screen = inject<{ drawerOpen: Ref<boolean> } | undefined>('ui-vue:screen-full', undefined)
 watch(() => narrow.value && (sideDrawer.value || panelDrawer.value), (open) => {
@@ -259,7 +273,7 @@ watch([collapsed, panelOpen], () => {
 }, { flush: 'sync' })
 
 const railW = computed(() => RAIL[props.rail])
-const sideCol = computed(() => (narrow.value ? 0 : collapsed.value ? railW.value : sideWidth.value))
+const sideCol = computed(() => (narrow.value ? 0 : collapsed.value ? railW.value + (layered.value ? 8 : 0) : sideWidth.value))
 const panelCol = computed(() => (narrow.value || !wa || !panelOpen.value ? 0 : panelWidth.value))
 const rootStyle = computed(() => ({
   '--as-side-w': `${sideWidth.value}px`,
@@ -667,20 +681,15 @@ function onPick(tab: OpenTab, id: string, source?: WorkspaceSource) {
 }
 function togglePanel(open: boolean) {
   if (!wa) return
-  if (narrow.value) {
-    panelDrawer.value = open
-    if (open) wa.panelOpen.value = true
-    return
-  }
   wa.panelOpen.value = open
-  focusTab(open ? wa.active.value : undefined)
+  if (!narrow.value) focusTab(open ? wa.active.value : undefined)
 }
 function ownContent(id: string) {
   const tab = wa?.options.tabs?.find(t => !('artifact' in t) && t.id === id)
   return tab && !('artifact' in tab) ? (tab.content as Component | undefined) : undefined
 }
 const headerTitle = computed(() => (typeof props.header === 'object' && props.header.title) || props.active)
-const headerBorder = computed(() => !flat.value && !(typeof props.header === 'object' && props.header.border === false))
+const headerBorder = computed(() => layout.value === 'inset' && !(typeof props.header === 'object' && props.header.border === false))
 const headerOpts = computed<ShellHeader>(() => (typeof props.header === 'object' ? props.header : {}))
 
 let observer: ResizeObserver | undefined
@@ -692,13 +701,17 @@ function onKey(e: KeyboardEvent) {
     searchOpen.value = true
   }
 }
+function closeDrawers() {
+  sideDrawer.value = false
+  if (wa) wa.panelOpen.value = false
+}
 // Capture phase: the drawer takes Escape before a full-screen preview or the page does
 function onEscape(e: KeyboardEvent) {
   if (e.key !== 'Escape' || !narrow.value || !(sideDrawer.value || panelDrawer.value)) return
   // An open menu, popover or dialog closes first
   if (document.querySelector('[data-reka-popper-content-wrapper], [role="dialog"]')) return
   e.preventDefault()
-  sideDrawer.value = panelDrawer.value = false
+  closeDrawers()
 }
 // Focus moves into an opened drawer and back to its open button when it closes
 const openSideButton = useTemplateRef<HTMLButtonElement>('openSide')
@@ -733,8 +746,9 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="as-root relative grid h-full min-h-0 w-full overflow-hidden bg-(--as-page) text-[13px]/[18.571px] text-(--as-text) antialiased"
+    class="as-root relative grid h-full min-h-0 w-full overflow-clip bg-(--as-page) text-[13px]/[18.571px] text-(--as-text) antialiased"
     :data-layout="layout"
+    :data-layered="layered || undefined"
     :data-collapsed="collapsed || undefined"
     :data-narrow="narrow || undefined"
     :data-tight="tight || undefined"
@@ -743,13 +757,13 @@ onBeforeUnmount(() => {
     :style="rootStyle"
   >
     <!-- Sidebar -->
-    <div v-if="narrow" class="as-scrim absolute inset-0 z-30" :data-open="sideDrawer || panelDrawer || undefined" aria-hidden="true" @click="sideDrawer = panelDrawer = false" />
+    <div v-if="narrow" class="as-scrim absolute inset-0 z-30" :data-open="sideDrawer || panelDrawer || undefined" aria-hidden="true" @click="closeDrawers" />
     <aside
       ref="sideEl"
       class="as-side flex min-h-0 min-w-0 flex-col"
       :class="[
-        narrow ? 'as-drawer absolute inset-y-0 left-0 z-40 w-[264px] max-w-[calc(100%-40px)] bg-(--as-page)' : ['relative', collapsed ? (rail === 'apps' ? 'w-[52px]' : 'w-12') : 'w-(--as-side-w)'],
-        collapsed && !narrow ? (rail === 'apps' ? 'items-center gap-0.5 px-0 pt-3 pb-2.5' : 'items-center px-0 pt-2.5 pb-2') : narrow ? (flat ? 'px-2.5 pt-0.5 pb-2.5' : 'pt-2.5 pr-2.5 pb-2.5 pl-3') : flat ? 'p-2.5' : 'pt-2.5 pr-2 pb-2 pl-2.5',
+        narrow ? 'as-drawer absolute inset-y-0 left-0 z-40 w-[264px] max-w-[calc(100%-40px)] bg-(--as-page)' : layered ? ['relative my-2 ml-2 w-auto', collapsed && 'overflow-hidden'] : ['relative', collapsed ? (rail === 'apps' ? 'w-[52px]' : 'w-12') : 'w-(--as-side-w)'],
+        collapsed && !narrow ? (rail === 'apps' ? ['items-center gap-0.5 px-0 pt-3 pb-2.5', layered && 'as-rail as-rail-apps'] : layered ? 'as-rail items-center py-2.5 pl-0' : 'items-center px-0 pt-2.5 pb-2') : layered ? 'p-2.5' : narrow ? (flat ? 'px-2.5 pt-0.5 pb-2.5' : 'pt-2.5 pr-2.5 pb-2.5 pl-3') : flat ? 'p-2.5' : 'pt-2.5 pr-2 pb-2 pl-2.5',
       ]"
       :data-open="narrow && sideDrawer || undefined"
       :inert="narrow && !sideDrawer ? true : undefined"
@@ -827,7 +841,7 @@ onBeforeUnmount(() => {
           </slot>
         </nav>
         <UDropdownMenu :items="userItems" :content="{ side: 'right', align: 'end' }" :ui="{ content: 'as-vars as-menu w-[320px]' }">
-          <button type="button" class="mt-auto grid size-[30px] place-items-center rounded-lg hover:bg-(--as-chip)" :aria-label="`Account: ${user.name}`">
+          <button type="button" class="mt-auto grid size-[30px] place-items-center rounded-lg hover:bg-(--as-chip)" :class="layered && 'h-[34px]!'" :aria-label="`Account: ${user.name}`">
             <img v-if="user.avatar" :src="user.avatar" alt="" class="size-[21px] rounded-full object-cover">
             <span v-else class="as-initials">{{ initials(user.name) }}</span>
           </button>
@@ -972,9 +986,9 @@ onBeforeUnmount(() => {
     <main
       class="as-main relative isolate col-start-2 flex min-h-0 min-w-0 flex-col overflow-hidden bg-(--as-main)"
       :data-edge="flat && wa && !narrow && !panelOpen || undefined"
-      :class="flat ? 'border-x border-(--as-line)' : narrow ? (tight ? 'm-1.5 rounded-xl border border-(--as-line)' : 'm-2 rounded-xl border border-(--as-line)') : ['my-2 rounded-xl border border-(--as-line)', !panelCol && 'mr-2']"
+      :class="layered ? '' : flat ? 'border-x border-(--as-line)' : narrow ? (tight ? 'm-1.5 rounded-xl border border-(--as-line)' : 'm-2 rounded-xl border border-(--as-line)') : ['my-2 rounded-xl border border-(--as-line)', !panelCol && 'mr-2']"
     >
-      <div v-if="header" class="as-head flex h-12 shrink-0 items-center gap-3" :class="[headerBorder && 'border-b border-(--as-line)', wa && (narrow || !panelOpen) ? (flat ? 'pr-[50px]' : narrow ? 'pr-[52px]' : 'pr-12') : 'pr-3', narrow ? (flat ? 'pl-[49px]' : 'pl-[46px]') : headerOpts.breadcrumb ? 'pl-5' : 'pl-[18px]']">
+      <div v-if="header" class="as-head flex shrink-0 items-center gap-3" :class="[layered ? (tight ? 'h-[54px] pt-1.5' : 'h-14 pt-2') : 'h-12', headerBorder && 'border-b border-(--as-line)', wa && (narrow || !panelOpen) ? (layered ? 'pr-[54px]' : flat ? 'pr-[50px]' : narrow ? 'pr-[52px]' : 'pr-12') : 'pr-3', narrow ? (layered ? 'pl-[54px]' : flat ? 'pl-[49px]' : 'pl-[46px]') : headerOpts.breadcrumb ? 'pl-5' : 'pl-[18px]']">
         <div class="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-(--as-ink)">
           <slot name="header-title">
             <nav v-if="headerOpts.breadcrumb" aria-label="Breadcrumb" class="flex min-w-0 items-center gap-2 font-normal text-(--as-muted)">
@@ -1020,7 +1034,8 @@ onBeforeUnmount(() => {
     <template v-if="wa">
       <div
         v-if="!narrow && panelOpen"
-        class="as-resizer right-[calc(var(--as-panel-w)-6px)]"
+        class="as-resizer"
+        :class="layered ? 'right-[calc(var(--as-panel-w)-10px)]' : 'right-[calc(var(--as-panel-w)-6px)]'"
         role="separator"
         tabindex="0"
         aria-orientation="vertical"
@@ -1040,7 +1055,7 @@ onBeforeUnmount(() => {
         :data-open="narrow && panelDrawer || undefined"
         :class="[
           narrow ? ['as-drawer absolute inset-y-0 right-0 w-(--as-panel-w)', flat ? 'max-w-[calc(100%-30px)]' : 'max-w-[calc(100%-56px)]'] : ['col-start-3 row-start-1', flat ? 'w-(--as-panel-w)' : 'w-[calc(var(--as-panel-w)-12px)]'],
-          !flat && !narrow && 'mt-2 mr-2 mb-2 ml-1 rounded-xl border border-(--as-line)',
+          !flat && !narrow && ['mt-2 mr-2 mb-2 ml-1', !layered && 'rounded-xl border border-(--as-line)'],
         ]"
         :aria-label="panelTitle"
         :inert="(narrow ? !panelDrawer : !panelOpen) ? true : undefined"
@@ -1340,6 +1355,77 @@ onBeforeUnmount(() => {
 }
 .as-side.as-drawer .as-news {
   display: none;
+}
+
+/* Floating and island: the sidebar and the work area as cards, the page without a frame between them */
+.as-root[data-layout="floating"] {
+  --as-layer: var(--as-card);
+  --as-layer-shadow: var(--as-shadow-card);
+  --as-ground: var(--as-page);
+}
+.as-root[data-layout="island"] {
+  --as-layer: var(--as-page);
+  --as-layer-shadow: inset 0 0 0 0.5px var(--as-line);
+  --as-ground: var(--as-main);
+}
+:where(.dark, [data-theme="dark"]) .as-root[data-layout="island"] {
+  --as-layer: var(--as-card);
+}
+.as-root[data-layered] {
+  background: var(--as-ground);
+}
+.as-root[data-layered] > .as-main {
+  --as-main: var(--as-ground);
+}
+.as-root[data-layered] > :is(.as-side, .as-panel) {
+  --as-page: var(--as-layer);
+  --as-main: var(--as-layer);
+  border-radius: 12px;
+  background: var(--as-layer);
+  box-shadow: var(--as-layer-shadow);
+}
+.as-root[data-layered] > .as-drawer {
+  --as-gap: 8px;
+  inset-block: var(--as-gap);
+  box-shadow: var(--as-layer-shadow), 0 24px 48px -12px rgba(0, 0, 0, 0.28);
+}
+.as-root[data-layered][data-tight] > .as-drawer {
+  --as-gap: 6px;
+}
+.as-root[data-layered] > .as-side.as-drawer {
+  left: var(--as-gap);
+}
+.as-root[data-layered] > .as-panel.as-drawer {
+  right: var(--as-gap);
+}
+.as-root[data-layered] :is(.as-panel-head, .as-panel-body) {
+  background: none;
+}
+.as-root[data-layered][data-collapsed]:not([data-narrow]) > .as-side .as-item {
+  width: 28px;
+}
+/* The card narrows around its icons: they keep the rail's width from the first frame */
+.as-root[data-layered] > .as-rail {
+  padding-right: calc(100% - 56px);
+}
+.as-root[data-layered] > .as-rail-apps {
+  padding-right: calc(100% - 60px);
+}
+/* The page scrolls under the open buttons here, so they carry its colour */
+.as-root[data-layered][data-narrow] {
+  --as-lead: 37px;
+}
+.as-root[data-layered][data-narrow][data-work-area] {
+  --as-trail: 35px;
+}
+.as-root[data-layered][data-narrow] > .as-icon-btn {
+  background: var(--as-ground);
+}
+.as-root[data-layered][data-narrow] > .as-icon-btn:hover {
+  background: linear-gradient(var(--as-hover), var(--as-hover)), var(--as-ground);
+}
+.as-root[data-layered] > .as-resizer::after {
+  inset: 0 5px 0 6px;
 }
 
 /* Folding: the columns slide while the work area fades and drifts out */
