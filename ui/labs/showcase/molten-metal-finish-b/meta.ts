@@ -1,0 +1,9 @@
+import type { ComponentMeta } from '../../../types'
+
+export default {
+  name: 'Finish · B',
+  description: 'A product page for a cabinet pull: the handle on the drawer is the metal itself, and choosing brass, nickel or copper turns it on the spot, while another size lets it flow from a knob into a bar. Try it on the colour of your own cabinet.',
+  category: 'Showcase',
+  group: 'Molten metal',
+  stage: { height: 640, phone: { height: 820 } },
+} satisfies ComponentMeta

@@ -60,6 +60,11 @@ export const items = {
   // The camera has settled and the list has come in
   'agentui/screen-reveal': { until: `!!document.querySelector('.ui-srv[data-state="done"]')`, settle: 1200 },
 
+  // The card without the controls at the bottom of the stage
+  'labs/liquid-pool': frame(57, 115, 780),
+  // The beads have run together into the coupon
+  'labs/mercury-beads-reward-b': { settle: 5000 },
+
   // The picture is complete after about six seconds
   'librariesdev/image-generation': { settle: 7000 },
   'untitledui/loading-indicator': { minFrame: 400, pad: 24 },
