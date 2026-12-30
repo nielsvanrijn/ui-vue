@@ -104,6 +104,8 @@ interface Fire {
   level: number
   /** Eased smoulder level */
   heat: number
+  /** Place of this fire in the noise, so neighbours don't flicker in step */
+  drift: number
   reduced: boolean
   /** The last step changed nothing, so neither will the next */
   still: boolean
@@ -262,7 +264,7 @@ function burnOutline(f: Fire, dt: number, time: number) {
     const s = i * f.step
     const top = clamp01((-f.ny[i]! - 0.2) / 0.6)
     let fuel = 0
-    if (low && top) fuel = low * top * (0.12 + 0.75 * smooth(0.35, 0.85, noise(s * 0.035 + 3, time * 0.7)))
+    if (low && top) fuel = low * top * (0.12 + 0.75 * smooth(0.35, 0.85, noise(s * 0.035 + 3 + f.drift, time * 0.7)))
     for (const b of f.burns) {
       if (f.reduced) continue
       let d = Math.abs(s - b.s0) % g.perimeter
@@ -279,7 +281,7 @@ function burnOutline(f: Fire, dt: number, time: number) {
     f.fuel[i] = Math.min(1.6, fuel)
     // Coals glow and cool in patches rather than as one even line
     const patch = noise(s * 0.11, 3)
-    const shimmer = f.reduced ? 0.5 : noise(s * 0.06 + 9, time * 1.1)
+    const shimmer = f.reduced ? 0.5 : noise(s * 0.06 + 9 + f.drift, time * 1.1)
     const hold = f.heat * (0.32 + 0.38 * f.heat + 0.3 * shimmer * f.heat) * (0.55 + 0.45 * clamp01(0.5 - f.ny[i]! * 0.5))
     const was = f.coal[i]!
     f.coal[i] = Math.max(was * Math.exp(-dt * (1.5 + 2.2 * patch)), hold, Math.min(1, fuel * 1.15))
@@ -527,7 +529,7 @@ export function useFireEmbers(
         if (fuel < 0.03) continue
         // Fuel gathers in travelling clumps, each the root of a tongue
         const s = i * f.step
-        const clump = 0.42 + 0.9 * smooth(0.25, 0.8, noise(s * 0.06 + time * 0.8, time * 2.8)) + 0.15 * (Math.random() - 0.5)
+        const clump = 0.42 + 0.9 * smooth(0.25, 0.8, noise(s * 0.06 + time * 0.8 + f.drift, time * 2.8)) + 0.15 * (Math.random() - 0.5)
         const heat = Math.min(1.25, (f.burns.length ? fuel : fuel ** 0.55) * (jet ? 1.15 : clump))
         const nx = f.nx[i]!
         const ny = f.ny[i]!
@@ -722,7 +724,7 @@ export function useFireEmbers(
     if (!f) {
       const none = new Float32Array(0)
       zoom = scaleOf(cv)
-      f = { el, css, look, hearth: rooms.find(o => o.target === el) ?? main, g: measure(el, rectOf(cv, zoom)), n: 0, step: 1, x: none, y: none, nx: none, ny: none, fuel: none, coal: none, burns: [], level: 0, heat: 0, reduced, still: false }
+      f = { el, css, look, hearth: rooms.find(o => o.target === el) ?? main, g: measure(el, rectOf(cv, zoom)), n: 0, step: 1, x: none, y: none, nx: none, ny: none, fuel: none, coal: none, burns: [], level: 0, heat: 0, drift: rand(0, 50), reduced, still: false }
       sampleOutline(f)
       fires.push(f)
       sizes?.observe(el)
