@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
 .gfl[data-animated] .gfl-color .gfl-bleed { animation: gfl-drift calc(var(--gfl-speed) * 5 / 6) linear infinite; }
 .gfl[data-animated] .gfl-light .gfl-bleed { animation: gfl-drift-light calc(var(--gfl-speed) * 5 / 6) linear infinite; }
 
-.gfl:not([data-visible]) .gfl-bleed { animation-play-state: paused; }
+.gfl:not([data-visible]) .gfl-layer .gfl-bleed { animation-play-state: paused; }
 
 .gfl-content {
   position: relative;
