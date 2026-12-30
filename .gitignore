@@ -11,3 +11,6 @@ dist
 .DS_Store
 *.log
 CLAUDE.local.md
+
+# Taken from Apple's AvatarKit, so not ours to publish
+ui/labs/agents/memoji-avatar/models/
