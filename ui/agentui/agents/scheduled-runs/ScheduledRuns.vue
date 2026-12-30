@@ -652,7 +652,7 @@ const hint = (past: boolean) => (past ? `${uid}-help-past` : `${uid}-help`)
                 aria-hidden="true"
               >{{ blockLabel[blockedFor(target.src, c.slot)!] }}</span>
               <span class="srn-meter absolute right-2 bottom-[9px] left-2 h-1 overflow-hidden rounded-sm" aria-hidden="true">
-                <i class="srn-meter-fill block h-full rounded-sm" :style="{ width: `${Math.min(100, (c.used / limit) * 100)}%` }" />
+                <i class="srn-meter-fill block h-full rounded-sm" :style="{ transform: `translateX(${Math.min(100, (c.used / limit) * 100) - 100}%)` }" />
               </span>
             </div>
           </div>
@@ -795,6 +795,8 @@ const hint = (past: boolean) => (past ? `${uid}-help-past` : `${uid}-help`)
 .srn-row-li { height: 68px; transition: height 0.3s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.3s ease, filter 0.3s ease; }
 .srn-row-li[data-gone] { height: 0; opacity: 0; filter: blur(4px); transition: opacity 0.15s ease, filter 0s linear 0.15s, height 0.3s cubic-bezier(0.32, 0.72, 0.24, 1) 0.15s; }
 
+/* A card that changes size in flight, or a row that folds away, only lays out itself */
+.srn-card, .srn-row-li { contain: layout style; }
 .srn-card {
   position: relative;
   background: var(--srn-bg);
@@ -829,7 +831,7 @@ const hint = (past: boolean) => (past ? `${uid}-help-past` : `${uid}-help`)
 .srn-cell[data-over] { background: var(--srn-over); box-shadow: var(--srn-over-ring); }
 .srn-flag { background: var(--srn-bg); box-shadow: var(--srn-ring); color: var(--srn-body); }
 .srn-meter { background: var(--srn-track); }
-.srn-meter-fill { background: var(--srn-meter); transition: width 0.52s cubic-bezier(0.32, 0.72, 0.24, 1); }
+.srn-meter-fill { background: var(--srn-meter); transition: transform 0.52s cubic-bezier(0.32, 0.72, 0.24, 1); }
 .srn-cell[data-past] .srn-meter-fill { opacity: 0.5; }
 .srn-now { position: absolute; left: 0; right: 0; top: -2.75px; height: 1.5px; background: var(--srn-now); z-index: 2; }
 .srn-now::before { content: ''; position: absolute; left: -4px; top: -3.25px; width: 8px; height: 8px; border-radius: 50%; background: var(--srn-now); }

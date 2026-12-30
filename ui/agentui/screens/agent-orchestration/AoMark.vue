@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MAKER_ICON, type AoAgent } from './orchestration'
+import { MAKER_ICON, iconMode, type AoAgent } from './orchestration'
 
 const props = withDefaults(defineProps<{
   agent: Pick<AoAgent, 'maker' | 'mark'>
@@ -13,6 +13,6 @@ const icon = computed(() => props.agent.mark ?? MAKER_ICON[props.agent.maker ?? 
 
 <template>
   <span class="ao-mark" :data-size="size" aria-hidden="true">
-    <UIcon :name="icon" class="ao-mark__icon" :data-ink="!agent.mark && agent.maker === 'openai' ? '' : undefined" />
+    <UIcon :name="icon" :mode="iconMode(icon)" class="ao-mark__icon" :data-ink="!agent.mark && agent.maker === 'openai' ? '' : undefined" />
   </span>
 </template>

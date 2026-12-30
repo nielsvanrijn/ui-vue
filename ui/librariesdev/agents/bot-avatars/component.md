@@ -53,15 +53,25 @@ Jump: `jumpHeight` 26, `jumpTime` 0.68, `jumpStretch` 1, `jumpSpin` 1, `jumpLean
 
 - Each outline is baked once per size class and shared by every avatar that wears it. An avatar stays invisible until its material is ready (4 seconds at most), and all that wait appear together: a little over a second for all eighteen shapes in fur.
 - The cache holds 24 piles of fur, one per combination of outline, size class, light, depth and fur style. A page with more keeps baking the same ones again and its avatars appear only after the 4 seconds, in the original too. Keep to a few sizes and styles, or use `plastic`.
-- After that an avatar in fur takes around a millisecond of main thread per frame. A roster is fine; with 54 moving on one screen the page fell to about 20 frames a second on a busy laptop, the same as the original. Use `paused` or `shading="flat"` for long lists.
+- After that an avatar in fur still costs up to about a millisecond of main thread per picture. A roster is fine; use `paused` or `shading="flat"` for long lists.
+- An avatar is drawn as often as its movement needs: up to 60 times a second for hops and turns, 30 for slow drift, and not at all while nothing moves visibly.
 - One frame loop serves the whole page. An avatar leaves it off screen and when it is unmounted, and the loop stops in a hidden tab.
+
+## Lighter version
+
+On a slow device (`ui/device.ts`, `support.ts`) the avatars are drawn at most 24 times a second, their light is renewed less often, and avatars that mount as lighter have at most 1.5 device pixels per CSS pixel. Everything else works the same.
 
 ## Differences from the original
 
 - `className`, `style` and the canvas attributes are Vue's fallthrough attributes; the `ref` is `element`.
 - Reduced motion is followed live, where the original reads it when it renders. A held `pose` also shows with reduced motion; the original drops it.
 - `theme="auto"` does not look up the page's theme, since nothing in the renderer reads it.
-- The engine files are the original's, with only type assertions (`!`) added; `types.ts` lost its React imports.
+- `pace.ts` is our own: it decides which frames are drawn and when the light is renewed. The original draws every avatar on every frame of the display. While a body turns less than about four degrees, its light may be up to 40 ms old.
+- The engine files are the original's with type assertions (`!`) added, `types.ts` without its React imports, and these changes:
+  - `ticker.ts` runs on the page's shared clock (`ui/motion.ts`), at most 60 times a second, instead of a loop of its own.
+  - `draw.ts` has one more option, `holdLight`: draw with the light of the last picture.
+  - `plastic.ts` (marked `port:`) looks up its colour curves in tables, keeps the sample places of the fur's halo per form, and makes the gradients of the fur only when they are drawn. The tables round a colour by at most a few steps of 255.
+  - `mesh.ts` uses `Math.sqrt` for `Math.hypot`.
 - The React Native and SwiftUI ports are left out.
 
 ## Limits
@@ -69,4 +79,4 @@ Jump: `jumpHeight` 26, `jumpTime` 0.68, `jumpStretch` 1, `jumpSpin` 1, `jumpLean
 - The canvas is one and a half times `size` and lies over its surroundings: a parent with `overflow: hidden` crops the jump, and a tall hat can touch the canvas's own edge at the top of one. Set `size`, not a width or height.
 - Avatars mounted together with the same state hop in step; give them a slightly different `speed`.
 - A paused avatar with a CSS length as `size` is not redrawn when that length changes.
-- Compared pixel by pixel with the original in 55 still settings (all types in fur and plastic, the faces, states, shadings, things to wear, a custom path, light and fur settings): no differences. Checked moving in Chromium, dark and light at 1280 and light at 390 wide. The whirl and the jump props were not compared, and Safari and Firefox, which have their own paths in the renderer, were not tested.
+- Compared pixel by pixel with the original in 55 still settings (all types in fur and plastic, the faces, states, shadings, things to wear, a custom path, light and fur settings): no differences. That was before the changes to the renderer above; these were compared with the old renderer on the demo's avatars, where a picture differs by at most 3 of 255 in any pixel, and slightly more where the light is held. Checked moving in Chromium, dark and light at 1280 and light at 390 wide. The whirl and the jump props were not compared, and Safari and Firefox, which have their own paths in the renderer, were not tested.

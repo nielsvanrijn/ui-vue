@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import AppShell from '../app-shell/AppShell.vue'
 import type { ShellChat } from '../app-shell/shell'
 import { CHAT_NAV, CHAT_PROJECTS, type ScreenUser } from '../assistant-home/chat'
+import { useLater } from '../../agents/_shared/later'
 import AssistantPane from '../ai-chat-agents/AssistantPane.vue'
 import ChatSplit from '../ai-chat-agents/ChatSplit.vue'
 import { paneChats, usePaneThread, type PaneMessage } from '../ai-chat-agents/pane'
@@ -84,17 +85,14 @@ const meta = computed(() => {
 
 /* ---------- Timers ---------- */
 let gen = 0
-const timers = new Set<ReturnType<typeof setTimeout>>()
+const work = ref<HTMLElement>()
+const timers = useLater(work)
 const waiting = new Map<string, (action: string) => void>()
 let fixesDone: (() => void) | undefined
 
 function sleep(ms: number, g: number) {
   return new Promise<boolean>((done) => {
-    const t = setTimeout(() => {
-      timers.delete(t)
-      done(g === gen)
-    }, ms)
-    timers.add(t)
+    timers.later(ms, () => done(g === gen))
   })
 }
 function sayP(text: string, block?: string) {
@@ -102,7 +100,6 @@ function sayP(text: string, block?: string) {
 }
 function stop() {
   gen++
-  for (const t of timers) clearTimeout(t)
   timers.clear()
   waiting.clear()
   running.value = false
@@ -298,7 +295,6 @@ function select(id: string) {
   logsFolded.value = false
 }
 
-const work = ref<HTMLElement>()
 const logsH = ref<number>()
 /** The default height as last measured, for the separator's value */
 const logsSeen = ref(252)

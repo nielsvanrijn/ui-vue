@@ -19,13 +19,28 @@ const DRAW_GAP = 0.1
 const JOIN_LEAD = 0.8
 // Stacked comet dashes in px: bright head, fading tail
 const TAIL = [{ len: 12, w: 2.2, o: 1 }, { len: 24, w: 2, o: 0.55 }, { len: 40, w: 1.7, o: 0.25 }]
+const POP: Keyframe[] = [{ transform: 'scale(0)', easing: 'cubic-bezier(0.32, 0.72, 0.24, 1)' }, { transform: 'scale(1)' }]
+const REACHED = TAIL.at(-1)!.len
+// Lane width up to which the card hides its names
+const NARROW = 519
+// Narrowest block
+const LEAST = 14
+// Real seconds things stand ready past the right edge before they slide in
+const AHEAD = 0.25
+// Ticks a second of the clock; numbers, bars and accessible values follow every n-th
+const FPS = 8
+const BAR_EVERY = 2
+// Runs after which the coordinates start from zero again
+const FAR = 40
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTicker } from '../../../motion'
 import AgentMark from './AgentMark.vue'
+import BranchMeter from './BranchMeter.vue'
 import { clock, forksOf, LEAD_TONE, PALETTE, tokens, type BranchAgent, type BranchTask } from './branches'
+import { createRides, type Ride } from './ride'
 
 export interface AgentBranchesProps {
   /** The run's name, in the bar */
@@ -125,8 +140,61 @@ watch(shown, (s) => {
 })
 
 const lanesEl = ref<HTMLElement>()
-useTicker(lanesEl, dt => (T.value += (dt / 1000) * props.speed), { active: playing })
+const layer = ref<HTMLElement>()
 const width = ref(732)
+const scale = computed(() => width.value / win.value)
+// Everything sits at its place in the run, counted from `origin`; the layer slides it past
+const origin = ref(Math.floor(T.value / P.value) * P.value)
+const px = (t: number) => (t - origin.value) * scale.value
+const slide = (t: number) => `translateX(${width.value - px(t)}px)`
+
+const rides = createRides(() => props.speed)
+const { vRide } = rides
+const still = ref(T.value)
+function carry() {
+  if (!layer.value) return
+  const end = origin.value + FAR * P.value
+  rides.carry(layer.value, [{ transform: slide(origin.value) }, { transform: slide(end) }], origin.value, end, T.value)
+}
+
+/* Moments at which the picture changes other than by sliding on, within one run */
+const moments = computed(() => {
+  const ahead = AHEAD * props.speed
+  const out = [-ahead, 0, D.value]
+  for (const t of props.tasks) out.push(t.start - ahead, t.start, t.end, t.end + win.value + 4)
+  for (const a of props.agents) if (a.parent) out.push(a.start ?? 0, endOf(a.id))
+  for (const f of forks.value) {
+    out.push(f.at - ahead, f.at, f.join, f.join + win.value + 60 / scale.value)
+    for (let i = 0; i < f.agents.length; i++) {
+      for (const from of [f.at, f.join - JOIN_LEAD]) out.push(from + i * DRAW_GAP - ahead, from + i * DRAW_GAP + DRAW_LINE, from + i * DRAW_GAP + 2 * DRAW_COMET)
+    }
+  }
+  return out
+})
+const passed = (now: number) => moments.value.reduce((n, m) => n + Math.floor((now - m) / P.value), 0)
+// The clock as of the last such moment, for what only changes then
+const at = ref(T.value)
+const barT = ref(T.value)
+const ariaT = ref(T.value)
+let beats = 0
+function tick() {
+  const now = rides.now()
+  if (now == null) return
+  T.value = now
+  beats++
+  const turned = passed(now) !== passed(at.value)
+  if (turned) at.value = now
+  if (turned || beats % BAR_EVERY === 0) barT.value = now
+  if (beats % FPS === 0) ariaT.value = now
+  if (now - origin.value > (FAR - 1) * P.value) origin.value = run.value * P.value
+}
+const onScreen = useTicker(lanesEl, tick, { fps: FPS, active: playing })
+watch(() => playing.value && onScreen.value, on => rides.play(on))
+// After the render, so that the new places and their animations start together
+watch([origin, scale, P, () => props.speed], () => {
+  at.value = still.value = T.value
+  carry()
+}, { flush: 'post' })
 let ro: ResizeObserver | undefined
 onMounted(() => {
   reduced.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -138,56 +206,72 @@ onMounted(() => {
       ro.observe(el)
     }
   }
+  carry()
   if (props.autoPlay) play()
 })
-onBeforeUnmount(() => ro?.disconnect())
-
-const scale = computed(() => width.value / win.value)
-const x = (t: number) => width.value - (T.value - t) * scale.value
+onBeforeUnmount(() => {
+  ro?.disconnect()
+  rides.stop()
+})
 
 /* ---------- What the window shows ---------- */
 
-type Block = { key: string, agent: string, label: string, x: number, w: number, y: number, running: boolean, failed?: boolean, tool?: string }
-type Line = { key: string, d: string, color: string, agent: string, kind: 'rail' | 'wait' | 'curve' | 'idle', drawn?: number }
-type Comet = { key: string, d: string, color: string, drawn: number, o: number }
+type Block = { key: string, agent: string, label: string, start: number, x: number, w: number, y: number, running: boolean, failed?: boolean, tool?: string, grow?: Ride, hold?: Ride, sweep?: Ride }
+type Line = { key: string, d: string, color: string, agent: string, kind: 'rail' | 'wait' | 'curve' | 'idle', dash?: number, draw?: Ride }
+type Comet = { key: string, d: string, color: string, fade: Ride, tail: Ride[] }
 type Label = { key: string, agent: string, x: number, y: number, working: boolean }
 type Badge = { key: string, x: number, y: number, text: string, done: boolean }
 
-function drawState(since: number, delay: number, len: number) {
-  const t = since - delay
-  if (t <= 0) return null
-  const head = (t / DRAW_COMET) * len
-  return { line: t < DRAW_LINE ? (t / DRAW_LINE) * len : undefined, head: head < len + TAIL.at(-1)!.len ? head : undefined }
+/** A running block uncovers its full width up to now; the label stays put and the sheen spans what shows */
+function growing(s: number, e: number, w: number) {
+  const hold = Math.min(1, (LEAST + 2) / scale.value / (e - s))
+  const ride = (first: string, last: string): Ride => ({ from: s, to: e, frames: [{ transform: first }, { transform: first, offset: hold }, { transform: last }] })
+  return {
+    grow: ride(`translateX(${LEAST - w}px)`, 'translateX(0px)'),
+    hold: ride(`translateX(${w - LEAST}px)`, 'translateX(0px)'),
+    sweep: ride(`scaleX(${LEAST / w})`, 'scaleX(1)'),
+  }
 }
+const dashes = (from: number, to: number, a: number, b: number): Ride => ({ from, to, frames: [{ strokeDashoffset: a }, { strokeDashoffset: b }] })
 
 const scene = computed(() => {
-  const now = T.value
+  const now = at.value
+  const soon = now + AHEAD * props.speed
   const left = now - win.value - 4
+  const x = px
   const blocks: Block[] = []
   const lines: Line[] = []
   const comets: Comet[] = []
   const labels: Label[] = []
   const badges: Badge[] = []
-  const nodes: { key: string, x: number, y: number, color: string }[] = []
+  const nodes: { key: string, x: number, y: number, color: string, pop?: Ride }[] = []
   const leadId = lead.value?.id
   if (!leadId) return { blocks, lines, comets, labels, badges, nodes }
   const leadTone = toneOf.value.get(leadId)!
   const seg = (key: string, a: number, b: number, y: number, kind: Line['kind'], color: string, agent: string) => {
-    const s = Math.max(a, left)
-    const e = Math.min(b, now)
-    if (e > s) lines.push({ key, d: `M${x(s)} ${y}H${x(e)}`, color, agent, kind })
+    if (b > a && b > left && a < soon) lines.push({ key, d: `M${x(a)} ${y}H${x(b)}`, color, agent, kind })
   }
   // A line that draws itself in, with a comet at its head
-  const drawn = (key: string, d: string, len: number, since: number, delay: number, color: string, agent: string) => {
-    const st = drawState(since, delay, len)
-    if (!st) return
-    lines.push({ key, d, color, agent, kind: 'curve', drawn: st.line })
-    if (st.head != null) comets.push({ key, d, color, drawn: st.head, o: Math.min(1, (len + TAIL.at(-1)!.len - st.head) / 30) })
+  const drawn = (key: string, d: string, len: number, from: number, color: string, agent: string) => {
+    if (from > soon) return
+    const drawing = now < from + DRAW_LINE
+    lines.push({ key, d, color, agent, kind: 'curve', dash: drawing ? len : undefined, draw: drawing ? dashes(from, from + DRAW_LINE, len, 0) : undefined })
+    const to = from + DRAW_COMET * (1 + REACHED / len)
+    if (now >= to) return
+    const way = len + REACHED
+    comets.push({
+      key, d, color,
+      fade: { from, to, frames: [{ opacity: 1 }, { opacity: 1, offset: Math.max(0, 1 - 30 / way) }, { opacity: 0 }] },
+      tail: TAIL.map(s => dashes(from, to, s.len, s.len - way)),
+    })
   }
 
-  for (const k of [run.value - 1, run.value]) {
+  const nowRun = Math.floor(now / P.value)
+  // The next run stands ready while this one rests
+  for (const k of [nowRun - 1, nowRun, nowRun + 1]) {
     const o = k * P.value
-    const current = k === run.value
+    if (o > soon) continue
+    const current = k === nowRun
 
     // The lead: solid while it works, dashed while it waits on a fork and while the run rests
     const waits = forks.value.filter(f => f.parent === leadId).map(f => [o + f.at, o + f.join] as const)
@@ -203,20 +287,21 @@ const scene = computed(() => {
     for (const t of props.tasks) {
       const s = o + t.start
       const e = o + t.end
-      if (s > now || e < left) continue
+      if (s > soon || e < left) continue
       const x0 = x(s) + 1
-      blocks.push({ key: `${k}:${t.id}`, agent: t.agent, label: t.label, x: x0, w: Math.max(x(Math.min(e, now)) - 1 - x0, 14), y: laneTop(t.agent) + BLOCK_TOP, running: now < e, failed: t.failed, tool: t.tool })
+      const w = Math.max(x(e) - 1 - x0, LEAST)
+      blocks.push({ key: `${k}:${t.id}`, agent: t.agent, label: t.label, start: s, x: x0, w, y: laneTop(t.agent) + BLOCK_TOP, running: now < e, failed: t.failed, tool: t.tool, ...(now < e && growing(s, e, w)) })
     }
 
     for (const f of forks.value) {
-      const at = o + f.at
-      if (at > now || x(o + f.join) < -60) continue
+      const from = o + f.at
+      if (from > soon || (now - o - f.join) * scale.value > width.value + 60) continue
       const m0 = mid(f.parent)
-      const fx = x(at)
+      const fx = x(from)
       const n = f.agents.length
       const enter = fx + STEP * (n - 1) + R + REACH
       const J = x(o + f.join)
-      nodes.push({ key: `${k}:${f.parent}@${f.at}`, x: fx, y: m0 - NODE_UP, color: toneOf.value.get(f.parent)! })
+      nodes.push({ key: `${k}:${f.parent}@${f.at}`, x: fx, y: m0 - NODE_UP, color: toneOf.value.get(f.parent)!, pop: reduced.value ? undefined : { from, to: from + 0.26 * props.speed, frames: POP } })
       // Deepest lane outermost on both sides, so no line crosses another lane
       const sorted = [...f.agents].sort((a, b) => (laneOf.value.get(b) ?? 0) - (laneOf.value.get(a) ?? 0))
       let back = 0
@@ -227,24 +312,21 @@ const scene = computed(() => {
         const end = o + endOf(id)
         if (end <= now) back++
         const sx = fx + i * STEP
-        drawn(`${k}:fork:${id}`, `M${sx} ${m0}V${y - R}Q${sx} ${y} ${sx + R} ${y}H${enter}`, y - m0 + enter - sx - R * 0.43, now - at, i * DRAW_GAP, color, id)
+        drawn(`${k}:fork:${id}`, `M${sx} ${m0}V${y - R}Q${sx} ${y} ${sx + R} ${y}H${enter}`, y - m0 + enter - sx - R * 0.43, from + i * DRAW_GAP, color, id)
 
-        const ex = x(Math.min(end, now))
+        const ex = x(end)
         if (ex > enter) lines.push({ key: `${k}:rail:${id}`, d: `M${enter} ${y}H${ex}`, color, agent: id, kind: 'rail' })
         const jx = J - i * STEP
         const bx = x(end)
-        if (now > end) {
-          const wx = Math.min(x(now), jx - R)
-          if (wx > bx) lines.push({ key: `${k}:wait:${id}`, d: `M${bx} ${y}H${wx}`, color, agent: id, kind: 'wait' })
-        }
+        if (soon > end && jx - R > bx) lines.push({ key: `${k}:wait:${id}`, d: `M${bx} ${y}H${jx - R}`, color, agent: id, kind: 'wait' })
         // Join lines draw in as soon as the last sub-agent is back, ahead of the join itself
         const backAt = o + f.join - JOIN_LEAD
-        if (now >= backAt) {
+        if (soon >= backAt) {
           const cs = Math.max(bx, jx - R)
-          drawn(`${k}:join:${id}`, `M${cs} ${y}Q${jx} ${y} ${jx} ${y - R}V${m0}`, y - m0 + jx - cs - R * 0.43, now - backAt, i * DRAW_GAP, color, id)
+          drawn(`${k}:join:${id}`, `M${cs} ${y}Q${jx} ${y} ${jx} ${y - R}V${m0}`, y - m0 + jx - cs - R * 0.43, backAt + i * DRAW_GAP, color, id)
         }
         const first = o + (tasks[0]?.start ?? f.at)
-        const working = current && now >= at && now < end
+        const working = current && now >= from && now < end
         labels.push({ key: `${k}:${id}`, agent: id, x: x(first) + 14, y: laneTop(id) + LABEL_TOP, working })
       })
       const done = now >= o + f.join
@@ -261,26 +343,38 @@ const ticks = computed(() => {
   return out
 })
 
+// Uncut once it fits, so a long block stops asking for new widths
+function labelRoom(b: Block) {
+  // Narrow cards hide the labels
+  if (width.value < NARROW) return 0
+  const most = b.label.length * 12
+  return Math.max(0, Math.min(most, (T.value - b.start) * scale.value - 2 - LEAST - (b.tool ? 17 : 0)))
+}
+const RunningLabel = (p: { block: Block }) => h('span', { class: 'min-w-0 truncate @max-[559px]:hidden', style: { maxWidth: `${labelRoom(p.block).toFixed(1)}px` } }, p.block.label)
+RunningLabel.props = ['block']
+const ClockText = () => h('span', clock(shown.value))
+
 /* ---------- Status and context ---------- */
+
+const inRun = (t: number) => t - Math.floor(t / P.value) * P.value
+const localAt = computed(() => inRun(at.value))
 
 // A sub-agent is at work from its fork until its last task ends
 const working = (id: string) => {
   const a = agentOf(id)
-  return !!a?.parent && local.value >= (a.start ?? 0) && local.value < endOf(id)
+  return !!a?.parent && localAt.value >= (a.start ?? 0) && localAt.value < endOf(id)
 }
-const leadWorking = computed(() => !!lead.value && local.value < D.value && !props.agents.some(a => a.parent && working(a.id)))
+const leadWorking = computed(() => !!lead.value && localAt.value < D.value && !props.agents.some(a => a.parent && working(a.id)))
 const status = computed(() => {
   const n = props.agents.filter(a => a.parent && working(a.id)).length
   if (n) return `${n} sub-agent${n === 1 ? '' : 's'} at work`
-  if (local.value >= D.value) return `Done · ${subCount.value} sub-agent${subCount.value === 1 ? '' : 's'}`
+  if (localAt.value >= D.value) return `Done · ${subCount.value} sub-agent${subCount.value === 1 ? '' : 's'}`
   return `${lead.value?.name ?? 'The lead'} at work`
 })
-const done = computed(() => local.value >= D.value)
+const done = computed(() => localAt.value >= D.value)
 
-function contextAt(a: BranchAgent) {
-  const s = local.value
-  const started = !a.parent || s >= (a.start ?? 0)
-  if (!started) return null
+function contextAt(a: BranchAgent, s: number) {
+  if (a.parent && s < (a.start ?? 0)) return null
   let n = a.base ?? 0
   for (const t of tasksOf.value.get(a.id) ?? []) {
     if (s <= t.start) continue
@@ -293,11 +387,15 @@ function contextAt(a: BranchAgent) {
   }
   return n
 }
-const context = computed(() => props.agents.map((a) => {
-  const n = contextAt(a)
-  const isWorking = a === lead.value ? leadWorking.value : working(a.id)
-  return { agent: a, n, share: n == null ? 0 : n / props.contextLimit, over: n != null && n > props.contextLimit, working: isWorking }
-}))
+const context = computed(() => props.agents.map(a => ({
+  agent: a,
+  started: !a.parent || localAt.value >= (a.start ?? 0),
+  working: a === lead.value ? leadWorking.value : working(a.id),
+  tokensAt: (s: number) => contextAt(a, s),
+})))
+const time = () => inRun(T.value)
+const barTime = () => inRun(barT.value)
+const ariaTime = () => inRun(ariaT.value)
 
 /* ---------- Announcements ---------- */
 
@@ -341,7 +439,7 @@ function labelFor(l: Label) {
           <span class="truncate">{{ status }}</span>
         </span>
         <span class="abr-clock shrink-0 rounded-md px-[7px] py-px text-xs leading-4 font-medium tabular-nums">
-          {{ clock(shown) }} / {{ clock(D) }}
+          <ClockText /> / {{ clock(D) }}
         </span>
         <button
           type="button"
@@ -377,29 +475,32 @@ function labelFor(l: Label) {
 
           <div class="absolute inset-0 overflow-hidden">
             <div class="abr-fade absolute inset-0">
+              <div ref="layer" class="absolute inset-0" :style="{ transform: slide(still) }">
               <svg class="pointer-events-none absolute inset-0 overflow-visible" :width="width" :height="lanesH" aria-hidden="true">
                 <g fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                   <path
                     v-for="l in scene.lines"
                     :key="l.key"
+                    v-ride="l.draw"
                     :d="l.d"
                     :stroke="l.color"
                     :stroke-opacity="l.kind === 'curve' ? 0.55 : l.kind === 'wait' && l.agent === lead?.id ? 0.4 : 0.45"
-                    :stroke-dasharray="l.drawn != null ? `${l.drawn} 100000` : l.kind === 'wait' || l.kind === 'idle' ? '2 4' : undefined"
+                    :stroke-dasharray="l.dash != null ? `${l.dash} 100000` : l.kind === 'wait' || l.kind === 'idle' ? '2 4' : undefined"
                     class="transition-opacity duration-200"
                     :opacity="dim(l.agent) ? 0.25 : 1"
                   />
-                  <g v-for="c in scene.comets" :key="c.key" :opacity="c.o" :style="{ color: c.color }">
+                  <g v-for="c in scene.comets" :key="c.key" v-ride="c.fade" :style="{ color: c.color }">
                     <path
                       v-for="(s, i) in TAIL"
                       :key="i"
+                      v-ride="c.tail[i]"
                       :class="i === 0 && 'abr-comet'"
                       :d="c.d"
                       stroke="currentColor"
                       :stroke-width="s.w"
                       :stroke-opacity="s.o"
                       :stroke-dasharray="`${s.len} 100000`"
-                      :stroke-dashoffset="s.len - c.drawn"
+                      :stroke-dashoffset="s.len"
                     />
                   </g>
                 </g>
@@ -408,20 +509,30 @@ function labelFor(l: Label) {
               <span
                 v-for="b in scene.blocks"
                 :key="b.key"
-                class="abr-block absolute flex h-[22px] items-center gap-[5px] overflow-hidden rounded-md px-[7px] text-[11.5px] leading-4 font-medium whitespace-nowrap transition-opacity duration-200"
+                class="abr-block absolute flex h-[22px] items-center overflow-hidden rounded-md text-[11.5px] leading-4 font-medium whitespace-nowrap transition-opacity duration-200"
                 :data-running="b.running || undefined"
                 :class="dim(b.agent) && 'opacity-30'"
                 :style="{ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, '--c': b.failed ? 'var(--ui-error)' : toneOf.get(b.agent) }"
                 :title="b.label"
                 aria-hidden="true"
               >
-                <UIcon v-if="b.tool" :name="b.tool" class="size-3 shrink-0" />
-                <span class="min-w-0 truncate @max-[559px]:hidden">{{ b.label }}</span>
+                <span v-if="b.running" v-ride="b.grow" class="abr-grow absolute inset-0 overflow-hidden rounded-md">
+                  <span v-ride="b.hold" class="abr-hold absolute inset-0 flex items-center gap-[5px] px-[7px]">
+                    <UIcon v-if="b.tool" :name="b.tool" class="size-3 shrink-0" />
+                    <RunningLabel :block="b" />
+                  </span>
+                  <span v-ride="b.sweep" class="abr-sweep absolute inset-0" />
+                </span>
+                <span v-else class="flex min-w-0 flex-1 items-center gap-[5px] px-[7px]">
+                  <UIcon v-if="b.tool" :name="b.tool" class="size-3 shrink-0" />
+                  <span class="min-w-0 truncate @max-[559px]:hidden">{{ b.label }}</span>
+                </span>
               </span>
 
               <i
                 v-for="m in scene.nodes"
                 :key="m.key"
+                v-ride="m.pop"
                 class="abr-node absolute size-[9px] rounded-full"
                 :style="{ left: `${m.x - 4.5}px`, top: `${m.y - 4.5}px`, '--c': m.color }"
                 aria-hidden="true"
@@ -452,6 +563,7 @@ function labelFor(l: Label) {
                 <AgentMark :id="l.agent" :mark="agentOf(l.agent)?.mark" :color="toneOf.get(l.agent)" :working="l.working && playing" />
                 <span class="@max-[559px]:hidden">{{ nameOf(l.agent) }}</span>
               </button>
+              </div>
             </div>
 
             <!-- The lead's name stays clear of the fade -->
@@ -490,25 +602,19 @@ function labelFor(l: Label) {
           v-for="c in context"
           :key="c.agent.id"
           class="grid h-[22px] grid-cols-[14px_104px_minmax(0,1fr)_30px] items-center gap-2 transition-opacity duration-200"
-          :class="[c.n == null && 'opacity-45', dim(c.agent.id) && 'opacity-30']"
+          :class="[!c.started && 'opacity-45', dim(c.agent.id) && 'opacity-30']"
         >
           <AgentMark :id="c.agent.id" :mark="c.agent.mark" :color="toneOf.get(c.agent.id)" :working="c.working && playing" />
           <span class="abr-text truncate text-[11.5px]" :title="c.agent.name">{{ c.agent.name }}</span>
-          <span
-            class="abr-track relative h-[5px] overflow-hidden rounded-[3px]"
-            role="meter"
-            :aria-label="`${c.agent.name} context`"
-            :aria-valuenow="Math.round(c.n ?? 0)"
-            aria-valuemin="0"
-            :aria-valuemax="contextLimit"
-            :aria-valuetext="c.n == null ? 'not started' : `${tokens(c.n)} of ${tokens(contextLimit)}${c.over ? ', over the window' : ''}`"
-          >
-            <i
-              class="abr-fill absolute inset-y-0 left-0 rounded-[3px]"
-              :style="{ width: `${Math.min(1, c.share) * 100}%`, background: `color-mix(in srgb, ${c.over ? 'var(--ui-error)' : toneOf.get(c.agent.id)} 70%, transparent)` }"
-            />
-          </span>
-          <span class="text-right text-[11px] font-medium tabular-nums" :class="c.over ? 'text-error' : 'abr-ink'">{{ c.n == null ? '–' : tokens(c.n) }}</span>
+          <BranchMeter
+            :name="c.agent.name"
+            :color="toneOf.get(c.agent.id)"
+            :limit="contextLimit"
+            :tokens-at="c.tokensAt"
+            :time="time"
+            :bar-time="barTime"
+            :spoken-time="ariaTime"
+          />
         </li>
       </ul>
     </div>
@@ -561,7 +667,7 @@ function labelFor(l: Label) {
 }
 .abr-card { background: var(--abr-card); box-shadow: var(--abr-shadow); }
 .abr-bar { border-bottom: 1px solid var(--abr-line); }
-.abr-fill { transition: width 240ms linear; }
+.abr-fill { transition: transform 250ms linear; }
 .abr-sep { background: var(--abr-line); }
 .abr-tick { border-left: 1px dashed var(--abr-line); }
 .abr-tray { background: var(--abr-tray); border: 1px solid var(--abr-line); }
@@ -590,21 +696,22 @@ function labelFor(l: Label) {
   background: color-mix(in srgb, var(--c) var(--abr-fill), var(--abr-card));
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--c) 30%, transparent);
 }
-.abr-block[data-running] {
+.abr-block[data-running] { background: none; box-shadow: inset 0.5px 0 0 color-mix(in srgb, var(--c) 45%, transparent); }
+.abr-grow {
   background: color-mix(in srgb, var(--c) 16%, var(--abr-card));
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--c) 45%, transparent), inset -2px 0 0 var(--c);
 }
-.abr-block[data-running]::after {
+.abr-sweep { transform-origin: right; }
+.abr-sweep::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent 0%, var(--abr-sheen) 50%, transparent 100%) -100% 0 / 50% 100% no-repeat;
+  inset: 0 50% 0 0;
+  background: linear-gradient(90deg, transparent 0%, var(--abr-sheen) 50%, transparent 100%);
   animation: abr-sheen 2s linear infinite;
 }
 .abr-node {
   background: var(--abr-card);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent);
-  animation: abr-pop 0.26s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 .abr-badge {
   color: var(--abr-muted);
@@ -619,16 +726,12 @@ function labelFor(l: Label) {
 .abr-comet { filter: drop-shadow(0 0 3px currentColor); }
 @keyframes abr-spin { to { transform: rotate(360deg); } }
 @keyframes abr-sheen {
-  from { background-position: -100% 0; }
-  to { background-position: 200% 0; }
-}
-@keyframes abr-pop {
-  from { transform: scale(0); }
-  to { transform: scale(1); }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(200%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .abr-block[data-running]::after, .abr-comet { display: none; }
-  .abr-spin, .abr-node { animation: none; }
+  .abr-sweep::after, .abr-comet { display: none; }
+  .abr-spin { animation: none; }
   .abr-fill { transition: none; }
 }
 </style>

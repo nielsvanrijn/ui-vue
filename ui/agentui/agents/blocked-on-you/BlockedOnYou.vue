@@ -34,8 +34,10 @@ function clock24(t: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
+import { pace } from '../_shared/pace'
 import BlockedOnYouMark from './BlockedOnYouMark.vue'
 
 export interface BlockedOnYouProps {
@@ -60,13 +62,20 @@ const props = withDefaults(defineProps<BlockedOnYouProps>(), {
 })
 
 const uid = useId()
+const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 
 // Real time, unless a clock is passed in
 const tick = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   tick.value = Date.now()
-  timer = setInterval(() => (tick.value = Date.now()), 1000)
+  watch(() => onScreen.value && props.now == null, (runs) => {
+    clearInterval(timer)
+    if (!runs) return
+    tick.value = Date.now()
+    timer = setInterval(() => (tick.value = Date.now()), 1000)
+  }, { immediate: true })
 })
 onBeforeUnmount(() => clearInterval(timer))
 const nowMs = computed(() => (props.now != null ? toMs(props.now) : tick.value))
@@ -98,7 +107,6 @@ const range = computed(() => {
 const pct = (t: number) => ((Math.min(Math.max(t, range.value.from), range.value.to) - range.value.from) / (range.value.to - range.value.from)) * 100
 
 // Track width drives tick density, labels and the narrow layout
-const root = ref<HTMLElement>()
 const track = ref<HTMLElement>()
 const trackW = ref(530)
 const narrow = ref(false)
@@ -142,9 +150,48 @@ const waitingCount = computed(() => bars.value.filter(b => b.span.kind === 'wait
 const lost = computed(() => lanes.value.reduce((n, l) => n + l.waited, 0))
 
 function barPos(b: Bar) {
-  const w = pct(b.end) - pct(b.start)
-  return { left: `calc(${pct(b.start)}% + 1px)`, width: `calc(${w}% - 2px)` }
+  const end = b.open ? `var(--bly-end, ${pct(b.end)}%)` : `${pct(b.end)}%`
+  return { left: `calc(${pct(b.start)}% + 1px)`, width: `calc(${end} - ${pct(b.start)}% - 2px)` }
 }
+
+// While only the clock runs, the now line and the open bars follow it per device pixel, all in one write;
+// any other change goes through their CSS transitions
+const follow = ref(false)
+const moving = ref(false)
+let shownEnd = pct(nowMs.value)
+let speed = 0
+let written = ''
+function writeEnd() {
+  const px = trackW.value * window.devicePixelRatio
+  const v = follow.value ? `${(Math.round(shownEnd / 100 * px) / px * 100).toFixed(4)}%` : ''
+  const els = root.value?.querySelectorAll<HTMLElement>('.bly-now, .bly-bar[data-open]') ?? []
+  for (const el of els) if (v !== written || el.style.getPropertyValue('--bly-end') !== v) el.style.setProperty('--bly-end', v)
+  written = v
+}
+watch(() => ({ to: pct(nowMs.value), range: `${range.value.from} ${range.value.to}` }), (now, before) => {
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const from = shownEnd
+  follow.value = !still && now.range === before.range && now.to >= before.to
+  moving.value = follow.value && now.to !== from
+  shownEnd = moving.value ? from : now.to
+  speed = (now.to - from) / 400
+}, { flush: 'sync' })
+onUpdated(writeEnd)
+let halt = () => {}
+watch(() => moving.value && onScreen.value, (runs) => {
+  halt()
+  if (!runs) return
+  let last = performance.now()
+  halt = pace((now) => {
+    const to = pct(nowMs.value)
+    shownEnd = Math.min(to, shownEnd + speed * (now - last))
+    last = now
+    writeEnd()
+    if (shownEnd >= to) moving.value = false
+    return moving.value
+  }, 33)
+})
+onBeforeUnmount(() => halt())
 function widthPx(b: Bar) {
   return ((b.end - b.start) / (range.value.to - range.value.from)) * trackW.value
 }
@@ -240,6 +287,7 @@ function waitLabel(b: Bar, agent: string) {
     ref="root"
     class="bly @container w-full min-w-0 rounded-xl text-[13px]"
     :data-narrow="narrow || undefined"
+    :data-follow="follow || undefined"
     :aria-labelledby="`${uid}-t`"
   >
     <header class="flex min-w-0 items-center gap-3 px-4 pt-3">
@@ -362,7 +410,7 @@ function waitLabel(b: Bar, agent: string) {
         <span />
         <div class="relative">
           <i v-for="t in ticks" :key="t.t" class="bly-tick absolute top-5 bottom-0" :style="{ left: `${t.x}%` }" />
-          <span class="bly-now absolute inset-y-0 z-[2]" :style="{ left: `${pct(nowMs)}%` }">
+          <span class="bly-now absolute inset-y-0 z-[2]" :style="{ left: `var(--bly-end, ${pct(nowMs)}%)` }">
             <b class="bly-now-pill absolute top-0.5 left-0 -translate-x-1/2">Now</b>
           </span>
         </div>
@@ -374,6 +422,7 @@ function waitLabel(b: Bar, agent: string) {
 <style>
 .bly {
   --bly-wait: #dd0674;
+  --bly-stripe: 16%;
   --bly-wait-ink: #b8055f;
   --bly-now-c: #2b2552;
   --bly-now-ink: #fff;
@@ -387,6 +436,7 @@ function waitLabel(b: Bar, agent: string) {
 .dark .bly,
 [data-theme='dark'] .bly {
   --bly-wait: #f472b6;
+  --bly-stripe: 20%;
   --bly-wait-ink: #f9a8d4;
   --bly-now-c: #c4c1f0;
   --bly-now-ink: var(--bly-surface);
@@ -431,6 +481,7 @@ function waitLabel(b: Bar, agent: string) {
   line-height: 16px;
   white-space: nowrap;
 }
+.bly[data-follow] .bly-now { transition: none; }
 .bly-tick { width: 0; border-left: 1px dashed var(--bly-line); }
 
 .bly-bar {
@@ -461,8 +512,9 @@ function waitLabel(b: Bar, agent: string) {
   inset-block: 0;
 }
 .bly-work[data-open]::before {
-  width: 60px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bly-surface) 70%, transparent), transparent);
+  left: -60px;
+  right: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bly-surface) 70%, transparent), transparent) 0 0 / 60px 100% no-repeat;
   animation: bly-sheen 1.5s linear infinite;
 }
 .bly-work[data-open]::after {
@@ -481,19 +533,30 @@ function waitLabel(b: Bar, agent: string) {
   cursor: pointer;
   transition: width 0.4s linear, left 0.4s linear, filter 140ms ease;
 }
-.dark .bly-wait {
+.dark .bly-wait:not([data-open]) {
   background:
     repeating-linear-gradient(-45deg, color-mix(in srgb, var(--bly-wait) 20%, transparent) 0 1.5px, transparent 1.5px 5px) 0 0 / 7.07px 7.07px,
     color-mix(in srgb, var(--bly-wait) 6%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--bly-wait) 36%, transparent);
 }
+.dark .bly-wait[data-open] { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--bly-wait) 36%, transparent); }
 .bly-bar[data-bare] { padding: 0; }
 .bly-wait:hover, .bly-wait[aria-expanded='true'] { filter: saturate(1.3) brightness(0.97); }
 .bly-wait:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
 .bly-wait[data-open] {
-  background-color: color-mix(in srgb, var(--bly-wait) 8%, transparent);
+  isolation: isolate;
+  background: color-mix(in srgb, var(--bly-wait) 8%, transparent);
+}
+/* The stripes march on a layer of their own, one stripe wider than the bar */
+.bly-wait[data-open]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -7.07px;
+  z-index: -1;
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--bly-wait) var(--bly-stripe), transparent) 0 1.5px, transparent 1.5px 5px) 0 0 / 7.07px 7.07px;
   animation: bly-march 0.9s linear infinite;
 }
+.bly[data-follow] .bly-bar[data-open] { transition: left 0.4s linear, filter 140ms ease; }
 .bly-wait[data-open]::after {
   content: '';
   position: absolute;
@@ -506,7 +569,6 @@ function waitLabel(b: Bar, agent: string) {
   animation: bly-breathe 1.1s ease-in-out infinite alternate;
 }
 .bly-bar[data-grow] { animation: bly-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.bly-wait[data-open][data-grow] { animation: bly-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards, bly-march 0.9s linear infinite; }
 
 .bly-card { box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.16), 0 0 0 1px var(--ui-border); }
 .dark .bly-card { background: var(--ui-bg-muted); }
@@ -529,8 +591,8 @@ function waitLabel(b: Bar, agent: string) {
 .bly-card-enter-from, .bly-card-leave-to { opacity: 0; transform: translateY(-4px) scale(0.98); }
 
 @keyframes bly-grow { from { transform: scaleX(0); opacity: 0.4; } }
-@keyframes bly-march { from { background-position: 0 0, 0 0; } to { background-position: 7.07px 0, 0 0; } }
-@keyframes bly-sheen { from { left: -60px; } to { left: 100%; } }
+@keyframes bly-march { to { transform: translateX(7.07px); } }
+@keyframes bly-sheen { to { transform: translateX(100%); } }
 @keyframes bly-breathe { from { opacity: 0.45; } to { opacity: 1; } }
 @keyframes bly-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 

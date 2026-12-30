@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useLater } from '../_shared/later'
 import RepoMap from './RepoMap.vue'
 import type { RepoAgent, RepoEdit, RepoFile } from './repo-map'
 
@@ -59,17 +60,17 @@ function advance() {
   beat.value = next
 }
 
-let timer: ReturnType<typeof setTimeout> | undefined
+const host = ref<HTMLElement>()
+const { later } = useLater(host)
 function tick() {
   advance()
-  timer = setTimeout(tick, beat.value === beats.length - 1 ? HOLD : BEAT)
+  later(beat.value === beats.length - 1 ? HOLD : BEAT, tick)
 }
-onMounted(() => (timer = setTimeout(tick, BEAT)))
-onBeforeUnmount(() => clearTimeout(timer))
+onMounted(() => later(BEAT, tick))
 </script>
 
 <template>
-  <div class="rpm-stage stage-bleed flex min-h-[560px] items-center justify-center rounded-lg px-6 py-[75px] sm:px-[45px]">
+  <div ref="host" class="rpm-stage stage-bleed flex min-h-[560px] items-center justify-center rounded-lg px-6 py-[75px] sm:px-[45px]">
     <div class="w-full max-w-[720px]">
       <RepoMap title="acme/web" branch="feat/token-refresh" :files="files" :agents="agents" />
     </div>

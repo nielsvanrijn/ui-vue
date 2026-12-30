@@ -17,8 +17,8 @@ The highest frames are mid-run ones. There the bar width and the sweep's positio
   - **Names:** they get −0.2px letter spacing.
   - **Pill text:** it is 88% black in light mode and 90% white in dark. It used to be 88% for both.
 - **Bar fill:**
-  - **Gradient:** it now sits on the fill itself, with `background-size` set to 100 / progress % (at least 5%). Ours used a full-track-wide gradient inside the fill. Now, while the width glides to a new value, the gradient stretches with it the way the original's does.
-  - **Sweep:** it is a 220%-wide background on the fill's `::before`, moving from 120% to −120% in 2.2s, linear. It used to be a translated half-width element.
+  - **Gradient:** its size is 100 / progress % (at least 5%) of the fill, which itself is slid and scaled by transform instead of its width. Ours used a full-track-wide gradient inside the fill. Now, while the width glides to a new value, the gradient stretches with it the way the original's does.
+  - **Sweep:** it is a 220%-wide gradient that crosses the fill in 2.2s, linear, moved by transform. It used to be a translated half-width element.
 - **Head glow:** it now pulses between opacity 0.4 / scale 0.85 and 1 / 1.1 over 1.6s. It used to dip to 0.35 / 0.8.
 - **Pixel mark:**
   - **Squares and gap:** squares are 2.5px with a 1px gap, centred in a 12px box. They used to be 3px squares with a 1.5px gap.

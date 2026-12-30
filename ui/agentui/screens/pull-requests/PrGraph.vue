@@ -19,11 +19,14 @@ const mainPieces = computed(() => main.value.slice(0, -1).map((n, i) => ({ n, le
 const lanes = computed(() => props.nodes.filter(n => n.baseRow !== undefined).sort((a, b) => b.lane - a.lane))
 const at = (n: GraphNode) => ({ transform: `translateY(${n.row * ROW + ROW / 2}px)` })
 const color = (n: GraphNode) => (n.pr.state === 'closed' ? 'var(--as-muted)' : n.color)
+// The dot of the newest row lies over the drawing, so its halo can breathe without redrawing the graph
+const top = computed(() => (props.newest ? props.nodes.filter(n => n.row === 0) : []))
 const faded = (n: GraphNode) => (props.lit !== undefined && props.lit !== n.stack) || undefined
 </script>
 
 <template>
-  <svg class="prs-graph" :height="nodes.length * ROW" width="58" aria-hidden="true">
+  <div class="prs-graph" aria-hidden="true">
+  <svg :height="nodes.length * ROW" width="58">
     <g v-for="m in mainPieces" :key="`m${m.n.pr.id}`" class="prs-g" :style="at(m.n)">
       <path :d="`M${laneX(0)} 0V${m.length}`" :stroke="MAIN_COLOR" />
     </g>
@@ -33,11 +36,7 @@ const faded = (n: GraphNode) => (props.lit !== undefined && props.lit !== n.stac
     </g>
     <g v-for="n in nodes" :key="n.pr.id" class="prs-g" :data-faded="faded(n)" :data-fresh="fresh.has(n.pr.id) || undefined" :style="{ ...at(n), color: color(n) }">
       <g class="prs-dot" :style="{ transformOrigin: `${laneX(n.lane)}px 0` }">
-        <template v-if="newest && n.row === 0">
-          <circle v-if="checkState(n.pr) === 'running'" :cx="laneX(n.lane)" r="8.5" class="prs-halo prs-breathe" :style="{ transformOrigin: `${laneX(n.lane)}px 0` }" />
-          <circle :cx="laneX(n.lane)" r="3.9" class="prs-ring" stroke-width="2.2" />
-        </template>
-        <template v-else>
+        <template v-if="!(newest && n.row === 0)">
           <circle :cx="laneX(n.lane)" r="6" class="prs-halo" />
           <circle v-if="n.pr.state === 'draft'" :cx="laneX(n.lane)" r="2.4" class="prs-ring" stroke-width="1.4" />
           <circle v-else :cx="laneX(n.lane)" r="3" fill="currentColor" />
@@ -45,18 +44,29 @@ const faded = (n: GraphNode) => (props.lit !== undefined && props.lit !== n.stac
       </g>
     </g>
   </svg>
+  <span v-for="n in top" :key="n.pr.id" class="prs-g prs-newest" :data-faded="faded(n)" :data-fresh="fresh.has(n.pr.id) || undefined" :style="{ ...at(n), left: `${laneX(n.lane)}px`, color: color(n) }">
+    <span class="prs-dot">
+      <i v-if="checkState(n.pr) === 'running'" class="prs-breathe" />
+      <svg viewBox="-9 -9 18 18" width="18" height="18"><circle r="3.9" class="prs-ring" stroke-width="2.2" /></svg>
+    </span>
+  </span>
+  </div>
 </template>
 
 <style>
 .prs-graph { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 1; overflow: visible; pointer-events: none; }
 .prs-graph:dir(rtl) { transform: scaleX(-1); }
+.prs-graph svg { display: block; overflow: visible; }
+.prs-newest, .prs-newest > .prs-dot { position: absolute; top: 0; width: 0; height: 0; }
+.prs-newest > .prs-dot { left: 0; }
+.prs-newest svg { position: absolute; top: -9px; left: -9px; }
 .prs-graph path { fill: none; stroke-width: 1.5; }
 .prs-g { transition: opacity 160ms; }
 .prs-g[data-faded] { opacity: 0.35; }
 .prs-lane[data-draft] { stroke-dasharray: 3 3; }
 .prs-halo { fill: color-mix(in srgb, currentColor 20%, var(--as-main)); }
 .prs-ring { fill: var(--as-main); stroke: currentColor; }
-.prs-breathe { animation: prs-breathe 1.8s ease-in-out infinite; }
+.prs-breathe { position: absolute; top: -8.5px; left: -8.5px; width: 17px; height: 17px; border-radius: 50%; background: color-mix(in srgb, currentColor 20%, var(--as-main)); animation: prs-breathe 1.8s ease-in-out infinite; }
 @keyframes prs-breathe { 50% { transform: scale(0.68); opacity: 0.4; } }
 
 /* Only while a row comes in: otherwise a filter would slide the whole graph */

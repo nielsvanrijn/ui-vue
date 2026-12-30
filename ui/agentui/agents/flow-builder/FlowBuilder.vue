@@ -419,6 +419,8 @@ provide(FLOW, {
   --flb-muted: rgba(0, 0, 0, 0.45);
   --flb-soft: rgba(0, 0, 0, 0.61);
   --flb-faint: rgba(0, 0, 0, 0.27);
+  /* faint as a share of soft */
+  --flb-dip: 0.443;
   --flb-card: #fff;
   --flb-tag: rgba(0, 0, 0, 0.06);
   --flb-track: rgba(0, 0, 0, 0.06);
@@ -451,6 +453,7 @@ provide(FLOW, {
   --flb-muted: rgba(255, 255, 255, 0.46);
   --flb-soft: rgba(255, 255, 255, 0.62);
   --flb-faint: rgba(255, 255, 255, 0.28);
+  --flb-dip: 0.452;
   --flb-card: #1c1c1e;
   --flb-tag: rgba(255, 255, 255, 0.07);
   --flb-track: rgba(255, 255, 255, 0.07);
@@ -562,17 +565,22 @@ provide(FLOW, {
 .flb-act { position: relative; color: var(--flb-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flb-step[data-status='running'] .flb-act {
   color: transparent;
-  background: linear-gradient(90deg, var(--flb-soft) 0, var(--flb-soft) 40%, var(--flb-faint) 50%, var(--flb-soft) 60%, var(--flb-soft) 100%) 0 0 / 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
+}
+/* A mask with one dim band slides over the words, which slide back as much and so stand still */
+.flb-step[data-status='running'] .flb-band {
+  display: block;
+  width: 250%;
+  color: var(--flb-soft);
+  mask-image: linear-gradient(90deg, #000 40%, rgb(0 0 0 / var(--flb-dip)) 50%, #000 60%);
   animation: flb-shine 1.6s linear infinite;
 }
+.flb-step[data-status='running'] .flb-words { display: block; width: 40%; overflow: hidden; text-overflow: ellipsis; animation: flb-hold 1.6s linear infinite; }
 .flb-meter-row { position: relative; display: flex; align-items: center; gap: 8px; height: 14px; margin-top: auto; }
 .flb-meter { position: relative; flex: 1; height: 3px; border-radius: 2px; background: var(--flb-track); overflow: hidden; }
 .flb-meter i { position: absolute; inset: 0; border-radius: 2px; transform: scaleX(0); transform-origin: left; background: var(--flb-line); transition: transform 300ms ease; }
 .flb-step[data-status='done'] .flb-meter i, .flb-step[data-status='failed'] .flb-meter i { transform: scaleX(1); }
 .flb-step[data-status='failed'] .flb-meter i { background: var(--flb-red); opacity: 0.5; }
-.flb-step[data-status='running'] .flb-meter i { transform: none; background: linear-gradient(90deg, transparent, var(--flb-sweep) 50%, transparent) 0 0 / 50% 100% no-repeat; animation: flb-sweep 1.3s ease-in-out infinite; }
+.flb-step[data-status='running'] .flb-meter i { right: 50%; transform: none; background: linear-gradient(90deg, transparent, var(--flb-sweep) 50%, transparent); animation: flb-sweep 1.3s ease-in-out infinite; }
 .flb-num { font-size: 11px; line-height: 14px; color: var(--flb-muted); font-variant-numeric: tabular-nums; min-width: 22px; text-align: right; }
 
 /* Lines, dots and + */
@@ -660,8 +668,9 @@ provide(FLOW, {
 @keyframes flb-grow { from { transform: scaleY(0); } }
 @keyframes flb-pop { from { opacity: 0; transform: scale(0.6); } }
 @keyframes flb-spin { to { transform: rotate(360deg); } }
-@keyframes flb-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@keyframes flb-sweep { from { background-position: -100% 0; } to { background-position: 200% 0; } }
+@keyframes flb-shine { from { transform: translateX(-60%); } to { transform: none; } }
+@keyframes flb-hold { from { transform: translateX(150%); } to { transform: none; } }
+@keyframes flb-sweep { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
 @keyframes flb-glow-fade {
   0%, 31% { opacity: 1; }
   36.5% { opacity: 0.67; }

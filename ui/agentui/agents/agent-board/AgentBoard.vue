@@ -24,6 +24,7 @@ function elbowLength(x0: number, y0: number, x1: number, y1: number) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AgentMark from './AgentMark.vue'
 import { TONE_ORDER, TONES, type BoardAgent, type BoardCardKind, type BoardDestination, type BoardLead, type BoardOutput, type BoardProject, type BoardUpdate } from './board'
 
@@ -99,6 +100,7 @@ const perAgent = computed(() => {
 const compact = computed(() => props.size === 'compact')
 const S = computed(() => SIZES[props.size])
 const host = ref<HTMLElement>()
+const onScreen = useOnScreen(host)
 const width = ref(772)
 let ro: ResizeObserver | undefined
 
@@ -265,16 +267,11 @@ function arrive(u: BoardUpdate) {
   ].filter((l): l is Link => !!l)
   const project = props.projects.find(p => p.id === u.project)
   announce.value = `${agentById.value.get(u.agent)?.name ?? u.agent}: ${u.text}${project ? ` in ${project.name}` : ''}`
-  if (reduced) {
-    landedProject.value = new Set([...landedProject.value, u.id])
-    landedOutput.value = new Set([...landedOutput.value, u.id])
-    return
-  }
   const land = () => {
     landedProject.value = new Set([...landedProject.value, u.id])
     landedOutput.value = new Set([...landedOutput.value, u.id])
   }
-  if (!hops.length) return land()
+  if (reduced || !onScreen.value || !hops.length) return land()
   // One spark runs the whole way, straight through the cards; the project counts it once its head passes, outputs when it ends
   let total = 0
   const ends: number[] = []

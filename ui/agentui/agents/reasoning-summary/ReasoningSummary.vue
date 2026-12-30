@@ -5,8 +5,10 @@ const EFFORTS = [1, 2, 3, 4]
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useTicker } from '../../../motion'
+import { calmTexts } from '../_shared/calm'
+import { streamGlider } from '../_shared/glide'
 import ReasonCollapse from './ReasonCollapse.vue'
 import ReasonMark from './ReasonMark.vue'
 import {
@@ -89,6 +91,42 @@ const left = computed(() => {
   return props.running ? Math.max(rest, total.value * 0.22) : rest
 })
 
+/* The bar as places in percent of its width, laid out like a row of flex items with gaps of 2px */
+const bar = ref<HTMLElement>()
+const barWidth = ref(388)
+let ro: ResizeObserver | undefined
+onMounted(() => {
+  if (!bar.value || typeof ResizeObserver === 'undefined') return
+  ro = new ResizeObserver(([e]) => (barWidth.value = e!.contentRect.width || barWidth.value))
+  ro.observe(bar.value)
+})
+onBeforeUnmount(() => ro?.disconnect())
+const LIVE_MIN = 4
+const spots = computed(() => {
+  const rest = left.value > 0 || (props.running && !props.steps.length)
+  const items = timed.value.map(s => ({ grow: s.time, min: s.live ? LIVE_MIN : 0 }))
+  if (rest) items.push({ grow: left.value || 1, min: 0 })
+  let free = barWidth.value - Math.max(0, items.length - 1) * 2
+  let sum = items.reduce((a, i) => a + i.grow, 0)
+  // Flex rule: what would get less than its minimum takes that, the others share the remainder
+  const fixed = items.map(i => i.min > 0 && (sum ? (i.grow / Math.max(1, sum)) * free : 0) < i.min)
+  items.forEach((i, k) => {
+    if (!fixed[k]) return
+    free -= i.min
+    sum -= i.grow
+  })
+  let x = 0
+  const at = items.map((i, k) => {
+    const w = fixed[k] ? i.min : (i.grow / Math.max(1, sum)) * free
+    const spot = { x: (x / barWidth.value) * 100, w: (w / barWidth.value) * 100 }
+    x += w + 2
+    return spot
+  })
+  return { steps: at.slice(0, timed.value.length), rest: rest ? at.at(-1)! : null }
+})
+const vStream = streamGlider(120)
+const vPlace = streamGlider(0)
+
 const kindRows = computed(() => {
   const map = new Map<string, number>()
   for (const s of timed.value) map.set(s.kind, (map.get(s.kind) ?? 0) + s.time)
@@ -119,7 +157,11 @@ const modelRows = computed(() => props.models.map((m) => {
 }))
 const modelName = (id?: string) => props.models.find(m => m.id === id)?.name
 
-const barLabel = computed(() => kindRows.value.map(k => `${k.label} ${formatMs(k.time)}`).join(', ') || 'No steps yet')
+// Spoken texts and tooltips: once a second is enough while a step runs
+const calm = calmTexts()
+const barLabel = computed(() => calm('bar', `${props.steps.length} ${props.running}`, () => kindRows.value.map(k => `${k.label} ${formatMs(k.time)}`).join(', ') || 'No steps yet'))
+const stepTitle = (s: typeof timed.value[number]) => calm(`step ${s.id}`, `${s.live} ${s.label}`, () => `${s.label || kindOf(s.kind).label} · ${formatMs(s.time)}`)
+const modelLabel = (m: typeof modelRows.value[number]) => calm(`model ${m.id}`, m.live, () => `${m.name}${m.role ? `, ${m.role}` : ''}, ${formatMs(m.time)}${m.effort ? `, ${m.effort} effort` : ''}`)
 const sourceTotal = computed(() => Math.max(props.sourceCount ?? 0, props.sources.length))
 const more = computed(() => sourceTotal.value - props.sources.length)
 const announce = computed(() => (props.running ? '' : props.steps.length ? `Reasoned for ${formatMs(total.value)}, ${props.steps.length} ${props.steps.length === 1 ? 'step' : 'steps'}` : ''))
@@ -225,21 +267,26 @@ watch(() => [props.steps, props.running], track, { deep: true })
         </p>
       </div>
 
-      <div class="mt-3 flex h-[7px] gap-0.5" role="img" :aria-label="barLabel">
+      <div ref="bar" class="relative mt-3 h-[7px]" role="img" :aria-label="barLabel">
+        <template v-for="(s, i) in timed" :key="s.id">
+          <span
+            v-stream="spots.steps[i]!"
+            class="rsm-seg absolute inset-y-0 rounded-[2px]"
+            :style="{ background: kindOf(s.kind).color, opacity: stepLit(s) ? 1 : 0.25 }"
+            :title="stepTitle(s)"
+            @pointerenter="hover = { type: 'step', key: s.id }"
+            @pointerleave="hover = null"
+          />
+          <!-- Next to the segment: anything animated inside a gliding element would be worked out on every frame -->
+          <span v-if="s.live" class="rsm-over" :style="{ opacity: stepLit(s) ? 1 : 0.25 }" aria-hidden="true">
+            <span v-stream="spots.steps[i]!" class="rsm-glow absolute inset-y-0 rounded-[2px]" />
+            <span v-place="spots.steps[i]!" class="rsm-sweep absolute inset-y-0 overflow-hidden rounded-[2px]" />
+          </span>
+        </template>
         <span
-          v-for="s in timed"
-          :key="s.id"
-          class="rsm-seg relative min-w-0 basis-0 rounded-[2px]"
-          :class="s.live && 'rsm-seg--live'"
-          :style="{ flexGrow: s.time, background: kindOf(s.kind).color, opacity: stepLit(s) ? 1 : 0.25 }"
-          :title="`${s.label || kindOf(s.kind).label} · ${formatMs(s.time)}`"
-          @pointerenter="hover = { type: 'step', key: s.id }"
-          @pointerleave="hover = null"
-        />
-        <span
-          v-if="left > 0 || (running && !steps.length)"
-          class="rsm-rest min-w-0 basis-0 rounded-[2px] bg-(--rsm-track)"
-          :style="{ flexGrow: left || 1 }"
+          v-if="spots.rest"
+          v-stream="spots.rest"
+          class="rsm-rest absolute inset-y-0 rounded-[2px] bg-(--rsm-track)"
           aria-hidden="true"
         />
       </div>
@@ -297,7 +344,7 @@ watch(() => [props.steps, props.running], track, { deep: true })
           class="rsm-btn -mx-2 flex h-8 w-[calc(100%+16px)] min-w-0 items-center rounded-md px-2 text-left pointer-coarse:h-10"
           :aria-expanded="openModel === m.id"
           :aria-controls="`${uid}-md-${m.id}`"
-          :aria-label="`${m.name}${m.role ? `, ${m.role}` : ''}, ${formatMs(m.time)}${m.effort ? `, ${m.effort} effort` : ''}`"
+          :aria-label="modelLabel(m)"
           :tabindex="i === Math.min(modelIndex, modelRows.length - 1) ? 0 : -1"
           @click="toggleModel(m.id)"
           @focus="modelIndex = i; focused = { type: 'model', key: m.id }"
@@ -456,6 +503,7 @@ watch(() => [props.steps, props.running], track, { deep: true })
   --rsm-text: rgb(0 0 0 / 0.88);
   --rsm-strong: #000;
   --rsm-muted: rgb(0 0 0 / 0.61);
+  --rsm-veil: 0.39;
   --rsm-dimmed: rgb(0 0 0 / 0.45);
   --rsm-line: rgb(0 0 0 / 0.06);
   --rsm-track: rgb(0 0 0 / 0.043);
@@ -473,6 +521,7 @@ watch(() => [props.steps, props.running], track, { deep: true })
   --rsm-text: rgb(255 255 255 / 0.9);
   --rsm-strong: #fff;
   --rsm-muted: rgb(255 255 255 / 0.62);
+  --rsm-veil: 0.38;
   --rsm-dimmed: rgb(255 255 255 / 0.46);
   --rsm-line: rgb(255 255 255 / 0.08);
   --rsm-track: rgb(255 255 255 / 0.06);
@@ -494,47 +543,46 @@ watch(() => [props.steps, props.running], track, { deep: true })
 .rsm-logo { background: var(--rsm-bg); box-shadow: var(--rsm-shadow); color: var(--rsm-strong); }
 .rsm-effort { background: var(--rsm-off); }
 
-/* Glides between the ten updates a second of the clock */
-.rsm-seg { transition: opacity 200ms ease, flex-grow 120ms linear; }
-.rsm-rest { transition: flex-grow 120ms linear; }
+.rsm-seg { transform-origin: 0 0; transition: opacity 200ms ease; }
+.rsm-rest, .rsm-glow { transform-origin: 0 0; }
 .rsm-in { animation: rsm-in 360ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 /* The step being worked on: a sheen sweeping along it over a slow glow */
-.rsm-seg--live { overflow: hidden; min-width: 4px; }
-.rsm-seg--live::before,
-.rsm-seg--live::after { content: ""; position: absolute; inset: 0; }
-.rsm-seg--live::before {
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent) no-repeat;
-  background-size: 48px 100%;
+.rsm-over { position: absolute; inset: 0; pointer-events: none; transition: opacity 200ms ease; }
+.rsm-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -48px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent) 0 0 / 48px 100% no-repeat;
   animation: rsm-sweep 2.4s linear infinite;
 }
-.rsm-seg--live::after {
+.rsm-glow {
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.4));
   animation: rsm-glow 1.6s ease-in-out infinite alternate;
 }
 
-.rsm-shimmer {
-  color: transparent;
-  background: linear-gradient(90deg, var(--rsm-muted) 0, var(--rsm-muted) 35%, var(--rsm-strong) 50%, var(--rsm-muted) 65%, var(--rsm-muted)) 0 0 / 260% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
+/* The text is in the light's colour under a veil in the card's; only the gap in that veil moves */
+.rsm-shimmer { position: relative; clip-path: inset(0); color: var(--rsm-strong); }
+/* In a line that is cut off it brings its own ellipsis */
+.truncate > .rsm-shimmer { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.rsm-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -160%;
+  width: 260%;
+  background: linear-gradient(90deg, var(--rsm-bg) 35%, transparent 50%, var(--rsm-bg) 65%);
+  opacity: var(--rsm-veil);
+  pointer-events: none;
   animation: rsm-shimmer 2s linear infinite;
 }
 
 @keyframes rsm-in { from { opacity: 0; transform: translateY(4px); } }
-@keyframes rsm-sweep {
-  from { background-position: -48px 0; }
-  to { background-position: calc(100% + 48px) 0; }
-}
+@keyframes rsm-sweep { to { transform: translateX(100%); } }
 @keyframes rsm-glow { from { opacity: 0.45; } }
-@keyframes rsm-shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: 0 0; }
-}
+@keyframes rsm-shimmer { to { transform: translateX(61.5385%); } }
 @media (prefers-reduced-motion: reduce) {
   .rsm-in { animation: none; }
   .rsm-seg { transition: opacity 200ms ease; }
-  .rsm-rest { transition: none; }
-  .rsm-seg--live::before, .rsm-seg--live::after { display: none; }
-  .rsm-shimmer { animation: none; color: var(--rsm-muted); background: none; }
+  .rsm-over, .rsm-shimmer::after { display: none; }
+  .rsm-shimmer { color: var(--rsm-muted); }
 }
 </style>

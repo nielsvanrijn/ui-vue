@@ -104,24 +104,30 @@ const targets = computed<Record<string, number>>(() => {
   return t
 })
 const rolled = reactive<Record<string, number>>({ ...targets.value })
-const rafs: Record<string, number> = {}
+const rolls = new Map<string, { from: number, to: number, t0: number }>()
+let raf = 0
 const aims: Record<string, number> = { ...targets.value }
 function roll(key: string, to: number) {
   if (aims[key] === to) return
   aims[key] = to
-  cancelAnimationFrame(rafs[key] ?? 0)
+  rolls.delete(key)
   const from = rolled[key] ?? to
   if (from === to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     rolled[key] = to
     return
   }
-  const t0 = performance.now()
-  const tick = (t: number) => {
+  rolls.set(key, { from, to, t0: performance.now() })
+  raf ||= requestAnimationFrame(step)
+}
+function step(t: number) {
+  for (const [key, { from, to, t0 }] of rolls) {
     const k = Math.min(1, (t - t0) / 520)
-    rolled[key] = from + (to - from) * (1 - (1 - k) ** 3)
-    if (k < 1) rafs[key] = requestAnimationFrame(tick)
+    const n = from + (to - from) * (1 - (1 - k) ** 3)
+    // In the steps the text shows, so an unchanged number renders nothing
+    rolled[key] = k < 1 ? (n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n)) : to
+    if (k === 1) rolls.delete(key)
   }
-  rafs[key] = requestAnimationFrame(tick)
+  raf = rolls.size ? requestAnimationFrame(step) : 0
 }
 watch(targets, (t) => {
   if (typeof window === 'undefined') return
@@ -201,7 +207,7 @@ const announce = computed(() => `${formatShort(used.value)} of ${formatShort(pro
 
 onMounted(() => Object.assign(rolled, targets.value))
 onBeforeUnmount(() => {
-  Object.values(rafs).forEach(cancelAnimationFrame)
+  cancelAnimationFrame(raf)
   clearTimeout(doneTimer)
   clearTimeout(savedTimer)
   leaveTimers.forEach(clearTimeout)
@@ -241,6 +247,7 @@ defineExpose({ toggle, remove, compact })
       </div>
 
       <div
+        v-memo="[field, compacting, hovered, cells, columns]"
         class="cw-field mt-2.5 grid gap-[2px]"
         :style="{ '--cw-cols': columns, '--cw-from': compacting ? field.findIndex(c => c.part === compacting) : 0 }"
         aria-hidden="true"

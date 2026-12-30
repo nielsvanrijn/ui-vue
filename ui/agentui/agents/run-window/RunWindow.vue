@@ -388,11 +388,17 @@ function onKey(mode: Mode, ev: KeyboardEvent) {
 }
 .rwn-panel[data-phase="after"] .rwn-fill { opacity: 0.75; filter: saturate(0.6); }
 .rwn-ahead { background: var(--ui-rwn-ahead); border-start-end-radius: 7px; border-end-end-radius: 7px; }
-.rwn-sweep {
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.5) 50%, transparent 70%) 120% 0 / 220% 100% no-repeat;
+.rwn-sweep { overflow: hidden; }
+.rwn-sweep::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 220%;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.5) 50%, transparent 70%);
   animation: rwn-sweep 2s linear infinite;
 }
-@keyframes rwn-sweep { to { background-position-x: -120%; } }
+@keyframes rwn-sweep { from { transform: translateX(-65.4545%); } to { transform: translateX(65.4545%); } }
 .rwn-grip { cursor: ew-resize; touch-action: none; }
 .rwn-grip::before {
   content: "";
@@ -417,6 +423,6 @@ function onKey(mode: Mode, ev: KeyboardEvent) {
 @media (prefers-reduced-motion: reduce) {
   .rwn-win, .rwn-label, .rwn-ltick { transition: none; }
   .rwn-status { animation: none; }
-  .rwn-sweep { animation: none; display: none; }
+  .rwn-sweep { display: none; }
 }
 </style>

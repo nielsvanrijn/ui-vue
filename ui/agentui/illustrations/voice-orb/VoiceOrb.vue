@@ -24,6 +24,7 @@ function toRgb(color: string, probe: CanvasRenderingContext2D): [number, number,
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface VoiceOrbProps {
   /** What the assistant is doing; the orb melts from one state into the next */
@@ -71,7 +72,13 @@ let seed = new Float32Array(0)
 let lon = new Float32Array(0) // longitude on the sphere, where the dot lands on the ring
 let band = new Uint8Array(0) // ring row, from the dot's latitude
 let push = new Float32Array(0) // pointer offset, xy per dot
-let order: number[] = []
+let order = new Uint16Array(0) // back to front
+// Where each dot is in this frame and how much it is accented or lit
+let xs = new Float32Array(0)
+let ys = new Float32Array(0)
+let zs = new Float32Array(0)
+let acc = new Float32Array(0)
+let lit = new Float32Array(0)
 
 function build() {
   n = Math.max(24, Math.round(props.dots))
@@ -92,7 +99,12 @@ function build() {
     lon[i] = Math.atan2(home[i * 3 + 2]!, home[i * 3]!)
     band[i] = Math.min(RING_ROWS - 1, Math.floor(((y + 1) / 2) * RING_ROWS))
   }
-  order = Array.from({ length: n }, (_, i) => i)
+  order = Uint16Array.from({ length: n }, (_, i) => i)
+  xs = new Float32Array(n)
+  ys = new Float32Array(n)
+  zs = new Float32Array(n)
+  acc = new Float32Array(n)
+  lit = new Float32Array(n)
 }
 
 // --- Animation state ------------------------------------------------------
@@ -103,10 +115,10 @@ let glow = 0.04
 let time = 0
 let spin = 0
 let ringTurn = 0
-let raf = 0
-let last = 0
-let visible = true
-let still = false
+const still = ref(false)
+/** Resting: idle has settled and no pointer pushes the dots, so the slow turn needs fewer frames */
+const calm = ref(false)
+let quiet = 0
 let pointer: { x: number, y: number } | null = null
 let ink: [number, number, number] = [23, 23, 23]
 let accentRgb: [number, number, number] = [47, 107, 255]
@@ -172,7 +184,7 @@ function draw() {
   const rx = 1.05, cosR = Math.cos(rx), sinR = Math.sin(rx)
   const rz = 0.16, cosZ = Math.cos(rz), sinZ = Math.sin(rz)
 
-  const xs = new Float32Array(n), ys = new Float32Array(n), zs = new Float32Array(n), acc = new Float32Array(n), lit = new Float32Array(n)
+  lit.fill(0)
   for (let i = 0; i < n; i++) {
     const hx = home[i * 3]!, hy = home[i * 3 + 1]!, hz = home[i * 3 + 2]!
     // Turn the sphere around y, then tip it towards the viewer
@@ -215,7 +227,15 @@ function draw() {
     xs[i] = x; ys[i] = y; zs[i] = z
   }
 
-  order.sort((a, b) => zs[a]! - zs[b]!)
+  // The order hardly changes between frames, which is where sorting by insertion is quickest
+  for (let i = 1; i < n; i++) {
+    const dot = order[i]!
+    const z = zs[dot]!
+    let j = i - 1
+    while (j >= 0 && zs[order[j]!]! > z) order[j + 1] = order[j--]!
+    order[j + 1] = dot
+  }
+  let paint = -1
   for (const i of order) {
     const z = zs[i]!
     const p = 3.2 / (3.2 - z)
@@ -241,31 +261,31 @@ function draw() {
     const depth = Math.min(1, Math.max(0, (z + 1.1) / 2.2))
     const m = Math.min(1, acc[i]!)
     const rad = k * (0.5 + 1.3 * depth ** 1.5) * (1 + 0.4 * m + lit[i]! * 0.4)
-    const alpha = Math.min(1, 0.18 + 0.82 * depth ** 1.3 + lit[i]! * 0.3)
-    ctx.fillStyle = `rgba(${Math.round(ir + (ar - ir) * m)},${Math.round(ig + (ag - ig) * m)},${Math.round(ib + (ab - ib) * m)},${alpha})`
+    ctx.globalAlpha = Math.min(1, 0.18 + 0.82 * depth ** 1.3 + lit[i]! * 0.3)
+    const mix = Math.round(m * 128)
+    if (mix !== paint) {
+      paint = mix
+      const f = mix / 128
+      ctx.fillStyle = `rgb(${Math.round(ir + (ar - ir) * f)},${Math.round(ig + (ag - ig) * f)},${Math.round(ib + (ab - ib) * f)})`
+    }
     ctx.beginPath()
     ctx.arc(sx, sy, rad, 0, Math.PI * 2)
     ctx.fill()
   }
+  ctx.globalAlpha = 1
 }
 
-function frame(now: number) {
-  const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60
-  last = now
-  if (++colorTick % 30 === 0) readColors()
+useTicker(canvas, (ms) => {
+  const dt = Math.min(0.05, ms / 1000)
+  if ((colorTick += ms) > 500) {
+    colorTick = 0
+    readColors()
+  }
   step(dt)
   draw()
-  raf = requestAnimationFrame(frame)
-}
-
-function start() {
-  cancelAnimationFrame(raf)
-  raf = 0
-  if (still) return stillFrame()
-  if (!visible || document.hidden) return
-  last = 0
-  raf = requestAnimationFrame(frame)
-}
+  quiet = pointer || weights.idle < 0.995 ? 0 : quiet + dt
+  calm.value = quiet > 0.6
+}, { fps: () => (calm.value && props.state === 'idle' ? 30 : 60), active: () => !still.value })
 
 // Reduced motion: one settled frame per state (sphere, raised dots, ring, waves)
 function stillFrame() {
@@ -285,55 +305,44 @@ function resize() {
   el.width = Math.round(props.size * dpr)
   el.height = Math.round(props.size * dpr)
   build()
-  if (still) stillFrame()
+  if (still.value) stillFrame()
   else draw()
 }
 
 function onMove(event: PointerEvent) {
   if (!props.interactive || event.pointerType !== 'mouse' || !canvas.value) return
   const box = canvas.value.getBoundingClientRect()
+  calm.value = false
   pointer = { x: ((event.clientX - box.left) / box.width) * props.size, y: ((event.clientY - box.top) / box.height) * props.size }
 }
 
-let io: IntersectionObserver | undefined
 let motion: MediaQueryList | undefined
 let themeObserver: MutationObserver | undefined
-const onVisibility = () => start()
 const onMotion = () => {
-  still = !!motion?.matches
-  start()
+  still.value = !!motion?.matches
+  if (still.value) stillFrame()
 }
 
 onMounted(() => {
   probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  still = motion.matches
+  still.value = motion.matches
   motion.addEventListener('change', onMotion)
   readColors()
   resize()
-  io = new IntersectionObserver(([entry]) => {
-    visible = !!entry?.isIntersecting
-    start()
-  })
-  if (canvas.value) io.observe(canvas.value)
-  document.addEventListener('visibilitychange', onVisibility)
   // Re-read the ink when the theme flips, so a still frame follows too
-  themeObserver = new MutationObserver(() => (still ? stillFrame() : readColors()))
+  themeObserver = new MutationObserver(() => (still.value ? stillFrame() : readColors()))
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] })
-  start()
 })
 
 onBeforeUnmount(() => {
-  cancelAnimationFrame(raf)
-  io?.disconnect()
   themeObserver?.disconnect()
   motion?.removeEventListener('change', onMotion)
-  document.removeEventListener('visibilitychange', onVisibility)
 })
 
 watch(() => [props.size, props.dots], resize)
 watch(() => [props.state, props.level, props.accent], () => {
-  if (still) {
+  if (still.value) {
     readColors()
     stillFrame()
   }

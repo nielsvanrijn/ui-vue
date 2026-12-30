@@ -21,6 +21,7 @@ const toMs = (t?: number | Date) => (t instanceof Date ? t.getTime() : t)
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useTicker } from '../../../motion'
+import GlintText from '../../agents/_shared/GlintText.vue'
 
 const props = withDefaults(defineProps<{
   steps: SessionStep[]
@@ -125,7 +126,7 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
               </svg>
             </span>
           </Transition>
-          <span class="lsp-step-title" :title="step.title">{{ step.title }}</span>
+          <span class="lsp-step-title" :title="step.title"><GlintText v-if="status === 'running' && step.status === 'active'">{{ step.title }}</GlintText><template v-else>{{ step.title }}</template></span>
           <span class="lsp-time" data-allow-mismatch :aria-label="step.status === 'active' ? `running for ${stepTime(step)}` : undefined">{{ stepTime(step) }}</span>
         </div>
       </li>
@@ -143,6 +144,7 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
   --lsp-icon: rgb(0 0 0 / 0.447);
   --lsp-muted: rgb(0 0 0 / 0.45);
   --lsp-faint: rgb(0 0 0 / 0.27);
+  --lsp-glint: 0.307;
   --lsp-rail: rgb(0 0 0 / 0.15);
   --lsp-line: rgb(0 0 0 / 0.06);
   --lsp-card: var(--ui-bg);
@@ -163,6 +165,7 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
   --lsp-icon: rgb(255 255 255 / 0.5);
   --lsp-muted: rgb(255 255 255 / 0.45);
   --lsp-faint: rgb(255 255 255 / 0.28);
+  --lsp-glint: 0.311;
   --lsp-rail: rgb(255 255 255 / 0.16);
   --lsp-line: rgb(255 255 255 / 0.08);
   --lsp-card: color-mix(in oklab, var(--ui-bg), var(--ui-bg-muted) 30%);
@@ -204,17 +207,11 @@ const faded = (step: SessionStep) => !!props.focusAgent && step.agent !== props.
 .lsp-step-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--lsp-text); transition: color 240ms ease; }
 .lsp-step[data-status='pending'] .lsp-step-title { color: var(--lsp-muted); }
 .lsp-step[data-status='active'] .lsp-step-title { font-weight: 500; color: var(--lsp-strong); }
-.lsp[data-status='running'] .lsp-step[data-status='active'] .lsp-step-title {
-  color: transparent;
-  background: linear-gradient(90deg, var(--lsp-strong) 0 40%, var(--lsp-faint) 50%, var(--lsp-strong) 60% 100%) 100% 0 / 300% 100%;
-  background-clip: text;
-  animation: lsp-shimmer 2200ms linear infinite;
-}
+.lsp-step-title > .glint { --glint-band: var(--lsp-glint); --glint-edge: 10%; --glint-size: 3; --glint-from: -2; width: auto; }
 .lsp-time { flex: none; margin-left: -2px; font-size: 12px; color: var(--lsp-faint); }
 
 @keyframes lsp-spin { to { transform: rotate(360deg); } }
 @keyframes lsp-pop { from { opacity: 0; transform: scale(0.6); } }
-@keyframes lsp-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes lsp-pulse {
   from { opacity: 0.45; transform: scale(0.6); animation-timing-function: ease-out; }
   to { opacity: 0; transform: scale(1.8); }

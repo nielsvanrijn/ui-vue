@@ -115,6 +115,9 @@ const feedHeight = computed(() => Math.min(feed.value.length, visibleRows.value)
 function statusOf(a: FindingAgent) {
   return a.status ?? (a.done >= a.total ? 'done' : 'running')
 }
+function progress(a: FindingAgent) {
+  return (Math.min(a.done, a.total) / Math.max(1, a.total)) * 100
+}
 function stepOf(a: FindingAgent) {
   return statusOf(a) === 'done' ? 'All checks done' : a.step
 }
@@ -162,11 +165,13 @@ function stepOf(a: FindingAgent) {
               <span :key="stepOf(agent)" class="afd-swap afd-muted truncate text-xs leading-4" :class="statusOf(agent) === 'failed' && 'text-error'">{{ stepOf(agent) }}</span>
             </span>
             <span class="afd-track relative h-1.5 w-32 shrink-0 overflow-hidden rounded-[3px] max-sm:w-16" aria-hidden="true">
-              <span
-                class="afd-fill absolute inset-y-0 left-0 overflow-hidden rounded-[3px]"
-                :data-status="statusOf(agent)"
-                :style="{ width: `${(Math.min(agent.done, agent.total) / Math.max(1, agent.total)) * 100}%` }"
-              />
+              <!-- The right edge slides while what lies under it stands still -->
+              <span class="afd-fill absolute inset-0 overflow-hidden rounded-[3px]" :data-status="statusOf(agent)" :style="{ transform: `translateX(${progress(agent) - 100}%)` }">
+                <span class="afd-still absolute inset-0 overflow-hidden rounded-[3px]" :style="{ transform: `translateX(${100 - progress(agent)}%)` }">
+                  <i v-if="statusOf(agent) === 'running'" class="afd-sheen" />
+                </span>
+                <i v-if="statusOf(agent) === 'running'" class="afd-breathe" />
+              </span>
             </span>
             <span class="afd-muted min-w-10 shrink-0 text-right text-xs leading-4 tabular-nums @max-[480px]:hidden" aria-hidden="true">{{ agent.done }}/{{ agent.total }}</span>
             <span class="flex min-w-[60px] shrink-0 items-center justify-end gap-2.5 text-xs leading-4 tabular-nums @max-[480px]:hidden" aria-hidden="true">
@@ -298,29 +303,26 @@ function stepOf(a: FindingAgent) {
 .afd-agent:hover,
 .afd-pressed { background: var(--afd-wash); }
 .afd-chip { background: var(--afd-wash); }
-.afd-fill {
+.afd-fill, .afd-still { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s; }
+.afd-fill { box-shadow: inset -0.5px 0 0 0 var(--afd-fill-line); }
+.afd-still {
   background: var(--afd-fill);
   box-shadow: inset 0 0 0 0.5px var(--afd-fill-line);
-  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s;
 }
-.afd-fill[data-status="done"] {
+.afd-fill[data-status="done"] { box-shadow: inset -0.5px 0 0 0 var(--afd-done-line); }
+.afd-fill[data-status="done"] > .afd-still {
   background: var(--afd-track);
   box-shadow: inset 0 0 0 0.5px var(--afd-done-line);
 }
-.afd-fill[data-status="running"]::before,
-.afd-fill[data-status="running"]::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-}
-.afd-fill[data-status="running"]::before {
+.afd-sheen, .afd-breathe { position: absolute; inset-block: 0; }
+.afd-sheen {
   left: 0;
   width: 40px;
   opacity: 0.7;
   background: linear-gradient(90deg, transparent, var(--afd-sheen), transparent);
   animation: afd-sheen 1.5s linear infinite;
 }
-.afd-fill[data-status="running"]::after {
+.afd-breathe {
   right: 0;
   width: 18px;
   background: linear-gradient(90deg, transparent, var(--afd-fill-line));
@@ -338,6 +340,7 @@ function stepOf(a: FindingAgent) {
 @keyframes afd-roll { from { opacity: 0; transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) {
   .afd-fill,
+  .afd-still,
   .afd-feed,
   .afd-slot,
   .afd-total,
@@ -345,7 +348,7 @@ function stepOf(a: FindingAgent) {
   .afd-in,
   .afd-swap,
   .afd-roll,
-  .afd-fill::before,
-  .afd-fill::after { animation: none; }
+  .afd-sheen,
+  .afd-breathe { animation: none; }
 }
 </style>

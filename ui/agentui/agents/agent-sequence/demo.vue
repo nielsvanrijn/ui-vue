@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AgentSequence from './AgentSequence.vue'
 import type { SeqMessage, SeqParticipant } from './sequence'
 
@@ -32,11 +33,21 @@ const RUN: SeqMessage[] = [
 
 const messages = ref<SeqMessage[]>([])
 let timer: ReturnType<typeof setTimeout> | undefined
+// The next message waits until the diagram is in view
+const host = ref<HTMLElement>()
+const onScreen = useOnScreen(host)
+let held = false
+watch(onScreen, (on) => {
+  if (!on || !held) return
+  held = false
+  step()
+})
 
 // The two parallel hand-offs follow each other quickly
 const gapAfter = (n: number) => (n === 2 || n === 3 ? 450 : 900)
 
 function step() {
+  if (!onScreen.value) return void (held = true)
   const n = messages.value.length
   if (n < RUN.length) {
     messages.value = RUN.slice(0, n + 1)
@@ -52,7 +63,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="mx-auto min-h-[700px] max-w-[760px]">
+  <div ref="host" class="mx-auto min-h-[700px] max-w-[760px]">
     <AgentSequence title="Fix the checkout crash" :participants="participants" :messages="messages" />
   </div>
 </template>

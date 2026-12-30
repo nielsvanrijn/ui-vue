@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, provide, ref, shallowRef, useId } from 'vue'
+import Gloss from '../_shared/Gloss.vue'
 import { formatMs, toolCallGroupKey, useStopwatch, type ToolCallSummary } from './tool-call'
 
 export interface ToolCallGroupProps {
@@ -75,7 +76,7 @@ const icons = computed(() => calls.value.slice(-3).map((c, i) => ({ key: calls.v
       </span>
 
       <span :key="running ? 'busy' : 'done'" class="tcc-group__title">
-        <span class="tcc-group__label" :class="running && 'tcc__shine'" :data-text="title">{{ title }}</span>
+        <span class="tcc-group__label" :class="running && 'tcc__shine'">{{ title }}<Gloss v-if="running" :text="title" /></span>
         <span v-if="!running && failed > 0" class="tcc-group__failed">· {{ failed }} failed</span>
         <span v-if="ms != null" class="tcc-group__time">· {{ formatMs(ms, running) }}</span>
       </span>

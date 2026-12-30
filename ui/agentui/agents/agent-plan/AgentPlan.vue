@@ -33,6 +33,7 @@ function took(ms: number) {
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUpdate, onMounted, onUpdated, reactive, ref, useId, watch } from 'vue'
 import { useTicker } from '../../../motion'
+import Gloss from '../_shared/Gloss.vue'
 
 export interface AgentPlanProps {
   /** Controlled steps, for v-model:steps */
@@ -411,18 +412,11 @@ function run() {
         />
 
         <span class="apl-marker relative grid size-5 place-items-center rounded-full" :data-state="step.status ?? 'pending'" aria-hidden="true">
-          <svg v-if="step.status === 'active'" class="apl-spin apl-pop size-3.5" viewBox="0 0 16 16">
-            <line
-              v-for="i in RAYS"
-              :key="i"
-              x1="8"
-              y1="1.75"
-              x2="8"
-              y2="4.75"
-              :transform="`rotate(${i * 45} 8 8)`"
-              :style="{ animationDelay: `${(i - 8) * 100}ms` }"
-            />
-          </svg>
+          <span v-if="step.status === 'active'" class="apl-spin apl-pop relative size-3.5">
+            <svg v-for="i in RAYS" :key="i" class="absolute inset-0 size-full" viewBox="0 0 16 16" :style="{ animationDelay: `${(i - 8) * 100}ms` }">
+              <line x1="8" y1="1.75" x2="8" y2="4.75" :transform="`rotate(${i * 45} 8 8)`" />
+            </svg>
+          </span>
           <svg v-else-if="step.status === 'done'" class="apl-pop apl-check size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4.2 8.4 6.8 11l5-5.6" pathLength="1" />
           </svg>
@@ -539,20 +533,13 @@ function run() {
       <template v-else>
         <span key="running" class="apl-swap flex min-w-0 items-center gap-2">
           <span class="grid size-4 shrink-0 place-items-center" aria-hidden="true">
-            <svg class="apl-spin size-3.5" viewBox="0 0 16 16">
-              <line
-                v-for="i in RAYS"
-                :key="i"
-                x1="8"
-                y1="1.75"
-                x2="8"
-                y2="4.75"
-                :transform="`rotate(${i * 45} 8 8)`"
-                :style="{ animationDelay: `${(i - 8) * 100}ms` }"
-              />
-            </svg>
+            <span class="apl-spin relative size-3.5">
+              <svg v-for="i in RAYS" :key="i" class="absolute inset-0 size-full" viewBox="0 0 16 16" :style="{ animationDelay: `${(i - 8) * 100}ms` }">
+                <line x1="8" y1="1.75" x2="8" y2="4.75" :transform="`rotate(${i * 45} 8 8)`" />
+              </svg>
+            </span>
           </span>
-          <span class="apl-shine apl-muted truncate tabular-nums" :data-text="`Running · ${runningLabel}`">Running · {{ runningLabel }}</span>
+          <span class="apl-shine apl-muted truncate tabular-nums">Running · {{ runningLabel }}<Gloss :text="`Running · ${runningLabel}`" /></span>
         </span>
         <span key="elapsed" class="apl-swap apl-dim ml-auto shrink-0 text-xs leading-4 tabular-nums">{{ ticking(elapsed) }}</span>
       </template>
@@ -674,7 +661,8 @@ function run() {
 .apl-rail[data-on]::after { transform: scaleY(1); }
 
 .apl-spin { color: var(--apl-accent); }
-.apl-spin line {
+/* An svg per ray: the opacity of a whole svg fades without painting, that of a line inside it does not */
+.apl-spin svg {
   stroke: currentColor;
   stroke-width: 1.4;
   stroke-linecap: round;
@@ -724,19 +712,7 @@ function run() {
 }
 .apl-btn-solid:hover { background: var(--apl-ink); }
 
-.apl-shine { position: relative; display: inline-block; }
-.apl-shine::after {
-  content: attr(data-text);
-  content: attr(data-text) / "";
-  position: absolute;
-  inset: 0;
-  color: transparent;
-  background: linear-gradient(90deg, transparent 38%, var(--apl-ink) 50%, transparent 62%) 100% 0 / 300% 100% no-repeat;
-  background-clip: text;
-  animation: apl-sweep 1.6s linear infinite;
-  pointer-events: none;
-}
-
+.apl-shine { --gloss: var(--apl-ink); position: relative; display: inline-block; }
 @media (hover: none) {
   .apl-grip, .apl-remove { opacity: 1; }
 }
@@ -746,10 +722,6 @@ function run() {
 @keyframes apl-fade {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: none; }
-}
-@keyframes apl-sweep {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
 }
 @keyframes apl-ray {
   0% { opacity: 1; }
@@ -764,8 +736,8 @@ function run() {
 }
 @media (prefers-reduced-motion: reduce) {
   .apl-step, .apl-rail, .apl-rail::after, .apl-add { transition: none !important; }
-  .apl-in, .apl-swap, .apl-pop, .apl-time, .apl-fade-err, .apl-shine::after { animation: none; }
+  .apl-in, .apl-swap, .apl-pop, .apl-time, .apl-fade-err { animation: none; }
   .apl-check path { animation: none; stroke-dashoffset: 0; }
-  .apl-spin line { animation: none; opacity: 0.6; }
+  .apl-spin svg { animation: none; opacity: 0.6; }
 }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { ShellNavItem } from '../app-shell/shell'
 import type { AgdOutcome } from './guardrails'
+import type { Bucket } from './GuardrailsTotals.vue'
 
 const NAV: ShellNavItem[] = [
   { label: 'Overview', icon: 'i-hugeicons-dashboard-square-01' },
@@ -15,10 +16,7 @@ const MINUTE = 60_000
 // The sample's clock runs at half speed, like the original's
 const SIM_SPEED = 0.5
 const HOUR = 3_600_000
-const BUCKETS = ['passed', 'flagged', 'redacted', 'asked', 'blocked'] as const
-type Bucket = typeof BUCKETS[number]
 const OUTCOME_BUCKET: Record<AgdOutcome, Bucket> = { blocked: 'blocked', rejected: 'blocked', waiting: 'asked', approved: 'asked', redacted: 'redacted', flagged: 'flagged', logged: 'flagged' }
-const BUCKET_LABEL: Record<Bucket, string> = { passed: 'Passed', flagged: 'Flagged', redacted: 'Redacted', asked: 'Asked you', blocked: 'Blocked' }
 
 function ago(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000))
@@ -35,15 +33,13 @@ function mask(match: string) {
   let keep = 4
   return [...match].reverse().map(c => (/[a-z0-9]/i.test(c) ? (keep-- > 0 ? c : '•') : c)).reverse().join('')
 }
-// Lane position with the dots kept 4px off both ends
-function laneLeft(x: number) {
-  return `calc(${x.toFixed(3)}% + ${(4 - x * 0.08).toFixed(3)}px)`
-}
+const sameList = <T>(a: T[] | undefined, b: T[]) => a?.length === b.length && b.every((v, i) => v === a[i])
 </script>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useTicker } from '../../../motion'
+import GuardrailsTotals from './GuardrailsTotals.vue'
 import AppShell from '../app-shell/AppShell.vue'
 import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea } from '../app-shell/shell'
@@ -100,6 +96,8 @@ const list = computed(() => (props.empty ? [] : rules.value))
 
 const clock = ref(SIM_START)
 const now = computed(() => props.now ?? clock.value)
+/** For the “12s ago” texts */
+const nowSecond = computed(() => Math.round(now.value / 1000) * 1000)
 const live = ref(true)
 const passedSim = ref(1198)
 const passedCount = computed(() => props.passed ?? (sample.value ? Math.round(passedSim.value) : undefined))
@@ -136,16 +134,19 @@ watch(live, (v) => {
   if (v && sample.value && mounted) spawner = setTimeout(spawn, 1200)
 })
 
-// The dots glide in small steps; the rest of the page follows the clock four times a second
+// The dots have a fixed place on a strip per lane, and the strips slide in small steps;
+// the rest of the page follows the clock four times a second
+const laneStart = ref(now.value - MINUTE)
+const laneX = (at: number) => ((at - laneStart.value) / MINUTE) * 100
+const laneShift = () => `translateX(${-laneX((props.now ?? simNow) - MINUTE).toFixed(3)}%)`
 function glide() {
-  const t = props.now ?? simNow
-  rowsEl.value?.querySelectorAll<HTMLElement>('.agd-dot[data-at]').forEach((el) => {
-    el.style.left = laneLeft(((Number(el.dataset.at) - (t - MINUTE)) / MINUTE) * 100)
-  })
+  const shift = laneShift()
+  rowsEl.value?.querySelectorAll<HTMLElement>('.agd-strip').forEach(el => (el.style.transform = shift))
 }
 onMounted(() => {
   simNow = sample.value ? clock.value : Date.now()
   if (!sample.value) clock.value = simNow
+  laneStart.value = now.value - MINUTE
   still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   mounted = true
   if (sample.value && live.value) spawner = setTimeout(spawn, 1200)
@@ -154,9 +155,10 @@ const onScreen = useTicker(() => pageEl.value, (dt) => {
   simNow = sample.value ? simNow + dt * SIM_SPEED : Date.now()
   if (sample.value) passedSim.value += (PASSED_PER_SEC * dt * SIM_SPEED) / 1000
   if (!still) glide()
-}, { fps: 30, active: () => live.value || !sample.value })
+}, { fps: 8, active: () => live.value || !sample.value })
 useTicker(() => pageEl.value, () => {
   clock.value = simNow
+  if (still) glide()
 }, { fps: 4 })
 onBeforeUnmount(() => clearTimeout(spawner))
 
@@ -166,30 +168,28 @@ function bucketOf(rule: AgdRule): Bucket {
   if (rule.mode === 'monitor') return 'flagged'
   return ({ block: 'blocked', ask: 'asked', redact: 'redacted', warn: 'flagged' } as const)[rule.action]
 }
-const hourCount = computed(() => {
+const hourCount = computed<Record<string, number>>((old) => {
   const out: Record<string, number> = {}
   for (const r of list.value) out[r.id] = r.base ?? 0
   for (const h of hits.value) if (h.at > now.value - HOUR && h.at <= now.value && out[h.rule] != null) out[h.rule]!++
-  return out
+  return JSON.stringify(old) === JSON.stringify(out) ? old! : out
 })
-const buckets = computed(() => {
-  const b: Record<Bucket, number> = { passed: passedCount.value ?? 0, flagged: 0, redacted: 0, asked: 0, blocked: 0 }
+const caught = computed<Record<Bucket, number>>((old) => {
+  const b: Record<Bucket, number> = { passed: 0, flagged: 0, redacted: 0, asked: 0, blocked: 0 }
   // Earlier catches keep the outcome they had; the rest follow the rule as it is now
   for (const r of list.value) b[bucketOf(r)] += r.base ?? 0
   for (const h of hits.value) {
     if (h.at > now.value - HOUR && h.at <= now.value && list.value.some(r => r.id === h.rule)) b[OUTCOME_BUCKET[h.outcome]]++
   }
-  return b
+  return JSON.stringify(old) === JSON.stringify(b) ? old! : b
 })
-const shownBuckets = computed(() => BUCKETS.filter(k => k !== 'passed' || passedCount.value != null))
-const total = computed(() => shownBuckets.value.reduce((n, k) => n + buckets.value[k], 0))
+const totals = { passed: () => passedCount.value, caught: () => caught.value }
 const waiting = computed(() => hits.value.filter(h => h.outcome === 'waiting' && list.value.some(r => r.id === h.rule)))
 
-function lane(rule: AgdRule) {
-  return hits.value
-    .filter(h => h.rule === rule.id && h.at > now.value - MINUTE && h.at <= now.value)
-    .map(h => ({ hit: h, x: ((h.at - (now.value - MINUTE)) / MINUTE) * 100 }))
-}
+const recent = computed<AgdHit[]>((old) => {
+  const next = hits.value.filter(h => h.at > now.value - MINUTE && h.at <= now.value)
+  return sameList(old, next) ? old! : next
+})
 
 /* ---------- Rows, keyboard and the work area ---------- */
 
@@ -279,11 +279,12 @@ const shown = (h: AgdHit) => (h.outcome === 'redacted' ? mask(h.match) : h.match
 const ruleWaiting = computed(() => waiting.value.filter(h => h.rule === openId.value).sort((a, b) => b.at - a.at))
 const lit = ref<string | null>(null)
 // The newest eight, plus a picked older one
-const ruleLatest = computed(() => {
+const ruleLatest = computed<AgdHit[]>((old) => {
   const all = hits.value.filter(h => h.rule === openId.value && h.outcome !== 'waiting' && h.at <= now.value).sort((a, b) => b.at - a.at)
   const top = all.slice(0, 8)
   const picked = all.slice(8).find(h => h.id === lit.value)
-  return picked ? [...top, picked] : top
+  const next = picked ? [...top, picked] : top
+  return sameList(old, next) ? old! : next
 })
 let litTimer: ReturnType<typeof setTimeout> | undefined
 function openHit(hit: AgdHit) {
@@ -379,31 +380,7 @@ function tryExample() {
               <Skeleton :width="160" :height="10" class="mt-1" />
               <Skeleton width="100%" :height="6" />
             </template>
-            <template v-else>
-              <p class="m-0 flex h-5 items-center gap-2 text-(--as-muted)">
-                <b class="font-medium text-(--as-ink) tabular-nums">{{ total.toLocaleString('en-US') }}</b>
-                {{ passedCount != null ? 'checks' : 'catches' }} in the last hour
-                <button v-if="waiting.length" type="button" class="agd-ring agd-needs ml-auto flex h-5 items-center rounded-md px-[7px] text-[11.5px] font-medium" @click="openWaiting">
-                  {{ waiting.length }} need{{ waiting.length === 1 ? 's' : '' }} you
-                </button>
-              </p>
-              <span class="flex h-1.5 gap-0.5 overflow-hidden rounded-[3px]" aria-hidden="true">
-                <i
-                  v-for="k in shownBuckets"
-                  v-show="buckets[k]"
-                  :key="k"
-                  class="agd-seg block h-full min-w-1 rounded-[1.5px]"
-                  :data-k="k"
-                  :style="{ flexGrow: buckets[k] }"
-                />
-              </span>
-              <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-xs/[18.5px] text-(--as-muted)">
-                <li v-for="k in shownBuckets" :key="k" class="flex items-center gap-1.5">
-                  <i class="agd-seg block size-1.5 rounded-[2px]" :data-k="k" aria-hidden="true" />{{ BUCKET_LABEL[k] }}
-                  <span class="text-(--as-ink) tabular-nums">{{ buckets[k].toLocaleString('en-US') }}</span>
-                </li>
-              </ul>
-            </template>
+            <GuardrailsTotals v-else v-bind="totals" :waiting="waiting.length" @waiting="openWaiting" />
           </section>
 
           <!-- Rules -->
@@ -458,17 +435,18 @@ function tryExample() {
                     <span v-if="r.agents.length > 3" class="ml-1 text-[11px] text-(--as-muted)">+{{ r.agents.length - 3 }}</span>
                   </span>
                   <span class="agd-lane relative block h-[18px] rounded-[5px]" aria-hidden="true">
-                    <i
-                      v-for="d in lane(r)"
-                      :key="d.hit.id"
-                      class="agd-dot absolute top-1.5 -ml-[3px] block size-1.5 rounded-full"
-                      :data-outcome="d.hit.outcome"
-                      :data-at="d.hit.at"
-                      :style="{ left: laneLeft(d.x) }"
-                      @pointerenter="showTip(d.hit, $event.currentTarget as HTMLElement)"
-                      @pointerleave="tip = null"
-                      @click.stop="openHit(d.hit)"
-                    />
+                    <span class="agd-strip pointer-events-none absolute inset-x-1 inset-y-0 block" :style="{ transform: laneShift() }">
+                      <i
+                        v-for="h in recent.filter(h => h.rule === r.id)"
+                        :key="h.id"
+                        class="agd-dot pointer-events-auto absolute top-1.5 -ml-[3px] block size-1.5 rounded-full"
+                        :data-outcome="h.outcome"
+                        :style="{ left: `${laneX(h.at).toFixed(3)}%` }"
+                        @pointerenter="showTip(h, $event.currentTarget as HTMLElement)"
+                        @pointerleave="tip = null"
+                        @click.stop="openHit(h)"
+                      />
+                    </span>
                   </span>
                   <span class="agd-dim agd-c-hour text-right text-(--as-ink) tabular-nums">{{ hourCount[r.id] }}</span>
                   <span class="agd-dim agd-c-action">
@@ -505,7 +483,7 @@ function tryExample() {
         >
           <span class="flex items-center gap-1.5 text-xs/[19px] font-medium text-(--as-ink)">
             <AgentMark :id="tip.hit.agent" :size="12" :color="agentOf(tip.hit.agent)?.color ?? 'var(--as-faint)'" />{{ agentOf(tip.hit.agent)?.name ?? 'Removed agent' }}
-            <small class="text-[10px] font-normal text-(--as-muted) tabular-nums">{{ ago(now - tip.hit.at) }}</small>
+            <small class="text-[10px] font-normal text-(--as-muted) tabular-nums">{{ ago(nowSecond - tip.hit.at) }}</small>
           </span>
           <span class="text-[12.5px]/[18px] text-(--as-ink)" dir="auto">{{ split(tip.hit.text, tip.hit.match)[0] }}<mark class="agd-match rounded-[3px] px-0.5" :data-outcome="tip.hit.outcome">{{ shown(tip.hit) }}</mark>{{ split(tip.hit.text, tip.hit.match)[2] }}</span>
         </span>
@@ -580,7 +558,7 @@ function tryExample() {
           <span class="flex items-center gap-2 text-xs">
             <AgentMark :id="h.agent" :size="12" :color="agentOf(h.agent)?.color ?? 'var(--as-faint)'" />
             <span class="agd-wait-name font-medium">{{ agentOf(h.agent)?.name ?? 'Removed agent' }}</span>
-            <span class="text-[11px] text-(--as-muted) tabular-nums whitespace-nowrap">{{ ago(now - h.at) }}</span>
+            <span class="text-[11px] text-(--as-muted) tabular-nums whitespace-nowrap">{{ ago(nowSecond - h.at) }}</span>
           </span>
           <p class="m-0 text-[13.5px]/5 text-(--as-ink)" dir="auto">
             {{ split(h.text, h.match)[0] }}<mark class="agd-match rounded-[3px] px-0.5" :data-outcome="h.outcome">{{ shown(h) }}</mark>{{ split(h.text, h.match)[2] }}
@@ -627,7 +605,7 @@ function tryExample() {
               <span class="flex items-center gap-2 text-xs">
                 <AgentMark :id="h.agent" :size="12" :color="agentOf(h.agent)?.color ?? 'var(--as-faint)'" />
                 <span class="truncate text-(--as-ink)">{{ agentOf(h.agent)?.name ?? 'Removed agent' }}</span>
-                <span class="text-[11px] text-(--as-muted) tabular-nums whitespace-nowrap">{{ ago(now - h.at) }}</span>
+                <span class="text-[11px] text-(--as-muted) tabular-nums whitespace-nowrap">{{ ago(nowSecond - h.at) }}</span>
                 <span class="agd-outcome ml-auto shrink-0 text-xs" :data-outcome="h.outcome">{{ OUTCOME_LABEL[h.outcome] }}</span>
               </span>
               <p class="m-0 pl-5 text-[13.5px]/5 text-(--as-ink)" dir="auto">
@@ -703,7 +681,7 @@ function tryExample() {
 .agd-seg[data-k="redacted"] { background: color-mix(in srgb, var(--as-strong) 38%, transparent); }
 .agd-seg[data-k="asked"] { background: var(--agd-amber); }
 .agd-seg[data-k="blocked"] { background: var(--agd-red); }
-.agd-seg { transition: flex-grow 500ms var(--agd-ease); }
+[data-glides] .agd-seg { transition: flex-grow 500ms var(--agd-ease); }
 .agd-li::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 1px; background: var(--as-line-soft); }
 .agd-li:last-child::after, .agd-li[data-open]::after, .agd-li:has(+ .agd-li[data-open])::after { display: none; }
 .agd-li[data-open] { background: var(--as-hover); }

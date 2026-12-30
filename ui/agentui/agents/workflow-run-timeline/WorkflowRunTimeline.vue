@@ -1,4 +1,5 @@
 <script lang="ts">
+// Styles are strings here: Vue compares those and leaves what stays the same alone, which it does not do for objects
 import type { PhaseKind } from './workflow-run-timeline'
 
 const STEPS = [1, 3, 6, 12, 24]
@@ -27,6 +28,7 @@ const DOT: Record<PhaseKind, string> = {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
 import { HOUR, KINDS, KIND_LABELS, RUN_STATUS, dateLabel, dayLabel, duration, hhmm, ms, phaseStatus, runStatus } from './workflow-run-timeline'
 import type { PhaseStatus, WorkflowRun } from './workflow-run-timeline'
@@ -62,6 +64,14 @@ const t0 = computed(() => ms(props.from))
 const t1 = computed(() => ms(props.to))
 const x = (t: number) => ((t - t0.value) / (t1.value - t0.value)) * W.value
 
+// The hatched part follows the clock a little later, so it glides when the clock jumps
+const root = ref<HTMLElement>()
+const trail = ref(now.value)
+useTicker(root, (dt) => {
+  const rest = now.value - trail.value
+  trail.value = Math.abs(x(now.value) - x(trail.value)) < 0.1 ? now.value : trail.value + rest * (1 - Math.exp(-Math.min(dt, 300) / 270))
+}, { fps: 15, active: () => trail.value !== now.value })
+
 const kindLabel = (k: PhaseKind) => props.labels?.[k] ?? KIND_LABELS[k]
 
 // Axis
@@ -94,9 +104,15 @@ const rows = computed(() => props.runs
     const last = Math.max(...phases.map(p => p.end))
     const status = runStatus(run)
     const until = run.until != null ? ms(run.until) : last
-    return { run, phases, start, last, trackEnd: Math.max(last, until), status }
+    const live = !run.scheduled && phases.some(p => p.open)
+    return { run, phases, start, last, live, trackEnd: Math.max(last, until), status }
   })
   .filter(r => r.phases.length && r.trackEnd >= t0.value && r.start <= t1.value))
+
+function hatchWidth(r: (typeof rows.value)[number]) {
+  const end = r.live ? Math.max(r.start, Math.min(r.last, trail.value)) : r.last
+  return Math.round(Math.max(0, x(end) - x(r.start) + 8) * 10) / 10
+}
 
 const legend = computed(() => KINDS.filter(k => k !== 'trigger' && props.runs.some(r => r.phases.some(p => p.kind === k))))
 
@@ -171,45 +187,45 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
 </script>
 
 <template>
-  <div class="wrtc relative w-full min-w-0">
+  <div ref="root" class="wrtc relative w-full min-w-0">
     <span class="wrtc-fade-x left-0 rounded-tl-[14px]" data-side="l" :data-on="fade.l || undefined" aria-hidden="true" />
     <span class="wrtc-fade-x right-0 rounded-tr-[14px]" data-side="r" :data-on="fade.r || undefined" aria-hidden="true" />
 
     <div ref="scroller" class="overflow-x-auto overflow-y-hidden rounded-t-[14px]" @scroll="onScroll">
-      <div class="relative" :style="{ width: `${W + PAD_X * 2}px` }" dir="ltr">
-        <div ref="list" class="wrtc-scroll relative overflow-y-auto" :style="{ paddingInline: `${PAD_X}px` }" @scroll="onScroll">
+      <div class="relative" :style="`width:${W + PAD_X * 2}px`" dir="ltr">
+        <div ref="list" class="wrtc-scroll relative overflow-y-auto" :style="`padding-inline:${PAD_X}px`" @scroll="onScroll">
           <!-- Axis -->
           <div class="wrtc-axis sticky top-0 z-10 -mx-7 h-16 px-7" aria-hidden="true">
             <div class="relative h-full">
-            <span v-for="d in days" :key="`g${d}`" class="wrtc-grid absolute top-[18px] bottom-0 w-px" :style="{ left: `${x(d)}px` }" />
-            <span v-if="nowX != null" class="wrtc-now absolute top-[55px] bottom-0 w-px" :style="{ left: `${nowX}px` }" />
+            <span v-for="d in days" :key="`g${d}`" class="wrtc-grid absolute top-[18px] bottom-0 w-px" :style="`left:${x(d)}px`" />
+            <span v-if="nowX != null" class="wrtc-now absolute top-[55px] bottom-0 w-px" :style="`left:${nowX}px`" />
             <div class="absolute inset-x-0 top-4 h-[18px]">
-              <i v-for="t in ticks" :key="`t${t}`" class="wrtc-tick absolute top-1.5 h-1.5 w-px rounded-[0.5px]" :style="{ left: `${x(t)}px` }" />
-              <span v-for="d in days.filter(d => x(d) < W - 40)" :key="`d${d}`" class="wrtc-day absolute top-0 pr-1 pl-px text-[11px]/[18px] font-medium tracking-[0.04em] uppercase" :style="{ left: `${x(d)}px` }">{{ dayLabel(d) }}</span>
+              <i v-for="t in ticks" :key="`t${t}`" class="wrtc-tick absolute top-1.5 h-1.5 w-px rounded-[0.5px]" :style="`left:${x(t)}px`" />
+              <span v-for="d in days.filter(d => x(d) < W - 40)" :key="`d${d}`" class="wrtc-day absolute top-0 pr-1 pl-px text-[11px]/[18px] font-medium tracking-[0.04em] uppercase" :style="`left:${x(d)}px`">{{ dayLabel(d) }}</span>
             </div>
             <div class="absolute inset-x-0 top-[37px] h-[18px]">
               <span
                 v-for="t in ticks"
                 :key="`h${t}`"
                 class="wrtc-hour absolute top-px -translate-x-1/2 px-0.5 text-[11px]/4 tabular-nums"
-                :style="{ left: `${x(t)}px`, opacity: (nowX != null && Math.abs(x(t) - nowX) < 34) || (activeRow && Math.abs(x(t) - x(activeRow.start)) < 34) ? 0 : 1 }"
+                :style="`left:${x(t)}px;opacity:${(nowX != null && Math.abs(x(t) - nowX) < 34) || (activeRow && Math.abs(x(t) - x(activeRow.start)) < 34) ? 0 : 1}`"
               >{{ hhmm(t) }}</span>
-              <span v-if="activeRow" class="wrtc-start-chip absolute top-0 -translate-x-1/2 rounded-[5px] px-1.5 text-[11px]/[18px] tabular-nums" :style="{ left: `${x(activeRow.start)}px` }">{{ hhmm(activeRow.start) }}</span>
-              <span v-if="nowX != null" class="wrtc-now-chip absolute top-0 -translate-x-1/2 rounded-[5px] px-1.5 text-[11px]/[18px] font-medium tabular-nums" :style="{ left: `${nowX}px` }">{{ hhmm(now) }}</span>
+              <span v-if="activeRow" class="wrtc-start-chip absolute top-0 -translate-x-1/2 rounded-[5px] px-1.5 text-[11px]/[18px] tabular-nums" :style="`left:${x(activeRow.start)}px`">{{ hhmm(activeRow.start) }}</span>
+              <span v-if="nowX != null" class="wrtc-now-chip absolute top-0 -translate-x-1/2 rounded-[5px] px-1.5 text-[11px]/[18px] font-medium tabular-nums" :style="`left:${nowX}px`">{{ hhmm(now) }}</span>
             </div>
             </div>
           </div>
 
           <!-- Body -->
           <div class="relative">
-            <span v-for="d in days" :key="`bg${d}`" class="wrtc-grid absolute inset-y-0 w-px" :style="{ left: `${x(d)}px` }" aria-hidden="true" />
+            <span v-for="d in days" :key="`bg${d}`" class="wrtc-grid absolute inset-y-0 w-px" :style="`left:${x(d)}px`" aria-hidden="true" />
             <span
               v-if="activeRow"
               class="wrtc-span absolute inset-y-0"
-              :style="{ left: `${x(activeRow.start)}px`, width: `${Math.max(1, x(activeRow.status === 'running' || activeRow.status === 'needs-you' ? Math.max(now, activeRow.last) : activeRow.trackEnd) - x(activeRow.start))}px` }"
+              :style="`left:${x(activeRow.start)}px;width:${Math.max(1, x(activeRow.status === 'running' || activeRow.status === 'needs-you' ? Math.max(now, activeRow.last) : activeRow.trackEnd) - x(activeRow.start))}px`"
               aria-hidden="true"
             />
-            <span v-if="nowX != null" class="wrtc-now absolute inset-y-0 w-px" :style="{ left: `${nowX}px` }" aria-hidden="true" />
+            <span v-if="nowX != null" class="wrtc-now absolute inset-y-0 w-px" :style="`left:${nowX}px`" aria-hidden="true" />
 
             <ol class="relative m-0 list-none p-0 py-2" aria-label="Runs">
               <li
@@ -219,7 +235,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
                 :data-dim="active && active !== r.run.id ? '' : undefined"
                 :data-scheduled="r.run.scheduled || undefined"
               >
-                <span class="absolute top-0 flex h-4 max-w-[60%] items-center gap-1.5 whitespace-nowrap" :style="{ left: `${Math.min(x(r.start) - 6, W - 240)}px` }">
+                <span class="absolute top-0 flex h-4 max-w-[60%] items-center gap-1.5 whitespace-nowrap" :style="`left:${Math.min(x(r.start) - 6, W - 240)}px`">
                   <bdi class="text-xs/4 font-medium text-(--wrtc-label)">{{ r.run.label }}</bdi>
                   <bdi v-if="r.run.subject" class="truncate text-xs/4 text-(--wrtc-dimmed)">{{ r.run.subject }}</bdi>
                   <span v-if="r.status === 'needs-you' || r.status === 'failed'" class="wrtc-pill" :data-tone="r.status">{{ RUN_STATUS[r.status] }}</span>
@@ -228,7 +244,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
                 <button
                   type="button"
                   class="wrtc-track absolute top-5 h-[18px] rounded-[9px]"
-                  :style="{ left: `${x(r.start) - 10}px`, width: `${Math.max(18, x(r.trackEnd) - x(r.start) + 20)}px` }"
+                  :style="`left:${x(r.start) - 10}px;width:${Math.max(18, x(r.trackEnd) - x(r.start) + 20)}px`"
                   :aria-label="ariaFor(r)"
                   :aria-describedby="active === r.run.id ? `${uid}-card` : undefined"
                   @mouseenter="active = r.run.id"
@@ -241,7 +257,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
                     v-if="!r.run.scheduled"
                     class="wrtc-hatch absolute top-0.5 left-0.5 h-3.5 rounded-[7px]"
                     :data-live="r.status === 'running' || r.status === 'needs-you' || undefined"
-                    :style="{ width: `${Math.max(0, x(r.last) - x(r.start) + 8)}px` }"
+                    :style="`width:${hatchWidth(r)}px;--wrtc-w:${Math.ceil(hatchWidth(r) / 24) * 24}px`"
                   />
                 </button>
 
@@ -249,21 +265,21 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
                   <span
                     class="absolute top-[28.25px] h-[1.5px] rounded-[1px]"
                     :class="lineFor(p.status, r.run.scheduled)"
-                    :style="{ left: `${x(p.start)}px`, width: `${Math.max(0, x(p.end) - x(p.start))}px` }"
+                    :style="`left:${x(p.start)}px;width:${Math.max(0, x(p.end) - x(p.start))}px`"
                   />
-                  <span class="wrtc-dot absolute top-[26.75px] size-[4.5px] -translate-x-1/2 rounded-full" :style="{ left: `${x(p.start)}px`, background: r.run.scheduled ? 'var(--wrtc-plan)' : DOT[p.kind] }" />
+                  <span class="wrtc-dot absolute top-[26.75px] size-[4.5px] -translate-x-1/2 rounded-full" :style="`left:${x(p.start)}px;background:${r.run.scheduled ? 'var(--wrtc-plan)' : DOT[p.kind]}`" />
                   <span
                     v-if="!p.open"
                     class="wrtc-end absolute top-[27px] size-1 rotate-45 rounded-[0.75px]"
                     :class="lineFor(p.status, r.run.scheduled)"
-                    :style="{ left: `${x(p.end) - 2}px` }"
+                    :style="`left:${x(p.end) - 2}px`"
                   />
-                  <span v-else class="wrtc-head absolute top-[25.5px] size-[7px] -translate-x-1/2 rounded-full" :data-status="p.status" :style="{ left: `${x(p.end)}px` }" />
+                  <span v-else class="wrtc-head absolute top-[25.5px] size-[7px] -translate-x-1/2 rounded-full" :data-status="p.status" :style="`left:${x(p.end)}px`" />
                   <bdi
                     v-if="!r.run.scheduled && x(p.end) - x(p.start) >= textWidth(p.title)"
                     class="wrtc-phase absolute top-[42px] max-w-[200px] -translate-x-1/2 truncate text-[11px]/[14px]"
                     :data-status="p.status"
-                    :style="{ left: `${(x(p.start) + x(p.end)) / 2}px` }"
+                    :style="`left:${(x(p.start) + x(p.end)) / 2}px`"
                   >{{ p.title }}</bdi>
                 </span>
               </li>
@@ -276,7 +292,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
               ref="cardEl"
               role="tooltip"
               class="wrtc-card pointer-events-none absolute z-20 w-[264px] rounded-xl p-3 text-xs/4"
-              :style="{ left: `${cardLeft}px`, top: `${cardTop}px` }"
+              :style="`left:${cardLeft}px;top:${cardTop}px`"
             >
               <span class="flex items-center justify-between gap-2 pb-2.5">
                 <span class="flex min-w-0 items-baseline gap-1.5 text-[13px]/5 font-medium text-(--wrtc-strong)">
@@ -469,7 +485,7 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
   box-shadow: none;
 }
 .wrtc-track:focus-visible { outline: 2px solid var(--wrtc-focus); outline-offset: 2px; }
-.wrtc-hatch { overflow: hidden; transition: width 300ms linear; }
+.wrtc-hatch { overflow: hidden; }
 .wrtc-hatch::before {
   content: '';
   position: absolute;
@@ -481,12 +497,16 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
 .wrtc-hatch[data-live]::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--wrtc-sheen) 50%, transparent) -60% 0 / 40% 100% no-repeat;
+  inset-block: 0;
+  left: 0;
+  /* In steps: a new size restarts the light on every tick */
+  width: calc(var(--wrtc-w) * 0.4);
+  background: linear-gradient(90deg, transparent, var(--wrtc-sheen) 50%, transparent);
   opacity: 0.6;
+  transform: translateX(calc(var(--wrtc-w) * -0.36));
   animation: wrtc-sheen 2.6s ease-in-out infinite;
 }
-@keyframes wrtc-sheen { to { background-position: 160% 0; } }
+@keyframes wrtc-sheen { to { transform: translateX(calc(var(--wrtc-w) * 0.96)); } }
 
 .wrtc-line-done { background: var(--wrtc-done); }
 .wrtc-line-fail { background: var(--wrtc-fail); }
@@ -584,6 +604,6 @@ const rangeLabel = computed(() => `${dateLabel(t0.value)} – ${dateLabel(t1.val
 
 @media (prefers-reduced-motion: reduce) {
   .wrtc-head::after, .wrtc-hatch[data-live]::after, .wrtc-end, .wrtc-card, .wrtc-mark i { animation: none; }
-  .wrtc-row, .wrtc-hatch { transition: none; }
+  .wrtc-row { transition: none; }
 }
 </style>

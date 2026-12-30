@@ -251,7 +251,7 @@ export function projectMesh(view: View, mesh: Mesh): Proj {
     for (let k = 0; k < count; k++) {
       const a = src[k * 3]!, b = src[k * 3 + 1]!, c = src[k * 3 + 2]!;
       const X = m0! * a + m1! * b + m2! * c, Y = m3! * a + m4! * b + m5! * c, Z = m6! * a + m7! * b + m8! * c;
-      const l = Math.hypot(X, Y, Z) || 1;
+      const l = Math.sqrt(X * X + Y * Y + Z * Z) || 1;
       dst[k * 3] = X / l;
       dst[k * 3 + 1] = Y / l;
       dst[k * 3 + 2] = Z / l;

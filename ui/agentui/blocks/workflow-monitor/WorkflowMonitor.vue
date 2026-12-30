@@ -503,8 +503,8 @@ onBeforeUnmount(() => ro?.disconnect())
 .wfm-hatch[data-live]::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--wfm-sheen) 50%, transparent) -60% 0 / 40% 100% no-repeat;
+  inset: 0 60% 0 0;
+  background: linear-gradient(90deg, transparent, var(--wfm-sheen) 50%, transparent);
   opacity: 0.6;
   animation: wfm-sheen 2.6s ease-in-out infinite;
 }
@@ -584,7 +584,7 @@ onBeforeUnmount(() => ro?.disconnect())
 
 @keyframes wfm-in { from { opacity: 0; transform: translateY(3px); } }
 @keyframes wfm-pop { from { scale: 0.3; opacity: 0; } }
-@keyframes wfm-sheen { to { background-position: 160% 0; } }
+@keyframes wfm-sheen { from { transform: translateX(-90%); } to { transform: translateX(240%); } }
 @keyframes wfm-halo { 0% { transform: scale(0.6); opacity: 0.9; } 70%, 100% { transform: scale(2); opacity: 0; } }
 @keyframes wfm-card { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes wfm-pixel { 50% { opacity: 0.2; } }

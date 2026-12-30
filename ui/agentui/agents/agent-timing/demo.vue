@@ -62,8 +62,10 @@ useTicker(host, (dt) => {
 }, { fps: 30 })
 
 // Your run would pass what happened so far: started steps, open ones without an end
-const segments = computed(() => script.filter(s => s.start <= now.value).map(s => (s.end! > now.value ? { ...s, end: undefined } : s)))
-const handoffs = computed(() => flow.filter(h => h.at <= now.value))
+const stage = computed(() => script.map(s => (s.start > now.value ? 0 : s.end! > now.value ? 1 : 2)).join(''))
+const segments = computed(() => script.filter((_, i) => stage.value[i] !== '0').map(s => (stage.value[script.indexOf(s)] === '1' ? { ...s, end: undefined } : s)))
+const passed = computed(() => flow.filter(h => h.at <= now.value).length)
+const handoffs = computed(() => flow.slice(0, passed.value))
 </script>
 
 <template>

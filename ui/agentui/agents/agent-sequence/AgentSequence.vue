@@ -522,11 +522,11 @@ function msgLabel(m: SeqMessage) {
 .sqn-open::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -40px 0 0;
   background: linear-gradient(transparent, color-mix(in srgb, var(--sqn-c) 70%, transparent), transparent) 0 0 / 100% 40px no-repeat;
   animation: sqn-sweep 1.4s linear infinite;
 }
-@keyframes sqn-sweep { from { background-position: 0 -40px; } to { background-position: 0 calc(100% + 40px); } }
+@keyframes sqn-sweep { from { transform: none; } to { transform: translateY(100%); } }
 .sqn-row:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-primary); }
 .sqn-chip:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .sqn-draw-r { animation: sqn-draw-r 340ms cubic-bezier(0.32, 0.72, 0.24, 1) both; }

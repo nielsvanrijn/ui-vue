@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AgentBoard from './AgentBoard.vue'
 import type { BoardAgent, BoardOutput, BoardProject, BoardUpdate } from './board'
 
@@ -52,6 +53,8 @@ const steps: Step[] = [
   { agent: 'keith', project: 'billing', text: 'Wrote the v3.2 changelog', output: 'docs', ref: 'v3.2' },
 ]
 
+const host = ref<HTMLElement>()
+const onScreen = useOnScreen(host)
 const TICK = 1700
 const updates = ref<BoardUpdate[]>([...start])
 const highlight = ref<string | null>(null)
@@ -72,6 +75,7 @@ function work(agent: string) {
 }
 
 function tick() {
+  if (!onScreen.value) return
   if (i >= steps.length) {
     i = 0
     updates.value = [...start]
@@ -104,7 +108,7 @@ function onReview(project: BoardProject) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[772px]">
+  <div ref="host" class="mx-auto max-w-[772px]">
     <AgentBoard
       v-model:highlight="highlight"
       :agents="agents"

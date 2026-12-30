@@ -96,6 +96,7 @@ type Hit = { id: number, x: number, color: string }
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface GlowKeyboardProps {
   /** Prompts the demo types one after another; each one is sent with Enter */
@@ -282,23 +283,21 @@ function onBlur() {
   down.clear()
 }
 
-// Page time, as in the original, so every instance sways in step
-let swayFrame = 0
-function sway(now: number) {
+// Page time, as in the original, so every instance sways in step. Slow, and seen through a wide blur: 20 fps looks the same
+const moving = ref(false)
+useTicker(root, (_, now) => {
   colorPath.value?.setAttribute('d', colorFloor(now))
   lightPath.value?.setAttribute('d', lightFloor(now))
-  swayFrame = requestAnimationFrame(sway)
-}
+}, { fps: 20, active: moving })
 
 let io: IntersectionObserver | undefined
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  moving.value = !reduced
   requestAnimationFrame(() => (entered.value = true))
   io = new IntersectionObserver(([entry]) => {
     visible = !!entry?.isIntersecting
     paused.value = !visible
-    cancelAnimationFrame(swayFrame)
-    if (visible && !reduced) swayFrame = requestAnimationFrame(sway)
     if (visible) later(stepAt === 0 && round === 0 ? 1500 : 0, runDemo)
     else clearTimeout(stepTimer)
   })
@@ -306,7 +305,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   io?.disconnect()
-  cancelAnimationFrame(swayFrame)
   clearTimeout(stepTimer)
   timers.forEach(clearTimeout)
 })

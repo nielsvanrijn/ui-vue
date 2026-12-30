@@ -2,6 +2,8 @@
 /** The plot inside the chart's box: labels above it, room for the dot on the right */
 const PLOT = { top: 25, height: 97, end: 6 }
 const SMALL_H = 16
+/** A shift smaller than this, in px, cannot be seen */
+const FINE = 0.1
 </script>
 
 <script setup lang="ts">
@@ -40,6 +42,16 @@ const top = computed(() => Math.max(...props.points.map(p => p.value), (props.us
 const end = ref(props.points.at(-1)?.time ?? 0)
 const peak = ref(top.value)
 let frame = 0
+/** The farthest any part of the line travels on its way there, in px as drawn: small while folded */
+function reach(from: { end: number, peak: number }, goal: number) {
+  const small = !props.open && !props.moving
+  const across = (goal - from.end) / Math.max(1, goal - first.value) * plotW.value
+  const tail = props.points.filter(p => p.time >= from.end).map(p => p.value)
+  const low = Math.min(...tail)
+  const high = Math.max(...tail)
+  const up = (Math.abs(top.value - from.peak) + high - low) / Math.min(top.value, from.peak) * PLOT.height
+  return Math.max(across * (small ? (props.slotWidth - PLOT.end) / plotW.value : 1), up * (small ? SMALL_H / PLOT.height : 1))
+}
 function run() {
   cancelAnimationFrame(frame)
   const goal = props.points.at(-1)?.time ?? 0
@@ -51,12 +63,19 @@ function run() {
     return
   }
   const start = performance.now()
+  const way = reach(from, goal)
+  let shown = 0
   const step = (now: number) => {
     const k = Math.min(1, Math.max(0, (now - start) / 620))
-    const e = 1 - (1 - k) ** 3
+    const e = way * (1 - k) ** 3 < FINE ? 1 : 1 - (1 - k) ** 3
+    if (e < 1 && (e - shown) * way < FINE) {
+      frame = requestAnimationFrame(step)
+      return
+    }
+    shown = e
     end.value = from.end + (goal - from.end) * e
     peak.value = from.peak + (top.value - from.peak) * e
-    if (k < 1) frame = requestAnimationFrame(step)
+    if (e < 1) frame = requestAnimationFrame(step)
   }
   frame = requestAnimationFrame(step)
 }
@@ -158,6 +177,9 @@ const place = computed(() => ({
   '--aidc-sy': SMALL_H / PLOT.height,
   '--aidc-w': `${plotW.value}px`,
   '--aidc-w0': `${props.slotWidth - PLOT.end}px`,
+}))
+// On the dot alone, so that a new place does not restyle the whole chart
+const dotPlace = computed(() => ({
   '--aidc-dot': `${dotY.value}px`,
   '--aidc-dot0': `${(dotY.value / PLOT.height) * SMALL_H}px`,
 }))
@@ -205,7 +227,7 @@ const place = computed(() => ({
         <path :d="area" :fill="`url(#${uid}-area)`" :clip-path="`url(#${uid}-clip)`" />
         <path :d="stroke" fill="none" :stroke="`url(#${uid}-line)`" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
       </g>
-      <g v-if="points.length" class="aidc-dot" :data-status="status">
+      <g v-if="points.length" class="aidc-dot" :data-status="status" :style="dotPlace">
         <circle v-if="status !== 'resolved'" class="aidc-halo" r="7.5" />
         <circle class="aidc-core" r="4" />
         <circle class="aidc-pip" r="2.5" />

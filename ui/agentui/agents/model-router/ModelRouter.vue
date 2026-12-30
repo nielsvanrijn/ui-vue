@@ -7,7 +7,6 @@ const LANE = 30
 const TOP = 26
 const BOTTOM = 38
 const NAMES = 176
-const TAIL = 36
 
 /** Whole percents that add up to 100 */
 function percents(raw: number[]) {
@@ -59,6 +58,8 @@ function laneLength(x0: number, x1: number, c1: number, c2: number, x2: number, 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import ModelRouterPicker from './ModelRouterPicker.vue'
+import RouterStreak from './RouterStreak.vue'
+import { useLater } from '../_shared/later'
 import { ROUTER_PALETTE } from './router'
 
 export interface ModelRouterProps {
@@ -223,11 +224,16 @@ const lanes = computed(() => {
   })
 })
 
+const masks = computed(() => lanes.value.map((l) => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width.value}" height="${H.value}"><path d="${l.d}" fill="none" stroke="#000" stroke-width="2.75"/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}))
+
 // Streaks of light: spawned at random, more often on lanes with a bigger share
-interface Streak { id: number, lane: number, dur: number, delay: number }
+interface Streak { id: number, lane: number, dur: number, from: number }
 const streaks = ref<Streak[]>([])
 let streakId = 0
-let spawnTimer: ReturnType<typeof setTimeout> | undefined
+const { later, on: inView } = useLater(flowEl)
 function pickLane() {
   const sh = target.value
   let r = Math.random() * sh.reduce((n, v) => n + v, 0)
@@ -237,16 +243,16 @@ function pickLane() {
   }
   return sh.length - 1
 }
-function addStreak(progress = 0) {
+function addStreak(from = 0) {
   const lane = pickLane()
   const len = lanes.value[lane]?.len
   if (len == null || streaks.value.length >= 18) return
   const dur = len / (112 + Math.random() * 32)
-  streaks.value.push({ id: ++streakId, lane, dur, delay: -progress * dur })
+  streaks.value.push({ id: ++streakId, lane, dur, from })
 }
 function spawnLoop() {
   addStreak()
-  spawnTimer = setTimeout(spawnLoop, 120 + Math.random() * 300)
+  later(120 + Math.random() * 300, spawnLoop)
 }
 const dropStreak = (id: number) => (streaks.value = streaks.value.filter(s => s.id !== id))
 
@@ -265,7 +271,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect()
   cancelAnimationFrame(raf)
-  clearTimeout(spawnTimer)
 })
 
 const status = computed(() => (deploying.value ? 'deploying' : dirty.value ? 'dirty' : 'live'))
@@ -350,29 +355,14 @@ function onRadioKey(e: KeyboardEvent) {
             <path :d="l.d" class="mrt-hit" />
             <circle :cx="xe" :cy="l.y" r="3.5" :fill="l.color" class="mrt-end" />
           </g>
-          <g
-            v-for="s in streaks"
-            :key="s.id"
-            class="mrt-streak"
-            :data-dim="dim(lanes[s.lane]?.id ?? '') || undefined"
-            :stroke="lanes[s.lane]?.color"
-            :style="{
-              '--mrt-c': lanes[s.lane]?.color,
-              '--mrt-to': `${TAIL - 16 - (lanes[s.lane]?.len ?? 0)}px`,
-              'animationDuration': `${s.dur}s`,
-              'animationDelay': `${s.delay}s`,
-            }"
-          >
-            <!-- Twelve centred dashes of growing length stack into a soft glow -->
-            <path
-              v-for="k in 12"
-              :key="k"
-              :d="lanes[s.lane]?.d"
-              :stroke-dasharray="`${k * 3} ${(lanes[s.lane]?.len ?? 0) + TAIL}`"
-              :style="{ '--mrt-k': `${(k - 1) * 1.5}px` }"
-              @animationend="k === 12 && dropStreak(s.id)"
-            />
-          </g>
+        </svg>
+        <!-- One still mask per lane; only the bands of light under it move -->
+        <span v-for="(l, i) in lanes" :key="`s-${l.id}`" class="mrt-light" :data-dim="dim(l.id) || undefined" :style="{ '--mrt-c': l.color, 'height': `${H}px` }">
+          <span :style="{ maskImage: masks[i], WebkitMaskImage: masks[i] }">
+            <RouterStreak v-for="s in streaks.filter(x => x.lane === i)" :key="s.id" :d="l.d" :dur="s.dur" :from="s.from" :playing="inView" @done="dropStreak(s.id)" />
+          </span>
+        </span>
+        <svg :width="width" :height="H" :viewBox="`0 0 ${width} ${H}`" class="pointer-events-none absolute inset-0 overflow-visible">
           <circle cx="4" :cy="cy" r="3.5" class="mrt-gate" />
         </svg>
         <ul class="mrt-names" :style="{ left: `${xe + 10}px` }">
@@ -596,23 +586,23 @@ function onRadioKey(e: KeyboardEvent) {
 .mrt-hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
 .mrt-end { stroke: var(--mrt-card); stroke-width: 1.5; }
 .mrt-gate { fill: var(--mrt-card); stroke: var(--mrt-dim); stroke-width: 1.5; }
-.mrt-lane, .mrt-streak { transition: opacity 200ms ease; }
-.mrt-lane[data-dim], .mrt-streak[data-dim] { opacity: 0.35; }
-.mrt-streak {
-  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--mrt-c) 70%, transparent));
+.mrt-lane, .mrt-light { transition: opacity 200ms ease; }
+.mrt-lane[data-dim], .mrt-light[data-dim] { opacity: 0.35; }
+.mrt-light {
+  position: absolute;
+  inset: 0 0 auto;
   pointer-events: none;
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--mrt-c) 70%, transparent));
 }
-.mrt-streak path {
-  fill: none;
-  stroke-width: 2.75;
-  stroke-opacity: 0.14;
-  animation: mrt-streak linear both;
-  animation-duration: inherit;
-  animation-delay: inherit;
-}
-@keyframes mrt-streak {
-  from { stroke-dashoffset: calc(20px + var(--mrt-k)); }
-  to { stroke-dashoffset: calc(var(--mrt-to) + var(--mrt-k)); }
+.mrt-light > span { position: absolute; inset: 0; overflow: hidden; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
+.mrt-streak {
+  position: absolute;
+  top: -30px;
+  left: 0;
+  width: 36px;
+  height: 60px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mrt-c) 14%, transparent) 0.75px, color-mix(in srgb, var(--mrt-c) 26%, transparent) 2.25px, color-mix(in srgb, var(--mrt-c) 36%, transparent) 3.75px, color-mix(in srgb, var(--mrt-c) 45%, transparent) 5.25px, color-mix(in srgb, var(--mrt-c) 53%, transparent) 6.75px, color-mix(in srgb, var(--mrt-c) 60%, transparent) 8.25px, color-mix(in srgb, var(--mrt-c) 65%, transparent) 9.75px, color-mix(in srgb, var(--mrt-c) 70%, transparent) 11.25px, color-mix(in srgb, var(--mrt-c) 74%, transparent) 12.75px, color-mix(in srgb, var(--mrt-c) 78%, transparent) 14.25px, color-mix(in srgb, var(--mrt-c) 81%, transparent) 15.75px, color-mix(in srgb, var(--mrt-c) 84%, transparent) 17.25px, color-mix(in srgb, var(--mrt-c) 84%, transparent) 18.75px, color-mix(in srgb, var(--mrt-c) 81%, transparent) 20.25px, color-mix(in srgb, var(--mrt-c) 78%, transparent) 21.75px, color-mix(in srgb, var(--mrt-c) 74%, transparent) 23.25px, color-mix(in srgb, var(--mrt-c) 70%, transparent) 24.75px, color-mix(in srgb, var(--mrt-c) 65%, transparent) 26.25px, color-mix(in srgb, var(--mrt-c) 60%, transparent) 27.75px, color-mix(in srgb, var(--mrt-c) 53%, transparent) 29.25px, color-mix(in srgb, var(--mrt-c) 45%, transparent) 30.75px, color-mix(in srgb, var(--mrt-c) 36%, transparent) 32.25px, color-mix(in srgb, var(--mrt-c) 26%, transparent) 33.75px, color-mix(in srgb, var(--mrt-c) 14%, transparent) 35.25px, transparent);
+  transform-origin: 0 50%;
 }
 
 .mrt-names { position: absolute; top: 0; right: 0; margin: 0; padding: 0; list-style: none; }

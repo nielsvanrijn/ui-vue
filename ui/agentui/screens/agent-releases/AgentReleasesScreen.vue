@@ -26,9 +26,10 @@ import { useWorkArea } from '../app-shell/shell'
 import AgentMark from '../../agents/agent-board/AgentMark.vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
+import ReleaseMetrics from './ReleaseMetrics.vue'
 import {
   CHANGE_ICON, SAMPLE_AGENT, SAMPLE_METRICS, SPREAD, STATUS_LABEL,
-  ago, change, formatValue, gateLabel, passes, pct, sampleReleases,
+  ago, formatValue, gateLabel, passes, pct, sampleReleases,
   type ArlAgent, type ArlMetric, type ArlRelease,
 } from './releases'
 
@@ -75,6 +76,16 @@ watch(() => props.releases, r => (releases.value = (r ?? sampleReleases(SIM_STAR
 const list = computed(() => (props.empty ? [] : releases.value))
 const simRuns = ref({ stable: 1882, canary: 98 })
 const runs = computed(() => props.runs ?? simRuns.value)
+const countRuns = () => runs.value
+
+// One string for all ages, so the page renders when a label changes and not on every tick
+const moments = computed(() => list.value.flatMap(r => [r.at, r.rolledBackAt, ...(r.steps ?? []).map(s => s.at)]).filter(at => at != null))
+const labels = computed(() => moments.value.map(at => ago(at, now.value)).join('|'))
+const ages = computed(() => {
+  const all = labels.value.split('|')
+  return new Map(moments.value.map((at, i) => [at, all[i]]))
+})
+const age = (at: number) => ages.value.get(at) ?? ago(at, now.value)
 
 /* ---------- Rollout ---------- */
 
@@ -245,13 +256,13 @@ function statusText(r: ArlRelease) {
   return `${STATUS_LABEL[r.status]} · ${(r.share ?? 0) >= 1 ? 'all' : pct(r.share ?? 0)}`
 }
 function rowLabel(r: ArlRelease) {
-  return `${r.version} – ${r.summary}. ${statusText(r)}, by ${r.author}, ${ago(r.at, now.value)}`
+  return `${r.version} – ${r.summary}. ${statusText(r)}, by ${r.author}, ${age(r.at)}`
 }
 interface Step { key: string, label: string, meta: string, state: 'done' | 'todo' | 'stopped' }
 // Rolling: every stage, with the next one marked. Otherwise only the steps it reached
 function steps(r: ArlRelease): Step[] {
   const reached = r.steps ?? []
-  const row = (share: number, at: number): Step => ({ key: String(share), label: pct(share), meta: ago(at, now.value), state: 'done' })
+  const row = (share: number, at: number): Step => ({ key: String(share), label: pct(share), meta: age(at), state: 'done' })
   if (r.status === 'canary' || r.status === 'paused') {
     const top = r.share ?? 0
     const next = props.stages.find(x => x > top + 1e-6)
@@ -262,7 +273,7 @@ function steps(r: ArlRelease): Step[] {
     })
   }
   const rows = reached.map(x => row(x.share, x.at))
-  if (r.status === 'rolled-back' && rows.length) rows.push({ key: 'back', label: 'Rolled back', meta: r.rolledBackAt != null ? ago(r.rolledBackAt, now.value) : '', state: 'stopped' })
+  if (r.status === 'rolled-back' && rows.length) rows.push({ key: 'back', label: 'Rolled back', meta: r.rolledBackAt != null ? age(r.rolledBackAt) : '', state: 'stopped' })
   return rows
 }
 const currentSteps = computed(() => (current.value ? steps(current.value) : []))
@@ -337,7 +348,9 @@ const status = ref('')
 
             <div class="relative pb-5" role="img" :aria-label="`${pct(share)} of the runs on ${featured.version}`">
               <span class="arl-track block h-3 overflow-hidden rounded-md">
-                <span class="arl-fill relative block h-full rounded-md" :data-moving="featured.status === 'canary' || undefined" :style="{ width: `${Math.max(share * 100, share ? 3 : 0)}%` }" />
+                <span class="arl-fill relative block h-full rounded-md" :data-moving="featured.status === 'canary' || undefined" :style="{ width: `${Math.max(share * 100, share ? 3 : 0)}%` }">
+                  <template v-if="featured.status === 'canary'"><i class="arl-glow" /><i class="arl-glow" /><i class="arl-glow" /></template>
+                </span>
               </span>
               <span
                 v-for="(s, i) in stages"
@@ -361,24 +374,7 @@ const status = ref('')
           </section>
 
           <!-- Compared with the live version -->
-          <section v-if="!loading && compare" class="grid" aria-label="Compared with the live version">
-            <div class="arl-mcols h-7 items-center px-2.5 text-right text-[11.5px] text-(--as-faint)">
-              <span class="text-left">Metric</span><span :title="compare.base.version">{{ compare.base.version }}</span><span :title="compare.next.version">{{ compare.next.version }}</span><span>Change</span><span class="arl-gate-col">Gate</span>
-            </div>
-            <div class="arl-mcols arl-mrow h-10 items-center rounded-lg px-2.5 text-right">
-              <span class="text-left text-(--as-ink)">Runs</span>
-              <span class="text-(--as-muted) tabular-nums">{{ runs.stable.toLocaleString('en-US') }}</span>
-              <span class="font-medium text-(--as-ink) tabular-nums">{{ runs.canary.toLocaleString('en-US') }}</span>
-              <span /><span class="arl-gate-col" />
-            </div>
-            <div v-for="m in metricList" :key="m.id" class="arl-mcols arl-mrow h-10 items-center rounded-lg px-2.5 text-right">
-              <span class="truncate text-left text-(--as-ink)">{{ m.label }}</span>
-              <span class="text-(--as-muted) tabular-nums">{{ formatValue(m, m.stable) }}</span>
-              <span class="font-medium text-(--as-ink) tabular-nums">{{ formatValue(m, shown(m)) }}</span>
-              <span><span class="arl-tone inline-flex h-5 items-center rounded-md px-[7px] text-[11.5px] font-medium tabular-nums" :data-tone="change(m, shown(m)).tone">{{ change(m, shown(m)).text }}</span></span>
-              <span class="arl-gate-col arl-gate text-xs tabular-nums" :data-ok="passes(m, shown(m))">{{ gateLabel(m) }}</span>
-            </div>
-          </section>
+          <ReleaseMetrics v-if="!loading && compare" :base="compare.base" :next="compare.next" :metrics="metricList" :runs="countRuns" :shown="shown" />
 
           <!-- All releases -->
           <section class="grid gap-1.5" aria-label="Releases">
@@ -411,7 +407,7 @@ const status = ref('')
                   </span>
                   <span class="arl-author-col truncate text-[12.5px] text-(--as-muted)" dir="auto" :title="r.author">{{ r.author }}</span>
                   <span class="arl-rstatus"><span class="arl-status inline-flex h-5 items-center rounded-md px-[7px] text-[11.5px] font-medium whitespace-nowrap" :data-status="r.status">{{ statusText(r) }}</span></span>
-                  <span class="text-right text-xs whitespace-nowrap text-(--as-muted) tabular-nums">{{ ago(r.at, now) }}</span>
+                  <span class="text-right text-xs whitespace-nowrap text-(--as-muted) tabular-nums">{{ age(r.at) }}</span>
                 </button>
               </li>
             </ul>
@@ -432,7 +428,7 @@ const status = ref('')
           <h2 class="m-0 text-[14px]/5 font-medium break-words text-(--as-ink)" dir="auto">{{ current.summary }}</h2>
           <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-(--as-muted)">
             <span class="arl-status inline-flex h-5 items-center rounded-md px-[7px] text-[11.5px] font-medium" :data-status="current.status">{{ statusText(current) }}</span>
-            <span dir="auto">{{ current.author }}</span><span>· {{ ago(current.at, now) }}</span>
+            <span dir="auto">{{ current.author }}</span><span>· {{ age(current.at) }}</span>
           </span>
           <p v-if="current.status === 'rolled-back' && current.reason" class="arl-reason m-0 rounded-[10px] px-3 py-2.5 text-[13px]/[19px]">{{ current.reason }}</p>
         </div>
@@ -556,8 +552,20 @@ const status = ref('')
   width: 3px;
   border-radius: 2px;
   background: var(--arl-accent);
-  animation: arl-glow 1.4s ease-in-out infinite;
 }
+/* The glow swells through three still shadows that take turns */
+.arl-glow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 3px;
+  border-radius: 2px;
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--arl-accent) 70%, transparent);
+  animation: arl-glow-wide 1.4s linear infinite;
+}
+.arl-glow:nth-child(2) { box-shadow: 0 0 5.5px 0.5px color-mix(in srgb, var(--arl-accent) 55%, transparent); animation-name: arl-glow-mid; }
+.arl-glow:nth-child(3) { box-shadow: 0 0 3px 0 color-mix(in srgb, var(--arl-accent) 40%, transparent); animation-name: arl-glow-tight; }
 .arl-stage { color: var(--as-faint); transition: color 0.3s ease; }
 .arl-stage[data-state="done"] { color: var(--arl-blue); }
 .arl-stage[data-state="next"] { color: var(--as-ink); }
@@ -603,16 +611,15 @@ const status = ref('')
 .arl-line[data-type="add"] { background: var(--arl-good-line); }
 .arl-line[data-type="add"] > span:first-child { color: var(--arl-good); }
 @keyframes arl-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-@keyframes arl-glow {
-  0%, 100% { box-shadow: 0 0 8px 1px color-mix(in srgb, var(--arl-accent) 70%, transparent); }
-  50% { box-shadow: 0 0 3px 0 color-mix(in srgb, var(--arl-accent) 40%, transparent); }
-}
+@keyframes arl-glow-wide { 0%, 100% { opacity: 1; } 5%, 95% { opacity: 0.961; } 10%, 90% { opacity: 0.837; } 15%, 85% { opacity: 0.625; } 20%, 80% { opacity: 0.336; } 25%, 30%, 35%, 40%, 45%, 50%, 55%, 60%, 65%, 70%, 75% { opacity: 0; } }
+@keyframes arl-glow-mid { 0%, 50%, 100% { opacity: 0; } 5%, 45%, 55%, 95% { opacity: 0.039; } 10%, 40%, 60%, 90% { opacity: 0.163; } 15%, 35%, 65%, 85% { opacity: 0.375; } 20%, 30%, 70%, 80% { opacity: 0.664; } 25%, 75% { opacity: 1; } }
+@keyframes arl-glow-tight { 0%, 5%, 10%, 15%, 20%, 25%, 75%, 80%, 85%, 90%, 95%, 100% { opacity: 0; } 30%, 70% { opacity: 0.336; } 35%, 65% { opacity: 0.625; } 40%, 60% { opacity: 0.837; } 45%, 55% { opacity: 0.961; } 50% { opacity: 1; } }
 @keyframes arl-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes arl-head-fade { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .arl-fill, .arl-stage, .arl-tone, .arl-li { transition: none; }
-  .arl-li, .arl-step, .arl-line, .arl-change, .arl-fill[data-moving]::after { animation: none; }
-  .arl-fill[data-moving]::before { animation: none; display: none; }
+  .arl-li, .arl-step, .arl-line, .arl-change { animation: none; }
+  .arl-fill[data-moving]::before, .arl-glow { animation: none; display: none; }
 }
 .as-root[data-narrow] .arl-head { padding-left: calc(20px + var(--as-lead, 0px)); padding-right: calc(16px + var(--as-trail, 0px)); }
 @container (max-width: 700px) {

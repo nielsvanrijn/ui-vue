@@ -15,6 +15,7 @@ function took(s: number) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import Gloss from '../_shared/Gloss.vue'
 
 export interface ThinkingLoaderProps {
   /** Labels to walk through, one after another */
@@ -171,18 +172,11 @@ onBeforeUnmount(() => ro?.disconnect())
     aria-live="polite"
   >
     <span class="tl-icon" aria-hidden="true">
-      <svg class="tl-spinner" viewBox="0 0 16 16">
-        <line
-          v-for="i in RAYS"
-          :key="i"
-          x1="8"
-          y1="1.75"
-          x2="8"
-          y2="4.75"
-          :transform="`rotate(${i * 45} 8 8)`"
-          :style="{ animationDelay: `${(i - 8) * 100}ms` }"
-        />
-      </svg>
+      <span class="tl-spinner">
+        <svg v-for="i in RAYS" :key="i" viewBox="0 0 16 16" :style="{ animationDelay: `${(i - 8) * 100}ms` }">
+          <line x1="8" y1="1.75" x2="8" y2="4.75" :transform="`rotate(${i * 45} 8 8)`" />
+        </svg>
+      </span>
       <svg class="tl-check" viewBox="0 0 16 16">
         <path d="M3.5 8.4 6.6 11.3 12.5 4.9" pathLength="1" />
       </svg>
@@ -202,10 +196,9 @@ onBeforeUnmount(() => ro?.disconnect())
         ref="current"
         class="tl-label"
         :class="[shown.key > 0 && 'tl-label--in', !done && 'tl-shine']"
-        :data-text="shown.text"
         :title="shown.text"
         dir="auto"
-      >{{ shown.text }}</span>
+      >{{ shown.text }}<Gloss v-if="!done" :text="shown.text" /></span>
     </span>
   </span>
 </template>
@@ -280,9 +273,15 @@ onBeforeUnmount(() => ro?.disconnect())
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+.tl-spinner,
+.tl-check {
+  position: absolute;
+  inset: 0;
   transition: opacity 240ms ease, transform 420ms var(--tl-ease);
 }
-.tl-spinner line {
+/* An svg per ray: the opacity of a whole svg fades without painting, that of a line inside it does not */
+.tl-spinner svg {
   stroke: var(--tl-accent);
   stroke-width: 1.1;
   stroke-linecap: round;
@@ -357,18 +356,7 @@ onBeforeUnmount(() => ro?.disconnect())
 }
 
 /* A band sweeping through the gray label while it works */
-.tl-shine::after {
-  content: attr(data-text);
-  content: attr(data-text) / "";
-  position: absolute;
-  inset: 0;
-  white-space: nowrap;
-  color: transparent;
-  background: linear-gradient(90deg, transparent 38%, var(--tl-shine) 50%, transparent 62%) 100% 0 / 300% 100% no-repeat;
-  background-clip: text;
-  animation: tl-sweep 1.6s linear infinite;
-  pointer-events: none;
-}
+.tl-shine { --gloss: var(--tl-shine); }
 
 @keyframes tl-ray {
   0% { opacity: 1; }
@@ -385,10 +373,6 @@ onBeforeUnmount(() => ro?.disconnect())
 @keyframes tl-draw {
   to { stroke-dashoffset: 0; }
 }
-@keyframes tl-sweep {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .tl *,
@@ -398,8 +382,7 @@ onBeforeUnmount(() => ro?.disconnect())
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
-  .tl-spinner line { opacity: 0.6; }
-  .tl-shine::after { display: none; }
+  .tl-spinner svg { opacity: 0.6; }
   .tl-check path { stroke-dashoffset: 0; }
 }
 </style>

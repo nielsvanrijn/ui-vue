@@ -135,6 +135,8 @@ export const MAKER_ICON: Record<AoMaker, string> = {
   google: 'i-logos-google-gemini-icon',
   openai: 'i-simple-icons-openai',
 }
+/** Gemini's logo is a stack of blurs: as a picture the browser draws them once, not in every copy */
+export const iconMode = (icon: string) => (icon === MAKER_ICON.google ? 'css' as const : undefined)
 
 // --- Formatting
 

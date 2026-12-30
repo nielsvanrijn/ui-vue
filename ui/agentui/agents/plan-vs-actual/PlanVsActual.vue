@@ -47,6 +47,7 @@ const ROW_H = 32
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { calmTexts } from '../_shared/calm'
 
 export interface PlanVsActualProps {
   /** In order – every step after the steps it waits for */
@@ -170,7 +171,9 @@ function label(r: Row) {
   return props.formatTime(r.state === 'waiting' ? r.step.plan : r.took)
 }
 
-function aria(r: Row) {
+const calm = calmTexts()
+const aria = (r: Row) => calm(r.step.id, `${r.state} ${r.over}`, () => ariaOf(r))
+function ariaOf(r: Row) {
   const c = r.step.cost != null ? `, ${props.formatCost(r.step.cost)}` : ''
   const f = props.formatTime
   if (r.state === 'done') {
@@ -354,8 +357,6 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 
 <style>
 @property --pvac-range { syntax: '<number>'; inherits: true; initial-value: 240000; }
-/* Registered so the live shimmer fades between tones too */
-@property --pvac-val { syntax: '<color>'; inherits: true; initial-value: transparent; }
 
 .pvac {
   --ui-pvac-ink: rgba(0, 0, 0, 0.88);
@@ -384,7 +385,7 @@ const planFirst = computed(() => planTotal.value <= eta.value)
   --ui-pvac-ok-band: color-mix(in srgb, #5fc88a 6%, transparent);
   --ui-pvac-ok-ink: rgba(0, 125, 46, 0.88);
   --ui-pvac-ok-line: color-mix(in srgb, #5fc88a 45%, transparent);
-  --ui-pvac-shimmer: rgba(0, 0, 0, 0.1);
+  --ui-pvac-veil: 0.886;
   --ui-pvac-focus: rgba(0, 96, 226, 0.7);
   --ui-pvac-ease: cubic-bezier(0.32, 0.72, 0.24, 1);
   min-width: 0;
@@ -424,7 +425,7 @@ const planFirst = computed(() => planTotal.value <= eta.value)
   --ui-pvac-ok-band: color-mix(in srgb, #7dcf9f 6%, transparent);
   --ui-pvac-ok-ink: #5fc88a;
   --ui-pvac-ok-line: color-mix(in srgb, #5fc88a 45%, transparent);
-  --ui-pvac-shimmer: rgba(255, 255, 255, 0.4);
+  --ui-pvac-veil: 0.556;
   --ui-pvac-focus: rgba(77, 141, 255, 0.8);
 }
 
@@ -436,18 +437,13 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 .pvac-stats { display: flex; gap: 14px; margin: 0 4px 0 auto; font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pvac-stats > div { display: flex; gap: 6px; }
 .pvac-stats dt { color: var(--ui-pvac-muted); }
-.pvac-stats dd { --pvac-val: var(--ui-pvac-ink); margin: 0; font-weight: 500; color: var(--pvac-val); transition: color 300ms, --pvac-val 300ms; }
-.pvac-stats dd[data-over] { --pvac-val: var(--ui-pvac-over-ink); }
+.pvac-stats dd { margin: 0; font-weight: 500; color: var(--ui-pvac-ink); transition: color 300ms; }
+.pvac-stats dd[data-over] { color: var(--ui-pvac-over-ink); }
 .pvac-stats dd span { font-weight: 400; color: var(--ui-pvac-muted); }
 .pvac-stats b { font-weight: 500; }
-.pvac-stats b[data-live] {
-  background: linear-gradient(90deg, var(--pvac-val) 0%, var(--pvac-val) 38%, var(--ui-pvac-shimmer) 50%, var(--pvac-val) 62%, var(--pvac-val) 100%);
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: pvac-shimmer 0.9s linear infinite;
-}
+/* The band is a strip in the card's colour gliding over the text: only that strip moves */
+.pvac-stats b[data-live] { position: relative; display: inline-block; clip-path: inset(0); }
+.pvac-stats b[data-live]::after { content: ''; position: absolute; inset: 0 auto 0 -200%; width: 300%; background: linear-gradient(90deg, transparent 38%, var(--ui-pvac-card) 50%, transparent 62%) 0 0 / 33.3333% 100% no-repeat; opacity: var(--ui-pvac-veil); pointer-events: none; animation: pvac-shimmer 0.9s linear infinite; }
 .pvac-status { flex-shrink: 0; min-width: 92px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; line-height: 22px; font-weight: 500; text-align: center; color: var(--ui-pvac-text); background: var(--ui-pvac-chip); white-space: nowrap; font-variant-numeric: tabular-nums; transition: background-color 300ms, color 300ms; }
 .pvac-status[data-tone='ok'] { color: var(--ui-pvac-ok-ink); background: var(--ui-pvac-ok-bg); }
 .pvac-status[data-tone='over'] { color: var(--ui-pvac-over-ink); background: var(--ui-pvac-over-bg); }
@@ -497,7 +493,7 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 .pvac-actual { overflow: hidden; background: var(--ui-pvac-actual-bg); box-shadow: inset 0 0 0 0.5px var(--ui-pvac-actual-edge); }
 .pvac-over { --ui-pvac-actual-edge: var(--ui-pvac-over-edge); overflow: hidden; border-radius: 0 4px 4px 0; background: linear-gradient(var(--ui-pvac-over-bg), var(--ui-pvac-over-bg)), var(--ui-pvac-card); box-shadow: inset 0 0 0 0.5px var(--ui-pvac-over-edge); animation: pvac-fade 200ms ease backwards; }
 /* A running bar: a dark sweep along it and a pulsing glow at its leading edge */
-.pvac-bar[data-live]::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--ui-pvac-card), transparent) no-repeat; background-size: 60px 100%; opacity: 0.7; animation: pvac-sweep 1.5s linear infinite; }
+.pvac-bar[data-live]::before { content: ''; position: absolute; inset: 0 0 0 -60px; background: linear-gradient(90deg, transparent, var(--ui-pvac-card), transparent) no-repeat; background-size: 60px 100%; opacity: 0.7; animation: pvac-sweep 1.5s linear infinite; }
 .pvac-bar[data-live]::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 28px; max-width: 100%; background: linear-gradient(90deg, transparent, var(--ui-pvac-actual-edge)); animation: pvac-glow 1.1s ease-in-out infinite alternate; }
 .pvac-label { position: absolute; top: 7px; display: flex; align-items: center; gap: 5px; height: 18px; padding: 0 4px; border-radius: 4px; font-size: 12px; line-height: 16px; color: var(--ui-pvac-text); background: var(--ui-pvac-card); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pvac-label > span:first-child { color: var(--ui-pvac-ink); }
@@ -520,9 +516,9 @@ const planFirst = computed(() => planTotal.value <= eta.value)
 .pvac[data-narrow] .pvac-head { flex-wrap: wrap; }
 
 @keyframes pvac-spin { to { transform: rotate(360deg); } }
-@keyframes pvac-sweep { from { background-position: calc(0% - 60px) 0; } to { background-position: calc(100% + 60px) 0; } }
+@keyframes pvac-sweep { to { transform: translateX(100%); } }
 @keyframes pvac-glow { from { opacity: 0.45; } to { opacity: 1; } }
-@keyframes pvac-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@keyframes pvac-shimmer { to { transform: translateX(66.6667%); } }
 @keyframes pvac-fade { from { opacity: 0; } }
 @keyframes pvac-pop { from { opacity: 0; transform: scale(0.6); } }
 @media (prefers-reduced-motion: reduce) {

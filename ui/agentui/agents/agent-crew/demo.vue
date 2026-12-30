@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useLater } from '../_shared/later'
 import AgentCrew from './AgentCrew.vue'
 import type { CrewAgent, CrewHandoff, CrewProject, CrewSteerAction, CrewStatus } from './crew'
 
@@ -173,14 +174,13 @@ const story: [at: number, fn: () => void][] = [
 ]
 const LOOP = 25000
 
-const pending: ReturnType<typeof setTimeout>[] = []
-function play(offset: number) {
-  pending.length = 0
-  for (const [at, fn] of story) pending.push(setTimeout(() => projectId.value === 'checkout' && fn(), offset + at))
-  pending.push(setTimeout(() => play(0), offset + LOOP))
+const host = ref<HTMLElement>()
+const { later } = useLater(host)
+function play() {
+  for (const [at, fn] of story) later(at, () => projectId.value === 'checkout' && fn())
+  later(LOOP, play)
 }
-onMounted(() => play(0))
-onBeforeUnmount(() => pending.forEach(clearTimeout))
+onMounted(play)
 
 const steerStatus: Partial<Record<CrewSteerAction, CrewStatus>> = { pause: 'paused', stop: 'idle', resume: 'active', approve: 'active', decline: 'idle', retry: 'active' }
 function onSteer(agent: CrewAgent, action: CrewSteerAction) {
@@ -190,7 +190,7 @@ function onSteer(agent: CrewAgent, action: CrewSteerAction) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[760px]">
+  <div ref="host" class="mx-auto max-w-[760px]">
     <AgentCrew
       v-model:project="projectId"
       :root="root"

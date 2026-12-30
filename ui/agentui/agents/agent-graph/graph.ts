@@ -134,6 +134,31 @@ export function route(a: Point, b: Point, r = 8, vertical = false) {
   return `M${a.x} ${a.y}L${r1(b.x - sx * k)} ${a.y}Q${b.x} ${a.y} ${b.x} ${r1(a.y + sy * k)}L${b.x} ${b.y}`
 }
 
+/** Walks a path made by `route` without asking the browser, which would settle the page's styles first */
+export function sampler(d: string) {
+  const [ax, ay, ...n] = d.match(/-?[\d.]+/g)!.map(Number) as [number, number, ...number[]]
+  const pts: [number, number][] = [[ax, ay], [n[0]!, n[1]!]]
+  if (n.length > 2) {
+    const [x0, y0, cx, cy, x1, y1, bx, by] = n as [number, number, number, number, number, number, number, number]
+    for (let k = 1; k <= 12; k++) {
+      const t = k / 12
+      const u = 1 - t
+      pts.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1])
+    }
+    pts.push([bx, by])
+  }
+  const sums = [0]
+  for (let i = 1; i < pts.length; i++) sums.push(sums[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]))
+  const length = sums.at(-1)!
+  return { length, at(u: number): [number, number] {
+    let i = 1
+    while (i < pts.length - 1 && sums[i]! < u) i++
+    const [a, b] = [pts[i - 1]!, pts[i]!]
+    const k = Math.min(1, Math.max(0, (u - sums[i - 1]!) / (sums[i]! - sums[i - 1]! || 1)))
+    return [r1(a[0] + (b[0] - a[0]) * k), r1(a[1] + (b[1] - a[1]) * k)]
+  } }
+}
+
 export function dollars(n: number) {
   return `$${n.toFixed(2)}`
 }

@@ -119,3 +119,21 @@ export function jsonTokens(text: string) {
   if (last < text.length) out.push({ t: text.slice(last) })
   return out
 }
+
+export interface ToolCallsNetworkProps {
+  calls: NetworkCall[]
+  agents?: NetworkAgent[]
+  /** The clock in ms from the start of the run */
+  now?: number
+  /** Epoch ms – without `now` the component keeps its own clock */
+  startedAt?: number
+  /** Defaults to true while a call is queued or running */
+  live?: boolean
+  /** The call whose details are open (v-model:open-id) */
+  openId?: string | null
+  defaultOpenId?: string | null
+  /** Rows before the list scrolls */
+  rows?: number
+  /** Names the list for screen readers */
+  title?: string
+}

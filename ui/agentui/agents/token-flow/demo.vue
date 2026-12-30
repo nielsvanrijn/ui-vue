@@ -60,7 +60,7 @@ const height = computed(() => {
 })
 
 const host = ref<HTMLElement>()
-useTicker(host, dt => (t.value = (t.value + dt / 1000) % LOOP), { fps: 30 })
+useTicker(host, dt => (t.value = (t.value + dt / 1000) % LOOP), { fps: 15 })
 </script>
 
 <template>

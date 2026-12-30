@@ -1,17 +1,6 @@
 <script lang="ts">
+import type { Row } from './row'
 import type { TraceSpan } from './trace'
-
-interface Row {
-  span: TraceSpan
-  level: number
-  parent: string | null
-  hasChildren: boolean
-  descendants: number
-  cost: number
-  tokensIn: number
-  tokensOut: number
-  marks: TraceSpan[]
-}
 
 function flatten(root: TraceSpan): Row[] {
   const out: Row[] = []
@@ -37,11 +26,12 @@ function flatten(root: TraceSpan): Row[] {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, useId, watch } from 'vue'
 import { useTicker } from '../../../motion'
-import { traceAxisKey } from './axis'
+import { clockAt, rangeAt, RESCALE, still, timeNow, traceAxisKey, type Glide } from './axis'
+import { durationOf, traceRowsKey } from './row'
 import TraceAxis from './TraceAxis.vue'
-import TracePart from './TracePart.vue'
+import TraceRow from './TraceRow.vue'
 import { formatDollars, formatDuration, formatTokens, KIND_LABEL, niceRange, STATUS_LABEL, tickStep } from './trace'
 
 export interface TraceWaterfallProps {
@@ -84,7 +74,7 @@ const emit = defineEmits<{
   'openChange': [id: string | null, span?: TraceSpan]
 }>()
 
-defineSlots<{
+const slots = defineSlots<{
   /** Replaces the small mark in front of a span */
   icon?: (props: { span: TraceSpan, size: number }) => unknown
 }>()
@@ -100,58 +90,47 @@ const body = ref<HTMLElement>()
 const lastEnd = computed(() => Math.max(0, ...rows.value.map(r => r.span.end ?? r.span.start)))
 const now = computed(() => props.now ?? (running.value && tick.value != null ? tick.value : lastEnd.value))
 // Ten times a second for the texts; the bars glide in between
-useTicker(body, () => (tick.value = Date.now() - props.startedAt!), {
+const onScreen = useTicker(body, () => (tick.value = Date.now() - props.startedAt!), {
   fps: 10,
   active: () => props.now === undefined && props.startedAt !== undefined && running.value,
 })
 
-// The drawn clock: takes as long to reach a new time as that took to come in
-const at = ref(now.value)
-const from = ref<number | null>(null)
+// The drawn clock: as long behind as one tick takes, and at the same pace while the ticks keep theirs
+let reduced = false
+const clock = shallowRef<Glide>(still(now.value))
+const lane = ref(0)
+const width = ref(0)
 let fedAt = 0
-let passed = 0
-let length = 0
-const onScreen = useTicker(body, (dt) => {
-  passed += dt
-  const k = Math.min(1, passed / length)
-  at.value = from.value! + (now.value - from.value!) * k
-  if (k === 1) from.value = null
-}, { active: () => from.value !== null })
+let halted: ReturnType<typeof setTimeout> | undefined
 watch(now, (to) => {
-  const t = performance.now()
-  length = t - fedAt
+  const t = timeNow()
+  const ms = t - fedAt
   fedAt = t
-  passed = 0
+  clearTimeout(halted)
+  const from = clockAt(clock.value, t)
   // A slow clock, a jump back or reduced motion goes there at once
-  if (reduced || !onScreen.value || length > 300 || to < at.value) {
-    from.value = null
-    at.value = to
+  if (reduced || !onScreen.value || ms > 300 || to < from) {
+    clock.value = still(to)
+    return
   }
-  else from.value = at.value
+  halted = setTimeout(() => {
+    const start = timeNow()
+    clock.value = { from: clockAt(clock.value, start), to: now.value, start, ms: 120 }
+  }, ms * 2 + 100)
+  const off = Math.abs(clockAt(clock.value, t + ms) - to)
+  if (!clock.value.on || off > range.value.to / Math.max(1, lane.value)) clock.value = { from, to, start: t, ms, on: true }
 })
+watch(onScreen, on => !on && (clock.value = still(now.value)))
 
 const endOf = (s: TraceSpan) => (s.end ?? Math.max(s.start, now.value))
-const dur = (s: TraceSpan) => endOf(s) - s.start
+const dur = (s: TraceSpan) => durationOf(s, now.value)
 
 // Axis: glides to the next round range when the run outgrows it
 const targetRange = computed(() => niceRange(Math.max(now.value, ...rows.value.map(r => endOf(r.span))), props.minRange))
-const range = ref(targetRange.value)
-let rangeRaf = 0
-let reduced = false
+const range = shallowRef<Glide>(still(targetRange.value))
 watch(targetRange, (to) => {
-  cancelAnimationFrame(rangeRaf)
-  const from = range.value
-  if (reduced) {
-    range.value = to
-    return
-  }
-  const t0 = performance.now()
-  const frame = (t: number) => {
-    const k = Math.min(1, (t - t0) / 700)
-    range.value = from + (to - from) * (k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2)
-    if (k < 1) rangeRaf = requestAnimationFrame(frame)
-  }
-  rangeRaf = requestAnimationFrame(frame)
+  const t = timeNow()
+  range.value = reduced || !onScreen.value ? still(to) : { from: rangeAt(range.value, t), to, start: t, ms: RESCALE }
 })
 const ticks = computed(() => {
   const step = tickStep(targetRange.value)
@@ -159,7 +138,7 @@ const ticks = computed(() => {
   for (let t = 0; t < targetRange.value - step * 0.2; t += step) out.push(t)
   return out
 })
-provide(traceAxisKey, { at, from, to: now, range, run: computed(() => props.root.id) })
+provide(traceAxisKey, { clock, range, lane, chips: computed(() => width.value > 640), run: computed(() => props.root.id) })
 
 // Folding – controlled or not
 const innerCollapsed = ref<string[]>([...props.defaultCollapsed])
@@ -234,10 +213,6 @@ const facts = computed(() => {
 function kindLabel(r: Row) {
   return r.span.kind === 'agent' && r.level === 1 ? 'Agent run' : KIND_LABEL[r.span.kind]
 }
-function meta(r: Row) {
-  return `${formatDuration(dur(r.span))}${r.cost > 0 ? ` · ${props.formatCost(r.cost)}` : ''}`
-}
-
 // Roving focus over the visible rows
 const focusId = ref<string | null>(null)
 const tabId = computed(() => (focusId.value && visible.value.some(r => r.span.id === focusId.value) ? focusId.value : visible.value[0]?.span.id))
@@ -275,6 +250,29 @@ function onKey(e: KeyboardEvent, r: Row) {
   }
   e.preventDefault()
 }
+const ids = computed<string[]>((old) => {
+  const next = rows.value.map(r => r.span.id)
+  return old?.length === next.length && next.every((id, i) => id === old[i]) ? old : next
+})
+provide(traceRowsKey, {
+  byId,
+  now,
+  hidden: hiddenIds,
+  folded: collapsedIds,
+  open: openId,
+  tab: tabId,
+  slowest,
+  kindLabel,
+  formatCost: amount => props.formatCost(amount),
+  icon: () => slots.icon,
+  onKey,
+  onFocus: id => (focusId.value = id),
+  onClick(id) {
+    focusId.value = id
+    setOpen(openId.value === id ? null : id)
+  },
+  fold: setCollapsed,
+})
 function closeDetails() {
   const id = openId.value
   setOpen(null)
@@ -321,11 +319,20 @@ function onBeforeLeave(el: Element) {
   })
 }
 
+let ro: ResizeObserver | undefined
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   placeDialog()
+  ro = new ResizeObserver(() => {
+    width.value = body.value?.clientWidth ?? 0
+    lane.value = body.value?.querySelector('.trwc-axis')?.clientWidth ?? 0
+  })
+  if (body.value) ro.observe(body.value)
 })
-onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
+onBeforeUnmount(() => {
+  ro?.disconnect()
+  clearTimeout(halted)
+})
 </script>
 
 <template>
@@ -366,72 +373,7 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
         class="relative flex flex-col pt-1"
         @before-leave="onBeforeLeave"
       >
-        <div
-          v-for="r in rows"
-          :key="r.span.id"
-          :data-id="r.span.id"
-          :data-run="root.id"
-          role="treeitem"
-          class="trwc-row"
-          :data-hidden="hiddenIds.has(r.span.id) || undefined"
-          :data-open="openId === r.span.id || undefined"
-          :aria-level="r.level"
-          :aria-expanded="r.hasChildren ? !collapsedIds.has(r.span.id) : undefined"
-          :aria-selected="openId === r.span.id"
-          :aria-label="`${r.span.name}, ${kindLabel(r)}, ${STATUS_LABEL[r.span.status]}, ${meta(r)}`"
-          :tabindex="tabId === r.span.id ? 0 : -1"
-          @keydown="onKey($event, r)"
-          @focus="focusId = r.span.id"
-          @click="focusId = r.span.id; setOpen(openId === r.span.id ? null : r.span.id)"
-        >
-          <div class="trwc-name flex h-[30px] min-w-0 items-center">
-            <span v-if="r.level > 1" class="trwc-guides h-full shrink-0" :style="{ width: `${(r.level - 1) * 14}px` }" aria-hidden="true" />
-            <span class="trwc-chev" :data-folded="collapsedIds.has(r.span.id) || undefined" aria-hidden="true" @click.stop="r.hasChildren && setCollapsed(r.span.id, !collapsedIds.has(r.span.id))">
-              <UIcon v-if="r.hasChildren" name="i-hugeicons-arrow-down-01" class="block size-3" />
-            </span>
-            <span class="trwc-icon" aria-hidden="true">
-              <slot name="icon" :span="r.span" :size="12">
-                <UIcon v-if="r.span.icon" :name="r.span.icon" class="size-3" />
-                <span v-else class="size-2 rounded-[2px]" :data-kind="r.span.kind" :style="{ background: `var(--trwc-${r.span.kind === 'subagent' ? 'agent' : r.span.kind}-mark)` }" />
-              </slot>
-            </span>
-            <span class="flex min-w-0 flex-1 items-center gap-1.5 ps-2">
-              <span class="max-w-full shrink-0 truncate" :class="r.span.kind === 'agent' || r.span.kind === 'subagent' ? 'font-medium text-(--trwc-strong)' : 'text-(--trwc-text)'">{{ r.span.name }}</span>
-              <span v-if="r.span.detail" class="trwc-detail min-w-0 truncate text-xs leading-5 text-(--trwc-muted)">{{ r.span.detail }}</span>
-              <span class="trwc-meta ms-auto shrink-0 text-xs text-(--trwc-soft) tabular-nums">{{ meta(r) }}</span>
-            </span>
-            <span v-if="r.hasChildren && collapsedIds.has(r.span.id)" class="trwc-count">+{{ r.descendants }}</span>
-            <svg v-if="r.span.status === 'running' && !r.hasChildren" viewBox="0 0 12 12" class="trwc-spin ms-1 size-3 shrink-0" aria-hidden="true"><circle cx="6" cy="6" r="4.25" fill="none" stroke="var(--trwc-accent)" stroke-width="1.25" opacity="0.25" /><path d="M6 1.75a4.25 4.25 0 0 1 4.25 4.25" fill="none" stroke="var(--trwc-accent)" stroke-width="1.25" stroke-linecap="round" /></svg>
-            <UIcon v-if="r.span.status === 'failed'" name="i-lucide-triangle-alert" class="ms-1 size-3 shrink-0 text-(--trwc-red-text)" aria-hidden="true" />
-          </div>
-
-          <div class="trwc-lane relative h-[30px] min-w-0">
-            <TracePart
-              class="trwc-bar"
-              :start="r.span.start"
-              :end="r.span.end"
-              :run="root.id"
-              :data-kind="r.span.kind === 'subagent' ? 'agent' : r.span.kind"
-              :data-status="r.span.status"
-              :data-folded="collapsedIds.has(r.span.id) || undefined"
-            />
-            <TracePart
-              v-for="m in r.marks"
-              :key="m.id"
-              :start="m.start"
-              :end="m.end"
-              :run="root.id"
-              class="trwc-mark"
-              :rest="!collapsedIds.has(r.span.id)"
-              :data-on="collapsedIds.has(r.span.id) || undefined"
-              :data-kind="m.status === 'failed' ? 'failed' : m.kind"
-            />
-            <TracePart class="trwc-chip" :start="r.span.start" :end="r.span.end" :run="root.id" tail>
-              <span class="text-xs tabular-nums" :class="[r.span.status === 'failed' ? 'text-(--trwc-red-text)' : 'text-(--trwc-soft)', r.span.status === 'running' && 'trwc-shine']">{{ meta(r) }}</span>
-              <span v-if="slowest === r.span.id" class="trwc-slowest">Slowest</span>
-            </TracePart>
-          </div>
-        </div>
+        <TraceRow v-for="id in ids" :id="id" :key="id" :run="root.id" />
       </TransitionGroup>
 
       <!-- Details -->
@@ -499,7 +441,8 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
   --trwc-grid: rgb(0 0 0 / 0.043);
   --trwc-grid-zero: rgb(0 0 0 / 0.1);
   --trwc-guide: rgb(0 0 0 / 0.08);
-  --trwc-shine-hi: rgb(0 0 0 / 0.22);
+  --trwc-veil-strong: 75%;
+  --trwc-veil-soft: 64%;
   --trwc-accent: rgb(0 96 226 / 0.765);
   --trwc-now: rgb(0 96 226 / 0.45);
   --trwc-open: rgb(0 96 226 / 0.05);
@@ -525,6 +468,8 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
   --trwc-facts: rgb(0 0 0 / 0.024);
   --trwc-dialog-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 12px 28px -10px rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.05);
   --trwc-hover: rgb(0 0 0 / 0.04);
+  --trwc-hover-solid: color-mix(in srgb, #000 4%, var(--trwc-bg));
+  --trwc-open-solid: color-mix(in srgb, rgb(0 96 226) 5%, var(--trwc-bg));
   background: var(--trwc-bg);
   box-shadow: var(--trwc-ring);
   color: var(--trwc-text);
@@ -542,7 +487,8 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
   --trwc-grid: rgb(255 255 255 / 0.05);
   --trwc-grid-zero: rgb(255 255 255 / 0.12);
   --trwc-guide: rgb(255 255 255 / 0.1);
-  --trwc-shine-hi: rgb(255 255 255 / 0.35);
+  --trwc-veil-strong: 61%;
+  --trwc-veil-soft: 43.5%;
   --trwc-accent: rgb(112 184 255);
   --trwc-now: rgb(79 176 254 / 0.55);
   --trwc-now-dot: rgb(79 176 254);
@@ -569,6 +515,8 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
   --trwc-facts: rgb(255 255 255 / 0.03);
   --trwc-dialog-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 28px -10px rgb(0 0 0 / 0.6);
   --trwc-hover: rgb(255 255 255 / 0.05);
+  --trwc-hover-solid: color-mix(in srgb, #fff 5%, var(--trwc-bg));
+  --trwc-open-solid: color-mix(in srgb, rgb(79 176 254) 8%, var(--trwc-bg));
 }
 .trwc :focus-visible { outline: 2px solid var(--trwc-focus); outline-offset: -2px; }
 .trwc-label {
@@ -599,12 +547,17 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
 .trwc-stat { padding: 0 16px; border-left: 1px solid var(--trwc-line); }
 .trwc-stat:first-child { padding-left: 22px; border-left: 0; }
 .trwc-stat:last-child { padding-right: 10px; }
-.trwc-shine {
-  background: linear-gradient(90deg, currentColor 0%, currentColor 38%, var(--trwc-shine-hi) 50%, currentColor 62%, currentColor 100%) 0 0 / 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* A band of the card's own colour glides over the text and lets it fade */
+.trwc-shine { position: relative; display: inline-block; clip-path: inset(0); }
+.trwc-shine::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -375%;
+  width: 475%;
+  background: linear-gradient(90deg, transparent 38%, color-mix(in srgb, var(--trwc-under, var(--trwc-bg)) var(--trwc-veil, var(--trwc-veil-strong)), transparent) 50%, transparent 62%) 100% 0 / 52.6316% 100%;
   animation: trwc-shine 1.1s linear infinite;
+  pointer-events: none;
 }
 
 .trwc-axis { left: 256px; right: 16px; }
@@ -660,15 +613,15 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
   transition: height 360ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 260ms, background-color 140ms;
   animation: trwc-row 420ms cubic-bezier(0.32, 0.72, 0.24, 1);
 }
-.trwc-row:hover { background: var(--trwc-hover); }
-.trwc-row[data-open] { background: var(--trwc-open); }
+.trwc-row:hover { --trwc-under: var(--trwc-hover-solid); background: var(--trwc-hover); }
+.trwc-row[data-open] { --trwc-under: var(--trwc-open-solid); background: var(--trwc-open); }
 .trwc-row[data-hidden] { height: 0; opacity: 0; pointer-events: none; }
 .trwc-row-leave-active { transition: height 300ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 200ms; }
 /* Rows of a finished run close under the new one, unfolded */
 .trwc-row[data-stale] { order: 1; }
 .trwc-row[data-stale] .trwc-chev > span { transform: none; transition: none; }
 .trwc-row[data-stale] .trwc-count { display: none; }
-.trwc-row[data-stale] .trwc-bar { opacity: 1; }
+.trwc-row[data-stale] :is(.trwc-bar, .trwc-over) { opacity: 1; }
 .trwc-row[data-stale] .trwc-mark, .trwc-row[data-stale] .trwc-slowest { display: none; }
 .trwc-row[data-stale] .trwc-chip:not([data-out]) { transform: translateX(calc(-100% - 2px)); background: transparent; }
 .trwc-row[data-stale] .trwc-bar[data-kind='tool']:not([data-status='failed']) ~ .trwc-chip > span { color: var(--trwc-tool-mark); }
@@ -719,7 +672,7 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
 .trwc-spin { animation: trwc-spin 0.9s linear infinite; }
 .trwc-meta { display: none; }
 
-.trwc-bar {
+.trwc-bar, .trwc-over {
   position: absolute;
   top: 8px;
   height: 14px;
@@ -731,32 +684,28 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
   --bg: var(--trwc-agent-bg);
   --edge: var(--trwc-agent-edge);
   --mark: var(--trwc-agent-mark);
-  background: var(--bg);
-  box-shadow: inset 0 0 0 0.5px var(--edge);
 }
-.trwc-bar[data-kind='llm'] { --bg: var(--trwc-llm-bg); --edge: var(--trwc-llm-edge); --mark: var(--trwc-llm-mark); }
-.trwc-bar[data-kind='tool'] { --bg: var(--trwc-tool-bg); --edge: var(--trwc-tool-edge); --mark: var(--trwc-tool-mark); }
-.trwc-bar[data-folded] { opacity: 0.75; }
+.trwc-bar { background: var(--bg); box-shadow: inset 0 0 0 0.5px var(--edge); }
+:is(.trwc-bar, .trwc-over)[data-kind='llm'] { --bg: var(--trwc-llm-bg); --edge: var(--trwc-llm-edge); --mark: var(--trwc-llm-mark); }
+:is(.trwc-bar, .trwc-over)[data-kind='tool'] { --bg: var(--trwc-tool-bg); --edge: var(--trwc-tool-edge); --mark: var(--trwc-tool-mark); }
+:is(.trwc-bar, .trwc-over)[data-folded] { opacity: 0.75; }
 .trwc-bar[data-status='failed'] { background: var(--trwc-red-bg); box-shadow: inset 0 0 0 0.5px var(--trwc-red-line); }
 /* A dark band sweeps along a running bar while its leading edge glows */
-.trwc-bar[data-status='running']::before {
+.trwc-sweep::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 -60px;
   opacity: 0.7;
-  background: linear-gradient(90deg, transparent, var(--trwc-bg), transparent) calc(0% - 60px) 0 / 60px 100% no-repeat;
+  background: linear-gradient(90deg, transparent, var(--trwc-bg), transparent) 0 0 / 60px 100% no-repeat;
   animation: trwc-sweep 1.5s linear infinite;
 }
-.trwc-bar[data-status='running']::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 28px;
-  background: linear-gradient(90deg, transparent, var(--edge));
-  animation: trwc-glow 1.1s ease-in-out infinite alternate;
+.trwc-over.trwc-glow {
+  --lit: 1;
+  background: linear-gradient(90deg, transparent, var(--edge)) 100% 0 / 28px 100% no-repeat;
+  /* On the bar itself: anything animated inside a gliding element would be worked out on every frame */
+  animation: trwc-grow 560ms cubic-bezier(0.32, 0.72, 0.24, 1), trwc-glow 1.1s ease-in-out infinite alternate;
 }
+.trwc-row:not([data-stale]) .trwc-glow[data-folded] { --lit: 0.75; }
 .trwc-mark {
   position: absolute;
   top: 12.5px;
@@ -782,6 +731,7 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
   border-radius: 4px;
   white-space: nowrap;
   background: var(--trwc-bg);
+  --trwc-veil: var(--trwc-veil-soft);
 }
 .trwc-row:hover .trwc-chip, .trwc-row[data-open] .trwc-chip { background: transparent; }
 .trwc-slowest {
@@ -840,13 +790,13 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
 .trwc-error { color: var(--trwc-red-text); background: var(--trwc-red-bg); line-height: 16px; }
 
 @keyframes trwc-pulse { 50% { opacity: 0.35; } }
-@keyframes trwc-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes trwc-shine { to { transform: translateX(78.9474%); } }
 @keyframes trwc-row { from { height: 0; opacity: 0; } }
 @keyframes trwc-grow { from { transform: scaleX(0); } }
 @keyframes trwc-pop { from { transform: scale(0.6); opacity: 0; } }
 @keyframes trwc-spin { to { transform: rotate(360deg); } }
-@keyframes trwc-sweep { to { background-position: calc(100% + 60px) 0; } }
-@keyframes trwc-glow { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes trwc-sweep { to { transform: translateX(100%); } }
+@keyframes trwc-glow { from { opacity: calc(0.45 * var(--lit)); } to { opacity: var(--lit); } }
 
 /* Also tablet widths, where the chips after each bar no longer fit the lane */
 @container (max-width: 640px) {
@@ -857,7 +807,7 @@ onBeforeUnmount(() => cancelAnimationFrame(rangeRaf))
   .trwc-row { grid-template-columns: minmax(0, 1fr); height: 50px; }
   .trwc-name { height: 28px; }
   .trwc-lane { height: 22px; }
-  .trwc-lane .trwc-bar { top: 2px; }
+  .trwc-lane :is(.trwc-bar, .trwc-over) { top: 2px; }
   .trwc-chip { display: none; }
   .trwc-meta { display: inline; }
 }

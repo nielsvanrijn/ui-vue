@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import SelfReviewLoop, { type ReviewRound } from './SelfReviewLoop.vue'
 
 const script: ReviewRound[] = [
@@ -18,7 +19,16 @@ const rounds = ref<ReviewRound[]>(script)
 // Each run starts from a fresh mount, so nothing animates back from the last run
 const run = ref(0)
 let timer: ReturnType<typeof setTimeout> | undefined
-const wait = (ms: number, fn: () => void) => (timer = setTimeout(fn, ms))
+// The next turn waits until the loop is in view
+const host = ref<HTMLElement>()
+const onScreen = useOnScreen(host)
+let held: (() => void) | undefined
+const wait = (ms: number, fn: () => void) => (timer = setTimeout(() => (onScreen.value ? fn() : (held = fn)), ms))
+watch(onScreen, (on) => {
+  if (!on) return
+  held?.()
+  held = undefined
+})
 
 function play(i: number) {
   const done = script.slice(0, i)
@@ -40,7 +50,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="grid min-h-[520px] grid-cols-[minmax(0,1fr)] place-items-center py-8">
+  <div ref="host" class="grid min-h-[520px] grid-cols-[minmax(0,1fr)] place-items-center py-8">
     <SelfReviewLoop
       :key="run"
       class="w-[600px] max-w-full"

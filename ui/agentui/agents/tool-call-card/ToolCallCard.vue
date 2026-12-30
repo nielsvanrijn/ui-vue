@@ -408,19 +408,7 @@ const announce = computed(() => {
 .tcc__retry:active svg { transform: rotate(-60deg); transition: transform 200ms var(--tcc-ease); }
 
 /* A soft light sweeping over "Using tools…" */
-.tcc__shine::after {
-  content: attr(data-text);
-  content: attr(data-text) / "";
-  position: absolute;
-  inset: 0;
-  white-space: nowrap;
-  color: transparent;
-  background: linear-gradient(90deg, transparent 38%, var(--tcc-shine) 50%, transparent 62%) 100% 0 / 300% 100% no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: tcc-sweep 1.8s linear infinite;
-  pointer-events: none;
-}
+.tcc__shine { --gloss: var(--tcc-shine); --gloss-ms: 1800ms; }
 
 @keyframes tcc-in {
   from { opacity: 0; transform: translateY(3px); filter: blur(2px); }
@@ -432,10 +420,6 @@ const announce = computed(() => {
 }
 @keyframes tcc-spin { to { transform: rotate(360deg); } }
 @keyframes tcc-draw { to { stroke-dashoffset: 0; } }
-@keyframes tcc-sweep {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
-}
 
 /* Narrow (phones): a little less padding, the summary gives way first */
 @container (max-width: 360px) {
@@ -456,7 +440,6 @@ const announce = computed(() => {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
-  .tcc__shine::after { display: none; }
   .tcc__ok path { stroke-dashoffset: 0; }
 }
 

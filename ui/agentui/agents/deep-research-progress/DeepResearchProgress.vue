@@ -42,7 +42,8 @@ const ROW = 36
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue'
+import { addTicker } from '../../../motion'
 import AgentMark from './AgentMark.vue'
 
 export interface DeepResearchProgressProps {
@@ -92,17 +93,20 @@ const doneCount = computed(() => props.sections.filter(s => s.status === 'done')
 const reduced = ref(false)
 const shown = reactive({ read: readCount.value, cites: citeCount.value, words: wordCount.value })
 const sectionWords = reactive<Record<string, number>>(Object.fromEntries(props.sections.map(s => [s.id, s.words ?? 0])))
-const frames = new Map<string, number>()
+const rolls = new Map<string, () => void>()
+// Draws a rolling number by itself, so the card around it stays as it is
+const Count = (p: { of: () => number }) => h('span', num(p.of()))
+Count.props = ['of']
 function roll(key: string, from: number, to: number, set: (v: number) => void) {
-  cancelAnimationFrame(frames.get(key) ?? 0)
+  rolls.get(key)?.()
   if (reduced.value || typeof window === 'undefined' || from === to) return set(to)
   const t0 = performance.now()
-  const step = (t: number) => {
-    const k = Math.min(1, (t - t0) / 600)
-    set(from + (to - from) * (1 - (1 - k) ** 3))
-    if (k < 1) frames.set(key, requestAnimationFrame(step))
-  }
-  frames.set(key, requestAnimationFrame(step))
+  const stop = addTicker((_, t) => {
+    const k = Math.min(1, Math.max(0, t - t0) / 600)
+    set(Math.round(from + (to - from) * (1 - (1 - k) ** 3)))
+    if (k === 1) stop()
+  }, 30)
+  rolls.set(key, stop)
 }
 watch(readCount, (v, o) => roll('read', o, v, x => (shown.read = x)))
 watch(citeCount, (v, o) => roll('cites', o, v, x => (shown.cites = x)))
@@ -135,7 +139,8 @@ watch(() => reading.value?.id, async (id) => {
 })
 
 // The line from the reading source to the section it feeds
-const line = ref<{ d: string, sx: number, sy: number, ex: number, ey: number } | null>(null)
+interface Line { d: string, sx: number, sy: number, ex: number, ey: number }
+const line = shallowRef<Line | null>(null)
 function measure() {
   const b = body.value
   const l = list.value
@@ -171,22 +176,18 @@ function measure() {
   const d = rad < 0.5
     ? `M${sx},${sy} H${ex}`
     : `M${sx},${sy} H${xm - rad} A${rad},${rad} 0 0 ${a} ${xm},${sy + s * rad} V${ey - s * rad} A${rad},${rad} 0 0 ${1 - a} ${xm + rad},${ey} H${ex}`
-  line.value = { d, sx, sy, ex, ey }
+  const l0 = line.value
+  if (l0?.d !== d || l0.sx !== sx || l0.sy !== sy || l0.ex !== ex || l0.ey !== ey) line.value = { d, sx, sy, ex, ey }
 }
 watch(() => [reading.value?.id, target.value?.id, props.sections.length, props.sources.length], () => nextTick(measure))
 let ro: ResizeObserver | undefined
-let raf = 0
-// The list may still glide after a scroll request – follow it for a moment
-function follow(ms = 700) {
-  const until = performance.now() + ms
-  cancelAnimationFrame(raf)
-  const step = () => {
-    measure()
-    if (performance.now() < until) raf = requestAnimationFrame(step)
-  }
-  raf = requestAnimationFrame(step)
-}
-watch(() => reading.value?.id, () => nextTick(() => follow()))
+let settled: ReturnType<typeof setTimeout> | undefined
+// While the list glides its scroll events keep the line in place; this is for whatever else still moved
+watch(() => reading.value?.id, () => nextTick(() => {
+  measure()
+  clearTimeout(settled)
+  settled = setTimeout(measure, 700)
+}))
 
 // The source card – hover, or the keyboard
 const active = ref<number | null>(null)
@@ -274,8 +275,8 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
-  cancelAnimationFrame(raf)
-  frames.forEach(f => cancelAnimationFrame(f))
+  clearTimeout(settled)
+  rolls.forEach(stop => stop())
 })
 </script>
 
@@ -351,7 +352,7 @@ onBeforeUnmount(() => {
                 <span v-else class="drp-letter">{{ s.domain.slice(0, 1) }}</span>
               </span>
               <span class="grid min-w-0 flex-1">
-                <span class="drp-t1 truncate leading-[15px]" :class="{ 'drp-shine': s.status === 'reading', 'line-through': s.status === 'skipped' }">{{ s.title }}</span>
+                <span class="drp-t1 truncate leading-[15px]" :class="{ 'drp-shine': s.status === 'reading', 'line-through': s.status === 'skipped' }"><span class="drp-band"><span class="drp-title">{{ s.title }}</span></span></span>
                 <span class="drp-t3 truncate text-[11.5px] leading-[15px]">{{ s.domain }}</span>
               </span>
               <span v-if="s.status === 'skipped'" class="drp-t3 shrink-0 text-[11px] leading-[14px]" aria-hidden="true">Skipped</span>
@@ -386,10 +387,10 @@ onBeforeUnmount(() => {
               <div class="flex h-5 items-center">
                 <p class="m-0 flex min-w-0 flex-1 items-center gap-1.5">
                   <span class="drp-t3 tabular-nums">{{ i + 1 }}</span>
-                  <span class="drp-t1 truncate font-medium" :class="sec.status === 'writing' && 'drp-shine'">{{ sec.title }}</span>
+                  <span class="drp-t1 truncate font-medium" :class="sec.status === 'writing' && 'drp-shine'"><span class="drp-band"><span class="drp-title">{{ sec.title }}</span></span></span>
                   <span v-if="sec.deeper" class="drp-deeper">Deeper</span>
                 </p>
-                <span v-if="sec.words" class="drp-words drp-t3 shrink-0 ps-1.5 text-[12px] tabular-nums">{{ num(sectionWords[sec.id] ?? sec.words) }} words</span>
+                <span v-if="sec.words" class="drp-words drp-t3 shrink-0 ps-1.5 text-[12px] tabular-nums"><Count :of="() => sectionWords[sec.id] ?? sec.words!" /> words</span>
                 <button v-if="onDeeper && sec.status !== 'done'" type="button" class="drp-dig" aria-label="Dig deeper" title="Dig deeper" @click="onDeeper(sec.id)">
                   <UIcon name="i-lucide-telescope" class="size-2.5" />
                 </button>
@@ -461,17 +462,17 @@ onBeforeUnmount(() => {
         <span class="flex items-center gap-1.5">
           <UIcon name="i-hugeicons-globe-02" class="drp-t3 size-3.5 shrink-0" />
           <span class="drp-foot-word text-[12px]">Sources</span>
-          <b class="text-[13px] font-medium text-highlighted tabular-nums">{{ num(shown.read) }}<span class="drp-t3 font-normal"> / {{ found }}</span></b>
+          <b class="text-[13px] font-medium text-highlighted tabular-nums"><Count :of="() => shown.read" /><span class="drp-t3 font-normal"> / {{ found }}</span></b>
         </span>
         <span class="flex items-center gap-1.5">
           <UIcon name="i-hugeicons-quote-up" class="drp-t3 size-3.5 shrink-0" />
           <span class="drp-foot-word text-[12px]">Citations</span>
-          <b class="text-[13px] font-medium text-highlighted tabular-nums">{{ num(shown.cites) }}</b>
+          <b class="text-[13px] font-medium text-highlighted tabular-nums"><Count :of="() => shown.cites" /></b>
         </span>
         <span class="flex items-center gap-1.5">
           <UIcon name="i-lucide-text" class="drp-t3 size-3.5 shrink-0" />
           <span class="drp-foot-word text-[12px]">Words</span>
-          <b class="text-[13px] font-medium text-highlighted tabular-nums">{{ num(shown.words) }}</b>
+          <b class="text-[13px] font-medium text-highlighted tabular-nums"><Count :of="() => shown.words" /></b>
         </span>
       </div>
       <div class="flex shrink-0 items-center gap-1.5">
@@ -513,7 +514,9 @@ onBeforeUnmount(() => {
   --drp-pill: rgb(0 0 0 / 0.05);
   --drp-raise: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 1px -1px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.05);
   --drp-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 6px 20px -6px rgb(0 0 0 / 0.08);
-  --drp-shine-hi: rgb(0 0 0 / 0.35);
+  --drp-ink: #000;
+  --drp-rest: 0.88;
+  --drp-peak: 0.35;
   background: var(--drp-card);
   color: var(--drp-t2);
   box-shadow: var(--drp-shadow);
@@ -538,7 +541,9 @@ onBeforeUnmount(() => {
   --drp-pill: rgb(255 255 255 / 0.07);
   --drp-raise: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.4);
   --drp-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 8px 24px -8px rgb(0 0 0 / 0.6);
-  --drp-shine-hi: #fff;
+  --drp-ink: #fff;
+  --drp-rest: 0.9;
+  --drp-peak: 1;
 }
 .drp-t1 { color: var(--drp-t1); }
 .drp-t3 { color: var(--drp-t3); }
@@ -641,11 +646,16 @@ onBeforeUnmount(() => {
 }
 .drp-shine {
   color: transparent;
-  background: linear-gradient(90deg, var(--drp-t1) 40%, var(--drp-shine-hi) 50%, var(--drp-t1) 60%) 0 0 / 300% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
+}
+/* A mask with one band slides over the words, which slide back as much and so stand still */
+.drp-shine .drp-band {
+  display: block;
+  width: 300%;
+  color: var(--drp-ink);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / var(--drp-rest)) 40%, rgb(0 0 0 / var(--drp-peak)) 50%, rgb(0 0 0 / var(--drp-rest)) 60%);
   animation: drp-shine 2s linear infinite;
 }
+.drp-shine .drp-title { display: block; width: calc(100% / 3); overflow: hidden; text-overflow: ellipsis; animation: drp-hold 2s linear infinite; }
 
 .drp-sec {
   position: relative;
@@ -749,7 +759,8 @@ onBeforeUnmount(() => {
 .drp[data-status='stopped'] * { animation: none !important; }
 @keyframes drp-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes drp-spin { to { transform: rotate(360deg); } }
-@keyframes drp-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes drp-shine { from { transform: translateX(-66.6667%); } to { transform: none; } }
+@keyframes drp-hold { from { transform: translateX(200%); } to { transform: none; } }
 @keyframes drp-comet {
   from { stroke-dashoffset: calc(var(--drp-k) * 1px); }
   to { stroke-dashoffset: calc(var(--drp-k) * 1px - 160px); }

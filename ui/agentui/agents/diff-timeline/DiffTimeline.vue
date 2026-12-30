@@ -44,7 +44,7 @@ function smooth(f: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import AgentMark from './AgentMark.vue'
 
 export interface DiffTimelineProps {
@@ -83,7 +83,8 @@ const sorted = computed(() => props.edits.map((e, i) => ({ ...e, i })).sort((a, 
 const lastAt = computed(() => sorted.value.at(-1)?.at ?? 0)
 const now = computed(() => props.elapsed ?? lastAt.value)
 const span = computed(() => props.duration ?? Math.max(60, Math.ceil(lastAt.value / 60) * 60))
-const visible = computed(() => sorted.value.filter(e => e.at <= now.value))
+const count = computed(() => sorted.value.filter(e => e.at <= now.value).length)
+const visible = computed(() => sorted.value.slice(0, count.value))
 
 const totalAdded = computed(() => sorted.value.reduce((s, e) => s + e.added, 0))
 const yMax = computed(() => niceMax(totalAdded.value))
@@ -143,28 +144,113 @@ function valueAt(steps: Step[], t: number) {
   return v
 }
 
-// Sampled every 2px up to the cursor
-const headX = computed(() => x(now.value))
+// Drawn once at full length; the head only moves what covers them
 function path(steps: Step[]) {
-  const end = headX.value - PL
   let d = ''
   for (let px = 0; ; px += 2) {
-    const p = Math.min(px, end)
+    const p = Math.min(px, plotW.value)
     d += `${d ? 'L' : 'M'}${(PL + p).toFixed(1)} ${y(valueAt(steps, (p / plotW.value) * span.value)).toFixed(1)}`
-    if (p >= end) break
+    if (p >= plotW.value) break
   }
   return d
 }
 const pAdd = computed(() => path(sAdd.value))
 const pDel = computed(() => path(sDel.value))
 const pNet = computed(() => path(sNet.value))
-const area = (p: string) => `${p}L${headX.value.toFixed(1)} ${base}L${PL} ${base}Z`
+const shape = (p: string) => ({ clipPath: `path("${p}L${(PL + plotW.value).toFixed(1)} ${base}L${PL} ${base}Z")` })
+const fillBox = computed(() => ({ left: `${PL}px`, top: `${TOP}px`, width: `${plotW.value}px`, height: `${PLOT_H}px` }))
 
-const head = computed(() => ({
-  add: y(valueAt(sAdd.value, now.value)),
-  del: y(valueAt(sDel.value, now.value)),
-  net: y(valueAt(sNet.value, now.value)),
-}))
+// Everything that moves with the head, as transforms for one moment of the run
+type Part = 'window' | 'still' | 'now' | 'add' | 'del' | 'net' | 'fillAdd' | 'fillDel'
+function pose(t: number): Record<Part, string> {
+  const hx = x(t)
+  const to = (dx: number, dy = 0) => `translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`
+  const grow = (top: number) => `scale(${((hx - PL) / plotW.value).toFixed(5)}, ${((base - top) / PLOT_H).toFixed(5)})`
+  const [add, del, net] = [sAdd, sDel, sNet].map(v => y(valueAt(v.value, t))) as [number, number, number]
+  return { window: to(hx - width.value), still: to(width.value - hx), now: to(hx), add: to(hx, add), del: to(hx, del), net: to(hx, net), fillAdd: grow(add), fillDel: grow(del) }
+}
+// Where the run last stood still
+const rest = ref(now.value)
+const head = computed(() => pose(rest.value))
+
+// One animation per part covers the whole run, a millisecond per millisecond of it. While `elapsed` runs on, they play
+// at its speed off the main thread; otherwise they stand still at its place.
+const parts = new Map<Part, Element>()
+const runs = new Map<Part, Animation>()
+function drop(name: Part) {
+  runs.get(name)?.cancel()
+  runs.delete(name)
+}
+const part = (name: Part) => (el: unknown) => {
+  if (el === parts.get(name)) return
+  drop(name)
+  if (el instanceof Element) parts.set(name, el)
+  else parts.delete(name)
+}
+const partRefs = { window: part('window'), still: part('still'), now: part('now'), add: part('add'), del: part('del'), net: part('net'), fillAdd: part('fillAdd'), fillDel: part('fillDel') }
+const frames = computed(() => {
+  const n = Math.ceil(plotW.value / 2)
+  const times = [...new Set([...Array.from({ length: n + 1 }, (_, i) => (i / n) * span.value), ...sorted.value.map(e => e.at)])]
+  return times.filter(t => t <= span.value).sort((a, b) => a - b).map(t => ({ offset: t / span.value, pose: pose(t) }))
+})
+
+let speed = 0
+let movedAt = 0
+let stopTimer: ReturnType<typeof setTimeout> | undefined
+function halt() {
+  clearTimeout(stopTimer)
+  speed = 0
+  rest.value = now.value
+  for (const run of runs.values()) {
+    run.pause()
+    run.currentTime = Math.min(now.value, span.value) * 1000
+  }
+}
+function follow(t: number, was: number) {
+  const time = performance.now()
+  const gap = time - movedAt
+  movedAt = time
+  // A jump or a slow clock lands at once
+  if (!props.live || t <= was || t >= span.value || gap < 8 || gap > 250) return halt()
+  const next = (t - was) * 1000 / gap
+  const off = Number(runs.get('window')?.currentTime ?? 0) - t * 1000
+  if (!speed || Math.abs(next / speed - 1) > 0.3 || Math.abs(off) > next * 80) {
+    speed = next
+    for (const run of runs.values()) {
+      run.currentTime = t * 1000
+      run.playbackRate = speed
+      run.play()
+    }
+  }
+  clearTimeout(stopTimer)
+  stopTimer = setTimeout(halt, gap * 3)
+}
+function join() {
+  const at = runs.get('window')?.currentTime ?? Math.min(now.value, span.value) * 1000
+  for (const [name, el] of parts) {
+    if (runs.has(name)) continue
+    const run = el.animate(frames.value.map(f => ({ offset: f.offset, transform: f.pose[name] })), { duration: span.value * 1000, fill: 'both' })
+    run.pause()
+    run.currentTime = at
+    if (speed) {
+      run.playbackRate = speed
+      run.play()
+    }
+    runs.set(name, run)
+  }
+}
+onMounted(() => {
+  join()
+  watch(frames, () => {
+    for (const name of [...runs.keys()]) drop(name)
+    join()
+  }, { flush: 'post' })
+  watch([now, () => props.live, count], ([t], [was]) => {
+    join()
+    follow(t, was)
+  }, { flush: 'post' })
+})
+onBeforeUnmount(() => clearTimeout(stopTimer))
 
 // Totals and files
 const added = computed(() => visible.value.reduce((s, e) => s + e.added, 0))
@@ -307,18 +393,7 @@ const editText = computed(() => {
       @keydown="onKey"
       @blur="active = null"
     >
-      <svg :width="width" :height="CHART_H" class="block overflow-visible" aria-hidden="true">
-        <defs>
-          <linearGradient :id="`${uid}-ga`" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" class="dtl-stop-add" />
-            <stop offset="1" class="dtl-stop-add" stop-opacity="0" />
-          </linearGradient>
-          <linearGradient :id="`${uid}-gd`" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" class="dtl-stop-del" />
-            <stop offset="1" class="dtl-stop-del" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-
+      <svg v-memo="[width, ticksX, ticksY]" :width="width" :height="CHART_H" class="block overflow-visible" aria-hidden="true">
         <g class="dtl-axis">
           <template v-for="(t, k) in ticksY" :key="t">
             <line v-if="t" :x1="PL" :x2="width - PR" :y1="TOP + Math.round(k * PLOT_H / 4) + 0.5" :y2="TOP + Math.round(k * PLOT_H / 4) + 0.5" class="dtl-grid" />
@@ -334,25 +409,32 @@ const editText = computed(() => {
             dominant-baseline="central"
           >{{ clock(t) }}</text>
         </g>
-
-        <path :d="area(pAdd)" :fill="`url(#${uid}-ga)`" />
-        <path :d="area(pDel)" :fill="`url(#${uid}-gd)`" />
-        <path :d="pNet" class="dtl-net" />
-        <path :d="pDel" class="dtl-line dtl-line-del" />
-        <path :d="pAdd" class="dtl-line dtl-line-add" />
-
-        <line v-if="live" :x1="headX" :x2="headX" :y1="TOP" :y2="base" class="dtl-now" />
-        <circle v-for="e in marks" :key="e.i" :cx="x(e.at)" :cy="base" r="3" class="dtl-tick" />
-        <line v-if="openEdit" :x1="Math.round(x(openEdit.at)) + 0.5" :x2="Math.round(x(openEdit.at)) + 0.5" :y1="TOP" :y2="base" class="dtl-cursor" />
-
-        <circle :cx="headX" :cy="head.net" r="3.25" class="dtl-dot dtl-dot-net" />
-        <template v-if="visible.length">
-          <circle :cx="headX" :cy="head.del" r="3.75" class="dtl-dot dtl-dot-del" />
-          <circle v-if="live" :cx="headX" :cy="head.del" r="7" class="dtl-glow dtl-dot-del" />
-          <circle :cx="headX" :cy="head.add" r="3.75" class="dtl-dot dtl-dot-add" />
-          <circle v-if="live" :cx="headX" :cy="head.add" r="7" class="dtl-glow dtl-dot-add" />
-        </template>
       </svg>
+
+      <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+        <span class="absolute inset-0" :style="shape(pAdd)"><i class="dtl-fill dtl-fill-add" :ref="partRefs.fillAdd" :style="{ ...fillBox, transform: head.fillAdd }" /></span>
+        <span class="absolute inset-0" :style="shape(pDel)"><i class="dtl-fill dtl-fill-del" :ref="partRefs.fillDel" :style="{ ...fillBox, transform: head.fillDel }" /></span>
+        <!-- A window that slides open over the still lines -->
+        <span :ref="partRefs.window" class="dtl-window" :style="{ transform: head.window }"><span :ref="partRefs.still" class="dtl-still" :style="{ transform: head.still }">
+          <svg v-memo="[width, pNet, pDel, pAdd]" :width="width" :height="CHART_H" class="block">
+            <path :d="pNet" class="dtl-net" />
+            <path :d="pDel" class="dtl-line dtl-line-del" />
+            <path :d="pAdd" class="dtl-line dtl-line-add" />
+          </svg>
+        </span></span>
+        <svg v-if="live" width="4" :height="CHART_H" :ref="partRefs.now" class="dtl-at -ml-0.5" :style="{ transform: head.now }">
+          <line x1="2" x2="2" :y1="TOP" :y2="base" class="dtl-now" />
+        </svg>
+        <svg :width="width" :height="CHART_H" class="absolute inset-0 overflow-visible">
+          <circle v-for="e in marks" :key="e.i" :cx="x(e.at)" :cy="base" r="3" class="dtl-tick" />
+          <line v-if="openEdit" :x1="Math.round(x(openEdit.at)) + 0.5" :x2="Math.round(x(openEdit.at)) + 0.5" :y1="TOP" :y2="base" class="dtl-cursor" />
+        </svg>
+        <span :ref="partRefs.net" class="dtl-at" :style="{ transform: head.net }"><svg viewBox="-7 -7 14 14"><circle r="3.25" class="dtl-dot dtl-dot-net" /></svg></span>
+        <template v-if="visible.length">
+          <span :ref="partRefs.del" class="dtl-at" :style="{ transform: head.del }"><svg viewBox="-7 -7 14 14"><circle r="3.75" class="dtl-dot dtl-dot-del" /></svg><i v-if="live" class="dtl-glow dtl-glow-del" /></span>
+          <span :ref="partRefs.add" class="dtl-at" :style="{ transform: head.add }"><svg viewBox="-7 -7 14 14"><circle r="3.75" class="dtl-dot dtl-dot-add" /></svg><i v-if="live" class="dtl-glow dtl-glow-add" /></span>
+        </template>
+      </div>
 
       <Transition name="dtl-pop">
         <div
@@ -389,7 +471,7 @@ const editText = computed(() => {
         :style="{ height: `${ROW}px`, transform: `translateY(${currentRow * ROW}px)` }"
         aria-hidden="true"
       />
-      <ul class="relative m-0 list-none p-0" :aria-label="`Files changed: ${files.length}`">
+      <ul v-memo="[files, maxLines, hoverFile]" class="relative m-0 list-none p-0" :aria-label="`Files changed: ${files.length}`">
         <li
           v-for="f in files"
           :key="f.path"
@@ -409,8 +491,10 @@ const editText = computed(() => {
             <i v-if="f.binary && !f.pieces.length" class="dtl-bin" />
             <span v-else class="dtl-bar" :style="{ width: `${((f.added + f.removed) / maxLines) * 100}%` }">
               <span v-for="p in f.pieces" :key="p.key" class="dtl-piece" :style="{ flexGrow: p.added + p.removed }">
-                <i v-if="p.added" class="dtl-seg-add" :style="{ flexGrow: p.added }" />
-                <i v-if="p.removed" class="dtl-seg-del" :style="{ flexGrow: p.removed }" />
+                <span class="dtl-grown"><span class="dtl-segs">
+                  <i v-if="p.added" class="dtl-seg-add" :style="{ flexGrow: p.added }" />
+                  <i v-if="p.removed" class="dtl-seg-del" :style="{ flexGrow: p.removed }" />
+                </span></span>
               </span>
             </span>
           </span>
@@ -508,8 +592,13 @@ const editText = computed(() => {
 .dtl-axis text { font-size: 11px; fill: var(--dtl-faint); }
 .dtl-grid { stroke: color-mix(in srgb, var(--dtl-ink) var(--dtl-grid-a), transparent); stroke-dasharray: 2 4; }
 .dtl-base { stroke: color-mix(in srgb, var(--dtl-ink) var(--dtl-base-a), transparent); }
-.dtl-stop-add { stop-color: var(--dtl-add-fill); }
-.dtl-stop-del { stop-color: var(--dtl-del-fill); }
+.dtl-fill { position: absolute; transform-origin: 0 100%; will-change: transform; }
+.dtl-fill-add { background: linear-gradient(var(--dtl-add-fill), transparent); }
+.dtl-fill-del { background: linear-gradient(var(--dtl-del-fill), transparent); }
+.dtl-window { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.dtl-still { position: absolute; inset: 0; will-change: transform; }
+.dtl-at { position: absolute; top: 0; left: 0; will-change: transform; }
+.dtl-at > svg { position: absolute; top: -7px; left: -7px; width: 14px; height: 14px; max-width: none; }
 .dtl-line { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .dtl-line-add { stroke: var(--dtl-add); }
 .dtl-line-del { stroke: var(--dtl-del); }
@@ -521,7 +610,9 @@ const editText = computed(() => {
 .dtl-dot-add { fill: var(--dtl-add); }
 .dtl-dot-del { fill: var(--dtl-del); }
 .dtl-dot-net { fill: var(--dtl-faint); }
-.dtl-glow { stroke: none; opacity: 0; transform-box: fill-box; transform-origin: center; animation: dtl-glow 1.6s ease-out infinite; }
+.dtl-glow { position: absolute; top: -7px; left: -7px; width: 14px; height: 14px; border-radius: 50%; opacity: 0; animation: dtl-glow 1.6s ease-out infinite; }
+.dtl-glow-add { background: var(--dtl-add); }
+.dtl-glow-del { background: var(--dtl-del); }
 
 .dtl-pop { background: var(--dtl-pop-bg); box-shadow: var(--dtl-pop-shadow); }
 .dtl-pop-enter-active, .dtl-pop-leave-active { transition: opacity 140ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -550,7 +641,6 @@ const editText = computed(() => {
   gap: 2px;
   height: 6px;
   transform-origin: left;
-  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
   animation: dtl-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .dtl-piece {
@@ -559,10 +649,15 @@ const editText = computed(() => {
   min-width: 0;
   border-radius: 2px;
   overflow: hidden;
-  transition: flex-grow 600ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: dtl-piece 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: dtl-fade 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
-.dtl-piece i { flex-basis: 0; }
+.dtl-grown, .dtl-segs { display: flex; flex: 1; min-width: 0; }
+.dtl-grown { border-radius: 2px; overflow: hidden; }
+.dtl-segs { transform-origin: right; }
+/* A later piece grows in: its window slides out while its colours stretch along */
+.dtl-piece + .dtl-piece > .dtl-grown { animation: dtl-out 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.dtl-piece + .dtl-piece .dtl-segs { animation: dtl-grow 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.dtl-segs i { flex-basis: 0; }
 .dtl-seg-add { background: color-mix(in srgb, var(--dtl-add) 75%, transparent); }
 .dtl-seg-del { background: color-mix(in srgb, var(--dtl-del) 75%, transparent); }
 .dtl-bin { width: 6px; height: 6px; border-radius: 2px; background: var(--dtl-faint); animation: dtl-fade 400ms ease backwards; }
@@ -589,14 +684,14 @@ const editText = computed(() => {
 @keyframes dtl-grow {
   from { transform: scaleX(0); }
 }
-@keyframes dtl-piece {
-  from { flex-grow: 0; opacity: 0; }
+@keyframes dtl-out {
+  from { transform: translateX(-100%); }
 }
 @keyframes dtl-fade {
   from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dtl-row, .dtl-bar, .dtl-piece, .dtl-wash, .dtl-bin, .dtl-glow { animation: none; }
-  .dtl-wash, .dtl-bar, .dtl-piece { transition: none; }
+  .dtl-row, .dtl-bar, .dtl .dtl-piece, .dtl .dtl-piece *, .dtl-wash, .dtl-bin, .dtl-glow { animation: none; }
+  .dtl-wash { transition: none; }
 }
 </style>

@@ -3,10 +3,12 @@ const ROW = 40
 const BAND = 16
 const BAND_Y = (ROW - BAND) / 2
 const SLOTS = 3
-/** Sheen width as a share of the band */
-const SHEEN = 0.35
 
 type Shown = { passed: number, blocked: number, changed: number }
+
+/** Whether two states read the same in whole numbers */
+const same = (a: Shown, b?: Shown) => !!b && Math.round(a.passed) === Math.round(b.passed) && Math.round(a.blocked) === Math.round(b.blocked) && Math.round(a.changed) === Math.round(b.changed)
+const step20 = (n: number) => Math.round(n * 20) / 20
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3
 
@@ -28,6 +30,7 @@ const RESOLVED: Record<string, string> = { 'Allow once': 'Allowed by you', 'Over
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { addTicker } from '../../../motion'
 import AgentMark from './AgentMark.vue'
 import { fmt, ICONS, iconAt, pct, toneOf } from './guardrail-funnel'
 import type { GuardrailExample, GuardrailStage } from './guardrail-funnel'
@@ -67,7 +70,7 @@ const count = computed(() => props.stages.length)
 // Counts ease to new values; before mounting they are simply there
 const target = computed<Shown[]>(() => props.stages.map(s => ({ passed: Math.max(0, s.passed), blocked: Math.max(0, s.blocked ?? 0), changed: Math.max(0, s.changed ?? 0) })))
 const shown = ref<Shown[]>(target.value.map(s => ({ ...s })))
-let raf = 0
+let stop: (() => void) | undefined
 let mounted = false
 let reduced = false
 
@@ -78,17 +81,19 @@ watch(target, (to) => {
   }
   const from = to.map((_, i) => shown.value[i] ?? { passed: 0, blocked: 0, changed: 0 })
   const t0 = performance.now()
-  cancelAnimationFrame(raf)
-  const step = (now: number) => {
-    const k = easeOut(Math.min(1, (now - t0) / 600))
-    shown.value = to.map((s, i) => ({
+  stop?.()
+  // A few more requests need fewer steps than a switch to another range
+  const far = to.some((s, i) => Math.abs(s.passed - from[i]!.passed) > 30)
+  stop = addTicker((_, now) => {
+    const k = easeOut(Math.min(1, Math.max(0, now - t0) / 600))
+    const next = to.map((s, i) => ({
       passed: from[i]!.passed + (s.passed - from[i]!.passed) * k,
       blocked: from[i]!.blocked + (s.blocked - from[i]!.blocked) * k,
       changed: from[i]!.changed + (s.changed - from[i]!.changed) * k,
     }))
-    if (k < 1) raf = requestAnimationFrame(step)
-  }
-  raf = requestAnimationFrame(step)
+    if (k === 1 || next.some((s, i) => !same(s, shown.value[i]))) shown.value = next
+    if (k === 1) stop?.()
+  }, far ? 60 : 20)
 })
 
 const total = computed(() => target.value[0]?.passed || 1)
@@ -118,11 +123,11 @@ let ro: ResizeObserver | undefined
 const bands = computed(() => {
   const W = width.value
   const top = Math.max(1, ...shown.value.map(s => s.passed + s.blocked))
-  const w = (n: number) => W * Math.min(1, n / top) ** 2
+  const w = (n: number) => step20(W * Math.min(1, n / top) ** 2)
   return rows.value.map((r) => {
     const outer = w(r.v.passed + r.v.blocked)
     const core = w(r.v.passed)
-    const changed = r.v.passed ? core * Math.min(1, r.v.changed / r.v.passed) : 0
+    const changed = r.v.passed ? step20(core * Math.min(1, r.v.changed / r.v.passed)) : 0
     return { ...r, y: r.i * ROW + BAND_Y, outer, core, changed, ox: (W - outer) / 2, cx: (W - core) / 2 }
   })
 })
@@ -217,7 +222,7 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
-  cancelAnimationFrame(raf)
+  stop?.()
   ro?.disconnect()
 })
 </script>
@@ -313,14 +318,6 @@ onBeforeUnmount(() => {
               <stop offset="0" stop-color="var(--ui-gdf-core-a)" />
               <stop offset="1" stop-color="var(--ui-gdf-core-b)" />
             </linearGradient>
-            <linearGradient :id="`${uid}-sheen`" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="var(--ui-gdf-sheen)" stop-opacity="0" />
-              <stop offset="0.5" stop-color="var(--ui-gdf-sheen)" />
-              <stop offset="1" stop-color="var(--ui-gdf-sheen)" stop-opacity="0" />
-            </linearGradient>
-            <clipPath v-for="b in bands" :id="`${uid}-clip-${b.i}`" :key="b.stage.id">
-              <rect :x="b.ox" :y="b.y" :width="b.outer" :height="BAND" rx="5" />
-            </clipPath>
           </defs>
           <path v-for="(d, i) in tapers" :key="i" class="gdf-taper" :d="d" />
           <g
@@ -343,16 +340,16 @@ onBeforeUnmount(() => {
                 class="gdf-changed"
               />
             </template>
-            <g :clip-path="`url(#${uid}-clip-${b.i})`">
-              <rect
-                class="gdf-sheen"
-                :x="b.ox - b.outer * SHEEN" :y="b.y" :width="b.outer * SHEEN" :height="BAND"
-                :fill="`url(#${uid}-sheen)`"
-                :style="{ '--gdf-run': `${b.outer * (1 + SHEEN)}px`, 'animationDelay': `${800 + b.i * 180}ms` }"
-              />
-            </g>
           </g>
         </svg>
+        <span
+          v-for="b in bands"
+          :key="b.stage.id"
+          class="absolute overflow-hidden rounded-[5px]"
+          :style="{ left: `${b.ox}px`, top: `${b.y}px`, width: `${b.outer}px`, height: `${BAND}px` }"
+        >
+          <span class="gdf-sheen absolute inset-y-0" :style="{ animationDelay: `${800 + b.i * 180}ms` }" />
+        </span>
       </div>
     </div>
 
@@ -512,6 +509,9 @@ onBeforeUnmount(() => {
   animation: gdf-grow 800ms var(--gdf-ease) backwards;
 }
 .gdf-sheen {
+  right: 100%;
+  width: 35%;
+  background: linear-gradient(to right, transparent, var(--ui-gdf-sheen), transparent);
   animation: gdf-sheen 5.4s ease-in-out infinite;
 }
 @keyframes gdf-grow { from { transform: scaleX(0); opacity: 0; } }
@@ -519,7 +519,7 @@ onBeforeUnmount(() => {
 @keyframes gdf-in { from { transform: translateY(3px); opacity: 0; } }
 @keyframes gdf-sheen {
   0% { transform: translateX(0); }
-  40%, 100% { transform: translateX(var(--gdf-run)); }
+  40%, 100% { transform: translateX(calc(135% / 0.35)); }
 }
 
 .gdf-panel { border-top: 1px solid rgb(0 0 0 / 0.06); }

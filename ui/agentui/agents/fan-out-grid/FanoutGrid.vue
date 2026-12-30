@@ -227,6 +227,7 @@ function pillOf(t: FanoutTask) {
         <span
           v-for="(t, i) in tasks"
           :key="t.id"
+          v-memo="[t.id, t.status, i === shown, filter]"
           class="fog-cell"
           :data-status="t.status"
           :data-active="i === shown || undefined"
@@ -377,8 +378,8 @@ function pillOf(t: FanoutTask) {
 .fog-cell[data-status='running']::before {
   content: '';
   position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 25%, var(--fog-shine) 50%, transparent 75%) 0 0 / 300% 100%;
+  inset: 0 -200% 0 -300%;
+  background: linear-gradient(110deg, transparent 25%, var(--fog-shine) 50%, transparent 75%) 0 0 / 50% 100%;
   animation: fog-sweep 1.3s linear infinite;
   animation-delay: calc(var(--i) * -97ms);
   opacity: 0.75;
@@ -438,7 +439,8 @@ function pillOf(t: FanoutTask) {
 @keyframes fog-pop { 0% { transform: scale(0.7); } 55% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes fog-up { from { opacity: 0; transform: translateY(2px); } }
 @keyframes fog-breathe { from { opacity: 0.55; } }
-@keyframes fog-sweep { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+/* Two tiles of three cells wide each, moved by one tile */
+@keyframes fog-sweep { from { transform: translateX(-33.3333%); } to { transform: translateX(16.6667%); } }
 @media (prefers-reduced-motion: reduce) {
   .fog-cell, .fog-cell::before, .fog-retry { animation: none !important; }
   .fog-tip-enter-active, .fog-tip-leave-active { transition: none; }

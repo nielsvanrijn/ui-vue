@@ -145,6 +145,7 @@ function readColors() {
   }
 }
 
+let fade: CanvasGradient | undefined
 function draw() {
   const cv = canvas.value
   const ctx = cv?.getContext('2d')
@@ -191,10 +192,12 @@ function draw() {
 
   // Older audio fades out at the left edge
   ctx.globalCompositeOperation = 'destination-out'
-  const g = ctx.createLinearGradient(0, 0, FADE, 0)
-  g.addColorStop(0, 'rgba(0,0,0,1)')
-  g.addColorStop(1, 'rgba(0,0,0,0)')
-  ctx.fillStyle = g
+  if (!fade) {
+    fade = ctx.createLinearGradient(0, 0, FADE, 0)
+    fade.addColorStop(0, 'rgba(0,0,0,1)')
+    fade.addColorStop(1, 'rgba(0,0,0,0)')
+  }
+  ctx.fillStyle = fade
   ctx.fillRect(0, 0, FADE, HEIGHT)
   ctx.globalCompositeOperation = 'source-over'
 

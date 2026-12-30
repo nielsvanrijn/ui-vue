@@ -5,6 +5,7 @@ A new agent version rolling out step by step, inside the App Shell. The rollout 
 ## Files
 
 - `AgentReleasesScreen.vue`: the screen.
+- `ReleaseMetrics.vue`: the comparison table, which follows the run counters on its own.
 - `releases.ts`: types (`ArlAgent`, `ArlRelease`, `ArlMetric`, …), formatting (`change`, `passes`, `gateLabel`, `pct`), the sample.
 
 ## Props

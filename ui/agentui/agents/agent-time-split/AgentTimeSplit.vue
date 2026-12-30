@@ -242,12 +242,12 @@ const focus = ref<number | null>(null)
 .ats-live::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, transparent, rgb(255 255 255 / .85), transparent) 0 100% / 100% 300% no-repeat;
+  inset: 0 0 -200%;
+  background: linear-gradient(to top, transparent, rgb(255 255 255 / .85), transparent);
   animation: ats-shine 1.3s linear infinite;
 }
 @keyframes ats-grow { from { transform: scaleY(0.2); opacity: 0; } }
-@keyframes ats-shine { from { background-position-y: 100%; } to { background-position-y: -100%; } }
+@keyframes ats-shine { from { transform: translateY(-66.6667%); } to { transform: translateY(66.6667%); } }
 @media (prefers-reduced-motion: reduce) {
   .ats-tick { animation: none; }
   .ats-live::after { display: none; }

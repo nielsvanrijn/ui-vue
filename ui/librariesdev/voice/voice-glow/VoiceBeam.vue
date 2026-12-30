@@ -30,9 +30,11 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, toRaw, useId, useTemplateRef, watch } from 'vue'
+import { useLevel, watchPace } from '../../../device'
 import { parseRgb, toTriple } from './color'
 import { pixelDomeDefault, pixelDustDefault, pixelGlowDefault, resolveVoiceDefaults, resolveVoiceStyle } from './presets'
 import { generateVoiceBeamCSS } from './styles'
+import { GLOW_SUPPORT } from './support'
 import { useReducedMotion, useResolvedTheme } from './theme'
 import { registerVoiceInstance, releaseVoicePixels, resetVoiceLevel, summonVoicePixels } from './voiceDriver'
 import type { VoiceDriverConfig } from './voiceDriver'
@@ -92,6 +94,8 @@ const id = useId().replace(/[^\w-]/g, '-')
 const root = useTemplateRef<HTMLDivElement>('root')
 const theme = useResolvedTheme(() => props.theme, root)
 const reducedMotion = useReducedMotion()
+const level = useLevel(() => GLOW_SUPPORT)
+const light = computed(() => level.value !== 'full')
 
 const mounted = ref(false)
 const canvasFilter = ref(true)
@@ -163,7 +167,7 @@ const geometry = computed(() => {
   }
 })
 
-const distortion = computed(() => onCanvas.value || hostArea.value > WEBKIT_WARP_MAX_AREA ? 0 : geometry.value.distortion)
+const distortion = computed(() => onCanvas.value || light.value || hostArea.value > WEBKIT_WARP_MAX_AREA ? 0 : geometry.value.distortion)
 
 const tone = computed(() => {
   const preset = themePresets[theme.value]
@@ -268,6 +272,7 @@ const config = computed<VoiceDriverConfig>(() => {
     hueDuration: Math.max(0.5, hueDuration),
     staticColors: colorVariant.value === 'mono' || props.staticColors,
     reducedMotion: reducedMotion.value,
+    light: light.value,
     paused: props.paused,
     look: look.value,
     lookPlugin: lookPlugin.value,
@@ -370,6 +375,10 @@ watch([running, config, () => props.stream, canvasFilter], () => {
     getMotion: () => typeof props.motion === 'function' ? props.motion() : props.motion,
   }, level => emit('level', level))
 }, { flush: 'post' })
+
+watch(() => running.value && !props.paused && !light.value, (on, _, onCleanup) => {
+  if (on) onCleanup(watchPace())
+})
 
 function detectRadius() {
   const child = root.value?.firstElementChild

@@ -16,7 +16,7 @@ function tickStep(d: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useTicker } from '../../../motion'
 import RewindMark from './RewindMark.vue'
 import { clock, HOLD, PALETTE, segmentsOf, stateAt, tokens, type PlayState, type RewindBranch, type RewindCheckpoint } from './rewind'
@@ -80,7 +80,7 @@ const plot = ref<HTMLElement>()
 useTicker(plot, (dt) => {
   const next = elapsed.value + dt
   elapsed.value = next >= totalMs.value ? 0 : next
-}, { active: () => playing.value && !still.value, fps: () => (state.value.phase === 'done' ? 10 : 60) })
+}, { active: () => playing.value && !still.value, fps: () => (state.value.phase === 'done' ? 10 : state.value.phase !== 'run' || pps.value * props.speed > 60 ? 60 : 30) })
 const width = ref(DEFAULT_W)
 let ro: ResizeObserver | undefined
 onMounted(() => {
@@ -97,7 +97,8 @@ onBeforeUnmount(() => ro?.disconnect())
 const k = computed(() => state.value.k)
 const phase = computed(() => state.value.phase)
 const pps = computed(() => width.value / (duration.value * ROOM))
-const x = (s: number) => s * pps.value
+/** Rounded, so a picture that stays the same writes nothing */
+const x = (s: number) => Math.round(s * pps.value * 10) / 10
 const laneY = (i: number) => i * LANE
 
 const started = (i: number) => i < k.value || (i === k.value && (phase.value === 'fork' || phase.value === 'run' || phase.value === 'done'))
@@ -217,7 +218,7 @@ const context = computed(() => list.value.map((b, i) => {
   const total = started(i) ? tokAt(i, tNow(i)) : 0
   const cut = discardFrom(i)
   const kept = cut != null ? tokAt(i, cut) : total
-  const pct = (n: number) => `${Math.max(0, Math.min(100, (n / props.contextLimit) * 100))}%`
+  const pct = (n: number) => `${Math.max(0, Math.min(100, (n / props.contextLimit) * 100)).toFixed(1)}%`
   const label = [
     `${tokens(total)} of ${tokens(props.contextLimit)} tokens`,
     restored ? `${tokens(restored)} restored from the checkpoint` : '',
@@ -235,6 +236,10 @@ function attemptLabel(i: number) {
 }
 
 /* ---------- Announcements ---------- */
+// The names of the context bars follow the tokens once a second
+const spoken = shallowRef<string[]>([])
+const name = () => (spoken.value = context.value.map(c => c.label))
+watch([() => Math.floor(elapsed.value / 1000), () => `${k.value}:${phase.value}`, endState], name, { immediate: true })
 const announce = ref('')
 watch(() => `${k.value}:${phase.value}`, () => {
   if (still.value) return
@@ -282,10 +287,10 @@ watch(() => `${k.value}:${phase.value}`, () => {
       <!-- Lanes -->
       <div class="px-5 pt-[30px] pb-4" dir="ltr">
         <div ref="plot" class="relative transition-opacity duration-400" :class="fading && 'opacity-0'" :style="{ height: `${list.length * LANE}px` }">
-          <div v-for="s in ticks" :key="s" class="absolute top-0 bottom-0 border-l border-dashed border-(--rwb-grid)" :style="{ left: `${x(s)}px` }" aria-hidden="true">
+          <div v-for="s in ticks" :key="s" class="absolute top-0 bottom-0 border-l border-dashed border-(--rwb-grid)" :style="`left:${x(s)}px`" aria-hidden="true">
             <span class="absolute -top-[22px] -left-px text-[11px]/3.5 text-(--rwb-dim) tabular-nums" :class="s > 0 && '-translate-x-1/2'">{{ clock(s) }}</span>
           </div>
-          <div v-for="l in lanes.slice(1)" :key="`rule-${l.i}`" class="absolute inset-x-0 border-t border-(--rwb-rule)" :style="{ top: `${laneY(l.i)}px` }" aria-hidden="true" />
+          <div v-for="l in lanes.slice(1)" :key="`rule-${l.i}`" class="absolute inset-x-0 border-t border-(--rwb-rule)" :style="`top:${laneY(l.i)}px`" aria-hidden="true" />
 
           <svg class="pointer-events-none absolute inset-0 overflow-visible" :width="width" :height="list.length * LANE" aria-hidden="true">
             <g v-for="l in lanes" :key="l.b.id" class="transition-opacity duration-200" :opacity="dimmed(l.i) ? 0.3 : 1">
@@ -295,7 +300,7 @@ watch(() => `${k.value}:${phase.value}`, () => {
             </g>
           </svg>
 
-          <div v-for="l in lanes" :key="l.b.id" class="absolute inset-x-0 transition-opacity duration-200" :style="{ top: `${laneY(l.i)}px`, height: `${LANE}px`, '--rwb-tone': l.tone }" :class="dimmed(l.i) && 'opacity-30'">
+          <div v-for="l in lanes" :key="l.b.id" class="absolute inset-x-0 transition-opacity duration-200" :style="`top:${laneY(l.i)}px;height:${LANE}px;--rwb-tone:${l.tone}`" :class="dimmed(l.i) && 'opacity-30'">
             <span
               v-if="l.forkPath && l.forkP > 0 && l.forkP < 1"
               class="rwb-spark absolute size-1.5 rounded-full"
@@ -307,7 +312,7 @@ watch(() => `${k.value}:${phase.value}`, () => {
                 v-if="l.started"
                 type="button"
                 class="rwb-btn rwb-name absolute flex h-4.5 max-w-40 items-center gap-1.5 rounded-[5px] pr-1 pl-0.5 text-xs/[18px] font-medium text-(--rwb-fg)"
-                :style="{ left: `${l.labelX}px`, top: `${LABEL_Y}px` }"
+                :style="`left:${l.labelX}px;top:${LABEL_Y}px`"
                 :aria-label="attemptLabel(l.i)"
                 :title="l.b.name"
                 @pointerenter="light(l.i)"
@@ -325,7 +330,7 @@ watch(() => `${k.value}:${phase.value}`, () => {
               :key="blk.t.id"
               class="rwb-block absolute flex h-5.5 items-center gap-1.25 overflow-hidden rounded-md px-1.75 text-[11.5px]/4 font-medium whitespace-nowrap"
               :data-state="blk.gray ? 'gone' : blk.failed ? 'failed' : blk.running ? 'running' : undefined"
-              :style="{ left: `${blk.left}px`, width: `${blk.w}px`, top: `${BLOCK_Y}px` }"
+              :style="`left:${blk.left}px;width:${blk.w.toFixed(1)}px;top:${BLOCK_Y}px`"
               :title="blk.t.label"
             >
               <UIcon v-if="blk.t.tool" :name="blk.t.tool" class="rwb-label size-3 shrink-0" aria-hidden="true" />
@@ -337,7 +342,7 @@ watch(() => `${k.value}:${phase.value}`, () => {
                 class="rwb-cp absolute size-[9px] rounded-[2px]"
                 :data-used="cp.used || undefined"
                 :data-target="cp.target || undefined"
-                :style="{ left: `${cp.cx - 4.5}px`, top: `${LINE_Y - 4.5}px` }"
+                :style="`left:${cp.cx - 4.5}px;top:${LINE_Y - 4.5}px`"
                 :title="cp.c.label"
                 aria-hidden="true"
               />
@@ -367,9 +372,9 @@ watch(() => `${k.value}:${phase.value}`, () => {
           <!-- Playhead -->
           <div
             v-if="phase !== 'done'"
-            class="rwb-head pointer-events-none absolute -top-1.5 bottom-0 w-px"
+            class="rwb-head pointer-events-none absolute left-0 -top-1.5 bottom-0 w-px"
             :data-rewind="rewinding || undefined"
-            :style="{ left: `${x(state.t)}px` }"
+            :style="`transform:translateX(${x(state.t)}px)`"
             aria-hidden="true"
           >
             <span class="rwb-head-chip absolute -top-4 left-1/2 flex h-3.5 -translate-x-1/2 items-center rounded px-[5px] text-[10px]/3.5 font-medium whitespace-nowrap">
@@ -394,10 +399,10 @@ watch(() => `${k.value}:${phase.value}`, () => {
         <li v-for="c in context" :key="c.b.id" class="flex h-5.5 items-center gap-2 transition-opacity duration-300" :class="[!c.started && 'opacity-45', dimmed(c.i) && 'opacity-30']">
           <RewindMark :id="agentId" :color="tone(c.i)" />
           <span class="w-26 shrink-0 truncate text-[11.5px]/5 text-(--rwb-toned) @max-[560px]:hidden" dir="auto">{{ c.b.name }}</span>
-          <span class="flex h-1.25 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-(--rwb-track)" role="img" :aria-label="`${c.b.name}: ${c.label}`" :style="{ '--rwb-tone': tone(c.i) }">
-            <i class="rwb-seg-restored h-full" :style="{ width: c.restored }" />
-            <i class="rwb-seg-own h-full" :style="{ width: c.own }" />
-            <i class="rwb-seg-gone h-full" :style="{ width: c.dropped }" />
+          <span class="flex h-1.25 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-(--rwb-track)" role="img" :aria-label="`${c.b.name}: ${spoken[c.i] ?? c.label}`" :style="`--rwb-tone:${tone(c.i)}`">
+            <i class="rwb-seg-restored h-full" :style="`width:${c.restored}`" />
+            <i class="rwb-seg-own h-full" :style="`width:${c.own}`" />
+            <i class="rwb-seg-gone h-full" :style="`width:${c.dropped}`" />
           </span>
           <span class="w-7.5 shrink-0 text-right text-[11px]/5 font-medium text-(--rwb-fg) tabular-nums" aria-hidden="true">{{ c.started ? tokens(c.total) : '–' }}</span>
         </li>

@@ -26,6 +26,7 @@ const SKELETON_ROWS = [[120, 0, 0.09], [90, 0.1, 0.06], [110, 0.22, 0.14], [140,
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { glider } from '../../agents/_shared/glide'
 import AppShell from '../app-shell/AppShell.vue'
 import ShellToast from '../app-shell/ShellToast.vue'
 import { useWorkArea, type ShellUser, type WorkAreaTab } from '../app-shell/shell'
@@ -124,6 +125,9 @@ const barOf = (s: ArdStep) => {
   const before = endPx + 4 + label.length * 6.6 + 8 > trackW.value
   return { left, width, label, before }
 }
+
+// The clock ticks twice a second; bars, labels and the now line glide a second towards each new place
+const vGlide = glider(1000)
 
 // --- Open step in the work area
 const openId = ref<string | null>(props.defaultOpen)
@@ -278,7 +282,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
                 <span />
                 <span class="relative">
                   <i v-for="t in axis.ticks.slice(1)" :key="t" class="ard-grid absolute -top-0.5 bottom-0" :style="{ left: `${pct(t)}%` }" />
-                  <b v-if="live" class="ard-now absolute -top-0.5 bottom-0" :style="{ left: `${pct(at)}%` }" />
+                  <b v-if="live" v-glide="{ x: pct(at) }" class="ard-now absolute -top-0.5 bottom-0" :style="{ left: `${pct(at)}%` }" />
                 </span>
               </li>
               <li v-for="(s, i) in steps" :key="s.id" class="ard-li rounded-lg" :data-open="openId === s.id || undefined" :data-depth="s.depth || undefined">
@@ -303,12 +307,22 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
                   </span>
                   <span class="relative h-8">
                     <span
+                      v-glide="{ x: barOf(s).left, w: barOf(s).width }"
                       class="ard-bar absolute top-[9px] h-3.5 overflow-hidden rounded"
                       :data-kind="s.failed && !running(s) ? 'error' : s.kind"
-                      :data-running="running(s) || undefined"
                       :style="{ left: `${barOf(s).left}%`, width: `${barOf(s).width}%` }"
                     />
+                    <template v-if="running(s)">
+                      <span class="ard-sweep absolute top-[9px] h-3.5 overflow-hidden rounded" :style="{ left: `${barOf(s).left}%`, width: `${barOf(s).width}%` }" />
+                      <span
+                        v-glide="{ x: barOf(s).left, w: barOf(s).width }"
+                        class="ard-glow absolute top-[9px] h-3.5 overflow-hidden rounded"
+                        :data-kind="s.kind"
+                        :style="{ left: `${barOf(s).left}%`, width: `${barOf(s).width}%` }"
+                      />
+                    </template>
                     <span
+                      v-glide="barOf(s).before ? { x: 0, key: 'before' } : { x: barOf(s).left + barOf(s).width }"
                       class="ard-label absolute top-[7px] h-[18px] rounded px-1 text-xs/[18px] whitespace-nowrap tabular-nums"
                       :data-kind="s.failed && !running(s) ? 'error' : s.kind"
                       :data-side="barOf(s).before ? 'before' : 'after'"
@@ -403,20 +417,22 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 .ard-stat[data-failed] dd { color: rgba(215, 36, 0, 0.855); }
 :where(.dark, [data-theme="dark"]) .ard-stat[data-failed] dd { color: #ff8a7a; }
 /* Bar colours per kind: --k is the hue, --kb the fill, --kr the ring */
-.ard-swatch, .ard-bar { --k: 166 81 240; --kb: 0.1; --kr: 0.3; }
-.ard-swatch[data-kind="tool"], .ard-bar[data-kind="tool"] { --k: 20 179 240; --kb: 0.085; --kr: 0.28; }
-.ard-swatch[data-kind="agent"], .ard-bar[data-kind="agent"] { --k: 0 0 0; --kb: 0.043; --kr: 0.1; }
-.ard-swatch[data-kind="error"], .ard-bar[data-kind="error"] { --k: 245 43 0; --kb: 0.094; --kr: 0.34; }
-:where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar) { --k: 185 138 240; --kb: 0.16; --kr: 0.38; }
-:where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar)[data-kind="tool"] { --k: 92 198 238; --kb: 0.13; --kr: 0.34; }
-:where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar)[data-kind="agent"] { --k: 255 255 255; --kb: 0.07; --kr: 0.14; }
-:where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar)[data-kind="error"] { --k: 255 53 35; --kb: 0.17; --kr: 0.4; }
+:is(.ard-swatch, .ard-bar, .ard-glow) { --k: 166 81 240; --kb: 0.1; --kr: 0.3; }
+:is(.ard-swatch, .ard-bar, .ard-glow)[data-kind="tool"] { --k: 20 179 240; --kb: 0.085; --kr: 0.28; }
+:is(.ard-swatch, .ard-bar, .ard-glow)[data-kind="agent"] { --k: 0 0 0; --kb: 0.043; --kr: 0.1; }
+:is(.ard-swatch, .ard-bar, .ard-glow)[data-kind="error"] { --k: 245 43 0; --kb: 0.094; --kr: 0.34; }
+:where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar, .ard-glow) { --k: 185 138 240; --kb: 0.16; --kr: 0.38; }
+:where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar, .ard-glow)[data-kind="tool"] { --k: 92 198 238; --kb: 0.13; --kr: 0.34; }
+:where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar, .ard-glow)[data-kind="agent"] { --k: 255 255 255; --kb: 0.07; --kr: 0.14; }
+:where(.dark, [data-theme="dark"]) :is(.ard-swatch, .ard-bar, .ard-glow)[data-kind="error"] { --k: 255 53 35; --kb: 0.17; --kr: 0.4; }
 .ard-swatch { width: 10px; height: 8px; border-radius: 2px; background: rgb(var(--k) / var(--kb)); box-shadow: inset 0 0 0 0.5px rgb(var(--k) / calc(var(--kr) + 0.3)); }
-.ard-bar { background: rgb(var(--k) / var(--kb)); box-shadow: inset 0 0 0 0.5px rgb(var(--k) / var(--kr)); animation: ard-grow 0.56s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; transition: width 1s linear, box-shadow 0.16s ease; }
+.ard-bar { background: rgb(var(--k) / var(--kb)); box-shadow: inset 0 0 0 0.5px rgb(var(--k) / var(--kr)); transform-origin: 0 0; animation: ard-grow 0.56s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; transition: box-shadow 0.16s ease; }
 .ard-li[data-open] .ard-bar { box-shadow: inset 0 0 0 1px rgb(var(--k) / 0.78); }
-.ard-bar[data-running]::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--as-card), transparent) no-repeat 0 0 / 60px 100%; opacity: 0.7; animation: ard-sweep 1.5s linear infinite; }
-.ard-bar[data-running]::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px; max-width: 100%; background: linear-gradient(90deg, transparent, rgb(var(--k) / calc(var(--kr) + 0.2))); animation: ard-glow 1.1s ease-in-out infinite alternate; }
-.ard-label { color: var(--as-muted); background: var(--as-card); transition: left 1s linear; }
+/* Next to the bar instead of in it: anything animated inside a gliding bar would be worked out on every frame */
+.ard-sweep { animation: ard-grow 0.56s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.ard-sweep::before { content: ""; position: absolute; inset: 0 0 0 -60px; background: linear-gradient(90deg, transparent, var(--as-card), transparent) no-repeat 0 0 / 60px 100%; opacity: 0.7; animation: ard-sweep 1.5s linear infinite; }
+.ard-glow { background: linear-gradient(90deg, transparent, rgb(var(--k) / calc(var(--kr) + 0.2))) 100% 0 / min(28px, 100%) 100% no-repeat; transform-origin: 0 0; animation: ard-grow 0.56s cubic-bezier(0.32, 0.72, 0.24, 1) backwards, ard-glow 1.1s ease-in-out infinite alternate; }
+.ard-label { color: var(--as-muted); background: var(--as-card); }
 .ard-label[data-kind="error"] { color: rgba(215, 36, 0, 0.855); }
 :where(.dark, [data-theme="dark"]) .ard-label[data-kind="error"] { color: #ff8a7a; }
 .ard-li[data-open] { background: color-mix(in srgb, var(--as-ink) 3%, transparent); }
@@ -432,7 +448,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 .ard-tick[data-first] { transform: none; }
 .ard-tick[data-last] { transform: translateX(-100%); }
 .ard-grid { border-left: 1px dashed color-mix(in srgb, var(--as-ink) 7%, transparent); }
-.ard-now { width: 1.5px; margin-left: -0.75px; border-radius: 1px; background: #0190fe; transition: left 1s linear; }
+.ard-now { width: 1.5px; margin-left: -0.75px; border-radius: 1px; background: #0190fe; }
 .ard-now::before { content: ""; position: absolute; top: -2px; left: -2.25px; width: 6px; height: 6px; border-radius: 50%; background: inherit; }
 :where(.dark, [data-theme="dark"]) .ard-now { background: #4fb0fe; }
 .ard-error { color: rgba(215, 36, 0, 0.855); background: rgba(245, 43, 0, 0.094); }
@@ -444,7 +460,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
 .ard-ring:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; }
 @keyframes ard-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes ard-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }
-@keyframes ard-sweep { from { background-position: -60px 0; } to { background-position: calc(100% + 60px) 0; } }
+@keyframes ard-sweep { to { transform: translateX(100%); } }
 @keyframes ard-glow { from { opacity: 0.45; } to { opacity: 1; } }
 .as-root[data-narrow] .ard-page { padding-top: 56px; }
 @container (max-width: 640px) {
@@ -458,7 +474,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer))
   .ard-page { padding: 56px 12px 32px; }
   .ard-row { height: auto; padding: 6px 10px 4px; row-gap: 2px; }
   .ard-row > span:last-child { height: 20px; }
-  .ard-row .ard-bar { top: 3px; }
+  .ard-row :is(.ard-bar, .ard-sweep, .ard-glow) { top: 3px; }
   .ard-row .ard-label { top: 1px; }
   .ard-legend { column-gap: 10px; }
   .ard-cols[aria-hidden] > span:first-child, li.ard-cols > span:first-child { display: none; }

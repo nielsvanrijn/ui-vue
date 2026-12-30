@@ -201,13 +201,16 @@ onBeforeUnmount(() => ro?.disconnect())
         <li v-for="(agent, i) in agents" :key="agent.id" class="agpc-row" :data-state="agent.state ?? 'queued'">
           <GroupLogo class="me-2" :class="i + 1 < stacked.length && 'agpc-shared'" :agent="agent" :size="20"><slot v-if="$slots.logo" name="logo" :agent="agent" /></GroupLogo>
           <span class="agpc-name" :title="agent.name" aria-hidden="true" dir="auto">{{ agent.name }}</span>
-          <span class="agpc-task" :title="agent.task" aria-hidden="true" dir="auto"><span>{{ agent.task }}</span></span>
-          <svg :key="agent.state ?? 'queued'" class="agpc-state" viewBox="0 0 16 16" aria-hidden="true">
+          <span class="agpc-task" :title="agent.task" aria-hidden="true" dir="auto"><span class="agpc-band"><span class="agpc-words">{{ agent.task }}</span></span></span>
+          <!-- An HTML box turns without repainting; a shape inside an svg does not -->
+          <span v-if="agent.state === 'working'" key="working" class="agpc-state relative" aria-hidden="true">
+            <svg viewBox="0 0 16 16" class="absolute inset-0 size-4"><circle cx="8" cy="8" r="6.25" fill="none" stroke="var(--agpc-line)" stroke-width="1.5" /></svg>
+            <span class="agpc-arc absolute inset-0">
+              <svg viewBox="0 0 16 16" class="block size-4"><path d="M8 1.75A6.25 6.25 0 0 1 14.25 8" fill="none" stroke="var(--agpc-blue)" stroke-width="1.5" stroke-linecap="round" /></svg>
+            </span>
+          </span>
+          <svg v-else :key="agent.state ?? 'queued'" class="agpc-state" viewBox="0 0 16 16" aria-hidden="true">
             <circle v-if="(agent.state ?? 'queued') === 'queued'" cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.1 1.83" />
-            <template v-else-if="agent.state === 'working'">
-              <circle cx="8" cy="8" r="6.25" fill="none" stroke="var(--agpc-line)" stroke-width="1.5" />
-              <path class="agpc-arc" d="M8 1.75A6.25 6.25 0 0 1 14.25 8" fill="none" stroke="var(--agpc-blue)" stroke-width="1.5" stroke-linecap="round" />
-            </template>
             <template v-else>
               <circle cx="8" cy="8" r="7" fill="var(--agpc-line)" />
               <path d="m5.25 8.25 1.9 1.9 3.6-3.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -247,6 +250,8 @@ onBeforeUnmount(() => ro?.disconnect())
   --agpc-fg: rgb(0 0 0 / 0.88);
   --agpc-text: rgb(0 0 0 / 0.61);
   --agpc-dim: rgb(0 0 0 / 0.45);
+  /* dim as a share of fg */
+  --agpc-dip: 0.511;
   --agpc-faint: rgb(0 0 0 / 0.3);
   --agpc-line: #dedee2;
   --agpc-soft: #f4f4f5;
@@ -278,6 +283,7 @@ onBeforeUnmount(() => ro?.disconnect())
   --agpc-fg: rgb(255 255 255 / 0.94);
   --agpc-text: rgb(255 255 255 / 0.64);
   --agpc-dim: rgb(255 255 255 / 0.46);
+  --agpc-dip: 0.489;
   --agpc-faint: rgb(255 255 255 / 0.3);
   --agpc-line: #34343a;
   --agpc-soft: #222225;
@@ -385,17 +391,26 @@ onBeforeUnmount(() => ro?.disconnect())
 .agpc-task { flex: 1 1 0; min-width: 0; margin-inline: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--agpc-text); transition: color 0.3s ease; }
 .agpc-row[data-state="queued"] .agpc-logo { opacity: 0.5; }
 .agpc-row[data-state="queued"] :is(.agpc-name, .agpc-task) { color: var(--agpc-faint); }
-.agpc-row[data-state="working"] .agpc-task {
-  background: linear-gradient(90deg, var(--agpc-fg) 38%, var(--agpc-dim) 50%, var(--agpc-fg) 62%) 100% 0 / 250% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+.agpc-row[data-state="working"] .agpc-task { height: 20px; color: transparent; }
+/* A mask with one dim band slides over the words, which slide back as much and so stand still */
+.agpc-row[data-state="working"] .agpc-band {
+  display: block;
+  width: 250%;
+  color: var(--agpc-fg);
+  mask-image: linear-gradient(90deg, #000 38%, rgb(0 0 0 / var(--agpc-dip)) 50%, #000 62%);
   animation: agpc-shimmer 2.2s linear infinite;
 }
-[dir="rtl"] .agpc-row[data-state="working"] .agpc-task { animation-direction: reverse; }
+.agpc-row[data-state="working"] .agpc-words {
+  display: block;
+  width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: agpc-hold 2.2s linear infinite;
+}
+[dir="rtl"] .agpc-row[data-state="working"] :is(.agpc-band, .agpc-words) { animation-direction: reverse; }
 .agpc-state { flex-shrink: 0; width: 16px; height: 16px; color: var(--agpc-text); animation: agpc-pop 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
 .agpc-row[data-state="queued"] .agpc-state { color: var(--agpc-faint); }
-.agpc-arc { transform-origin: 8px 8px; animation: agpc-turn 0.9s linear infinite; }
+.agpc-arc { animation: agpc-turn 0.9s linear infinite; }
 
 .agpc-message { height: 55px; margin: 8px 12px 0; padding: 8px 10px; border-radius: 10px; background: var(--agpc-soft); }
 .agpc-in { animation: agpc-in 0.38s cubic-bezier(0.32, 0.72, 0, 1); }
@@ -419,10 +434,11 @@ onBeforeUnmount(() => ro?.disconnect())
 @keyframes agpc-in { from { opacity: 0; filter: blur(4px); translate: 0 4px; } }
 @keyframes agpc-pop { from { opacity: 0; scale: 0.5; } }
 @keyframes agpc-turn { to { rotate: 360deg; } }
-@keyframes agpc-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes agpc-shimmer { from { transform: translateX(calc(var(--agpc-dir, 1) * -60%)); } to { transform: none; } }
+@keyframes agpc-hold { from { transform: translateX(calc(var(--agpc-dir, 1) * 150%)); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   .agpc, .agpc * { animation: none !important; transition: none !important; }
-  .agpc-row[data-state="working"] .agpc-task { background: none; color: var(--agpc-fg); }
+  .agpc-row[data-state="working"] .agpc-band { mask-image: none; }
 }
 </style>

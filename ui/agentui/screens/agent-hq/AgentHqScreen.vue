@@ -159,12 +159,21 @@ function perHour(filter: (u: HqUpdate) => boolean) {
 }
 const hourLabels = computed(() => Array.from({ length: HOURS }, (_, i) => (i === HOURS - 1 ? 'This hour' : `${HOURS - 1 - i} h ago`)))
 const waiting = computed(() => projectList.value.filter(p => p.needs))
+// The same series object while its numbers stay the same, so a chart only moves when there is something to show
+const charts = new Map<string, { label: string, values: number[] }[]>()
+function chartOf(label: string, values: number[]) {
+  const old = charts.get(label)
+  if (old && old[0]!.values.join() === values.join()) return old
+  const next = [{ label, values }]
+  charts.set(label, next)
+  return next
+}
 const stats = computed(() => [
   { label: 'Updates today', value: list.value.length, chip: '↗ 18.2%', series: perHour(() => true) },
   { label: 'Working now', value: `${working.value.size}/${agentList.value.length}`, chip: 'Live', series: perHour(u => working.value.has(u.agent)) },
   { label: 'Shipped', value: list.value.filter(u => u.output).length, chip: '↗ 12.4%', series: perHour(u => !!u.output) },
   { label: 'Waiting for you', value: waiting.value.length, chip: waiting.value.length ? 'Review' : 'All clear', quiet: !waiting.value.length, series: [1, 0, 2, 1, 3, 1, 2, 4, 2, 1, 3, 2].slice(-HOURS) },
-])
+].map(s => ({ ...s, chart: chartOf(s.label, s.series) })))
 
 /* ---------- Latest updates ---------- */
 
@@ -281,7 +290,7 @@ onBeforeUnmount(() => shellRo?.disconnect())
                 <span v-if="!loading" class="ahq-chip" :data-quiet="s.quiet || undefined">{{ s.chip }}</span>
               </template>
               <template #chart>
-                <TrendChart :labels="hourLabels" :series="[{ label: s.label, values: s.series }]" variant="sparkline" :height="24" :label="`${s.label} per hour`" />
+                <TrendChart :labels="hourLabels" :series="s.chart" variant="sparkline" :height="24" :label="`${s.label} per hour`" />
               </template>
             </StatCard>
           </div>
@@ -431,7 +440,7 @@ onBeforeUnmount(() => shellRo?.disconnect())
 .ahq-row:hover { background: var(--as-hover); }
 .ahq-open:focus-visible { outline: 2px solid var(--as-focus); outline-offset: -2px; border-radius: 8px; }
 .ahq-needs { background: color-mix(in srgb, var(--ui-error) 10%, transparent); color: var(--ui-error); }
-.ahq-in { animation: ahq-in 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+.ahq-in { animation: ahq-in 0.42s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
 @keyframes ahq-in { from { opacity: 0; filter: blur(4px); transform: translateY(-6px); } }
 /* The header fades the content out under it once the page scrolls */
 .ahq { timeline-scope: --ahq-scroll; }

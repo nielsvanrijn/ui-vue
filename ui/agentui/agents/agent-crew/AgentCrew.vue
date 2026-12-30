@@ -27,6 +27,8 @@ function floorShape(edge: Edge, w: number, h: number) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
+import GlintText from '../_shared/GlintText.vue'
 import AgentMark from './AgentMark.vue'
 import { clamp01, elapsed, flatten, STATUS, tokens, type CrewAgent, type CrewHandoff, type CrewProject, type CrewSteerAction, type Node } from './crew'
 
@@ -66,6 +68,7 @@ const counts = computed(() => {
 /* ---------- Layout ---------- */
 
 const host = ref<HTMLElement>()
+const onScreen = useOnScreen(host)
 const width = ref(760)
 let ro: ResizeObserver | undefined
 
@@ -202,7 +205,7 @@ function run(h: CrewHandoff) {
   const fromName = a.at(-1)!.agent.name
   const toName = b.at(-1)!.agent.name
   announce.value = `${fromName} handed to ${toName}${h.label ? `: ${h.label}` : ''}`
-  if (reduced()) return
+  if (reduced() || !onScreen.value) return
   let common = 0
   while (common < a.length && common < b.length && a[common] === b[common]) common++
   // Up from the sender to the shared parent, then down to the receiver
@@ -513,10 +516,12 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
                 :class="n.depth <= 1 ? 'self-start pr-1.5 pl-1' : 'w-[18px] justify-center'"
                 :data-status="n.agent.status"
               >
-                <svg v-if="n.agent.status === 'active'" class="acr-spin size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8.5" stroke-opacity="0.25" />
-                  <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke-linecap="round" />
-                </svg>
+                <span v-if="n.agent.status === 'active'" class="acr-spin size-3">
+                  <svg class="block size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8.5" stroke-opacity="0.25" />
+                    <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke-linecap="round" />
+                  </svg>
+                </span>
                 <UIcon v-else-if="n.agent.status === 'done'" name="i-hugeicons-tick-02" class="size-3" />
                 <UIcon v-else-if="n.agent.status === 'failed'" name="i-lucide-x" class="size-3" />
                 <UIcon v-else-if="n.agent.status === 'paused'" name="i-lucide-pause" class="size-3" />
@@ -529,18 +534,19 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
             <!-- Activity -->
             <p
               class="relative m-0 truncate text-xs leading-4"
-              :class="[n.agent.status === 'active' && 'acr-shine', n.agent.status === 'waiting' && 'acr-c-waiting']"
+              :class="n.agent.status === 'waiting' && 'acr-c-waiting'"
               :title="n.agent.activity"
             >
-              {{ n.agent.activity }}
+              <GlintText v-if="n.agent.status === 'active'" class="acr-shine">{{ n.agent.activity }}</GlintText>
+              <template v-else>{{ n.agent.activity }}</template>
             </p>
 
             <!-- Context -->
             <div class="relative flex h-3.5 items-center gap-2">
               <span class="acr-track relative h-[3px] min-w-0 flex-1 overflow-hidden rounded-xs">
                 <i
-                  class="acr-bar absolute inset-y-0 left-0 rounded-xs"
-                  :style="{ width: `${contextOf(n.agent).share * 100}%`, background: barColor(n) }"
+                  class="acr-bar absolute inset-0 rounded-xs"
+                  :style="{ translate: `${(contextOf(n.agent).share - 1) * 100}% 0`, background: barColor(n) }"
                 />
               </span>
               <span class="acr-dim shrink-0 text-[11px] leading-[14px] tabular-nums" :style="contextOf(n.agent).share >= 0.8 ? { color: barColor(n) } : undefined">{{ contextOf(n.agent).label }}</span>
@@ -684,7 +690,7 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
 .acr-card { animation: acr-in 380ms var(--acr-ease) backwards; transition: box-shadow 0.2s; }
 .acr-card:hover { box-shadow: var(--acr-shadow), 0 0 0 1px color-mix(in srgb, var(--acr-fg) 10%, transparent); }
 .acr-track { background: var(--acr-chip); }
-.acr-bar { transition: width 0.7s var(--acr-ease), background-color 0.4s; }
+.acr-bar { transition: translate 0.7s var(--acr-ease), background-color 0.4s; }
 
 .acr-badge { background: var(--acr-chip); --icon-stroke: 2; }
 .acr-badge[data-status="done"] { --icon-stroke: 2.4; }
@@ -733,11 +739,15 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
 .acr-floor-light { opacity: 0.16; mix-blend-mode: plus-lighter; transform: scale(0.8); transform-origin: 50% 0; }
 
 .acr-shine {
-  color: transparent;
-  background: linear-gradient(90deg, var(--acr-shine) 0 35%, var(--acr-fg) 50%, var(--acr-shine) 65% 100%) 100% 0 / 260% 100%;
-  background-clip: text;
-  animation: acr-sweep 2s linear infinite;
+  --glint-base: 0.61;
+  --glint-edge: 15%;
+  --glint-size: 2.6;
+  --glint-from: -1.6;
+  --glint-ms: 2s;
+  width: 100%;
+  color: var(--acr-fg);
 }
+.dark .acr-shine { --glint-base: 0.62; }
 
 @keyframes acr-spin { to { transform: rotate(360deg); } }
 @keyframes acr-draw {
@@ -765,12 +775,8 @@ onBeforeUnmount(() => clearTimeout(drawTimer))
   from { transform: none; }
   to { transform: scale(2, 1.08); }
 }
-@keyframes acr-sweep {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .acr-link[data-draw], .acr-card, .acr-floor, .acr-spin, .acr-shine { animation: none; }
+  .acr-link[data-draw], .acr-card, .acr-floor, .acr-spin { animation: none; }
   .acr-floor { display: none; }
   .acr-card, .acr-link, .acr-bar { transition: none; }
 }

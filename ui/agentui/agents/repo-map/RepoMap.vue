@@ -480,7 +480,11 @@ onBeforeUnmount(() => ro?.disconnect())
 .rpm-tile[data-state="changed"] { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rpm-tone) var(--rpm-edge), transparent); }
 .rpm-tile[data-state="editing"] { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rpm-tone) var(--rpm-edge-on), transparent); }
 .rpm-tile[data-state="read"] { box-shadow: none; outline: 1px dashed color-mix(in srgb, var(--rpm-read) 45%, transparent); outline-offset: -2px; }
-.rpm-tile[data-state="conflict"] { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rpm-warn) 70%, transparent); animation: rpm-blink 1.6s ease-in-out infinite; }
+.rpm-tile[data-state="conflict"] { box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--rpm-warn) 70%, transparent); }
+/* The tile's own colour and the warning cross-fade behind the content */
+.rpm-tile[data-state="conflict"] { background: none; }
+.rpm-tile[data-state="conflict"]::before, .rpm-tile[data-state="conflict"]::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--rpm-tile); animation: rpm-blink 1.6s ease-in-out infinite; }
+.rpm-tile[data-state="conflict"]::after { background: color-mix(in srgb, var(--rpm-warn) 18%, transparent); opacity: 0; animation-name: rpm-blink-on; }
 .rpm-tile[data-faded] { opacity: 0.35; }
 .rpm-tile:focus-visible { outline: 2px solid var(--rpm-focus); outline-offset: -2px; }
 
@@ -491,8 +495,8 @@ onBeforeUnmount(() => ro?.disconnect())
 .rpm-tile[data-state="editing"] .rpm-fill { background: color-mix(in srgb, var(--rpm-tone) var(--rpm-tint-on), transparent); }
 .rpm-fill.rpm-conflict { background: color-mix(in srgb, var(--rpm-warn) 12%, transparent); }
 .rpm-sheen {
-  background: linear-gradient(100deg, transparent 15%, var(--rpm-sheen) 50%, transparent 85%) no-repeat;
-  background-size: 90% 100%;
+  width: 90%;
+  background: linear-gradient(100deg, transparent 15%, var(--rpm-sheen) 50%, transparent 85%);
   animation: rpm-sheen 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 .rpm-label {
@@ -516,15 +520,16 @@ onBeforeUnmount(() => ro?.disconnect())
 .rpm-card { background: var(--rpm-card); box-shadow: var(--rpm-card-shadow); animation: rpm-pop 140ms ease-out backwards; }
 
 @keyframes rpm-label-in { from { opacity: 0; } }
-@keyframes rpm-grow { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
-@keyframes rpm-blink { 50% { background-color: color-mix(in srgb, var(--rpm-warn) 18%, transparent); } }
+@keyframes rpm-grow { from { transform: translateY(100%); } }
+@keyframes rpm-blink { 50% { opacity: 0; } }
+@keyframes rpm-blink-on { 50% { opacity: 1; } }
 @keyframes rpm-sheen {
-  from { background-position: -200% 0; }
-  to { background-position: 300% 0; }
+  from { transform: translateX(-22.2222%); }
+  to { transform: translateX(33.3333%); }
 }
 @keyframes rpm-pop { from { opacity: 0; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) {
-  .rpm-fill, .rpm-tile, .rpm-sheen, .rpm-card, .rpm-label { animation: none; }
+  .rpm-fill, .rpm-tile[data-state="conflict"]::before, .rpm-tile[data-state="conflict"]::after, .rpm-sheen, .rpm-card, .rpm-label { animation: none; }
   .rpm-pin, .rpm-tile { transition: none; }
 }
 </style>

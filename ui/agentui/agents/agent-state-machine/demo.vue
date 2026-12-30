@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AgentStateMachine from './AgentStateMachine.vue'
 import type { MachineState, MachineTransition } from './machine'
 
@@ -74,8 +75,11 @@ function reset() {
 }
 reset()
 
+const host = ref<HTMLElement>()
+const onScreen = useOnScreen(host)
 function schedule() {
   clearTimeout(timer)
+  if (!onScreen.value) return
   timer = setTimeout(advance, SCRIPT[step]![2])
 }
 
@@ -95,11 +99,12 @@ function advance() {
 }
 
 onMounted(schedule)
+watch(onScreen, schedule)
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="mx-auto max-w-[56rem]">
+  <div ref="host" class="mx-auto max-w-[56rem]">
     <AgentStateMachine
       :agent="{ id: 'atlas', name: 'Atlas', model: 'Claude Opus 5.5', logo: 'i-logos-claude-icon' }"
       :states="states"

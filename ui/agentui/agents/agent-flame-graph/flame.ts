@@ -122,6 +122,14 @@ export function layout(zoom: FlameNode, metric: FlameMetric, clock: number | nul
   return out
 }
 
+/** Whether two blocks look and read the same, whatever happens below them */
+export function sameBlock(a: FlameBlock, b: FlameBlock) {
+  const keys = Object.keys(a.node) as (keyof FlameNode)[]
+  return a.depth === b.depth && a.x0 === b.x0 && a.x1 === b.x1 && a.parent === b.parent && a.end === b.end && a.self === b.self
+    && a.total.time === b.total.time && a.total.tokens === b.total.tokens && a.total.cost === b.total.cost
+    && keys.length === Object.keys(b.node).length && keys.every(k => k === 'children' || a.node[k] === b.node[k])
+}
+
 export function fmtTime(ms: number) {
   if (ms < 1000) return `${Math.round(ms)}ms`
   const s = Math.round(ms / 100) / 10

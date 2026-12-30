@@ -6,8 +6,8 @@ const STILL = 60
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useTicker } from '../../../motion'
-import RunAvatar from './RunAvatar.vue'
-import { formatRunTime, plural, runIcon, type AgentRun, type RunAgent, type RunStat, type RunState } from './run'
+import RunItem from './RunItem.vue'
+import { formatRunTime, plural, runIcon, type AgentRun, type RunStat, type RunState } from './run'
 
 export interface MultiAgentRunProps {
   /** The goal all of them work on */
@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<MultiAgentRunProps>(), { state: 'running'
 const uid = useId()
 const running = computed(() => props.state === 'running')
 const everyone = computed(() => props.runs.flatMap(r => r.agents))
-const atWork = (list: RunAgent[]) => (running.value ? list.filter(a => a.state === 'working').length : 0)
+const atWork = computed(() => (running.value ? everyone.value.filter(a => a.state === 'working').length : 0))
 const finished = computed(() => everyone.value.filter(a => a.state === 'done').length)
 
 const summary = computed(() => {
@@ -43,18 +43,13 @@ const summary = computed(() => {
 const tag = computed(() => {
   if (props.state === 'done') return 'Done'
   if (props.state === 'stopped') return 'Stopped'
-  const n = atWork(everyone.value)
+  const n = atWork.value
   return n ? `${n} at work` : 'Planning'
 })
 const news = computed(() => {
   if (running.value) return ''
   return `${props.title} ${props.state === 'done' ? 'is done' : 'was stopped'}, ${finished.value} of ${plural(everyone.value.length, 'subagent')} finished`
 })
-
-const statusOf = (a: RunAgent) => (a.state === 'working' && !running.value ? (props.state === 'done' ? 'done' : 'stopped') : a.state ?? 'queued')
-const SPOKEN = { queued: 'queued', working: 'at work', done: 'done', stopped: 'stopped' }
-const spoken = (a: RunAgent) => `${a.name}, ${SPOKEN[statusOf(a)]}${a.task ? `: ${a.task}` : ''}`
-const resultOf = (r: AgentRun) => (r.result && r.agents.length && r.agents.every(a => a.state === 'done') ? r.result : undefined)
 
 const folded = ref(new Set<string>())
 function toggle(r: AgentRun) {
@@ -193,7 +188,7 @@ const hasButton = computed(() => !!(over.value ? props.onRestart : props.onStop)
         <h3 :id="`${uid}-title`" class="mar-title" dir="auto" :title="title">{{ title }}</h3>
         <span class="mar-sub" dir="auto">{{ summary }}</span>
       </span>
-      <span class="mar-tag mar-state" :data-blue="(running && atWork(everyone) > 0) || undefined">
+      <span class="mar-tag mar-state" :data-blue="(running && atWork > 0) || undefined">
         <svg v-if="running" class="mar-turn" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
           <circle cx="6" cy="6" r="4.6" opacity="0.22" />
           <circle cx="6" cy="6" r="4.6" pathLength="100" stroke-dasharray="32 68" stroke-linecap="round" />
@@ -219,70 +214,22 @@ const hasButton = computed(() => !!(over.value ? props.onRestart : props.onStop)
       >
         <ul ref="content" class="mar-list">
           <li v-if="!runs.length && running" class="mar-plan">
-            <svg class="mar-status" viewBox="0 0 16 16" aria-hidden="true">
-              <circle class="mar-track" cx="8" cy="8" r="5.75" />
-              <circle class="mar-arc mar-turn" cx="8" cy="8" r="5.75" pathLength="100" stroke-dasharray="28 72" />
-            </svg>
+            <span class="mar-status" aria-hidden="true">
+              <svg viewBox="0 0 16 16"><circle class="mar-track" cx="8" cy="8" r="5.75" /></svg>
+              <svg class="mar-turn" viewBox="0 0 16 16"><circle class="mar-arc" cx="8" cy="8" r="5.75" pathLength="100" stroke-dasharray="28 72" /></svg>
+            </span>
             Splitting up the work
           </li>
-          <li v-for="r in runs" :key="r.id" class="mar-run" :data-still="still.has(r.id) || undefined">
-            <div class="mar-clip">
-              <button
-                type="button"
-                class="mar-lead"
-                :aria-expanded="r.agents.length ? !folded.has(r.id) : undefined"
-                :aria-controls="r.agents.length ? `${uid}-${r.id}` : undefined"
-                :aria-disabled="!r.agents.length || undefined"
-                @click="toggle(r)"
-              >
-                <RunAvatar :agent="r.lead" :size="24" />
-                <span class="mar-about">
-                  <span class="mar-title mar-cut" dir="auto" :title="r.title">{{ r.title }}</span>
-                  <span class="mar-sub mar-second">
-                    <span v-if="resultOf(r)" key="result" class="mar-cut mar-swap" dir="auto" :title="resultOf(r)">{{ resultOf(r) }}</span>
-                    <span v-else-if="r.agents.length" key="leads" class="mar-cut mar-swap" dir="auto"><bdi>{{ r.lead.name }}</bdi> leads {{ plural(r.agents.length, 'subagent') }}</span>
-                    <span v-else key="plans" class="mar-cut" dir="auto"><bdi>{{ r.lead.name }}</bdi> {{ running ? 'plans the work' : 'has no subagents' }}</span>
-                    <span v-if="atWork(r.agents)" class="mar-tag mar-mini" data-blue dir="ltr">{{ atWork(r.agents) }} at work</span>
-                  </span>
-                </span>
-                <svg v-if="r.agents.length" class="mar-chevron" :data-folded="folded.has(r.id) || undefined" viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3.8 5.5 7 8.7l3.2-3.2" />
-                </svg>
-              </button>
-              <div v-if="r.agents.length" :id="`${uid}-${r.id}`" class="mar-subs" :data-folded="folded.has(r.id) || undefined" :inert="folded.has(r.id)">
-                <ul class="mar-clip mar-agents" :aria-label="`Subagents of ${r.lead.name}`">
-                  <li
-                    v-for="(a, i) in r.agents"
-                    :key="a.id"
-                    class="mar-agent"
-                    :data-state="statusOf(a)"
-                    :data-still="still.has(`${r.id}/${a.id}`) || undefined"
-                    :style="{ '--mar-delay': `${Math.min(i, 12) * 45}ms` }"
-                  >
-                    <span class="mar-sr">{{ spoken(a) }}</span>
-                    <i class="mar-wire" aria-hidden="true" />
-                    <span class="mar-row" aria-hidden="true">
-                      <RunAvatar :agent="a" :size="20" />
-                      <span class="mar-name" dir="auto" :title="a.name">{{ a.name }}</span>
-                      <span class="mar-task mar-cut" dir="auto" :title="a.task"><span>{{ a.task }}</span></span>
-                      <svg :key="statusOf(a)" class="mar-status" viewBox="0 0 16 16">
-                        <circle v-if="statusOf(a) === 'queued'" class="mar-dashed" cx="8" cy="8" r="6" pathLength="36" stroke-dasharray="1.6 1.4" />
-                        <template v-else-if="statusOf(a) === 'working'">
-                          <circle class="mar-track" cx="8" cy="8" r="5.75" />
-                          <circle class="mar-arc mar-turn" cx="8" cy="8" r="5.75" pathLength="100" stroke-dasharray="28 72" />
-                        </template>
-                        <template v-else>
-                          <circle class="mar-disc" cx="8" cy="8" r="7" />
-                          <path v-if="statusOf(a) === 'done'" class="mar-check" d="M5.3 8.3l1.9 1.9 3.5-3.9" />
-                          <rect v-else class="mar-square" x="5.6" y="5.6" width="4.8" height="4.8" rx="1" />
-                        </template>
-                      </svg>
-                    </span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </li>
+          <RunItem
+            v-for="r in runs"
+            :key="r.id"
+            :run="r"
+            :state="state"
+            :folded="folded.has(r.id)"
+            :still="still"
+            :list-id="`${uid}-${r.id}`"
+            @toggle="toggle(r)"
+          />
         </ul>
       </div>
       <button type="button" class="mar-jump" aria-label="Jump to the newest agents" :data-shown="(scrolls && !following) || undefined" :inert="!scrolls || following" @click="jump">
@@ -336,7 +283,7 @@ const hasButton = computed(() => !!(over.value ? props.onRestart : props.onStop)
   --mar-muted: rgb(0 0 0 / 0.62);
   --mar-dim: rgb(0 0 0 / 0.45);
   --mar-faint: rgb(0 0 0 / 0.3);
-  --mar-glint: rgb(0 0 0 / 0.22);
+  --mar-glint: 0.25;
   --mar-line: rgb(0 0 0 / 0.07);
   --mar-wire: rgb(0 0 0 / 0.13);
   --mar-hover: rgb(0 0 0 / 0.045);
@@ -369,7 +316,7 @@ const hasButton = computed(() => !!(over.value ? props.onRestart : props.onStop)
   --mar-muted: rgb(255 255 255 / 0.64);
   --mar-dim: rgb(255 255 255 / 0.46);
   --mar-faint: rgb(255 255 255 / 0.34);
-  --mar-glint: rgb(255 255 255 / 0.36);
+  --mar-glint: 0.383;
   --mar-line: rgb(255 255 255 / 0.08);
   --mar-wire: rgb(255 255 255 / 0.16);
   --mar-hover: rgb(255 255 255 / 0.05);
@@ -418,7 +365,8 @@ const hasButton = computed(() => !!(over.value ? props.onRestart : props.onStop)
 .mar-tag[data-blue] { background: var(--mar-blue-bg); color: var(--mar-blue-text); }
 .mar-state { display: flex; align-items: center; gap: 5px; height: 20px; margin-top: 2px; padding: 0 7px; }
 .mar-mini { padding: 0 6px; border-radius: 5px; line-height: 16px; }
-.mar-turn { transform-box: fill-box; transform-origin: center; animation: mar-turn 0.9s linear infinite; }
+/* A whole svg turns, not a circle in it: that needs no painting */
+.mar-turn { animation: mar-turn 0.9s linear infinite; }
 
 .mar-view { position: relative; }
 .mar-scroll {
@@ -515,15 +463,10 @@ const hasButton = computed(() => !!(over.value ? props.onRestart : props.onStop)
 .mar-row > .mar-avatar > * { transition: opacity 0.24s; }
 .mar-agent[data-state="queued"] :is(.mar-name, .mar-task) { color: var(--mar-faint); }
 .mar-agent[data-state="queued"] .mar-avatar > * { opacity: 0.45; }
-.mar-agent[data-state="working"] .mar-task > span {
-  background: linear-gradient(90deg, var(--mar-fg) 0%, var(--mar-fg) 38%, var(--mar-glint) 50%, var(--mar-fg) 62%, var(--mar-fg) 100%) 100% 0 / 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: mar-shimmer 2.2s linear infinite;
-}
+.mar-task > .glint { --glint-band: var(--mar-glint); color: var(--mar-fg); }
 .mar-row > .mar-status { margin-inline-start: 8px; }
-.mar-status { flex-shrink: 0; width: 16px; height: 16px; fill: none; stroke-width: 1.5; animation: mar-pop 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
+.mar-status { position: relative; flex-shrink: 0; width: 16px; height: 16px; fill: none; stroke-width: 1.5; animation: mar-pop 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
+.mar-status > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mar-dashed { stroke: var(--mar-faint); stroke-width: 1.2; }
 .mar-track { stroke: var(--mar-soft); }
 .mar-arc { stroke: var(--mar-blue); stroke-linecap: round; }
@@ -581,19 +524,14 @@ const hasButton = computed(() => !!(over.value ? props.onRestart : props.onStop)
   .mar-stats dt > svg, .mar-stats .mar-stat-icon { display: none; }
 }
 
-@keyframes mar-turn { to { rotate: 360deg; } }
+@keyframes mar-turn { to { transform: rotate(360deg); } }
 @keyframes mar-open { from { grid-template-rows: 0fr; } }
 @keyframes mar-in { from { opacity: 0; filter: blur(3px); translate: 0 4px; } }
 @keyframes mar-wire { from { opacity: 0; scale: 1 0; } }
 @keyframes mar-pop { from { opacity: 0; scale: 0.6; } }
 @keyframes mar-swap { from { opacity: 0; filter: blur(3px); } }
-@keyframes mar-shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: 0 0; }
-}
 @media (prefers-reduced-motion: reduce) {
   .mar *, .mar { animation: none !important; transition: none !important; }
-  .mar-agent[data-state="working"] .mar-task > span { background: none; color: inherit; }
   .mar-agent[data-state="working"] .mar-task { color: var(--mar-fg); }
 }
 </style>

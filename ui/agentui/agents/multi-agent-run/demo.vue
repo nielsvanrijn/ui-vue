@@ -56,14 +56,17 @@ const stop = () => halt(clock.value, 'stopped')
 onMounted(start)
 onBeforeUnmount(() => clearTimeout(again))
 
-const runs = computed<AgentRun[]>(() => PARTS.filter(p => clock.value >= p.at).map(p => ({
+// The agents only change at these moments; in between just the clock and the tokens run on
+const BEATS = [...new Set(PARTS.flatMap(p => [p.at, p.split, ...p.agents.flatMap(a => [a[2], a[3]])]))].sort((a, b) => a - b)
+const beat = computed(() => BEATS.findLast(b => b <= clock.value) ?? 0)
+const runs = computed<AgentRun[]>(() => PARTS.filter(p => beat.value >= p.at).map(p => ({
   id: p.id,
   title: p.title,
   lead: who(p.lead),
   result: p.result,
-  agents: clock.value < p.split
+  agents: beat.value < p.split
     ? []
-    : p.agents.map(([id, task, from, to]) => ({ ...who(id), task, state: clock.value >= to ? 'done' as const : clock.value >= from ? 'working' as const : 'queued' as const })),
+    : p.agents.map(([id, task, from, to]) => ({ ...who(id), task, state: beat.value >= to ? 'done' as const : beat.value >= from ? 'working' as const : 'queued' as const })),
 })))
 const stats = computed(() => [{ label: 'Tokens', icon: 'i-lucide-coins', value: `${(clock.value * 3.4).toFixed(1)}k` }])
 </script>

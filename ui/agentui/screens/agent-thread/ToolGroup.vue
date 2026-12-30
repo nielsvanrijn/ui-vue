@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, h, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useTicker } from '../../../motion'
 import Spinner from '../../feedback/spinner/Spinner.vue'
 import { secs, type ThreadLabels, type ThreadTool } from './thread'
@@ -41,6 +41,9 @@ function took(t: ThreadTool) {
   if (t.status === 'running') return t.startedAt && now.value ? secs(Math.max(0, now.value - t.startedAt)) : '0.0s'
   return t.ms !== undefined ? secs(t.ms) : ''
 }
+// Draws the time by itself, so the running clock leaves the rows alone
+const ToolTime = (p: { tool: ThreadTool }) => h('span', { class: 'ath-tool-time ath-num' }, took(p.tool))
+ToolTime.props = ['tool']
 const total = computed(() => secs(Math.max(0, ...props.tools.map(t => t.ms ?? 0))))
 const title = computed(() => {
   const n = props.tools.length
@@ -61,7 +64,7 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
         <UIcon v-else-if="state === 'stopped'" name="i-hugeicons-stop" class="size-3.5" />
         <UIcon v-else name="i-hugeicons-tick-02" class="size-3.5" />
       </span>
-      <span :key="title" class="ath-tools-title" :data-sheen="state === 'running' || undefined" :data-text="title">{{ title }}</span>
+      <span :key="title" class="ath-tools-title">{{ title }}<span v-if="state === 'running'" class="ath-sheen" aria-hidden="true"><span><span>{{ title }}</span></span></span></span>
       <UIcon name="i-hugeicons-arrow-right-01" class="ath-tools-chev size-3" aria-hidden="true" />
     </button>
     <div :id="id" class="ath-tools-wrap" :inert="!open || undefined">
@@ -75,7 +78,7 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
           </span>
           <UIcon :name="t.icon ?? 'i-hugeicons-wrench-01'" class="ath-tool-icon size-[13px] shrink-0" aria-hidden="true" />
           <span class="ath-tool-label" dir="auto" :title="t.label">{{ t.label }}<span v-if="t.error" class="ath-tool-err"> · {{ t.error }}</span></span>
-          <span class="ath-tool-time ath-num">{{ took(t) }}</span>
+          <ToolTime :tool="t" />
           <span class="sr-only">{{ statusWord(t) }}</span>
         </li>
       </ul>
@@ -121,15 +124,22 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
   white-space: nowrap;
   animation: ath-fade 320ms ease backwards;
 }
-.ath-tools-title[data-sheen]::after {
-  content: attr(data-text);
+/* A masked band slides over a copy of the words, which slide back as much and so stand still */
+.ath-sheen {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   color: var(--as-ink);
-  -webkit-mask: linear-gradient(90deg, transparent 30%, #000 50%, transparent 70%) 150% 0 / 250% 100% no-repeat;
-  mask: linear-gradient(90deg, transparent 30%, #000 50%, transparent 70%) 150% 0 / 250% 100% no-repeat;
+  user-select: none;
+}
+.ath-sheen > span {
+  display: block;
+  width: 250%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 50%, transparent 70%);
+  mask-image: linear-gradient(90deg, transparent 30%, #000 50%, transparent 70%);
   animation: ath-sheen 1.8s linear infinite;
 }
+.ath-sheen > span > span { display: block; width: 40%; animation: ath-sheen-hold 1.8s linear infinite; }
 .ath-tools-chev {
   color: var(--as-faint);
   opacity: 0;
@@ -210,11 +220,16 @@ const statusWord = (t: ThreadTool) => (t.status === 'running' ? ', running' : t.
   from { opacity: 0; }
 }
 @keyframes ath-sheen {
-  from { -webkit-mask-position: 150% 0; mask-position: 150% 0; }
-  to { -webkit-mask-position: -50% 0; mask-position: -50% 0; }
+  from { transform: translateX(-90%); }
+  to { transform: translateX(30%); }
+}
+@keyframes ath-sheen-hold {
+  from { transform: translateX(225%); }
+  to { transform: translateX(-75%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ath-tools-wrap, .ath-tool { transition: none; }
-  .ath-tool-mark, .ath-tools-title, .ath-tools-title::after { animation: none !important; }
+  .ath-tool-mark, .ath-tools-title { animation: none !important; }
+  .ath-sheen { display: none; }
 }
 </style>

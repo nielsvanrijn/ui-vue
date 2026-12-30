@@ -565,21 +565,33 @@ const sequence = computed(() => {
   animation-duration: 550ms;
   animation-delay: 850ms;
 }
+/* The band is a strip in the colour behind the text gliding over it: only that strip moves */
 .aho-shine {
-  color: transparent;
-  background: linear-gradient(90deg, var(--aho-s) 0 38%, var(--aho-h) 50%, var(--aho-s) 62% 100%) 100% 0 / 300% 100% no-repeat;
-  background-clip: text;
+  position: relative;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--aho-fg) 45%, transparent);
+}
+.aho-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -200%;
+  width: 300%;
+  background: linear-gradient(90deg, var(--aho-out, transparent) 38%, var(--aho-in, var(--aho-under)) 50%, var(--aho-out, transparent) 62%) 0 0 / 33.3333% 100% no-repeat;
+  opacity: 0.556;
+  pointer-events: none;
   animation: aho-sweep 1.8s linear infinite;
-  --aho-s: color-mix(in srgb, var(--aho-fg) 45%, transparent);
-  --aho-h: color-mix(in srgb, var(--aho-fg) 20%, transparent);
+  --aho-under: var(--aho-sunk);
 }
-.dark .aho-shine:not(.aho-shine--cost) {
-  --aho-h: color-mix(in srgb, var(--aho-fg) 85%, transparent);
+/* In the dark the band is brighter: bright text, covered everywhere else */
+.dark .aho-shine:not(.aho-shine--cost) { color: color-mix(in srgb, var(--aho-fg) 85%, transparent); }
+.dark .aho-shine:not(.aho-shine--cost)::after {
+  background-repeat: repeat-x;
+  opacity: 0.47;
+  --aho-out: var(--aho-under);
+  --aho-in: transparent;
 }
-.aho-shine--cost {
-  --aho-s: color-mix(in srgb, var(--aho-fg) 90%, transparent);
-  --aho-h: color-mix(in srgb, var(--aho-fg) 40%, transparent);
-}
+.aho-shine--cost { color: color-mix(in srgb, var(--aho-fg) 90%, transparent); }
+.aho-shine--cost::after { --aho-under: var(--aho-card); }
 @keyframes aho-run {
   0% { stroke-dashoffset: calc(3.4px + var(--i) * 2px); opacity: calc(1 - var(--i) / 16); }
   92% { stroke-dashoffset: calc(var(--len) * -1 + var(--i) * 2px); opacity: calc(1 - var(--i) / 16); }
@@ -604,8 +616,7 @@ const sequence = computed(() => {
   to { opacity: 0; transform: translateY(-6px); filter: blur(2px); }
 }
 @keyframes aho-sweep {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
+  to { transform: translateX(66.6667%); }
 }
 @keyframes aho-spin {
   to { transform: rotate(1turn); }
@@ -616,6 +627,6 @@ const sequence = computed(() => {
     animation: none !important;
     transition: none !important;
   }
-  .aho-light { display: none; }
+  .aho-light, .aho-shine::after { display: none; }
 }
 </style>

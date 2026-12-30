@@ -210,6 +210,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocDown))
 // Context ring
 const ctx = computed(() => (props.context === undefined || !Number.isFinite(props.context) ? undefined : Math.min(1, Math.max(0, props.context))))
 const RING = 2 * Math.PI * 6
+const arc = computed(() => Math.round((ctx.value ?? 0) * RING * 10) / 10)
+// Growing along with the answer the steps are too small to see; only a real jump glides
+const arcJumps = ref(false)
+let arcTimer: ReturnType<typeof setTimeout> | undefined
+watch(arc, (now, before) => {
+  if (Math.abs(now - before) < 0.5) return
+  arcJumps.value = true
+  clearTimeout(arcTimer)
+  arcTimer = setTimeout(() => (arcJumps.value = false), 400)
+})
+onBeforeUnmount(() => clearTimeout(arcTimer))
 
 // The conversation keeps to the bottom while it streams, unless you scrolled up
 const scroller = ref<HTMLElement>()
@@ -410,7 +421,7 @@ const fieldHint = computed(() => (running.value
             >
               <svg class="size-4 -rotate-90" viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="8" cy="8" r="6" fill="none" stroke="var(--ui-rcl-track)" stroke-width="2" />
-                <circle class="rcl-ctx-arc" cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" :stroke-dasharray="`${ctx * RING} ${RING}`" />
+                <circle :class="arcJumps && 'rcl-ctx-arc'" cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" :stroke-dasharray="`${arc} ${RING}`" />
               </svg>
               <span class="rcl-ctx-num">{{ Math.round(ctx * 100) }}%</span>
               <span class="sr-only"> of the context in use</span>

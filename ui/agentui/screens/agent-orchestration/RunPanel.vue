@@ -4,6 +4,8 @@ import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import AoChip from './AoChip.vue'
 import AoMark from './AoMark.vue'
+import TraceBar from './TraceBar.vue'
+import TraceNow from './TraceNow.vue'
 import {
   EVENT_ICON, EVENT_LABEL, STATUS_LABEL, axisLabel, clock, dur, layoutTree, money, niceAxis, tok,
   type AoAgent, type AoEvent, type AoFigures, type AoNode, type AoSpan, type AoTab,
@@ -16,6 +18,8 @@ const props = defineProps<{
   /** Events up to the clock, newest first */
   events: AoEvent[]
   now: number
+  /** The finer clock the running bars and the now line follow */
+  at: () => number
   selected: string | null
   summary: { done: number, total: number, tokensIn: number, tokensOut: number, tokensCached: number, cost: number }
   loading?: boolean
@@ -151,17 +155,11 @@ const rows = computed<Row[]>(() => {
   }
   return out
 })
-function barOf(a: AoAgent) {
-  const f = props.figures.get(a.id)
-  if (a.start == null || f?.ms == null) return null
-  return { left: pct(a.start), width: pct(Math.max(f.ms, axis.value.max * 0.002)), end: a.start + f.ms }
-}
+/** Calls sit on the track's own scale (cqw), so they stay put while their bar grows */
 function callStyle(s: AoSpan, a: AoAgent) {
-  const b = barOf(a)
-  if (!b) return {}
-  const len = Math.max(1, b.end - a.start!)
-  const e = s.end ?? props.now
-  return { left: `${((s.start - a.start!) / len) * 100}%`, width: `max(2px, ${((e - s.start) / len) * 100}%)` }
+  const cqw = (ms: number) => `${(ms / axis.value.max) * 100}cqw`
+  const left = cqw(s.start - a.start!)
+  return { left, width: `max(2px, ${s.end == null ? `100% - ${left}` : cqw(s.end - s.start)})` }
 }
 const rowLabel = (r: Row) => {
   if (r.call) return `${r.call.name}, ${r.call.kind === 'llm' ? 'LLM call' : 'tool call'}, ${dur((r.call.end ?? props.now) - r.call.start)}${r.call.detail ? `, ${r.call.detail}` : ''}`
@@ -363,7 +361,7 @@ defineExpose({ focusTab })
             <span class="ao-trace__grid" aria-hidden="true">
               <template v-if="!loading">
                 <i v-for="t in axis.ticks" :key="t" :style="{ left: pct(t * 1000) }" />
-                <b class="ao-trace__now" :style="{ left: pct(now) }" />
+                <TraceNow :max="axis.max" :clock="at" />
               </template>
             </span>
             <template v-if="loading">
@@ -415,24 +413,34 @@ defineExpose({ focusTab })
 
                 <span class="ao-trace__track">
                   <template v-if="!r.call">
-                    <span
-                      v-if="barOf(r.agent)"
+                    <TraceBar
+                      v-if="r.agent.start != null && figures.get(r.agent.id)?.ms != null"
                       class="ao-bar"
                       :data-status="r.agent.status"
                       :data-open="expanded.has(r.agent.id) || undefined"
-                      :style="{ left: barOf(r.agent)!.left, width: barOf(r.agent)!.width }"
+                      :running="r.agent.status === 'running'"
+                      :start="r.agent.start"
+                      :end="r.agent.end"
+                      :max="axis.max"
+                      :clock="at"
+                      :least="0.002"
                     >
                       <template v-if="!expanded.has(r.agent.id)">
                         <i v-for="s in spansOf.get(r.agent.id)" :key="s.id" class="ao-bar__call" :data-kind="s.kind" :style="callStyle(s, r.agent)" />
                       </template>
-                    </span>
+                    </TraceBar>
                   </template>
-                  <span
+                  <TraceBar
                     v-else
                     class="ao-call"
                     :data-kind="r.call.kind"
                     :data-status="r.call.status"
-                    :style="{ left: pct(r.call.start), width: `max(2px, ${pct((r.call.end ?? now) - r.call.start)})` }"
+                    :running="r.call.status === 'running'"
+                    :start="r.call.start"
+                    :end="r.call.end"
+                    :max="axis.max"
+                    :clock="at"
+                    least="2px"
                   />
                 </span>
                 <span class="ao-trace__dur ao-num">

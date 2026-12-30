@@ -138,14 +138,44 @@ const winStart = computed(() => now.value - SPAN * NOW_AT)
 const px = (t: number) => ((t - winStart.value) / SPAN) * trackW.value
 // Labels at least 64px apart: 10s steps on a wide track, 20s or more on a narrow one
 const tickStep = computed(() => [1, 2, 3, 6].map(k => k * TICK).find(s => (s / SPAN) * trackW.value >= 64) ?? 6 * TICK)
+const round = (v: number) => Math.round(v * 100) / 100
+const origin = ref(0)
+// After a jump (back in view, another `now`) the plane starts afresh instead of sliding there
+watch(winStart, (v, was) => {
+  if (!origin.value || Math.abs(v - was!) > TICK) origin.value = v
+}, { immediate: true, flush: 'sync' })
 const ticks = computed(() => {
   const out: { t: number, x: number }[] = []
   const step = tickStep.value
-  for (let t = Math.ceil(winStart.value / step) * step; t <= winStart.value + SPAN; t += step) out.push({ t, x: px(t) })
+  for (let t = Math.ceil(winStart.value / step) * step; t <= winStart.value + SPAN; t += step) out.push({ t, x: round(((t - origin.value) / SPAN) * trackW.value) })
   return out
 })
+/** Ticks and grid lines keep their place on a plane; only the plane moves */
+const plane = computed(() => ({ transform: `translateX(${round(-((winStart.value - origin.value) / SPAN) * trackW.value)}px)` }))
 
-type Bar = { left: number, width: number, fill?: number, label: string, labelX: number, before: boolean, hidden: boolean, pinned: boolean }
+/**
+ * Both ends of a bar move by transform only: the bar follows its start, and a slider around it, clipped to its
+ * own right edge, follows its end. The window around those cuts off at the edges of the track.
+ */
+type Bar = {
+  hidden: boolean
+  /** Right edge of the slider; it is as wide as a bar that can still grow */
+  edge: number
+  /** The bar inside the slider */
+  x: number
+  width: number
+  /** How far the fill is pulled back from the bar's end */
+  fill?: number
+  cutL: boolean
+  /** The slider draws the right outline, as the bar runs on under it */
+  cutR: boolean
+  /** Where the sheen starts and how far it runs, in coarse steps so that it plays on */
+  sheen: { x: number, w: number }
+  label: string
+  labelX: number
+  pinned: boolean
+}
+const GONE = { hidden: true, edge: 0, x: 0, width: 0, cutL: false, cutR: false, sheen: { x: 0, w: 0 }, pinned: true }
 const pct = (r: AexRun) => `${Math.min(99, Math.round(r.progress * 100))}%`
 const textW = (s: string) => s.length * 6.6 + 8
 function estEnd(r: AexRun) {
@@ -174,16 +204,32 @@ function bar(r: AexRun): Bar {
   // Wholly past the left edge: no bar, its time pinned there
   if (x1 < 0) {
     const t = r.status === 'done' ? `${ago(now.value - s)} · ${duration(e - s)}` : label
-    return { left: 0, width: 0, label: t, labelX: 0, before: false, hidden: true, pinned: true }
+    return { ...GONE, label: t, labelX: 0 }
   }
-  if (x0 > W) return { left: W, width: 0, label, labelX: W - textW(label), before: true, hidden: true, pinned: true }
+  if (x0 > W) return { ...GONE, label, labelX: round(W - textW(label)) }
   const left = Math.max(0, x0)
   const right = Math.min(W, x1)
   const width = Math.max(4, right - left)
-  const fill = r.status === 'waiting' ? 1 : r.status === 'running' ? Math.min(1, Math.max(0, (Math.min(now.value, e) - s) / Math.max(1, e - s))) : undefined
+  const share = r.status === 'waiting' ? 1 : r.status === 'running' ? Math.min(1, Math.max(0, (Math.min(now.value, e) - s) / Math.max(1, e - s))) : undefined
   const after = left + width + 4
   const before = after + textW(label) > W && left - 4 - textW(label) >= 0
-  return { left, width, fill, label, labelX: before ? left - 4 - textW(label) : after, before, hidden: false, pinned: false }
+  const open = share != null
+  const long = W * 2
+  const full = open ? long : Math.max(4, x1 - x0)
+  const x = open ? Math.max(-W, x0) : Math.max(x0, 4 - full)
+  return {
+    hidden: false,
+    edge: round(left + width),
+    x: round(x - left - width + long),
+    width: round(full),
+    fill: open ? round(x + full - left - share * width) : undefined,
+    cutL: x0 < 0,
+    cutR: open || x1 > W,
+    sheen: { x: Math.round((left - x) / 8) * 8, w: Math.ceil(width / 8) * 8 },
+    label,
+    labelX: round(before ? left - 4 - textW(label) : after),
+    pinned: false,
+  }
 }
 const nowX = computed(() => NOW_AT * trackW.value)
 
@@ -350,7 +396,9 @@ function runNow() {
             <span />
             <span ref="track" class="relative">
               <template v-if="ready">
-                <span v-for="t in ticks" :key="t.t" class="aex-tick absolute top-1 -translate-x-1/2 text-[11px] text-(--as-faint) tabular-nums" :style="{ left: `${t.x}px` }">{{ clock(t.t) }}</span>
+                <span :key="origin" class="aex-plane absolute inset-0" :style="plane">
+                  <span v-for="t in ticks" :key="t.t" class="aex-tick absolute top-1 -translate-x-1/2 text-[11px] text-(--as-faint) tabular-nums" :style="{ left: `${t.x}px` }">{{ clock(t.t) }}</span>
+                </span>
               </template>
             </span>
           </div>
@@ -363,7 +411,9 @@ function runNow() {
             <li class="aex-cols pointer-events-none absolute inset-0 grid px-2.5" aria-hidden="true">
               <span />
               <span class="relative">
-                <i v-for="t in ticks" :key="t.t" class="aex-grid absolute -top-1 bottom-0" :style="{ left: `${t.x}px` }" />
+                <span :key="origin" class="aex-plane absolute inset-0" :style="plane">
+                  <i v-for="t in ticks" :key="t.t" class="aex-grid absolute -top-1 bottom-0" :style="{ left: `${t.x}px` }" />
+                </span>
                 <b v-if="list.length" class="aex-now absolute -top-0.5 bottom-0" :style="{ left: `${nowX}px` }" />
               </span>
             </li>
@@ -393,19 +443,25 @@ function runNow() {
                   <span class="truncate leading-5 text-(--as-ink)" dir="auto" :title="r.title">{{ r.title }}</span>
                 </span>
                 <span class="aex-track relative h-8" :style="{ '--c': agentOf(r.agent)?.color ?? 'var(--as-faint)' }">
-                  <span
-                    v-if="!b.hidden"
-                    class="aex-bar absolute top-[9px] h-3.5 overflow-hidden rounded"
-                    :data-state="r.status"
-                    :style="{ left: `${b.left}px`, width: `${b.width}px`, '--fill': b.fill != null ? `${b.fill * 100}%` : undefined }"
-                  >
-                    <i v-if="b.fill != null" class="aex-fill absolute inset-y-0 left-0" />
+                  <span v-if="!b.hidden" class="aex-window absolute inset-x-0 top-[9px] h-3.5 overflow-hidden rounded" :data-state="r.status">
+                    <span class="aex-slider absolute inset-y-0 left-0 overflow-hidden rounded" :style="{ 'width': `${trackW * 2}px`, 'transform': `translateX(${round(b.edge - trackW * 2)}px)`, '--w': `${b.sheen.w}px` }">
+                      <span class="aex-still absolute inset-0">
+                        <span class="aex-bar absolute inset-y-0 left-0 overflow-hidden rounded" :style="{ width: `${b.width}px`, transform: `translateX(${b.x}px)` }">
+                          <i v-if="r.status === 'running'" class="aex-sheen absolute inset-y-0" :style="{ left: `${b.sheen.x - 60}px`, width: `${b.sheen.w + 60}px` }" />
+                          <i v-if="b.fill != null" class="aex-fill absolute inset-0" :style="{ transform: `translateX(${-b.fill}px)` }" />
+                        </span>
+                        <i v-if="b.cutR" class="aex-cut absolute inset-0 rounded" data-r />
+                        <i v-if="r.status === 'running'" class="aex-glow absolute inset-y-0 right-0" />
+                        <i v-else-if="r.status === 'waiting'" class="aex-edge absolute inset-y-0 right-0" />
+                      </span>
+                    </span>
+                    <i v-if="b.cutL" class="aex-cut absolute inset-0 rounded" />
                   </span>
                   <span
-                    class="aex-label absolute top-[7px] h-[18px] rounded px-1 text-xs/[18px] whitespace-nowrap tabular-nums"
+                    class="aex-label absolute top-[7px] left-0 h-[18px] rounded px-1 text-xs/[18px] whitespace-nowrap tabular-nums"
                     :data-state="r.status"
                     :data-pinned="b.pinned || undefined"
-                    :style="{ left: `${b.labelX}px` }"
+                    :style="{ transform: `translateX(${b.labelX}px)` }"
                   >{{ b.label }}</span>
                 </span>
               </button>
@@ -540,18 +596,25 @@ button[aria-pressed="false"] > .aex-live { background: var(--as-faint); }
 .aex-row:hover { background: var(--as-hover); }
 .aex-row:focus { outline: none; }
 .aex-row:focus-visible { box-shadow: inset 0 0 0 2px var(--as-focus); }
-.aex-label, .aex-tick, .aex-grid, .aex-fill { transition-property: left, width; transition-duration: 0.25s; transition-timing-function: linear; }
-.aex-bar { --tint: color-mix(in srgb, var(--c) 10%, var(--as-card)); background: var(--tint); box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--c) 34%, transparent); animation: aex-grow 0.36s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; transition: left 0.25s linear, width 0.25s linear, box-shadow 0.16s; }
-.aex-li[data-open] .aex-bar { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent); }
-.aex-fill { width: var(--fill); background: color-mix(in srgb, var(--c) 16%, transparent); }
-.aex-bar[data-state="running"]::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--as-card), transparent) no-repeat -60px 0 / 60px 100%; opacity: 0.7; animation: aex-sweep 1.5s linear infinite; }
-.aex-bar[data-state="running"]::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 28px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 34%, transparent)); animation: aex-glow 1.1s ease-in-out infinite alternate; }
-.aex-bar[data-state="waiting"] { --c: #e8a200; box-shadow: inset 0 0 0 1px color-mix(in srgb, #e8a200 70%, transparent); }
-.aex-bar[data-state="waiting"] .aex-fill { background: color-mix(in srgb, #e8a200 14%, transparent); }
-.aex-bar[data-state="waiting"]::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--fill) - 2px); width: 2px; background: #e8a200; animation: aex-glow 0.9s ease-in-out infinite alternate; }
-.aex-bar[data-state="failed"], .aex-bar[data-state="canceled"] { --c: #ff6b5f; }
-.aex-bar[data-state="queued"], .aex-bar[data-state="blocked"] { background-color: var(--as-card); box-shadow: inset 0 0 0 1px var(--as-line-strong); }
-.aex-bar[data-state="blocked"] { background-image: repeating-linear-gradient(-45deg, transparent 0 4px, color-mix(in srgb, var(--as-ink) 7%, transparent) 4px 6px); }
+.aex-label, .aex-plane, .aex-fill, .aex-slider { transition: transform 0.25s linear; }
+.aex-window { --ring-w: 0.5px; --ring: color-mix(in srgb, var(--c) 34%, transparent); --tint: color-mix(in srgb, var(--c) 10%, var(--as-card)); }
+.aex-window[data-state="waiting"] { --c: #e8a200; --ring-w: 1px; --ring: color-mix(in srgb, var(--c) 70%, transparent); }
+.aex-window[data-state="failed"], .aex-window[data-state="canceled"] { --c: #ff6b5f; }
+.aex-window[data-state="queued"], .aex-window[data-state="blocked"] { --ring-w: 1px; --ring: var(--as-line-strong); --tint: var(--as-card); }
+.aex-li[data-open] .aex-window { --ring-w: 1px; --ring: color-mix(in srgb, var(--c) 70%, transparent); }
+.aex-bar { background: var(--tint); box-shadow: inset 0 0 0 var(--ring-w) var(--ring); transition: transform 0.25s linear, box-shadow 0.16s; }
+.aex-window[data-state="blocked"] .aex-bar { background-image: repeating-linear-gradient(-45deg, transparent 0 4px, color-mix(in srgb, var(--as-ink) 7%, transparent) 4px 6px); }
+/* A new bar opens from its start: the slider moves in while its content stays in place */
+.aex-slider { animation: aex-grow 0.36s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+.aex-still { animation: aex-stay 0.36s cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
+/* The outline where the bar is cut off */
+.aex-cut { box-shadow: inset var(--ring-w) 0 var(--ring); }
+.aex-cut[data-r] { box-shadow: inset calc(var(--ring-w) * -1) 0 var(--ring); }
+.aex-fill { background: color-mix(in srgb, var(--c) 16%, transparent); }
+.aex-window[data-state="waiting"] .aex-fill { background: color-mix(in srgb, var(--c) 14%, transparent); }
+.aex-sheen { background: linear-gradient(90deg, transparent, var(--as-card), transparent) no-repeat 0 0 / 60px 100%; opacity: 0.7; animation: aex-sweep 1.5s linear infinite; }
+.aex-glow { width: 28px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 34%, transparent)); animation: aex-glow 1.1s ease-in-out infinite alternate; }
+.aex-edge { width: 2px; background: #e8a200; animation: aex-glow 0.9s ease-in-out infinite alternate; }
 .aex-label { color: var(--as-muted); background: var(--as-card); }
 .aex-label[data-state="running"] { color: #0a6fc2; }
 .aex-label[data-state="failed"] { color: rgba(215, 36, 0, 0.855); }
@@ -602,8 +665,9 @@ button[aria-pressed="false"] > .aex-live { background: var(--as-faint); }
 .aex[data-paused] *, .aex[data-paused] *::before, .aex[data-paused] *::after { animation-play-state: paused !important; transition: none !important; }
 @keyframes aex-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes aex-ping { from { transform: scale(0.6); opacity: 0.5; } 80%, to { transform: scale(1.6); opacity: 0; } }
-@keyframes aex-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }
-@keyframes aex-sweep { to { background-position: calc(100% + 60px) 0; } }
+@keyframes aex-grow { from { translate: calc(var(--w) * -1) 0; } }
+@keyframes aex-stay { from { translate: var(--w) 0; } }
+@keyframes aex-sweep { to { transform: translateX(100%); } }
 @keyframes aex-glow { from { opacity: 0.45; } }
 @keyframes aex-spin { to { transform: rotate(360deg); } }
 @container (max-width: 640px) { .aex-cols { grid-template-columns: 150px minmax(0, 1fr); } }

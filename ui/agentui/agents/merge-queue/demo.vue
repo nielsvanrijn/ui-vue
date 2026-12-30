@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useLater } from '../_shared/later'
 import MergeQueue, { type QueueBranch } from './MergeQueue.vue'
 
 const start = (): QueueBranch[] => [
@@ -17,10 +18,11 @@ const set = (id: string, patch: Partial<QueueBranch>) => {
 const merging = (id: string, progress: number) => () => set(id, { status: 'merging', progress })
 const merged = (id: string) => set(id, { status: 'merged', commit: HASH[id] })
 
-let timers: ReturnType<typeof setTimeout>[] = []
+const host = ref<HTMLElement>()
+const { later, clear } = useLater(host)
 function play(steps: [number, () => void][]) {
-  timers.forEach(clearTimeout)
-  timers = steps.map(([ms, fn]) => setTimeout(fn, ms))
+  clear()
+  for (const [ms, fn] of steps) later(ms, fn)
 }
 
 function begin() {
@@ -54,11 +56,10 @@ function resolve(id: string) {
 }
 
 onMounted(begin)
-onBeforeUnmount(() => timers.forEach(clearTimeout))
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[420px]">
+  <div ref="host" class="mx-auto w-full max-w-[420px]">
     <MergeQueue :key="run" :branches="branches" @resolve="b => resolve(b.id)" />
   </div>
 </template>

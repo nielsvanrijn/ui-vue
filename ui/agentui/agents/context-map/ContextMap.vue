@@ -79,6 +79,8 @@ class Count {
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
+import GlintText from '../_shared/GlintText.vue'
 
 export interface ContextMapProps {
   blocks: ContextBlock[]
@@ -166,15 +168,16 @@ const fate = (id: string) => (props.compaction?.summarized?.includes(id) ? 'summ
 const shown = computed(() => (before.value ? props.compaction!.before : props.blocks))
 const usedTarget = computed(() => shown.value.reduce((n, b) => n + Math.max(0, b.tokens), 0))
 
-// Motion: tile sizes follow a spring, the numbers ease – the layout is rebuilt from them every frame
+// Motion: tile sizes follow a spring, the numbers ease – the layout is rebuilt from them on every tick
 const reduced = ref(false)
 let entries: Entry[] = []
 const counts = new Map<string, Count>()
 const usedCount = new Count(0)
 const freeCount = new Count(0)
 const frame = shallowRef(0)
-let raf = 0
-let last = 0
+const moving = ref(false)
+/** Small shifts need fewer ticks than a part that springs in */
+const pace = ref(60)
 // The clock stands at 0 until mount, so server and client render the same first frame
 let live = false
 const now = () => (live ? performance.now() : 0)
@@ -223,14 +226,16 @@ function sync() {
   kick()
 }
 
-function tick(t: number) {
-  raf = 0
-  const dt = Math.min(0.05, Math.max(0, (t - last) / 1000))
-  last = t
+function tick(ms: number) {
+  const t = now()
+  const dt = Math.min(0.1, ms / 1000)
+  // Short steps keep the spring stable on slow ticks
+  const steps = Math.max(4, Math.ceil(dt / 0.005))
   let busy = false
+  let speed = 0
   for (const e of entries) {
-    // Substeps keep the spring stable on slow frames
-    for (let s = 0; s < 4; s++) [e.value, e.vel] = springStep(e.value, e.vel, e.target, dt / 4)
+    for (let s = 0; s < steps; s++) [e.value, e.vel] = springStep(e.value, e.vel, e.target, dt / steps)
+    speed = Math.max(speed, Math.abs(e.vel))
     if (Math.abs(e.target - e.value) < 0.5 && Math.abs(e.vel) < 1) {
       e.value = e.target
       e.vel = 0
@@ -244,12 +249,13 @@ function tick(t: number) {
   }
   if (usedCount.busy(t) || freeCount.busy(t) || [...counts.values()].some(c => c.busy(t))) busy = true
   frame.value++
-  if (busy) kick()
+  // About how far a tile's edge moves, in px a second
+  const px = (speed / limit.value) * size.value.w * 2
+  pace.value = px > 60 ? 60 : px > 20 ? 30 : 15
+  moving.value = busy
 }
 function kick() {
-  if (raf || !live) return
-  last = now()
-  raf = requestAnimationFrame(tick)
+  if (live) moving.value = true
 }
 watch([shown, limit], sync, { deep: true, immediate: true })
 onMounted(() => {
@@ -260,12 +266,11 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   live = false
-  if (raf) cancelAnimationFrame(raf)
-  raf = 0
 })
 
 // Layout – measured so the cuts follow the area's shape
 const area = ref<HTMLElement>()
+useTicker(area, tick, { active: moving, fps: pace })
 const size = ref({ w: 680, h: 280 })
 let ro: ResizeObserver | undefined
 onMounted(() => {
@@ -288,6 +293,21 @@ const display = computed(() => {
 const pct = computed(() => Math.round((display.value.used / limit.value) * 100))
 const tone = computed(() => (pct.value >= 96 ? 'red' : pct.value >= 80 ? 'amber' : ''))
 
+// The numbers in the tiles' names follow once a second
+function nameOf(id: string, b: ContextBlock | null, value: number, old: boolean) {
+  if (id === FREE || !b) return `Free – ${kTokens(value)} tokens`
+  return `${b.label}, ${KIND_NAME[b.kind]} – ${kTokens(b.tokens)} tokens${old ? `, ${fate(b.id)}` : ''}`
+}
+const names = shallowRef(new Map<string, string>())
+function rename() {
+  const free = Math.max(0, limit.value - entries.reduce((n, e) => n + e.value, 0))
+  names.value = new Map([...entries.map(e => [e.id, nameOf(e.id, e.block, 0, before.value)] as const), [FREE, nameOf(FREE, null, free, false)]])
+}
+useTicker(area, rename, { active: moving, fps: 1 })
+watch([moving, before], () => rename())
+
+// Finer steps than a screen shows would only cost work
+const tenth = (v: number) => Math.round(v * 10) / 10
 const tiles = computed(() => {
   void frame.value
   const sum = entries.reduce((n, e) => n + e.value, 0)
@@ -310,16 +330,13 @@ const tiles = computed(() => {
       value: t.value,
       leaving: !!t.entry?.leaving,
       rect: { x: t.rect.x, y: t.rect.y, w: tw, h: th },
-      style: {
-        transform: `translate(${t.rect.x}px, ${t.rect.y}px)`,
-        width: `${tw}px`,
-        height: `${th}px`,
-        borderRadius: `${Math.min(6, tw / 2, th / 2)}px`,
-      },
+      // A string: Vue leaves an unchanged one alone, but writes every part of an object again
+      style: `transform:translate(${tenth(t.rect.x)}px, ${tenth(t.rect.y)}px);width:${tenth(tw)}px;height:${tenth(th)}px;border-radius:${tenth(Math.min(6, tw / 2, th / 2))}px`,
       label,
       sub: label && th >= 42,
       num,
       tag,
+      name: names.value.get(t.id) ?? nameOf(t.id, b, t.value, before.value),
       // The kind shows on wide tiles only, cut off by the fade when it runs long
       tagFits: !!tag && tw >= 119,
       fate: before.value && b ? fate(b.id) : undefined,
@@ -467,7 +484,7 @@ const afterTotal = computed(() => props.blocks.reduce((n, b) => n + b.tokens, 0)
           </span>
         </Transition>
         <span class="cmpc-nums text-[12px] leading-4 tabular-nums">
-          <b class="cmpc-shine font-medium">{{ kTokens(display.used) }}</b> / {{ kTokens(limit) }}
+          <b class="cmpc-shine font-medium"><GlintText inline>{{ kTokens(display.used) }}</GlintText></b> / {{ kTokens(limit) }}
         </span>
         <span class="cmpc-pct" :data-tone="tone || undefined">{{ pct }}%</span>
       </span>
@@ -485,7 +502,7 @@ const afterTotal = computed(() => props.blocks.reduce((n, b) => n + b.tokens, 0)
           :data-summary="!before && compaction?.summary === t.id ? '' : undefined"
           :data-on="cardId === t.id ? '' : undefined"
           :aria-hidden="t.leaving || undefined"
-          :aria-label="t.block ? `${t.block.label}, ${KIND_NAME[t.block.kind]} – ${kTokens(t.block.tokens)} tokens${t.fate ? `, ${t.fate}` : ''}` : `Free – ${kTokens(t.value)} tokens`"
+          :aria-label="t.name"
         >
           <button
             type="button"
@@ -723,15 +740,9 @@ const afterTotal = computed(() => props.blocks.reduce((n, b) => n + b.tokens, 0)
 .cmpc-seg button[aria-checked='true'] { background: var(--ui-cmpc-raised); color: var(--ui-cmpc-strong); box-shadow: var(--ui-cmpc-raised-ring); }
 .cmpc-seg button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
 .cmpc-nums { color: var(--ui-cmpc-dim); white-space: nowrap; }
-.cmpc-shine {
-  background: linear-gradient(90deg, var(--ui-cmpc-strong) 0 38%, var(--ui-cmpc-shine, rgb(0 0 0 / 0.22)) 50%, var(--ui-cmpc-strong) 62% 100%);
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: cmpc-shine 1.1s linear infinite;
-}
-.dark .cmpc-shine, [data-theme='dark'] .cmpc-shine { --ui-cmpc-shine: rgb(255 255 255 / 0.35); }
+.cmpc-shine { color: var(--ui-cmpc-strong); --glint-band: 0.25; }
+.cmpc-shine .glint { --glint-size: 3; --glint-from: -2; --glint-ms: 1100ms; }
+.dark .cmpc-shine, [data-theme='dark'] .cmpc-shine { --glint-band: 0.39; }
 .cmpc-area {
   height: 280px;
   border-radius: 10px;
@@ -842,7 +853,6 @@ const afterTotal = computed(() => props.blocks.reduce((n, b) => n + b.tokens, 0)
 .cmpc-pop-enter-from { opacity: 0; transform: scale(0.96); }
 .cmpc-pop-leave-to { opacity: 0; }
 @keyframes cmpc-spin { to { transform: rotate(360deg); } }
-@keyframes cmpc-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes cmpc-fade { from { opacity: 0; transform: scale(0.96); } }
 @container (max-width: 480px) {
   .cmpc-area { height: 200px; }

@@ -599,12 +599,21 @@ function pace(r: Row) {
 .rmp-working::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 60% 0 0;
   opacity: 0.5;
-  background: linear-gradient(90deg, transparent, var(--rmp-sheen) 50%, transparent) no-repeat -60% 0 / 40% 100%;
+  background: linear-gradient(90deg, transparent, var(--rmp-sheen) 50%, transparent);
+  transform: translateX(-90%);
   animation: rmp-sheen 2.6s ease-in-out infinite;
 }
-.rmp-halo { animation: rmp-halo 2.4s ease-out 1.2s infinite; }
+.rmp-halo::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 3.5px;
+  background: color-mix(in oklab, var(--rmp-pink) 40%, transparent);
+  opacity: 0;
+  animation: rmp-halo 2.4s ease-out 1.2s infinite;
+}
 .rmp-mark { background: var(--rmp-card); box-shadow: inset 0 0 0 1.5px var(--rmp-ink), 0 0 0 2px var(--rmp-card); }
 .rmp-mark-done { background: var(--rmp-ink); }
 .rmp-lane:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 0; }
@@ -627,10 +636,10 @@ function pace(r: Row) {
 @keyframes rmp-show { from { opacity: 0; } }
 @keyframes rmp-fade { from { opacity: 0; transform: translateY(3px); } }
 @keyframes rmp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes rmp-sheen { 60%, 100% { background-position-x: 160%; } }
+@keyframes rmp-sheen { 60%, 100% { transform: translateX(240%); } }
 @keyframes rmp-halo {
-  from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--rmp-pink) 40%, transparent); }
-  70%, to { box-shadow: 0 0 0 6px transparent; }
+  from { opacity: 1; transform: scale(0.1429, 0.7); }
+  70%, to { opacity: 0; transform: none; }
 }
 @keyframes rmp-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) {

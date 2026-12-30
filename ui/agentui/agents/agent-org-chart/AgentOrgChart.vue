@@ -51,6 +51,7 @@ const CORNER = 1.6232
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import GlintText from '../_shared/GlintText.vue'
 import PixelMark from '../_shared/PixelMark.vue'
 import { useKeepInside } from '../_shared/keep-inside'
 import { rolledPattern } from '../_shared/pixel-patterns'
@@ -624,7 +625,7 @@ useKeepInside(detailEl, detailStyle, { anchor: () => (detailId.value ? itemEls.v
                 <span class="flex min-w-0 items-center gap-1 text-xs leading-4 text-(--aoc-dimmed)">
                   <template v-if="f.node.kind === 'agent'">
                     <span v-if="f.node.logo" class="flex shrink-0 text-highlighted" aria-hidden="true">
-                      <UIcon v-if="typeof f.node.logo === 'string'" :name="f.node.logo" class="size-3" />
+                      <UIcon v-if="typeof f.node.logo === 'string'" :name="f.node.logo" :mode="f.node.logo.includes('google-gemini') ? 'css' : undefined" class="size-3" />
                       <component :is="f.node.logo" v-else />
                     </span>
                     <span class="truncate">{{ f.node.model }}</span>
@@ -676,7 +677,7 @@ useKeepInside(detailEl, detailStyle, { anchor: () => (detailId.value ? itemEls.v
                   v-if="statusOf(f.node) === 'waiting'"
                   class="-mr-1 ml-auto shrink-0 rounded-[5px] bg-(--aoc-warn)/14 px-[5px] leading-[18px] text-(--aoc-warn-text)"
                 >Waiting</span>
-                <span v-else-if="statusOf(f.node) === 'working'" class="aoc-shine ml-auto shrink-0">Working</span>
+                <span v-else-if="statusOf(f.node) === 'working'" class="aoc-shine ml-auto shrink-0"><GlintText>Working</GlintText></span>
                 <span v-else class="ml-auto shrink-0 text-(--aoc-faint)">Idle</span>
               </template>
             </div>
@@ -853,12 +854,7 @@ useKeepInside(detailEl, detailStyle, { anchor: () => (detailId.value ? itemEls.v
   pointer-events: none;
   animation: aoc-ring 700ms ease-out 1 both;
 }
-.aoc-shine {
-  color: transparent;
-  background: linear-gradient(100deg, var(--aoc-muted) 40%, color-mix(in srgb, var(--ui-text-highlighted) 95%, transparent) 50%, var(--aoc-muted) 60%) 130% 0 / 250% 100%;
-  background-clip: text;
-  animation: aoc-sheen 2.4s ease infinite;
-}
+.aoc-shine { --glint-base: 0.65; --glint-edge: 10%; --glint-angle: 100deg; --glint-from: -4.45; --glint-to: -2.05; --glint-ms: 2.4s; --glint-ease: ease; color: color-mix(in srgb, var(--ui-text-highlighted) 95%, transparent); }
 .aoc-tip, .aoc-port { animation: aoc-fade 240ms ease backwards; }
 .aoc-fade { animation: aoc-fade 360ms ease backwards; }
 .aoc-pop { animation: aoc-pop 320ms cubic-bezier(0.32, 0.72, 0.24, 1) backwards; }
@@ -881,10 +877,6 @@ useKeepInside(detailEl, detailStyle, { anchor: () => (detailId.value ? itemEls.v
 @keyframes aoc-ring {
   from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--aoc-warn) 28%, transparent); }
   to { box-shadow: 0 0 0 5px transparent; }
-}
-@keyframes aoc-sheen {
-  from { background-position: 130% 0; }
-  to { background-position: -30% 0; }
 }
 @keyframes aoc-fade {
   from { opacity: 0; }

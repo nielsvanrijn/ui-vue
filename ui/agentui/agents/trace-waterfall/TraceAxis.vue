@@ -1,21 +1,18 @@
 <script setup lang="ts">
-import { inject } from 'vue'
-import { traceAxisKey } from './axis'
+import TraceTick from './TraceTick.vue'
 import { formatTick } from './trace'
 
 defineProps<{ ticks: number[], running: boolean }>()
-
-const { at, range } = inject(traceAxisKey)!
 </script>
 
 <template>
-  <!-- Ticks, grid lines and the now line. The scale is a variable, so the group rests while it glides -->
-  <div class="trwc-axis pointer-events-none absolute inset-y-0" aria-hidden="true" :style="{ '--trwc-range': range }">
+  <!-- Ticks, grid lines and the now line -->
+  <div class="trwc-axis pointer-events-none absolute inset-y-0" aria-hidden="true">
     <TransitionGroup name="trwc-tick">
-      <span v-for="t in ticks" :key="t" class="trwc-tick" :data-zero="t === 0 || undefined" :style="{ left: `calc(${t} / var(--trwc-range) * 100%)` }">
+      <TraceTick v-for="t in ticks" :key="t" :time="t" class="trwc-tick" :data-zero="t === 0 || undefined">
         <span class="trwc-tick-label">{{ formatTick(t) }}</span>
-      </span>
+      </TraceTick>
     </TransitionGroup>
-    <span v-if="running" class="trwc-now" :style="{ left: `${(at / range) * 100}%` }" />
+    <TraceTick v-if="running" class="trwc-now" />
   </div>
 </template>

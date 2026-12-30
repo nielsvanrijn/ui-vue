@@ -172,15 +172,15 @@ function restart() {
 
 function step(dt: number) {
   t += dt
-  levels.person = 0
-  levels.agent = 0
+  let person = 0
+  let agent = 0
   const sample = Math.floor(t / 90)
   if (phase === 'wait') {
     if (t >= delay) startPerson()
   }
   else if (phase === 'person') {
     const end = (words.length - 1) * P_WORD + P_TAIL
-    if (t < end) levels.person = personLevel(sample)
+    if (t < end) person = personLevel(sample)
     const n = Math.min(words.length, 1 + Math.floor(t / P_WORD))
     if (turns.value[turns.value.length - 1]!.text.split(' ').length !== n) patchLast({ text: words.slice(0, n).join(' ') })
     if (t >= end + THINK_LAG) {
@@ -197,7 +197,7 @@ function step(dt: number) {
     const spoken = Math.min(words.length, t < A_FIRST ? 1 : 2 + Math.floor((t - A_FIRST) / A_WORD))
     const shown = Math.min(words.length, spoken + AHEAD)
     const lastEx = ex === SCRIPT.length - 1
-    if (!lastEx || t < last + A_TAIL) levels.agent = agentLevel(sample)
+    if (!lastEx || t < last + A_TAIL) agent = agentLevel(sample)
     const cur = turns.value[turns.value.length - 1]!
     if (cur.spoken !== spoken || cur.text.split(' ').length !== shown) patchLast({ text: words.slice(0, shown).join(' '), spoken })
     if (e.interruptAt && t >= sayAt(e.interruptAt - 1) + NEXT) interrupt(e.interruptAt)
@@ -214,12 +214,14 @@ function step(dt: number) {
     }
   }
   else if (phase === 'barge') {
-    levels.person = personLevel(sample)
+    person = personLevel(sample)
     if (t >= BARGE) startPerson()
   }
   else if (t >= HOLD) {
     restart()
   }
+  levels.person = person
+  levels.agent = agent
 }
 
 function bargeIn() {
@@ -229,7 +231,7 @@ function bargeIn() {
 
 const host = ref<HTMLElement>()
 onMounted(() => (startedAt.value = Date.now() - 96_000))
-useTicker(host, step, { active: () => !paused.value })
+useTicker(host, step, { fps: 30, active: () => !paused.value })
 </script>
 
 <template>

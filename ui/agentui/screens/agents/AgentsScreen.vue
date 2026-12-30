@@ -569,8 +569,9 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 .agn-status[data-status="working"] { color: var(--agn-badge-blue); background: var(--agn-badge-blue-bg); }
 .agn-status[data-status="paused"] { color: var(--agn-badge-amber); background: var(--agn-badge-amber-bg); }
 [data-status="paused"] .agn-dim { opacity: 0.55; }
-.agn-dot { background: var(--as-faint); }
-.agn-dot[data-status="working"] { background: var(--agn-green); animation: agn-breathe 2s ease-in-out infinite; }
+.agn-dot { position: relative; background: var(--as-faint); }
+.agn-dot[data-status="working"] { background: var(--agn-green); }
+.agn-dot[data-status="working"]::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: var(--agn-green); opacity: 0.22; animation: agn-breathe 2s ease-in-out infinite; }
 .agn-dot[data-status="paused"] { background: var(--agn-badge-amber); }
 .agn-state[data-state="running"] { box-shadow: inset 0 0 0 1.5px #4fb0fe; }
 .agn-state[data-state="done"] { background: var(--agn-green); }
@@ -598,11 +599,12 @@ const label = (a: Agent) => `${a.name}, ${a.role}. ${a.status === 'working' ? a.
 @keyframes agn-wave { 0%, 85% { opacity: 1; } from { background-position: 120% 0; } to { background-position: -20% 0; opacity: 0; } }
 @keyframes agn-grow { from { transform: scaleY(0); } }
 @keyframes agn-breathe {
-  0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--agn-green) 22%, transparent); }
-  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--agn-green) 8%, transparent); }
+  0%, 100% { opacity: 0.22; transform: scale(0.7333); }
+  50% { opacity: 0.08; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .agn-bar, .agn-rise, .agn-landed, .agn-landed::after, .agn-dot { animation: none !important; }
+  .agn-bar, .agn-rise, .agn-landed, .agn-landed::after { animation: none !important; }
+  .agn-dot::after { display: none; }
   .agn-fill { transition: none; }
 }
 /* Narrow page: one column at 640px, a wrapped toolbar and an icon-only New agent at 560px */

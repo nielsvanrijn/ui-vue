@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import GlintText from '../_shared/GlintText.vue'
 import FleetBadge from './FleetBadge.vue'
 import { branchCost, elapsed, type FleetAgent, type FleetResolveAction } from './fleet'
 
@@ -101,7 +102,7 @@ const stepWord: Record<string, string> = { running: 'Running', waiting: 'Needs y
         <span class="min-w-0 truncate" :title="agent.task">{{ agent.task }}</span>
       </div>
       <div class="flex h-5 min-w-0 items-center gap-2 text-[11px] leading-4 tabular-nums" :class="muted && 'opacity-60'">
-        <span class="agf-strong min-w-0 truncate font-medium"><span :class="agent.status === 'running' && 'agf-shine'">{{ formatCost(branchCost(agent)) }}</span><span v-if="time" class="agf-dim font-normal"> · {{ time }}</span></span>
+        <span class="agf-strong min-w-0 truncate font-medium"><GlintText inline v-if="agent.status === 'running'">{{ formatCost(branchCost(agent)) }}</GlintText><template v-else>{{ formatCost(branchCost(agent)) }}</template><span v-if="time" class="agf-dim font-normal"> · {{ time }}</span></span>
         <button
           v-if="needsAnswer"
           type="button"

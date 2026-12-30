@@ -15,6 +15,8 @@ const RUN = {
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { calmTexts } from '../_shared/calm'
+import { glider, streamGlider } from '../_shared/glide'
 import {
   type CostMode, type CostRow, type CostStatus, type CostStep,
   flatten, formatDollars, formatMs, formatTokens, niceMax, niceStep,
@@ -147,8 +149,11 @@ function bar(r: CostRow) {
   const start = r.at[mode.value]
   const v = measure(r)
   const a = Math.min(start, start + v)
-  return { left: `${(a / max.value) * 100}%`, width: `${(Math.abs(v) / max.value) * 100}%` }
+  return { x: (a / max.value) * 100, w: (Math.abs(v) / max.value) * 100 }
 }
+const vGlide = glider(600, 'cubic-bezier(0.22, 1, 0.36, 1)')
+const vStream = streamGlider(600, 'cubic-bezier(0.22, 1, 0.36, 1)')
+const vPlace = streamGlider(0)
 // The output tokens' share, marked at the bar's end in the tokens view
 function outShare(r: CostRow) {
   if (mode.value !== 'tokens') return '0%'
@@ -160,7 +165,9 @@ const dash = '–'
 function show(v: number | null, f: (n: number) => string) {
   return v == null ? dash : f(v)
 }
-function label(r: CostRow) {
+const calm = calmTexts()
+const label = (r: CostRow) => calm(r.step.id, r.step.status, () => labelOf(r))
+function labelOf(r: CostRow) {
   const s = r.step
   const parts = [s.name, KIND[s.kind].label, s.status === 'running' ? 'running' : s.status === 'failed' ? 'failed' : 'done']
   if (r.cost != null) parts.push(props.formatCost(r.cost))
@@ -335,7 +342,8 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
           <span
             v-for="(t, k) in ticks"
             :key="t"
-            class="cwf-glide absolute inset-y-0 w-[0.5px]"
+            v-glide="{ x: (t / max) * 100 }"
+            class="absolute inset-y-0 w-[0.5px]"
             :class="k === 0 ? 'bg-(--cwf-axis)' : 'bg-(--cwf-grid)'"
             :style="{ left: `${(t / max) * 100}%` }"
           >
@@ -420,24 +428,27 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
                 <!-- Waterfall -->
                 <div class="relative h-8 self-stretch @max-[520px]:col-span-3 @max-[520px]:row-start-2 @max-[520px]:h-4" aria-hidden="true">
                   <span
-                    class="cwf-bar cwf-glide absolute top-[9px] h-3.5"
+                    v-stream="bar(r)"
+                    class="cwf-bar absolute top-[9px] h-3.5"
                     :data-kind="r.step.status === 'failed' ? 'failed' : r.step.kind"
-                    :data-running="r.step.status === 'running' || undefined"
                     :data-open="openId === r.step.id || undefined"
-                    :style="bar(r)"
                   >
-                    <span class="cwf-out cwf-glide absolute inset-y-0 right-0" :style="{ width: outShare(r) }" />
+                    <span class="cwf-out absolute inset-y-0 right-0" :style="{ width: outShare(r) }" />
                   </span>
+                  <template v-if="r.step.status === 'running'">
+                    <span v-place="bar(r)" class="cwf-bar cwf-sheen absolute top-[9px] h-3.5" />
+                    <span v-stream="bar(r)" class="cwf-bar cwf-glow absolute top-[9px] h-3.5" :data-kind="r.step.kind" />
+                  </template>
                 </div>
 
                 <!-- Numbers -->
-                <span class="text-right text-[12px] leading-4 tabular-nums @max-[720px]:hidden"><span :class="r.step.status === 'running' && 'cwf-shimmer'">{{ show(r.tokensIn, formatTokens) }}</span></span>
-                <span class="text-right text-[12px] leading-4 tabular-nums @max-[720px]:hidden"><span :class="r.step.status === 'running' && 'cwf-shimmer'">{{ show(r.tokensOut, formatTokens) }}</span></span>
+                <span class="text-right text-[12px] leading-4 tabular-nums @max-[720px]:hidden"><span :class="r.step.status === 'running' && 'cwf-shimmer cwf-shimmer-soft'">{{ show(r.tokensIn, formatTokens) }}</span></span>
+                <span class="text-right text-[12px] leading-4 tabular-nums @max-[720px]:hidden"><span :class="r.step.status === 'running' && 'cwf-shimmer cwf-shimmer-soft'">{{ show(r.tokensOut, formatTokens) }}</span></span>
                 <span class="text-right text-[12px] leading-4 text-(--cwf-fg) tabular-nums" :class="r.step.children?.length ? 'font-medium' : undefined">
-                  <span class="@max-[720px]:hidden" :class="r.step.status === 'running' && 'cwf-shimmer'">{{ show(r.cost, formatCost) }}</span>
+                  <span class="@max-[720px]:hidden"><span :class="r.step.status === 'running' && 'cwf-shimmer'">{{ show(r.cost, formatCost) }}</span></span>
                   <span class="hidden @max-[720px]:inline">{{ mode === 'tokens' ? show(r.tokensIn == null && r.tokensOut == null ? null : measure(r), formatTokens) : show(r.cost, formatCost) }}</span>
                 </span>
-                <span class="text-right text-[12px] leading-4 tabular-nums" :class="r.step.status === 'failed' && 'text-(--cwf-red)'"><span :class="r.step.status === 'running' && 'cwf-shimmer'">{{ show(r.duration, formatMs) }}</span></span>
+                <span class="text-right text-[12px] leading-4 tabular-nums" :class="r.step.status === 'failed' && 'text-(--cwf-red)'"><span :class="r.step.status === 'running' && 'cwf-shimmer cwf-shimmer-soft'">{{ show(r.duration, formatMs) }}</span></span>
               </div>
 
               <!-- Details -->
@@ -498,7 +509,9 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
   --cwf-top-bg: rgb(255 156 0 / 0.16);
   --cwf-red: rgb(215 36 0 / 0.855);
   --cwf-failed-bg: rgb(245 43 0 / 0.094);
-  --cwf-shine: rgb(0 0 0 / 0.35);
+  /* How much the band takes away: from the full text colour and from the muted one */
+  --cwf-veil: 0.602;
+  --cwf-veil-soft: 0.426;
   --cwf-llm: 166 81 240;
   --cwf-tool: 20 179 240;
   --cwf-agent: 0 0 0;
@@ -527,7 +540,8 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
   --cwf-top-bg: rgb(251 106 0 / 0.145);
   --cwf-red: rgb(255 138 122);
   --cwf-failed-bg: rgb(255 53 35 / 0.17);
-  --cwf-shine: rgb(255 255 255 / 0.35);
+  --cwf-veil: 0.611;
+  --cwf-veil-soft: 0.435;
   --cwf-llm: 185 138 240;
   --cwf-tool: 92 198 238;
   --cwf-agent: 255 255 255;
@@ -578,31 +592,35 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
 .dark .cwf-bar[data-kind='agent'] { --bg: 0.07; --ring: 0.14; --out: 0.08; }
 .dark .cwf-bar[data-kind='failed'] { --ring: 0.4; --out: 0.2; }
 .cwf-bar[data-open] { box-shadow: inset 0 0 0 1px rgb(var(--c) / var(--sel)); }
-.cwf-out { background: rgb(var(--c) / var(--out)); }
-.cwf-bar[data-running]::before,
-.cwf-bar[data-running]::after {
+.cwf-out { background: rgb(var(--c) / var(--out)); transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* Over a running bar, next to it: anything animated inside a gliding bar would be worked out on every frame */
+.cwf-bar:is(.cwf-sheen, .cwf-glow) { box-shadow: none; }
+.cwf-bar.cwf-sheen { background: none; }
+.cwf-sheen::before {
   content: '';
   position: absolute;
-  inset: 0;
-}
-.cwf-bar[data-running]::before {
-  background: linear-gradient(90deg, transparent, var(--cwf-card), transparent) no-repeat;
-  background-size: 50% 100%;
+  inset: 0 50% 0 0;
+  background: linear-gradient(90deg, transparent, var(--cwf-card), transparent);
   opacity: 0.7;
   animation: cwf-sheen 1.6s linear infinite;
 }
-.cwf-bar[data-running]::after {
+.cwf-bar.cwf-glow {
   background: linear-gradient(90deg, transparent, rgb(var(--c) / var(--ring)));
-  animation: cwf-pulse 1.6s ease-in-out infinite;
+  animation: cwf-grow 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards, cwf-pulse 1.6s ease-in-out infinite;
 }
-.cwf-glide { transition: left 600ms cubic-bezier(0.22, 1, 0.36, 1), width 600ms cubic-bezier(0.22, 1, 0.36, 1); }
-.cwf-shimmer {
-  background: linear-gradient(90deg, currentColor 0% 38%, var(--cwf-shine) 50%, currentColor 62% 100%) 0 0 / 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* The band is a strip in the card's colour over the text: only that strip moves */
+.cwf-shimmer { position: relative; display: inline-block; clip-path: inset(0); }
+.cwf-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -375%;
+  width: 475%;
+  background: linear-gradient(90deg, transparent 38%, var(--cwf-card) 50%, transparent 62%) 100% 0 / 52.6316% 100% no-repeat;
+  opacity: var(--cwf-veil);
+  pointer-events: none;
   animation: cwf-shimmer 1.8s linear infinite;
 }
+.cwf-shimmer-soft::after { opacity: var(--cwf-veil-soft); }
 .cwf-spin {
   border: 1.5px solid color-mix(in srgb, var(--cwf-live) 22%, transparent);
   border-top-color: var(--cwf-live);
@@ -619,8 +637,8 @@ watch(runStatus, s => (announce.value = `Run ${RUN[s].label.toLowerCase()}`))
 .cwf-focus:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
 @keyframes cwf-in { from { grid-template-rows: 0fr; opacity: 0; transform: translateY(-4px); } }
 @keyframes cwf-grow { from { transform: scaleX(0); } }
-@keyframes cwf-sheen { from { background-position: -100% 0; } to { background-position: 200% 0; } }
-@keyframes cwf-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes cwf-sheen { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
+@keyframes cwf-shimmer { to { transform: translateX(78.9474%); } }
 @keyframes cwf-pulse { 50% { opacity: 0.45; } }
 @keyframes cwf-rotate { to { transform: rotate(360deg); } }
 @keyframes cwf-pop { from { opacity: 0; transform: scale(0.9); } }

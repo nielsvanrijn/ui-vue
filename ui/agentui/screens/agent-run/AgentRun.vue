@@ -28,10 +28,11 @@ function clock(s: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import AppShell from '../app-shell/AppShell.vue'
 import ArtifactChips from '../app-shell/ArtifactChips.vue'
 import { useWorkArea, type ShellArtifact } from '../app-shell/shell'
+import { useLater } from '../../agents/_shared/later'
 import AgentPlan, { type PlanStep } from '../../agents/agent-plan/AgentPlan.vue'
 import ApprovalCard from '../../agents/approval-card/ApprovalCard.vue'
 import InlineDiff from '../../agents/inline-diff/InlineDiff.vue'
@@ -103,12 +104,20 @@ const elapsed = ref(0)
 const startedAt = ref('')
 const groupOpen = reactive<Record<string, boolean>>({})
 const decided = ref<{ stepId: string, approved: boolean }>()
-let timer: ReturnType<typeof setTimeout> | undefined
-let tick: ReturnType<typeof setInterval> | undefined
+const page = useTemplateRef<HTMLElement>('page')
+const story = useLater(page)
+let stopTimer = () => {}
+let stopTick = () => {}
 let stepStart = 0
+// Time out of view does not count for a step
+let leftAt = 0
+watch(story.on, (on) => {
+  if (on) stepStart += Date.now() - leftAt
+  else leftAt = Date.now()
+}, { flush: 'sync' })
 
 function reset() {
-  clearTimeout(timer)
+  stopTimer()
   for (const s of props.steps) runs[s.id] = { state: 'pending', calls: [] }
   for (const k of Object.keys(groupOpen)) delete groupOpen[k]
   phase.value = 'idle'
@@ -118,7 +127,7 @@ function reset() {
 reset()
 
 const later = (ms: number, fn: () => void) => {
-  timer = setTimeout(fn, ms)
+  stopTimer = story.later(ms, fn)
 }
 const current = computed(() => props.steps.findIndex(s => ['active', 'waiting'].includes(runs[s.id]!.state)))
 const waitingStep = computed(() => props.steps.find(s => runs[s.id]!.state === 'waiting'))
@@ -126,14 +135,19 @@ const waitingStep = computed(() => props.steps.find(s => runs[s.id]!.state === '
 const askStep = computed(() => (phase.value === 'waiting' ? waitingStep.value : undefined) ?? props.steps.find(s => s.id === decided.value?.stepId))
 const askStatus = computed(() => (decided.value && decided.value.stepId === askStep.value?.id ? (decided.value.approved ? 'approved' : 'denied') : 'pending'))
 
+function second() {
+  stopTick = story.later(1000, () => {
+    if (phase.value === 'running' || phase.value === 'waiting') elapsed.value++
+    second()
+  })
+}
+
 function start() {
   reset()
   phase.value = 'running'
   startedAt.value = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date())
-  clearInterval(tick)
-  tick = setInterval(() => {
-    if (phase.value === 'running' || phase.value === 'waiting') elapsed.value++
-  }, 1000)
+  stopTick()
+  second()
   later(100, () => runStep(0))
 }
 
@@ -207,7 +221,7 @@ function stop() {
 }
 
 function halt(step: RunStep, error: string) {
-  clearTimeout(timer)
+  stopTimer()
   const r = runs[step.id]!
   r.state = 'failed'
   r.error = error
@@ -223,10 +237,6 @@ onMounted(() => {
 })
 watch(paused, (p) => {
   if (!p && props.autoRun && phase.value === 'idle') start()
-})
-onBeforeUnmount(() => {
-  clearTimeout(timer)
-  clearInterval(tick)
 })
 
 /* ---------- What it shows ---------- */
@@ -284,7 +294,7 @@ function go(label: string) {
     :panel-width="{ default: 360, min: 300, max: 480 }"
     @navigate="go"
   >
-    <div class="arn-root flex h-full min-h-0 flex-col">
+    <div ref="page" class="arn-root flex h-full min-h-0 flex-col">
       <!-- Bar -->
       <header class="arn-bar flex h-12 shrink-0 items-center justify-between gap-3 pr-3 pl-5 text-(--as-muted)">
         <span class="flex min-w-0 items-center gap-2">
@@ -345,7 +355,7 @@ function go(label: string) {
               {{ title }}
             </h1>
             <span class="arn-progress mt-4" aria-hidden="true">
-              <i v-if="!loading" :data-tone="progressTone" :style="{ width: `${(doneCount / Math.max(1, steps.length)) * 100}%` }" />
+              <i v-if="!loading" :data-tone="progressTone" :style="{ transform: `translateX(${(doneCount / Math.max(1, steps.length)) * 100 - 100}%)` }" />
             </span>
             <span class="mt-3 flex items-center gap-1.5 text-xs/5 text-(--as-muted)">
               Uses
@@ -578,7 +588,7 @@ function go(label: string) {
   height: 100%;
   border-radius: 2px;
   background: var(--arn-tone);
-  transition: width 600ms var(--as-ease), background-color 300ms;
+  transition: transform 600ms var(--as-ease), background-color 300ms;
 }
 .arn-logo {
   display: grid;

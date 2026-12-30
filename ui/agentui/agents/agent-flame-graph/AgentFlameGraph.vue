@@ -13,9 +13,10 @@ const KIND_LABEL = { agent: 'Agent', llm: 'LLM call', tool: 'Tool call' } as con
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useTicker } from '../../../motion'
+import { calmTexts } from '../_shared/calm'
 import { useKeepInside } from '../_shared/keep-inside'
 import FlamePixelMark from './FlamePixelMark.vue'
-import { dollars, endOf, find, fmtTick, fmtTime, fmtTokens, isRunning, layout, niceCeil, sum, ticks, type FlameBlock, type FlameMetric, type FlameNode } from './flame'
+import { dollars, endOf, find, fmtTick, fmtTime, fmtTokens, isRunning, layout, niceCeil, sameBlock, sum, ticks, type FlameBlock, type FlameMetric, type FlameNode } from './flame'
 
 export interface AgentFlameGraphProps {
   root: FlameNode
@@ -97,8 +98,20 @@ const domainEnd = computed(() => {
   // While the run grows, leave room on the right: the next round span past ~106%
   return live.value && zoom.value === props.root ? zoom.value.start + niceCeil((end - zoom.value.start) * 1.065) : end
 })
-const blocks = computed(() => layout(zoom.value, metric.value, clock.value, domainEnd.value))
-const byId = computed(() => new Map(blocks.value.map(b => [b.node.id, b])))
+// The tree comes in anew with every tick; a block that shows the same keeps its old object and does not render
+// Of the plot, in px
+const width = ref(700)
+// Blocks that show up as a sliver have nothing to unfold
+const slivers = new Set<string>()
+const byId = computed<Map<string, FlameBlock>>((old) => {
+  const next = layout(zoom.value, metric.value, clock.value, domainEnd.value)
+  return new Map(next.map((b) => {
+    const was = old?.get(b.node.id)
+    if (!was) slivers[(b.x1 - b.x0) * width.value < 12 ? 'add' : 'delete'](b.node.id)
+    return [b.node.id, was && sameBlock(was, b) ? was : b]
+  }))
+})
+const blocks = computed(() => [...byId.value.values()])
 const depth = computed(() => blocks.value.reduce((m, b) => Math.max(m, b.depth), 0) + 1 + off.value)
 
 // Zoom, metric and rescale steps glide; the live clock moves everything linearly, in step with the now line
@@ -115,7 +128,6 @@ watch(domainEnd, () => !(live.value && zoom.value !== props.root) && glide())
 
 // Width of the plot, for labels and the axis
 const plot = ref<HTMLElement>()
-const width = ref(700)
 let ro: ResizeObserver | undefined
 onMounted(() => {
   if (!plot.value || typeof ResizeObserver === 'undefined') return
@@ -141,10 +153,20 @@ const axis = computed(() => {
     label: v === 0 ? '0' : metric.value === 'time' ? fmtTick(v) : metric.value === 'tokens' ? fmtTokens(v) : props.formatCost(v),
   })).filter(t => t.x <= width.value - 24 || t.v === 0)
 })
+// Whole screen pixels, as the browser draws them, so a slow clock only writes what can be seen
+const ratio = ref(0)
+onMounted(() => (ratio.value = window.devicePixelRatio || 1))
+const snap = (x: number) => (ratio.value ? Math.round(x * ratio.value) / ratio.value : x)
+// Ticks of about a pixel need no gliding in between
+const creeping = ref(false)
+watch(clock, (to, from) => {
+  const step = to == null || from == null || !ratio.value ? Infinity : (Math.abs(to - from) / span.value) * width.value * ratio.value
+  creeping.value = metric.value === 'time' && zoom.value === props.root && step < 1.5
+})
 const nowX = computed(() => {
   if (!live.value || metric.value !== 'time' || clock.value == null) return null
   const x = ((clock.value - zoom.value.start) / span.value) * width.value
-  return x >= 0 && x <= width.value ? x : null
+  return x >= 0 && x <= width.value ? snap(x) : null
 })
 
 function valueOf(b: FlameBlock) {
@@ -152,7 +174,7 @@ function valueOf(b: FlameBlock) {
 }
 // Drawn width: a pixel short of the block's share, for the gap between neighbours
 function px(b: FlameBlock) {
-  return Math.max(1, (b.x1 - b.x0) * width.value - 1)
+  return Math.max(1, snap(b.x1 * width.value - 1) - snap(b.x0 * width.value))
 }
 
 // Search
@@ -284,7 +306,9 @@ function onMetricKey(e: KeyboardEvent) {
   ;((e.currentTarget as HTMLElement).querySelector(`[data-metric="${next.value}"]`) as HTMLElement | null)?.focus()
 }
 
-function label(b: FlameBlock) {
+const calm = calmTexts()
+const label = (b: FlameBlock) => calm(b.node.id, `${b.node.status} ${running(b.node)}`, () => labelOf(b))
+function labelOf(b: FlameBlock) {
   const n = b.node
   const state = n.status === 'failed' ? 'failed' : running(n) ? 'running' : null
   const parts = [n.name, KIND_LABEL[n.kind], ...(state ? [state] : []), fmtTime(b.total.time)]
@@ -377,7 +401,7 @@ const searchId = useId()
     </div>
 
     <div class="px-3 pt-6 pb-[15px]">
-      <div ref="plot" class="relative" :class="gliding && 'afg-gliding'">
+      <div ref="plot" class="relative" :class="gliding ? 'afg-gliding' : creeping && 'afg-creeping'">
         <!-- Grid: ticks and the now line, behind the blocks -->
         <div class="pointer-events-none absolute inset-x-0 -top-6 h-[244px]" aria-hidden="true">
           <span v-for="t in axis" :key="`${metric}-${t.v}`" class="afg-tick absolute inset-y-0 w-[0.5px]" :data-zero="t.v === 0 || undefined" :style="{ left: `${t.x}px` }">
@@ -412,6 +436,7 @@ const searchId = useId()
             <div
               v-for="b in blocks"
               :key="b.node.id"
+              v-memo="[b, off, width, ratio, metric, live, q, matched.has(b.node.id), focusId === b.node.id, (focusId ?? zoom.id) === b.node.id, formatCost, $slots.icon]"
               :ref="el => { if (el) blockEls.set(b.node.id, el as HTMLElement); else blockEls.delete(b.node.id) }"
               role="treeitem"
               :aria-level="b.depth + 1"
@@ -422,17 +447,18 @@ const searchId = useId()
               :class="q && (matched.has(b.node.id) ? 'afg-match' : 'opacity-30')"
               :data-kind="tone(b.node)"
               :style="{
-                left: `${b.x0 * width}px`,
+                left: `${snap(b.x0 * width)}px`,
                 width: `${px(b)}px`,
                 top: `${(b.depth + off) * ROW + 1}px`,
                 height: `${ROW - 2}px`,
                 '--afg-tint': b.node.color && b.node.status !== 'failed' ? `color-mix(in oklab, ${b.node.color} 16%, transparent)` : undefined,
               }"
               :data-running="running(b.node) || undefined"
+              :data-sliver="slivers.has(b.node.id) || undefined"
               @click="keyboard = false; focusId = b.node.id; activate(b)"
               @focus="focusId = b.node.id; keyboard = ($event.target as HTMLElement).matches(':focus-visible')"
               @blur="keyboard = false"
-              @keydown="onKey($event, b)"
+              @keydown="onKey($event, byId.get(b.node.id)!)"
               @mouseenter="enter(b.node.id)"
               @mouseleave="leave"
             >
@@ -516,7 +542,7 @@ const searchId = useId()
   --afg-tick: color-mix(in srgb, var(--afg-fg) 5%, transparent);
   --afg-tick-0: color-mix(in srgb, var(--afg-fg) 10%, transparent);
   --afg-glow: color-mix(in srgb, var(--afg-fg) 10%, transparent);
-  --afg-shine: color-mix(in srgb, var(--afg-fg) 22%, transparent);
+  --afg-veil: 51%;
   --afg-now: rgb(0 96 226 / 0.5);
   --afg-dot: rgb(0 96 226 / 0.78);
   --afg-live: rgb(0 109 203 / 0.95);
@@ -549,7 +575,7 @@ const searchId = useId()
   --afg-field: color-mix(in srgb, var(--afg-fg) 6%, transparent);
   --afg-tick-0: color-mix(in srgb, var(--afg-fg) 12%, transparent);
   --afg-glow: color-mix(in srgb, var(--afg-fg) 14%, transparent);
-  --afg-shine: color-mix(in srgb, var(--afg-fg) 35%, transparent);
+  --afg-veil: 22%;
   --afg-now: rgb(77 141 255 / 0.6);
   --afg-dot: rgb(77 141 255 / 0.85);
   --afg-live: rgb(112 184 255);
@@ -577,10 +603,17 @@ const searchId = useId()
 .ui-afg .afg-pulse { animation: afg-pulse 1.4s ease-in-out infinite; }
 .ui-afg .afg-total { color: var(--afg-dim); }
 .ui-afg .afg-total[data-live] {
-  background: linear-gradient(90deg, var(--afg-dim) 0%, var(--afg-dim) 38%, var(--afg-shine) 50%, var(--afg-dim) 62%, var(--afg-dim) 100%) 100% 0 / 300% 100%;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  position: relative;
+}
+/* A band of the card's own colour glides over the text and lets it fade */
+.ui-afg .afg-total[data-live]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -200%;
+  width: 300%;
+  background: linear-gradient(90deg, transparent 38%, color-mix(in srgb, var(--afg-bg) var(--afg-veil), transparent) 50%, transparent 62%) 0 0 / 33.3333% 100%;
   animation: afg-shine 1.4s linear infinite;
+  pointer-events: none;
 }
 .ui-afg .afg-seg { background: var(--afg-fill); }
 .ui-afg .afg-thumb { background: var(--afg-bg); box-shadow: var(--afg-thumb-shadow); transition: transform 260ms var(--afg-ease); }
@@ -622,6 +655,7 @@ const searchId = useId()
   transition: left 140ms linear, width 140ms linear, top 480ms var(--afg-ease), opacity 240ms ease, box-shadow 160ms ease;
   animation: afg-grow 560ms var(--afg-ease), afg-fade 240ms ease;
 }
+.ui-afg .afg-block[data-sliver] { animation: afg-fade 240ms ease; }
 .ui-afg .afg-block[data-kind="llm"] { --afg-tint: var(--afg-llm); --afg-ring: var(--afg-llm-ring); --afg-text: var(--afg-llm-text); }
 .ui-afg .afg-block[data-kind="tool"] { --afg-tint: var(--afg-tool); --afg-ring: var(--afg-tool-ring); --afg-text: var(--afg-tool-text); }
 .ui-afg .afg-block[data-kind="failed"] { --afg-tint: var(--afg-failed); --afg-ring: var(--afg-failed-ring); --afg-text: var(--afg-failed-text); }
@@ -631,6 +665,8 @@ const searchId = useId()
 .ui-afg .afg-val { margin-left: auto; color: var(--afg-muted); background: var(--afg-bg); font-weight: 400; }
 .ui-afg .afg-block[data-kind="failed"] .afg-val { color: var(--afg-failed-text); }
 .ui-afg .afg-gliding .afg-block { transition-duration: 450ms; transition-timing-function: var(--afg-ease); }
+.ui-afg .afg-creeping .afg-block { transition: top 480ms var(--afg-ease), opacity 240ms ease, box-shadow 160ms ease; }
+.ui-afg .afg-creeping .afg-now { transition: none; }
 .ui-afg .afg-pin { opacity: 0.55; animation: afg-fade 320ms ease backwards; }
 .ui-afg .afg-pin:hover { opacity: 0.8; }
 
@@ -638,8 +674,8 @@ const searchId = useId()
 .ui-afg .afg-block[data-running]::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--afg-bg), transparent) -60px 0 / 60px 100% no-repeat;
+  inset: 0 0 0 -60px;
+  background: linear-gradient(90deg, transparent, var(--afg-bg), transparent) 0 0 / 60px 100% no-repeat;
   opacity: 0.7;
   animation: afg-sweep 1.5s linear infinite;
   pointer-events: none;
@@ -658,10 +694,10 @@ const searchId = useId()
 
 @keyframes afg-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }
 @keyframes afg-fade { from { opacity: 0; } }
-@keyframes afg-sweep { from { background-position-x: -60px; } to { background-position-x: calc(100% + 60px); } }
+@keyframes afg-sweep { to { transform: translateX(100%); } }
 @keyframes afg-glow { from { opacity: 0.45; } to { opacity: 1; } }
 @keyframes afg-pulse { 50% { opacity: 0.35; } }
-@keyframes afg-shine { to { background-position-x: 0; } }
+@keyframes afg-shine { to { transform: translateX(66.6667%); } }
 @keyframes afg-pop { from { opacity: 0; transform: scale(0.97); } }
 @keyframes afg-slide { from { opacity: 0; transform: translateX(-4px); } }
 

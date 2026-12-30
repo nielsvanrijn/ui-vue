@@ -78,7 +78,7 @@ function defaultTime(ms: number) {
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useTicker } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
 import PixelMark from '../_shared/PixelMark.vue'
@@ -404,6 +404,23 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onDocKey)
 })
 
+// What the steps are called follows time and tokens once a second
+const spoken = shallowRef(props.steps)
+let spokenAt = 0
+let speak: ReturnType<typeof setTimeout> | undefined
+watch(() => props.steps, (now) => {
+  clearTimeout(speak)
+  const set = () => {
+    spoken.value = props.steps
+    spokenAt = performance.now()
+  }
+  const same = now.length === spoken.value.length && now.every((s, i) => s.id === spoken.value[i]!.id && s.status === spoken.value[i]!.status)
+  const wait = same ? 1000 - (performance.now() - spokenAt) : 0
+  if (wait <= 0) set()
+  else speak = setTimeout(set, wait)
+}, { deep: true })
+onBeforeUnmount(() => clearTimeout(speak))
+
 const statusWord: Record<LoopStepStatus, string> = { queued: 'queued', running: 'running', done: 'done', failed: 'failed' }
 function stepAria(s: LoopStep, i: number) {
   const parts = [s.label, `step ${i + 1} of ${props.steps.length}`, statusWord[s.status]]
@@ -480,7 +497,7 @@ function stepAria(s: LoopStep, i: number) {
             class="alp-step relative grid h-[92px] w-full cursor-pointer grid-rows-[20px_18px_18px] content-start gap-1 rounded-[10px] px-3 pt-[11px] text-left focus-visible:outline-2 focus-visible:outline-offset-2"
             :class="!stepLit(s.id) && 'opacity-40'"
             :data-status="s.status"
-            :aria-label="stepAria(s, i)"
+            :aria-label="stepAria(spoken[i] ?? s, i)"
             :aria-expanded="open?.kind === 'step' && open.id === s.id"
             @click="select('step', s.id, $event)"
             @keydown="onStepKey($event, i)"
@@ -524,11 +541,10 @@ function stepAria(s: LoopStep, i: number) {
               </span>
             </span>
             <span v-if="s.status === 'running'" class="alp-track absolute inset-x-[11px] bottom-2 h-1 rounded-sm" aria-hidden="true">
-              <i
-                class="alp-fill absolute inset-y-0 start-0 rounded-sm"
-                :class="s.progress == null && 'alp-sweep'"
-                :style="s.progress != null ? { width: `${Math.max(4, Math.min(Math.max(s.progress, 0), 1) * 100)}%` } : undefined"
-              />
+              <i class="alp-fill absolute inset-0" :class="s.progress == null && 'alp-sweep'" :style="`--alp-p:${s.progress == null ? 1 : Math.max(0.04, Math.min(s.progress, 1)).toFixed(3)}`">
+                <i class="alp-fill-clip absolute inset-0 overflow-hidden rounded-sm"><i class="alp-fill-body absolute inset-0 overflow-hidden" /></i>
+                <i class="alp-fill-head absolute inset-0" />
+              </i>
             </span>
           </button>
         </li>
@@ -787,13 +803,14 @@ function stepAria(s: LoopStep, i: number) {
     radial-gradient(70% 120% at 100% 100%, color-mix(in srgb, var(--alp-run) 7%, transparent), transparent 70%),
     var(--alp-box);
   box-shadow: var(--alp-shadow-on), 0 4px 10px -4px rgb(0 0 0 / 0.1);
+  overflow: clip;
 }
 .alp-step[data-status="running"]::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--alp-run) 9.4%, transparent) 50%, transparent 70%) 0 0 / 250% 100% no-repeat;
+  inset: 0 auto 0 0;
+  width: 250%;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--alp-run) 9.4%, transparent) 50%, transparent 70%);
   animation: alp-sheen 1.8s ease-in-out infinite;
   pointer-events: none;
 }
@@ -802,21 +819,33 @@ function stepAria(s: LoopStep, i: number) {
 .alp-check { stroke: var(--alp-box); }
 .alp-queued { stroke: var(--alp-faint); }
 
-/* Progress of the running step: a sheen inside, a glowing head at its end */
+/* Progress of the running step: a sheen inside, a glowing head at its end. Moved by transform, so it never lays out */
 .alp-track { background: color-mix(in srgb, var(--alp-run) 8.5%, transparent); }
-.alp-fill {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--alp-run) 25.5%, transparent), color-mix(in srgb, var(--alp-run) 64%, transparent));
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--alp-run) 51%, transparent);
-  transition: width 0.6s ease;
-}
-.alp-fill::before {
+.alp-fill { --alp-rim: color-mix(in srgb, var(--alp-run) 51%, transparent); }
+.alp-fill:dir(rtl):not(.alp-sweep) { scale: -1 1; }
+.alp-fill-clip::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent) 0 0 / 50% 100% no-repeat;
+  box-shadow: inset 0.5px 0 0 var(--alp-rim);
+}
+.alp-fill-body {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--alp-run) 25.5%, transparent), color-mix(in srgb, var(--alp-run) 64%, transparent));
+  box-shadow: inset 0 0.5px 0 var(--alp-rim), inset 0 -0.5px 0 var(--alp-rim);
+  transform: scaleX(var(--alp-p));
+  transform-origin: 0 50%;
+  transition: transform 0.6s ease;
+}
+.alp-fill-head { transform: translateX(calc((var(--alp-p) - 1) * 100%)); transition: transform 0.6s ease; }
+.alp-fill-body::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
   animation: alp-shine 1.6s ease-in-out infinite;
 }
-.alp-fill::after {
+.alp-fill-head::after {
   content: "";
   position: absolute;
   top: -2px;
@@ -828,6 +857,7 @@ function stepAria(s: LoopStep, i: number) {
   box-shadow: 0 0 6px 1px color-mix(in srgb, var(--alp-run) 60%, transparent);
 }
 .alp-sweep {
+  right: auto;
   width: 35%;
   animation: alp-sweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
@@ -861,10 +891,12 @@ function stepAria(s: LoopStep, i: number) {
 .alp-badge { box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
 .alp-badge[data-tone="pass"] { background: linear-gradient(var(--alp-ok-bg), var(--alp-ok-bg)), var(--alp-box); color: var(--alp-ok-fg); }
 .alp-badge[data-tone="fail"] { background: linear-gradient(var(--alp-bad-bg), var(--alp-bad-bg)), var(--alp-box); color: var(--alp-bad-fg); }
-.alp-pending {
-  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--alp-fg) 5%, transparent) 50%, transparent 70%);
-  background-size: 250% 100%;
-  background-repeat: no-repeat;
+.alp-pending::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 250%;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--alp-fg) 5%, transparent) 50%, transparent 70%);
   animation: alp-sheen 1.6s ease-in-out infinite;
 }
 .alp-card { background: var(--alp-box); box-shadow: var(--alp-pop); }
@@ -906,16 +938,16 @@ function stepAria(s: LoopStep, i: number) {
   50% { opacity: 1; }
 }
 @keyframes alp-sheen {
-  from { background-position: 150% 0; }
-  to { background-position: -50% 0; }
+  from { transform: translateX(-90%); }
+  to { transform: translateX(30%); }
 }
 @keyframes alp-shine {
-  from { background-position: -100% 0; }
-  to { background-position: 300% 0; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
 }
 @keyframes alp-sweep {
-  from { left: -35%; }
-  to { left: 100%; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(285.714%); }
 }
 @keyframes alp-pop {
   from { opacity: 0; transform: translateY(-4px); }

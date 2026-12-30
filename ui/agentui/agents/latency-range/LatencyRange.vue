@@ -179,16 +179,15 @@ useKeepInside(tipEl, tipStyle, { sideways: true })
         <div class="relative h-24" @pointermove="onMove" @pointerleave="active = null">
           <div class="ltrc-bars absolute inset-0">
             <span v-if="target !== undefined" class="ltrc-goal absolute inset-x-0 h-px" :style="{ bottom: `${pct(target)}%` }" aria-hidden="true" />
-            <span
-              v-for="b in bars"
-              :key="b.p.label"
-              class="ltrc-bar absolute"
+            <!-- As wide as the chart, so that a share of its own width is the bar's place -->
+            <span v-for="b in bars" :key="b.p.label" class="ltrc-slot absolute inset-0" :style="{ transform: `translateX(${xPct(b.i)}%)` }"><span
+              class="ltrc-bar absolute left-0"
               :data-now="b.i === n - 1 || undefined"
               :data-on="active === b.i || undefined"
               :data-clip="b.clip || undefined"
-              :style="{ left: `${xPct(b.i)}%`, bottom: `${b.lo}%`, height: `${b.h}%`, '--cut': `${b.cut}%`, '--d': `${b.i * 30}ms` }"
+              :style="{ bottom: `${b.lo}%`, height: `${b.h}%`, '--cut': `${b.cut}%`, '--d': `${b.i * 30}ms` }"
               aria-hidden="true"
-            />
+            /></span>
           </div>
           <div v-if="activePoint" ref="tipEl" class="ltrc-tip pointer-events-none absolute z-10 grid min-w-[116px] gap-0.5 rounded-[8px] px-2.5 py-2 text-xs leading-4" :style="tipStyle" aria-hidden="true">
             <span class="ltrc-strong whitespace-nowrap font-medium">{{ hourLabel(activePoint.label) }}<span v-if="activePoint.runs !== undefined" class="ltrc-muted font-normal"> · {{ activePoint.runs }} runs</span></span>
@@ -196,16 +195,13 @@ useKeepInside(tipEl, tipStyle, { sideways: true })
             <span class="ltrc-muted flex justify-between gap-3"><span>p50</span><b class="ltrc-strong font-medium">{{ formatMs(activePoint.lo) }}</b></span>
           </div>
         </div>
-        <div class="ltrc-labels relative h-3.5 text-[10px] leading-[14px] tabular-nums" aria-hidden="true">
-          <span
-            v-for="b in bars"
-            :key="b.p.label"
-            class="absolute top-0 whitespace-nowrap"
-            :style="{ left: `${xPct(b.i)}%` }"
+        <div class="ltrc-labels relative -mx-3 h-3.5 text-[10px] leading-[14px] tabular-nums" aria-hidden="true">
+          <span v-for="b in bars" :key="b.p.label" class="ltrc-slot absolute inset-x-3 inset-y-0" :style="{ transform: `translateX(${xPct(b.i)}%)` }"><span
+            class="absolute top-0 left-0 whitespace-nowrap"
             :data-last="b.i === n - 1 || undefined"
             :data-show="(active === null ? showLabel(b.i) : active === b.i) || undefined"
             :data-on="active === b.i || undefined"
-          >{{ b.p.label }}</span>
+          >{{ b.p.label }}</span></span>
         </div>
         <span :id="`${uid}-d`" class="sr-only" aria-live="polite">{{ description }}</span>
       </div>
@@ -264,12 +260,15 @@ useKeepInside(tipEl, tipStyle, { sideways: true })
 }
 .ltrc-bars { -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px); mask-image: linear-gradient(90deg, transparent, #000 22px); }
 .ltrc-goal { background: var(--ltrc-goal); transition: bottom 620ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+/* Keeps the wide slots from widening the page */
+.ltrc-bars, .ltrc-labels { overflow-x: clip; }
+.ltrc-slot { transition: transform 620ms cubic-bezier(0.32, 0.72, 0.24, 1); }
 .ltrc-bar {
   width: 6px;
   translate: -50%;
   border-radius: 3px;
   background: linear-gradient(to top, var(--ltrc-bar) var(--cut), var(--ltrc-pink) var(--cut), var(--ltrc-orange));
-  transition: left 620ms cubic-bezier(0.32, 0.72, 0.24, 1), bottom 620ms cubic-bezier(0.32, 0.72, 0.24, 1), height 620ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 200ms;
+  transition: bottom 620ms cubic-bezier(0.32, 0.72, 0.24, 1), height 620ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 200ms;
 }
 .ltrc-bar[data-now] {
   background: linear-gradient(to top, var(--ltrc-now) var(--cut), var(--ltrc-pink) var(--cut), var(--ltrc-orange));
@@ -291,10 +290,10 @@ useKeepInside(tipEl, tipStyle, { sideways: true })
 }
 .ltrc-chart[data-active] .ltrc-bar:not([data-on]) { opacity: 0.35; }
 .ltrc-labels { color: var(--ltrc-faint); }
-.ltrc-labels > span { visibility: hidden; transform: translateX(-50%); transition: left 620ms cubic-bezier(0.32, 0.72, 0.24, 1), color 160ms; }
-.ltrc-labels > span[data-last] { transform: translateX(calc(-100% + 4px)); }
-.ltrc-labels > span[data-show] { visibility: visible; }
-.ltrc-labels > span[data-on] { color: var(--ltrc-strong); }
+.ltrc-labels > span > span { visibility: hidden; transform: translateX(-50%); transition: color 160ms; }
+.ltrc-labels > span > span[data-last] { transform: translateX(calc(-100% + 4px)); }
+.ltrc-labels > span > span[data-show] { visibility: visible; }
+.ltrc-labels > span > span[data-on] { color: var(--ltrc-strong); }
 .ltrc-tip {
   background: var(--ltrc-raised);
   box-shadow: 0 0 0 0.5px var(--ltrc-edge), 0 12px 28px -10px rgb(0 0 0 / 0.25);

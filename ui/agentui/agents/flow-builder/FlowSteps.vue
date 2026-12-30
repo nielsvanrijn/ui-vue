@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed, h, inject } from 'vue'
 import FlowMark from './FlowMark.vue'
 import { FLOW, formatSeconds, ICONS, KIND_LABEL, STATUS_LABEL, type FlowStatus, type FlowStep } from './flow'
 
@@ -38,10 +38,12 @@ function addLabel(i: number) {
   return `Add a step after ${props.steps[i - 1]!.title}`
 }
 
-function timeOf(s: FlowStep) {
-  const ms = flow.elapsed(s.id)
-  return ms == null ? '–' : formatSeconds(ms)
+// Draws the time by itself, so the running clock leaves the steps alone
+const StepTime = (p: { id: string }) => {
+  const ms = flow.elapsed(p.id)
+  return h('span', { class: 'flb-num' }, ms == null ? '–' : formatSeconds(ms))
 }
+StepTime.props = ['id']
 
 const lastIsBranch = computed(() => !!props.steps.at(-1)?.paths)
 const at = (i: number) => (props.offset ?? 0) + i
@@ -91,10 +93,10 @@ const at = (i: number) => (props.offset ?? 0) + i
             {{ statusOf(s) === 'idle' ? KIND_LABEL[s.kind] : STATUS_LABEL[statusOf(s)] }}
           </span>
         </span>
-        <span v-if="s.note" class="flb-act" :title="s.note">{{ s.note }}</span>
+        <span v-if="s.note" class="flb-act" :title="s.note"><span class="flb-band"><span class="flb-words">{{ s.note }}</span></span></span>
         <span class="flb-meter-row" aria-hidden="true">
           <span class="flb-meter"><i /></span>
-          <span class="flb-num">{{ timeOf(s) }}</span>
+          <StepTime :id="s.id" />
         </span>
       </button>
 

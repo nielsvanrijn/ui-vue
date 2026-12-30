@@ -124,7 +124,7 @@ useTicker(host, (dt) => {
     return
   }
   hours.value = Math.min(END, hours.value + (SPEED * dt) / 1000)
-}, { fps: 20 })
+}, { fps: 15 })
 </script>
 
 <template>

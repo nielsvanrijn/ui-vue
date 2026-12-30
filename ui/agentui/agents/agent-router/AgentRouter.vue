@@ -52,6 +52,8 @@ const lightMs = (len: number) => Math.round(280 + len * 1.45)
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
+import GlintText from '../_shared/GlintText.vue'
 import PixelMark from '../_shared/PixelMark.vue'
 import { filledPattern } from '../_shared/pixel-patterns'
 import { AGENT_PALETTE, CHANNEL, pct, type RequestStatus, type RouterAgent, type RouterRequest } from './router'
@@ -108,6 +110,7 @@ const humanWaiting = computed(() => props.requests.filter(r => r.status === 'esc
 
 // --- Measuring the cards for the connectors
 const wrap = ref<HTMLElement>()
+const onScreen = useOnScreen(wrap)
 const routerEl = ref<HTMLElement>()
 const humanEl = ref<HTMLElement>()
 const emptyEl = ref<HTMLElement>()
@@ -218,7 +221,7 @@ const reduced = ref(false)
 const timers: ReturnType<typeof setTimeout>[] = []
 const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, reduced.value ? 0 : ms))
 function shine(path: string, line: Line | undefined, onArrive: () => void) {
-  if (!line) return onArrive()
+  if (!line || !onScreen.value) return onArrive()
   light.value = { path, line, key: (light.value?.key ?? 0) + 1 }
   later(onArrive, lightMs(line.len) - 90)
 }
@@ -431,11 +434,11 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
                 <span v-if="fromLine(r)" class="rtr-sub" :title="fromLine(r)">{{ fromLine(r) }}</span>
               </span>
               <span :key="r.status" class="rtr-badge" :class="[STATUS[r.status].cls, r.status === 'routing' && 'pl-1']">
-                <svg v-if="r.status === 'routing'" class="rtr-spin size-4" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.15" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 12 12)" /></svg>
+                <span v-if="r.status === 'routing'" class="rtr-spin size-4"><svg class="size-full" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.15" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 12 12)" /></svg></span>
                 {{ STATUS[r.status].label }}
               </span>
             </span>
-            <span v-if="r.preview" class="rtr-text" :class="r.status === 'routing' && 'rtr-shimmer'" :title="r.preview" dir="auto">{{ r.preview }}</span>
+            <span v-if="r.preview" class="rtr-text" :title="r.preview" dir="auto"><GlintText v-if="r.status === 'routing'" class="rtr-shimmer">{{ r.preview }}</GlintText><template v-else>{{ r.preview }}</template></span>
             <span class="rtr-foot"><span class="truncate">{{ footLine(r) }}</span></span>
           </button>
           <p
@@ -473,17 +476,18 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
                 </span>
               </span>
               <span class="rtr-badge pl-1" :class="routing ? STATUS.routing.cls : 'bg-[var(--rtr-chip)] text-[var(--rtr-tx)]'">
-                <svg v-if="routing" class="rtr-spin size-4" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.15" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 12 12)" /></svg>
+                <span v-if="routing" class="rtr-spin size-4"><svg class="size-full" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.15" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 12 12)" /></svg></span>
                 <UIcon v-else name="i-lucide-circle-dashed" class="rtr-idle size-3" />
                 {{ routing ? 'Routing' : 'Idle' }}
               </span>
             </span>
-            <span class="rtr-text" :class="routing && 'rtr-shimmer'" dir="auto">
-              {{ routing ? `Reading “${routing.title}”` : router.activity ?? 'Waiting for requests' }}
+            <span class="rtr-text" dir="auto">
+              <GlintText v-if="routing" class="rtr-shimmer">Reading “{{ routing.title }}”</GlintText>
+              <template v-else>{{ router.activity ?? 'Waiting for requests' }}</template>
             </span>
             <span class="rtr-bar">
               <span class="rtr-track">
-                <i class="rtr-fill" :style="{ width: pct(routerFocus?.confidence), background: `color-mix(in srgb, ${routerColor} 85%, transparent)` }" />
+                <i class="rtr-fill" :style="{ translate: `${pct((routerFocus?.confidence ?? 0) - 1)} 0`, background: `color-mix(in srgb, ${routerColor} 85%, transparent)` }" />
               </span>
               {{ pct(routerFocus?.confidence) }} sure
             </span>
@@ -543,14 +547,14 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
                   class="grid size-[18px] shrink-0 place-items-center self-center rounded"
                   :class="a.status === 'active' ? 'bg-[var(--rtr-blue-bg)] text-[var(--rtr-blue)]' : 'bg-[var(--rtr-chip)] text-[var(--rtr-tx)]'"
                 >
-                  <svg v-if="a.status === 'active'" class="rtr-spin size-[16.8px]" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.15" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 12 12)" /></svg>
+                  <span v-if="a.status === 'active'" class="rtr-spin size-[16.8px]"><svg class="size-full" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" opacity="0.15" /><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 12 12)" /></svg></span>
                   <UIcon v-else name="i-lucide-circle-dashed" class="rtr-idle size-3" />
                 </span>
               </span>
-              <span class="rtr-text" :class="a.status === 'active' && 'rtr-shimmer'" dir="auto">{{ a.activity ?? (a.status === 'active' ? 'Working' : 'Waiting for work') }}</span>
+              <span class="rtr-text" dir="auto"><GlintText v-if="a.status === 'active'" class="rtr-shimmer">{{ a.activity ?? 'Working' }}</GlintText><template v-else>{{ a.activity ?? 'Waiting for work' }}</template></span>
               <span class="rtr-bar">
                 <span class="rtr-track">
-                  <i class="rtr-fill" :style="{ width: pct(Math.max(0.04, a.load ?? 0)), background: `color-mix(in srgb, ${a.color} 85%, transparent)` }" />
+                  <i class="rtr-fill" :style="{ translate: `${pct(Math.max(0.04, a.load ?? 0) - 1)} 0`, background: `color-mix(in srgb, ${a.color} 85%, transparent)` }" />
                 </span>
                 {{ a.queue ?? queueOf(a.id).length }} in queue
               </span>
@@ -749,7 +753,7 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
 .rtr-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--rtr-tx); }
 .rtr-bar { display: flex; height: 14px; align-items: center; gap: 8px; white-space: nowrap; font-size: 11px; line-height: 14px; color: var(--rtr-mute); font-variant-numeric: tabular-nums; }
 .rtr-track { height: 3px; flex: 1; overflow: hidden; border-radius: 2px; background: var(--rtr-chip); }
-.rtr-fill { display: block; height: 100%; border-radius: 2px; transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1); }
+.rtr-fill { display: block; height: 100%; border-radius: 2px; transition: translate 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 .rtr-foot { display: flex; height: 18px; align-items: center; gap: 4px; min-width: 0; padding-top: 2px; font-size: 11px; line-height: 14px; color: var(--rtr-mute); }
 .rtr-tray { mask-image: linear-gradient(to bottom, #000 72%, transparent); }
 .rtr-item { background: var(--rtr-card); box-shadow: var(--rtr-qshadow); }
@@ -781,13 +785,8 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
 .rtr-rise { animation: rtr-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .rtr-enter { animation: rtr-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .rtr-pop { animation: rtr-fade 200ms cubic-bezier(0.22, 1, 0.36, 1); }
-.rtr-shimmer {
-  background: linear-gradient(90deg, var(--rtr-tx) 35%, var(--ui-text-highlighted) 50%, var(--rtr-tx) 65%) 0 0 / 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: rtr-shimmer 2s linear infinite;
-}
+.rtr-shimmer { --glint-base: 0.61; --glint-edge: 15%; --glint-ms: 2s; width: 100%; color: var(--ui-text-highlighted); }
+.dark .rtr-shimmer { --glint-base: 0.62; }
 .rtr-q-enter-from { opacity: 0; transform: translateY(-6px) scale(0.97); }
 .rtr-q-leave-to { opacity: 0; transform: scale(0.97); }
 .rtr-q-enter-active { transition: opacity 220ms ease-out, transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -801,7 +800,6 @@ const agentLabel = (a: RouterAgent) => `${a.name}${a.model ? `, ${a.model}` : ''
 @keyframes rtr-flash { 0% { opacity: 0; } 20% { opacity: 0.25; } 100% { opacity: 0; } }
 @keyframes rtr-spin { to { transform: rotate(360deg); } }
 @keyframes rtr-fade { from { opacity: 0; transform: translateY(2px); } }
-@keyframes rtr-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .rtr *, .rtr *::before, .rtr *::after { animation: none !important; transition: none !important; }
 }

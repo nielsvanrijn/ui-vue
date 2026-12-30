@@ -84,7 +84,7 @@ useTicker(host, (dt) => {
   moving.value = false
   live.value = false
   timer = window.setTimeout(play, HOLD)
-}, { active: moving })
+}, { active: moving, fps: 10 })
 function play() {
   elapsed.value = 0
   live.value = true

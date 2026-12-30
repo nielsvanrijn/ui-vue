@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type Component } from 'vue'
+import GlintText from '../_shared/GlintText.vue'
 import StreamMark from './StreamMark.vue'
 import { ATTACH_ICON, PALETTE, attachmentKind, isTable, withLogos, type StreamAgent, type StreamAttachment, type StreamMessage, type StreamSend } from './stream'
 
@@ -503,7 +504,7 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
                 </span>
 
                 <!-- Body -->
-                <p v-if="m.typing" class="crsc-writing leading-5">Writing…</p>
+                <p v-if="m.typing" class="crsc-writing leading-5"><GlintText>Writing…</GlintText></p>
                 <!-- eslint-disable-next-line vue/singleline-html-element-content-newline -->
                 <p v-else class="leading-5 text-(--crsc-fg2)" dir="auto"><template v-for="(p, k) in parts(m.text)" :key="k"><template v-if="p.logo"><span class="crsc-logo mr-1 inline-grid size-4 place-items-center rounded-[4px] align-[-1px]" aria-hidden="true"><UIcon v-if="typeof logos[p.logo] === 'string'" :name="logos[p.logo] as string" class="size-2.5" /><component :is="logos[p.logo]" v-else class="size-2.5" /></span>{{ p.text }}</template><template v-else>{{ p.text }}</template></template></p>
 
@@ -768,15 +769,7 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
 }
 .crsc-tag { background: var(--crsc-tab); color: var(--crsc-fg2); }
 .crsc-wait { background: var(--crsc-wait-bg); color: var(--crsc-wait-fg); }
-.crsc-writing {
-  background: linear-gradient(90deg, var(--crsc-fg3) 30%, var(--crsc-fg) 50%, var(--crsc-fg3) 70%) 0 0 / 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  width: fit-content;
-  animation: crsc-shimmer 1.8s linear infinite;
-}
-@keyframes crsc-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.crsc-writing > .glint { --glint-base: 0.5; --glint-edge: 20%; --glint-from: -4; --glint-to: -0.25; --glint-ms: 1.8s; color: var(--crsc-fg); }
 .crsc-details { background: var(--crsc-card); box-shadow: var(--crsc-card-ring); }
 .crsc-composer { background: var(--crsc-card); box-shadow: var(--crsc-card-ring); }
 .crsc-at { transition: color 160ms; }
@@ -798,6 +791,5 @@ const streamLabel = computed(() => (props.task ? `${props.title} – ${props.tas
 
 @media (prefers-reduced-motion: reduce) {
   .ui-crsc *, .ui-crsc *::before { animation: none !important; transition: none !important; }
-  .crsc-writing { color: var(--crsc-fg3); background: none; }
 }
 </style>

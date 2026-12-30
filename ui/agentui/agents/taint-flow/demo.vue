@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useLater } from '../_shared/later'
 import TaintFlow from './TaintFlow.vue'
 import type { TaintMessage, TaintParticipant } from './taint'
 
@@ -50,35 +51,35 @@ const messages = ref<TaintMessage[]>([])
 const running = ref(true)
 const fading = ref(false)
 const run = ref(0)
-let timer: ReturnType<typeof setTimeout> | undefined
+const host = ref<HTMLElement>()
+const { later } = useLater(host)
 
 function step() {
   const n = messages.value.length
   if (n < RUN.length) {
-    timer = setTimeout(() => {
+    later(n ? WAIT[n]! : 0, () => {
       messages.value = RUN.slice(0, n + 1)
       if (n + 1 === RUN.length) running.value = false
       step()
-    }, n ? WAIT[n] : 0)
+    })
     return
   }
-  timer = setTimeout(() => {
+  later(HOLD, () => {
     fading.value = true
-    timer = setTimeout(() => {
+    later(FADE, () => {
       messages.value = []
       running.value = true
       fading.value = false
       run.value++
-      timer = setTimeout(step, WAIT[0])
-    }, FADE)
-  }, HOLD)
+      later(WAIT[0]!, step)
+    })
+  })
 }
-onMounted(() => (timer = setTimeout(step, 300)))
-onBeforeUnmount(() => clearTimeout(timer))
+onMounted(() => later(300, step))
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[830px] transition-opacity duration-400 ease-[ease]" :class="fading && 'opacity-0'">
+  <div ref="host" class="mx-auto w-full max-w-[830px] transition-opacity duration-400 ease-[ease]" :class="fading && 'opacity-0'">
     <TaintFlow
       :key="run"
       :class="run > 0 && 'tnf-demo-in'"

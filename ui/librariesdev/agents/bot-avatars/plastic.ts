@@ -592,7 +592,13 @@ for (let i = 0; i < TONE_N; i++) {
 }
 const tone = (v: number) => toneLut[v <= 0 ? 0 : v >= TONE_MAX ? TONE_N - 1 : (v * TONE_SCALE) | 0];
 /* linear to 0–255 sRGB, no shoulder */
-const srgb = (v: number) => (v <= 0 ? 0 : v >= 1 ? 255 : 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+const srgb = (v: number) => (v <= 0 ? 0 : v >= 1 ? 255 : srgbLut[(v * SRGB_N + 0.5) | 0]!);
+/* port: as a table, since a light update asks for some ten thousand */
+const SRGB_N = 16384;
+const srgbLut = Float32Array.from({ length: SRGB_N + 1 }, (_, i) => {
+  const v = i / SRGB_N;
+  return 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+});
 
 /* x^e over x ∈ [0, 1], as a table, cached by exponent */
 const POW_N = 1024;
@@ -2552,6 +2558,7 @@ function furCut(fur: Fur): AnyCanvas | null {
     the pile's film (see furJob). */
 export function buildFabricMatcap(out: Float32Array, c: V3, f: Frame, p: Material) {
   const { V, U, D } = f;
+  const difLut = powLut(1.35);
   const vivid = p.vivid ?? 0, px: V3 = [0, 0, 0];
   const L = fabricKey(U, V, p.front);
   const Lb = fabricBack(f.K, V);
@@ -2614,7 +2621,7 @@ export function buildFabricMatcap(out: Float32Array, c: V3, f: Frame, p: Materia
       const q = 1 - nv;
       const w = wrap + (0.45 - wrap) * q * q;
       let dif = Math.min(1, Math.max(0, (nl + w) / (1 + w)));
-      dif = Math.pow(dif, 1.35);
+      dif = difLut[(dif * POW_N + 0.5) | 0]!;
       const fill = fillK * Math.max(0, nx * Fl[0] + ny * Fl[1] + nz * Fl[2]);
       const floor = 1 - floorK * Math.max(0, nd) * (0.6 + 0.4 * q);
       const light = (amb + kd * dif + fill) * floor;
@@ -2925,6 +2932,8 @@ interface State {
   /** the near half's slices' side light, one gradient a slice, and what
       they were made for */
   sliceG: CanvasGradient[];
+  sliceRays: Rays | null;
+  sliceLxy: [number, number];
   /** the inset each slice's light was taken at, and (Firefox) the light
       made into a sprite of the outline for each distinct one, keyed by it */
   sliceIns: number[];
@@ -2973,7 +2982,7 @@ function stateFor(ctx: CanvasRenderingContext2D, outline: string): State {
       L: null, V: null, lx: NaN, ly: NaN, base: '', shadow: NaN, highlight: NaN, spread: NaN, rim: NaN, vivid: NaN, front: NaN, sheen: NaN, backSoft: NaN, K: null,
       version: 0, imgVersion: -1, imgAoK: NaN, imgForm: null, aoK: -1, aoMul: new Float32Array(256),
       scratch: [null, null], scratchIdx: 0, scratchN: 0, scratchStale: true,
-      sprites: [null, null, null, null, null], sliceG: [], sliceIns: [], sliceSpr: new Map(), sliceSprKey: '', sliceSprMade: new Set(), sliceKey: '', body: [null, null], bodyIdx: 0, spriteVersion: -1, spritePx: 0, spriteFur: null, miss: [0, 0], missAt: [0, 0], turnAt: [0, 0], fade: null, lay: 1, layTmp: null, haloTmp: null,
+      sprites: [null, null, null, null, null], sliceG: [], sliceRays: null, sliceLxy: [0, -1], sliceIns: [], sliceSpr: new Map(), sliceSprKey: '', sliceSprMade: new Set(), sliceKey: '', body: [null, null], bodyIdx: 0, spriteVersion: -1, spritePx: 0, spriteFur: null, miss: [0, 0], missAt: [0, 0], turnAt: [0, 0], fade: null, lay: 1, layTmp: null, haloTmp: null,
     };
     if (byOutline.size > 4) byOutline.clear();
     byOutline.set(outline, s);
@@ -3002,28 +3011,44 @@ interface Rays {
   d: Float32Array[];
   c: Float32Array[];
 }
+/* port: where the rays' samples lie depends on the form alone, so that is
+   found once; a light update only reads the colours there */
+const rayPlaces = new WeakMap<Form, { cx: number; cy: number; d: Float32Array[]; at: Int32Array[] }>();
 function raysOf(img: ImageData, form: Form, c0: [number, number]): Rays {
   const { N, sd } = form;
   const data = img.data;
-  const toG = (v: number) => ((v + PAD) / SPAN) * N - 0.5;
-  const dOut: Float32Array[] = [], cOut: Float32Array[] = [];
-  for (let s = 0; s < CONIC_STOPS; s++) {
-    const phi = (s / CONIC_STOPS) * Math.PI * 2, ux = Math.cos(phi), uy = Math.sin(phi);
-    const ds: number[] = [], cs: number[] = [];
-    for (let r = 0; r < 80; r += 0.5) {
-      const x = c0[0] + ux * r, y = c0[1] + uy * r;
-      const d = bilerp(sd, N, toG(x), toG(y));
-      if (d < 0) break;
-      const gx = Math.round(toG(x)), gy = Math.round(toG(y));
-      if (gx < 0 || gy < 0 || gx >= N || gy >= N) break;
-      const k = (gy * N + gx) * 4;
-      ds.push(d);
-      cs.push(data[k]!, data[k + 1]!, data[k + 2]!);
+  let places = rayPlaces.get(form);
+  if (!places || places.cx !== c0[0] || places.cy !== c0[1]) {
+    places = { cx: c0[0], cy: c0[1], d: [], at: [] };
+    const toG = (v: number) => ((v + PAD) / SPAN) * N - 0.5;
+    for (let s = 0; s < CONIC_STOPS; s++) {
+      const phi = (s / CONIC_STOPS) * Math.PI * 2, ux = Math.cos(phi), uy = Math.sin(phi);
+      const ds: number[] = [], ks: number[] = [];
+      for (let r = 0; r < 80; r += 0.5) {
+        const x = c0[0] + ux * r, y = c0[1] + uy * r;
+        const d = bilerp(sd, N, toG(x), toG(y));
+        if (d < 0) break;
+        const gx = Math.round(toG(x)), gy = Math.round(toG(y));
+        if (gx < 0 || gy < 0 || gx >= N || gy >= N) break;
+        ds.push(d);
+        ks.push((gy * N + gx) * 4);
+      }
+      places.d.push(Float32Array.from(ds));
+      places.at.push(Int32Array.from(ks));
     }
-    dOut.push(Float32Array.from(ds));
-    cOut.push(Float32Array.from(cs));
+    rayPlaces.set(form, places);
   }
-  return { d: dOut, c: cOut };
+  const c = places.at.map((ks) => {
+    const cs = new Float32Array(ks.length * 3);
+    for (let i = 0, o = 0; i < ks.length; i++) {
+      const k = ks[i]!;
+      cs[o++] = data[k]!;
+      cs[o++] = data[k + 1]!;
+      cs[o++] = data[k + 2]!;
+    }
+    return cs;
+  });
+  return { d: places.d, c };
 }
 /* one slice's side light: every ray's colour at `inset` from the outline,
    darkened by `dark` (either the same for every ray or one per ray), as a
@@ -3035,9 +3060,9 @@ function sliceGradient(ctx: CanvasRenderingContext2D, rays: Rays, inset: number 
     const ins = typeof inset === 'number' ? inset : inset[s]!, k = 1 - (typeof dark === 'number' ? dark : dark[s]!);
     /* the samples run from the centre out, their distance to the outline
        falling: the last one at least `inset` in */
-    let j = 0;
-    for (let i = 0; i < d.length; i++) if (d[i]! >= ins) j = i;
-    return c.length ? `rgb(${(c[j * 3]! * k) | 0} ${(c[j * 3 + 1]! * k) | 0} ${(c[j * 3 + 2]! * k) | 0})` : 'rgb(0 0 0)';
+    let j = d.length - 1;
+    while (j > 0 && !(d[j]! >= ins)) j--;
+    return j >= 0 ? `rgb(${(c[j * 3]! * k) | 0} ${(c[j * 3 + 1]! * k) | 0} ${(c[j * 3 + 2]! * k) | 0})` : 'rgb(0 0 0)';
   };
   if (!linear && typeof ctx.createConicGradient === 'function') {
     const g = ctx.createConicGradient(0, c0[0], c0[1]);
@@ -3258,10 +3283,12 @@ export function drawPlasticCap(
     const l = Math.hypot(f.L[0], f.L[1]);
     return l < 0.05 ? [0, -1] : [f.L[0] / l, f.L[1] / l];
   })();
-  if (
+  /* port: with `holdLight` the last light stands for this frame */
+  const held = !!cfg.holdLight && st.version > 0 && pal.base === st.base;
+  if (!held && (
     moved(f.L, st.L) || moved(f.V, st.V) || rig.lx !== st.lx || rig.ly !== st.ly || pal.base !== st.base ||
     mat.shadow !== st.shadow || mat.highlight !== st.highlight || mat.spread !== st.spread || mat.rim !== st.rim || (mat.vivid ?? 0) !== st.vivid || (mat.front ?? KEY_EL) !== st.front || (mat.sheen ?? 0) !== st.sheen || (mat.backSoft ?? BACK_SOFT) !== st.backSoft || (fabric && moved(f.K, st.K))
-  ) {
+  )) {
     /* the fade starts from what is showing now, so a rebuild during a
        fade does not jump */
     if (st.version > 0) st.mcPrev.set(st.mcMix);
@@ -3293,8 +3320,8 @@ export function drawPlasticCap(
     st.K = f.K;
     st.version++;
   }
-  st.sinceBuild++;
-  if (st.blendT < 1) {
+  if (!held) st.sinceBuild++;
+  if (!held && st.blendT < 1) {
     st.blendT = Math.min(1, st.blendT + 1 / st.blendFrames);
     const e = st.blendT >= 1 ? 1 : st.blendT * st.blendT * (3 - 2 * st.blendT);
     const a = st.mcPrev, b = st.mc, o = st.mcMix;
@@ -3529,7 +3556,7 @@ export function drawPlasticCap(
   const c0: [number, number] = [rel.cx[0]!, rel.cy[0]!];
   const sliceKey = `${st.version}|${K}|${rel.q}`;
   if (st.sliceKey !== sliceKey) {
-    const rays = raysOf(st.img!, form, c0);
+    st.sliceRays = raysOf(st.img!, form, c0);
     st.sliceG = [];
     /* fabric's from past the front's outermost units, whose light is the
        pile's rim — lit where the fibres at the silhouette catch it, which
@@ -3538,10 +3565,13 @@ export function drawPlasticCap(
     for (let k = 0; k < K; k++) {
       const inset = fur ? Math.max(HALO_INSET, rel.inset[k]!) : rel.inset[k]!;
       st.sliceIns.push(inset);
-      st.sliceG.push(sliceGradient(ctx, rays, inset, 0, c0, lxy, WEBKIT));
     }
+    st.sliceLxy = lxy;
     st.sliceKey = sliceKey;
   }
+  /* port: a slice's gradient is made when it is first drawn; most slices
+     of a body seen from the front are hidden and left out */
+  const sliceFill = (k: number) => (st.sliceG[k] ??= sliceGradient(ctx, st.sliceRays!, st.sliceIns[k]!, 0, c0, st.sliceLxy, WEBKIT));
   /* Firefox's slice sprites (see GECKO): the outline in each distinct
      inset's light, at the avatar's device size, on accelerated canvases —
      made as a slice first needs one, so the slices left out need none */
@@ -3570,7 +3600,7 @@ export function drawPlasticCap(
     sp.g.setTransform(1, 0, 0, 1, 0, 0);
     sp.g.clearRect(0, 0, spx, spx);
     sp.g.setTransform(kk, 0, 0, kk, PAD * kk, PAD * kk);
-    sp.g.fillStyle = st.sliceG[k]!;
+    sp.g.fillStyle = sliceFill(k);
     sp.g.fill(cfg.path);
     st.sliceSprMade.add(ins);
     return sp;
@@ -3583,7 +3613,7 @@ export function drawPlasticCap(
       const spr = useSpr ? sprite(k) : undefined;
       if (spr) g.drawImage(spr.c, -PAD, -PAD, SPAN, SPAN);
       else {
-        g.fillStyle = st.sliceG[k]!;
+        g.fillStyle = sliceFill(k);
         g.fill(cfg.path);
       }
       if (dark > 0.01) {
@@ -3598,7 +3628,7 @@ export function drawPlasticCap(
        laid over the whole stack) */
     if (fur) g.drawImage(side!.c as HTMLCanvasElement, -PAD, -PAD, SPAN, SPAN);
     else {
-      g.fillStyle = st.sliceG[0]!;
+      g.fillStyle = sliceFill(0);
       g.fill(cfg.path);
     }
     /* with no body buffer there is no halo pass (below): the fringe on the

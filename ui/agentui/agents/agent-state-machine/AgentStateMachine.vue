@@ -637,8 +637,8 @@ const leadsTo = (s: MachineState) => edges.value.filter(e => e.from === s.id)
 .sm-cur-run::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgb(var(--sm-blue-rgb) / 0.11) 50%, transparent 70%) 0 0 / 250% 100%;
+  inset: 0 -150% 0 -250%;
+  background: linear-gradient(100deg, transparent 30%, rgb(var(--sm-blue-rgb) / 0.11) 50%, transparent 70%) 0 0 / 50% 100%;
   animation: sm-sheen 1.8s ease-in-out infinite;
   pointer-events: none;
 }
@@ -666,7 +666,8 @@ const leadsTo = (s: MachineState) => edges.value.filter(e => e.from === s.id)
   to { stroke-dashoffset: calc((var(--sm-k) - var(--sm-len) - 56) * 1px); }
 }
 @keyframes sm-roll { from { transform: translateY(60%); opacity: 0; } }
-@keyframes sm-sheen { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+/* Two tiles of two and a half cards wide each */
+@keyframes sm-sheen { from { transform: translateX(-30%); } to { transform: translateX(15%); } }
 @keyframes sm-pulse { 50% { opacity: 0.35; } }
 @keyframes sm-ask { 50% { box-shadow: 0 0 0 1.15px var(--sm-ask-ring), 0 0 0 4px rgb(255 170 60 / 0.08); } }
 @media (prefers-reduced-motion: reduce) {

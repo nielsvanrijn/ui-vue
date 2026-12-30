@@ -55,6 +55,8 @@ defineSlots<{ icon?: () => unknown }>()
 
 const uid = useId()
 const p = computed(() => (props.status === 'done' ? 1 : clamp01(props.progress)))
+// Never less than the round head, yet different at every step: the scale must restart its glide whenever the slide does
+const scale = computed(() => Math.max(p.value, 0.05 + p.value / 1000))
 const pct = computed(() => Math.round(p.value * 100))
 
 const pill = computed(() => {
@@ -129,12 +131,17 @@ const label = computed(() => {
         :aria-valuetext="`${pct}%`"
         :aria-label="label"
       >
-        <span
-          class="rtx-fill absolute inset-y-0 start-0 overflow-hidden rounded-full"
-          :style="{ width: `max(22px, ${p * 100}%)`, backgroundSize: `${100 / Math.max(p, 0.05)}% 100%` }"
-        >
-          <span class="rtx-head absolute inset-y-0 end-0 grid w-[22px] place-items-center text-white">
-            <PixelMark :cells="rolledPattern(agent?.id || 'agent', true)" :size="12" :cell="2.5" :gap="1" :radius="0.6" :twinkle="status === 'running'" :dim="0.25" transition="opacity 240ms ease" class="relative" />
+        <!-- Track-wide layers that slide and scale to the fill's width, so the glide needs no layout -->
+        <span class="rtx-fill absolute inset-0" :style="{ '--rtx-w': `max(22px, ${p * 100}%)`, '--rtx-p': scale }">
+          <span class="rtx-glow-start absolute" />
+          <span class="rtx-glow-end absolute"><span class="rtx-slide absolute rounded-full" /></span>
+          <span class="rtx-cut absolute inset-0 overflow-hidden rounded-full">
+            <span class="rtx-slide rtx-body absolute inset-0 overflow-hidden rounded-full">
+              <span class="rtx-stay absolute inset-0"><span class="rtx-scale absolute inset-0 overflow-hidden"><span class="rtx-paint absolute inset-y-0 left-0" /></span></span>
+              <span class="rtx-head absolute inset-y-0 end-0 grid w-[22px] place-items-center text-white">
+                <PixelMark :cells="rolledPattern(agent?.id || 'agent', true)" :size="12" :cell="2.5" :gap="1" :radius="0.6" :twinkle="status === 'running'" :dim="0.25" transition="opacity 240ms ease" class="relative" />
+              </span>
+            </span>
           </span>
         </span>
       </div>
@@ -219,22 +226,57 @@ const label = computed(() => {
   box-shadow: inset 0 0 0 0.5px var(--ui-rtx-line);
 }
 .dark .rtx-track, [data-theme="dark"] .rtx-track { background: rgb(255 255 255 / 0.05); }
-.rtx-fill {
-  /* background-size follows the target progress, so the gradient ends at the track's end */
-  background: linear-gradient(90deg, var(--ui-rtx-from), var(--ui-rtx-to) 55%, var(--ui-rtx-end)) 0 0 / 100% 100% no-repeat;
-  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 0 12px -2px var(--ui-rtx-glow);
-  transition: width 900ms cubic-bezier(0.32, 0.72, 0.24, 1), box-shadow 300ms ease, filter 300ms ease;
+.rtx-fill { --rtx-from: var(--ui-rtx-from); transition: filter 300ms ease; }
+.rtx-slide { transform: translateX(calc(var(--rtx-w) - 100%)); }
+.rtx-stay { transform: translateX(calc(100% - var(--rtx-w))); }
+.rtx-scale { transform: scaleX(var(--rtx-p)); transform-origin: 0 50%; }
+.rtx-slide, .rtx-stay, .rtx-scale { transition: transform 900ms cubic-bezier(0.32, 0.72, 0.24, 1); }
+[dir="rtl"] .rtx-slide { transform: translateX(calc(100% - var(--rtx-w))); }
+[dir="rtl"] .rtx-stay { transform: none; }
+.rtx-body { background: var(--rtx-from); }
+.rtx-paint {
+  /* The size follows the target progress, so the gradient ends at the track's end */
+  width: calc(100% / var(--rtx-p));
+  background: linear-gradient(90deg, var(--rtx-from), var(--ui-rtx-to) 55%, var(--ui-rtx-end));
 }
-.rtx-fill::before {
+.rtx-body::after, .rtx-cut::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%) 0 0 / 220% 100% no-repeat;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+.rtx-cut::after { clip-path: inset(0 calc(100% - 11px) 0 0); }
+[dir="rtl"] .rtx-cut::after { clip-path: inset(0 0 0 calc(100% - 11px)); }
+/* The glow in two parts: the round start stays, the rest slides along */
+.rtx-glow-start {
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: min(44px, var(--rtx-w));
+  border-radius: 11px;
+  clip-path: inset(-14px calc(100% - 11px) -14px -14px);
+}
+.rtx-glow-end { inset: -14px; overflow: hidden; clip-path: inset(0 0 0 25px); }
+.rtx-glow-end > .rtx-slide { inset: 14px; }
+[dir="rtl"] .rtx-glow-start { clip-path: inset(-14px -14px -14px calc(100% - 11px)); }
+[dir="rtl"] .rtx-glow-end { clip-path: inset(0 25px 0 0); }
+.rtx-glow-start, .rtx-glow-end > .rtx-slide { box-shadow: 0 0 12px -2px var(--ui-rtx-glow); }
+.rtx-glow-start { transition: box-shadow 300ms ease; }
+.rtx-glow-end > .rtx-slide { transition: transform 900ms cubic-bezier(0.32, 0.72, 0.24, 1), box-shadow 300ms ease; }
+.rtx-scale::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 1;
+  width: 220%;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
   animation: rtx-sweep 2.2s linear infinite;
 }
-.rtx:not([data-status="running"]) .rtx-fill::before { display: none; }
-@keyframes rtx-sweep { from { background-position-x: 120%; } to { background-position-x: -120%; } }
-.rtx[data-status="failed"] .rtx-fill { background-image: linear-gradient(90deg, #f06bb3, var(--ui-rtx-pink)); --ui-rtx-glow: color-mix(in oklab, var(--ui-rtx-pink) 55%, transparent); }
+.rtx:not([data-status="running"]) .rtx-scale::before { display: none; }
+@keyframes rtx-sweep { from { transform: translateX(-65.4545%); } to { transform: translateX(65.4545%); } }
+.rtx[data-status="failed"] .rtx-fill { --rtx-from: #f06bb3; --ui-rtx-glow: color-mix(in oklab, var(--ui-rtx-pink) 55%, transparent); }
+.rtx[data-status="failed"] .rtx-paint { background-image: linear-gradient(90deg, #f06bb3, var(--ui-rtx-pink)); }
 .rtx[data-status="paused"] .rtx-fill { --ui-rtx-glow: transparent; filter: saturate(0.55); }
 .rtx-head::before {
   content: "";
@@ -253,7 +295,7 @@ const label = computed(() => {
   .rtx-route { padding-inline: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rtx-pill, .rtx-fill::before, .rtx-head::before { animation: none; }
-  .rtx-fill { transition: none; }
+  .rtx-pill, .rtx-scale::before, .rtx-head::before { animation: none; }
+  .rtx-fill, .rtx-slide, .rtx-stay, .rtx-scale, .rtx-glow-start, .rtx-glow-end > .rtx-slide { transition: none; }
 }
 </style>

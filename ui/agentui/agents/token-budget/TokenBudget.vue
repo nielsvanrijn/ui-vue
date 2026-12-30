@@ -168,21 +168,19 @@ const tipStyle = computed(() => {
         >
           <div class="tbgc-bars absolute inset-0" aria-hidden="true">
             <span class="tbgc-limit tbgc-glide absolute inset-x-0 h-px" :style="{ top: `${limitY - 1}px` }" />
-            <span
-              v-for="(r, i) in runs"
-              :key="r.id"
-              class="tbgc-bar absolute bottom-0"
+            <!-- As wide as the chart, so that a share of its own width is the bar's place -->
+            <span v-for="(r, i) in runs" :key="r.id" class="tbgc-slot pointer-events-none absolute inset-0" :style="{ transform: `translateX(${xOf(i)})` }"><span
+              class="tbgc-bar pointer-events-auto absolute bottom-0 left-0"
               :data-cut="r.tokens > top || undefined"
               :data-on="active === i || undefined"
               :style="{
-                left: xOf(i),
                 height: `${Math.max(2, h(r.tokens))}px`,
                 animationDelay: `${Math.max(0, i - 2) * 22}ms`,
                 '--c': colorOf(r.model),
                 '--under': `${underPct(r.tokens)}%`,
               }"
               @mouseenter="active = i"
-            />
+            /></span>
           </div>
           <div v-if="activeRun" class="tbgc-tip pointer-events-none absolute z-10 grid min-w-[132px] gap-0.5 rounded-lg px-2.5 py-2 text-[12px] leading-4" :style="tipStyle" aria-hidden="true">
             <div class="tbgc-ink flex items-center gap-1.5 font-medium whitespace-nowrap">
@@ -280,13 +278,16 @@ const tipStyle = computed(() => {
 .tbgc-glide { transition: top 620ms var(--ui-tbgc-ease); }
 /* The oldest runs fade out at the left edge */
 .tbgc-bars { -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px); mask-image: linear-gradient(90deg, transparent, #000 18px); }
+/* The mask already hides what sticks out; this keeps the wide slots from widening the page */
+.tbgc-bars { overflow-x: clip; }
+.tbgc-slot { transition: transform 620ms var(--ui-tbgc-ease); }
 .tbgc-bar {
   width: 5px;
   translate: -50%;
   border-radius: 2.5px 2.5px 1px 1px;
   background: linear-gradient(to top, color-mix(in srgb, var(--c) 70%, transparent) var(--under), var(--ui-tbgc-pink) var(--under));
   transform-origin: bottom;
-  transition: left 620ms var(--ui-tbgc-ease), height 620ms var(--ui-tbgc-ease), opacity 200ms ease;
+  transition: height 620ms var(--ui-tbgc-ease), opacity 200ms ease;
   animation: tbgc-grow 520ms var(--ui-tbgc-ease) backwards;
 }
 /* A wider hit area */

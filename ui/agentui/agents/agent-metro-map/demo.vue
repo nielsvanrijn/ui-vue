@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import AgentMetroMap, { type MetroLine, type MetroStation } from './AgentMetroMap.vue'
 
 const BASE: MetroStation[] = [
@@ -67,40 +68,53 @@ const TICK = 1840
 
 let step = 0
 let timer: ReturnType<typeof setTimeout> | undefined
+const host = ref<HTMLElement>()
+const onScreen = useOnScreen(host)
+// A step that comes due out of view waits until the map is back
+let held: (() => void) | undefined
+function later(run: () => void, ms: number) {
+  clearTimeout(timer)
+  held = undefined
+  timer = setTimeout(() => (onScreen.value ? run() : (held = run)), ms)
+}
+watch(onScreen, (on) => {
+  if (!on || !held) return
+  const run = held
+  held = undefined
+  run()
+})
 function next() {
   const out = { ...runs.value }
   for (const [id, at, status] of SCRIPT[step++]!) out[id] = { at, status: status ?? out[id]!.status }
   runs.value = out
   // The last tick reaches Sign-off, which waits for a person
-  if (step < SCRIPT.length) timer = setTimeout(next, TICK)
+  if (step < SCRIPT.length) later(next, TICK)
   else {
     waiting.value = true
-    timer = setTimeout(approve, 4200)
+    later(approve, 4200)
   }
 }
 function approve() {
-  clearTimeout(timer)
   waiting.value = false
   runs.value = { ...runs.value, planner: { at: 'prod', status: 'done' } }
-  timer = setTimeout(restart, 4700)
+  later(restart, 4700)
 }
 function reject() {
-  clearTimeout(timer)
   waiting.value = false
-  timer = setTimeout(restart, 2500)
+  later(restart, 2500)
 }
 function restart() {
   step = 0
   runs.value = { ...START }
-  timer = setTimeout(next, TICK)
+  later(next, TICK)
 }
 
-onMounted(() => (timer = setTimeout(next, 1450)))
+onMounted(() => later(next, 1450))
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="mx-auto max-w-[804px]">
+  <div ref="host" class="mx-auto max-w-[804px]">
     <AgentMetroMap title="Ship v2.4" :lines="lines" :stations="stations" @approve="approve" @reject="reject" />
   </div>
 </template>

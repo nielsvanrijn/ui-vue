@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import { useTicker } from '../../../motion'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import EmptyState from '../../feedback/empty-state/EmptyState.vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import AoChip from './AoChip.vue'
 import AoMark from './AoMark.vue'
+import FlowLine from './FlowLine.vue'
 import { CARD_H, CARD_W, STATUS_LABEL, dotOf, dur, linkPath, money, type AoAgent, type AoFigures, type AoNode, type AoTool, layoutTree } from './orchestration'
 
 const props = defineProps<{
@@ -293,46 +293,36 @@ function onShortcut(e: KeyboardEvent) {
 }
 
 // --- Flow along the connectors to running agents
-const uid = useId()
-const flowEls = shallowRef(new Map<string, { path: SVGPathElement, line: SVGPathElement, grad: SVGLinearGradientElement }>())
-function setFlow(id: string, part: 'path' | 'line' | 'grad', el: unknown) {
-  const m = flowEls.value
-  const cur = m.get(id) ?? ({} as { path: SVGPathElement, line: SVGPathElement, grad: SVGLinearGradientElement })
-  if (el) (cur as Record<string, unknown>)[part] = el
-  else {
-    m.delete(id)
-    return
+// Each flow lies right on its own connector: later connectors and the dots go over it
+const layers = computed(() => {
+  const out: { id: string, links: Link[], flow?: Link }[] = []
+  let part: Link[] = []
+  for (const l of links.value) {
+    part.push(l)
+    if (!l.flow) continue
+    out.push({ id: l.id, links: part, flow: l })
+    part = []
   }
-  m.set(id, cur)
+  out.push({ id: 'last', links: part })
+  return out
+})
+const flowIds: string[] = []
+let flowed = 0
+let since = 0
+/** Time the flows have run; each next one is a third of a loop further */
+function flowFrom(id: string) {
+  if (!flowIds.includes(id)) flowIds.push(id)
+  return flowed + (props.flowing ? performance.now() - since : 0) + flowIds.indexOf(id) * 530
 }
-const SEG = 46
-const PERIOD = 1700
-let clockT = 0
-let reduced = false
+watch(() => props.flowing, (on) => {
+  if (on) since = performance.now()
+  else flowed += performance.now() - since
+})
 const animated = ref(false)
-useTicker(vp, (dt) => {
-  if (props.flowing) clockT += Math.min(64, dt)
-  let i = 0
-  for (const [, f] of flowEls.value) {
-    if (!f.path || !f.line || !f.grad) continue
-    const L = f.path.getTotalLength()
-    if (!L) continue
-    const p = ((clockT + i++ * 530) % PERIOD) / PERIOD
-    const head = p * (L + SEG)
-    const a = Math.max(0, head - SEG)
-    const b = Math.min(L, head)
-    const pa = f.path.getPointAtLength(a)
-    const pb = f.path.getPointAtLength(b)
-    f.grad.setAttribute('x1', String(pa.x))
-    f.grad.setAttribute('y1', String(pa.y))
-    f.grad.setAttribute('x2', String(pb.x + 0.01))
-    f.grad.setAttribute('y2', String(pb.y + 0.01))
-    f.line.setAttribute('stroke-dasharray', `0 ${a} ${Math.max(0, b - a)} ${L + SEG}`)
-  }
-}, { active: animated })
 
 let ro: ResizeObserver | undefined
 let placed = false
+let reduced = false
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const el = vp.value!
@@ -347,6 +337,7 @@ onMounted(() => {
     }
   })
   ro.observe(el)
+  since = performance.now()
   animated.value = !reduced
 })
 onBeforeUnmount(() => {
@@ -387,21 +378,17 @@ defineExpose({ focusCard, reveal })
     @keydown="onShortcut"
   >
     <div v-if="!empty" class="ao-world" :data-glide="gliding || undefined" :style="{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }">
-      <svg class="ao-links" aria-hidden="true">
-        <g v-for="l in links" :key="l.id" :data-muted="l.muted || undefined" :data-dim="l.dim || undefined">
-          <path :ref="el => l.flow && setFlow(l.id, 'path', el)" class="ao-link" :d="l.d" />
-          <g v-if="l.flow && !reduced" class="ao-flow">
-            <defs>
-              <linearGradient :id="`${uid}-${l.id}`" :ref="el => setFlow(l.id, 'grad', el)" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" class="ao-flow__stop" stop-opacity="0" />
-                <stop offset="100%" class="ao-flow__stop" stop-opacity="1" />
-              </linearGradient>
-            </defs>
-            <path :ref="el => setFlow(l.id, 'line', el)" class="ao-flow__line" :d="l.d" :stroke="`url(#${uid}-${l.id})`" stroke-dasharray="0 9999" />
+      <template v-for="part in layers" :key="part.id">
+        <svg class="ao-links" aria-hidden="true">
+          <g v-for="l in part.links" :key="l.id" :data-muted="l.muted || undefined" :data-dim="l.dim || undefined">
+            <path class="ao-link" :d="l.d" />
           </g>
-        </g>
-        <circle v-for="d in dots" :key="d.id" class="ao-dot" :data-muted="loading || undefined" :data-dim="d.dim || undefined" :cx="d.x" :cy="d.y" r="3.5" />
-      </svg>
+          <template v-if="!part.flow">
+            <circle v-for="d in dots" :key="d.id" class="ao-dot" :data-muted="loading || undefined" :data-dim="d.dim || undefined" :cx="d.x" :cy="d.y" r="3.5" />
+          </template>
+        </svg>
+        <FlowLine v-if="part.flow && animated" :d="part.flow.d" :playing="flowing" :from="() => flowFrom(part.flow!.id)" :data-dim="part.flow.dim || undefined" />
+      </template>
 
       <div class="ao-cards" role="tree" aria-label="Agents" :aria-busy="loading || undefined" @keydown="onKey">
         <template v-if="loading">

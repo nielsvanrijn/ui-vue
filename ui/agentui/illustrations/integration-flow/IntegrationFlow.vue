@@ -123,18 +123,29 @@ const pills = computed(() => {
 })
 
 let resize: ResizeObserver | undefined
-let timers: ReturnType<typeof setTimeout>[] = []
-let waiting = false
+interface Step { left: number, due: number, fn: () => void, timer?: ReturnType<typeof setTimeout> }
+const ahead = new Set<Step>()
 
-function at(ms: number, fn: () => void) {
-  timers.push(setTimeout(fn, ms))
+function arm(s: Step) {
+  s.due = performance.now() + s.left
+  s.timer = setTimeout(() => {
+    ahead.delete(s)
+    s.fn()
+  }, s.left)
 }
+function at(ms: number, fn: () => void) {
+  const s: Step = { left: ms, due: 0, fn }
+  ahead.add(s)
+  if (onScreen.value) arm(s)
+}
+// Out of view the cycle stands still; back in view it goes on from there
+watch(onScreen, on => ahead.forEach((s) => {
+  if (on) return arm(s)
+  clearTimeout(s.timer)
+  s.left = Math.max(0, s.due - performance.now())
+}))
 
-// Out of view it finishes its cycle and waits to start the next one
 function cycle() {
-  timers = []
-  waiting = !onScreen.value
-  if (waiting) return
   at(CHARGE, () => { pillCharged.value = true })
   at(SWEEP, () => {
     pillCharged.value = false
@@ -152,8 +163,6 @@ function cycle() {
   })
 }
 
-watch(onScreen, () => waiting && cycle())
-
 onMounted(() => {
   if (!root.value) return
   resize = new ResizeObserver(([entry]) => {
@@ -165,7 +174,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   resize?.disconnect()
-  timers.forEach(clearTimeout)
+  ahead.forEach(s => clearTimeout(s.timer))
 })
 </script>
 
@@ -230,9 +239,11 @@ onBeforeUnmount(() => {
               <span class="ui-if-ring ui-if-ring--light" />
               <span class="ui-if-icon"><UIcon v-if="p.item" :name="p.item.icon" /></span>
             </span>
-            <span class="ui-if-label">
-              <span class="ui-if-title">{{ p.item?.title ?? 'API Integration' }}</span>
-              <span class="ui-if-sub">{{ p.item?.name }}</span>
+            <span class="ui-if-labels">
+              <span v-for="look in ['off', 'on']" :key="look" class="ui-if-label" :data-look="look">
+                <span class="ui-if-title">{{ p.item?.title ?? 'API Integration' }}</span>
+                <span class="ui-if-sub">{{ p.item?.name }}</span>
+              </span>
             </span>
           </div>
         </div>
@@ -456,11 +467,16 @@ onBeforeUnmount(() => {
 .ui-if-pill .ui-if-ring--light { opacity: 0; }
 .ui-if-pill[data-phase="3"] .ui-if-ring--ghost { opacity: 0; }
 .ui-if-pill[data-phase="3"] .ui-if-ring--light { opacity: 1; }
-.ui-if-pill .ui-if-title, .ui-if-pill .ui-if-sub { transition: color var(--ui-if-step) var(--ui-if-step-ease); }
+/* Both colours lie on top of each other and add up, so the change is a crossfade that needs no repaint */
+.ui-if-labels { position: relative; z-index: 1; display: grid; flex: none; isolation: isolate; }
+.ui-if-labels > * { grid-area: 1 / 1; transition: opacity var(--ui-if-step) var(--ui-if-step-ease); }
+.ui-if-labels > [data-look="on"] { opacity: 0; mix-blend-mode: plus-lighter; }
+.ui-if-pill[data-phase="3"] [data-look="on"] { opacity: 1; }
+.ui-if-pill[data-phase="3"] [data-look="off"] { opacity: 0; }
 .ui-if-pill .ui-if-title { color: rgb(255 255 255 / 0.8); }
 .ui-if-pill .ui-if-sub { color: rgb(255 255 255 / 0.4); }
-.ui-if-pill[data-phase="3"] .ui-if-title { color: var(--if-on-title); }
-.ui-if-pill[data-phase="3"] .ui-if-sub { color: var(--if-on-sub); }
+.ui-if-pill [data-look="on"] .ui-if-title { color: var(--if-on-title); }
+.ui-if-pill [data-look="on"] .ui-if-sub { color: var(--if-on-sub); }
 .ui-if-pill .ui-if-icon { filter: brightness(0) invert(1); transition: filter var(--ui-if-step) var(--ui-if-step-ease); }
 .ui-if-pill[data-phase="3"] .ui-if-icon { filter: brightness(1) invert(0); }
 .ui-if-pill[data-phase="3"][data-fill="black"] .ui-if-icon { filter: var(--if-mono); }
@@ -491,7 +507,7 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-if-pill, .ui-if-bg, .ui-if-ring, .ui-if-icon, .ui-if-title, .ui-if-sub { transition: none; }
+  .ui-if-pill, .ui-if-bg, .ui-if-ring, .ui-if-icon, .ui-if-labels > * { transition: none; }
   .ui-if-blob { animation: none; }
 }
 </style>

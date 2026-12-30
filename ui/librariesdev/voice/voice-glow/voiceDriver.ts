@@ -79,6 +79,8 @@ export interface VoiceDriverConfig {
   hueDuration: number;
   staticColors: boolean;
   reducedMotion: boolean;
+  /** port: the lighter version, at half the rate. */
+  light: boolean;
   /** Hold the frame: the clock stops and the source is not read, but a changed config still repaints. */
   paused: boolean;
   /** How the voice is drawn: the stylesheet's glow, the glow dithered into
@@ -218,6 +220,9 @@ interface VoiceInstance {
   s: VoiceState;
   /** The config last painted, so a paused instance repaints only when it changes. */
   paintedConfig: VoiceDriverConfig | null;
+  /** port: the band line's height last painted, px, and whether the glow moves slowly enough for the lower rate. */
+  apex: number;
+  calm: boolean;
   /** The CSS blur last written for the band canvas (WebKit fallback). */
   cssBlur: string | null;
   /** Whether the wrapper is marked `data-voice-warp="off"`: the distortion dropped while gathered. */
@@ -273,6 +278,12 @@ let paceHalf = false;
 let paceSkip = false;
 let slowSince = 0;
 let probeAt = 0;
+// port: everything here is blurred, so while the band line moves less than
+// a pixel in a thirtieth of a second, 30 pictures a second look the same.
+// A rise in the voice takes the full rate again within one picture.
+const CALM_SPEED = 30;
+const CALM_INTERVAL = 1000 / 30 - 4;
+const LIGHT_INTERVAL = 1000 / 20 - 4;
 const TWO_PI = Math.PI * 2;
 
 // Gain applied before the user's `sensitivity`: a laptop microphone at
@@ -481,7 +492,9 @@ function writeClips(el: HTMLElement, id: string, pts: Array<[number, number]>, c
   // Full scale for the layers that raster at the host's size, and half
   // scale for the layers that raster at half size and are scaled back
   // (see the stylesheet's resolution block).
+  // port: the full-size pair only where the half-size layers are off, since nothing else reads it.
   for (const [suffix, k] of [['', 1], ['-z', 0.5]] as const) {
+    if (!suffix && el.hasAttribute('data-voice-halfres')) continue;
     const px = (v: number) => (v * k).toFixed(1) + 'px';
     const line = pts.map(([x, y]) => `${px(x)} ${px(y)}`);
     const below = `polygon(0 ${px(ch)}, ${line.join(', ')}, ${px(cw)} ${px(ch)})`;
@@ -510,11 +523,10 @@ function fitFilterRegion(inst: VoiceInstance, pts: Array<[number, number]>, ch: 
 
 /** Draw the band: an organic bell traced by a core light with a red fringe
  *  above and a blue one below, split further and thickened by the voice. */
-function drawBand(inst: VoiceInstance, f: BandFrame, pts: Array<[number, number]>): void {
+function drawBand(inst: VoiceInstance, f: BandFrame, pts: Array<[number, number]>, cw: number, ch: number): void {
+  // port: the size comes from the frame; read here, after its writes, it had every style worked out twice
   const { canvas, ctx, el, config } = inst;
   if (!canvas || !ctx) return;
-  const cw = el.clientWidth;
-  const ch = el.clientHeight;
   if (!cw || !ch) return;
 
   // The band is blurred, so its backing store never needs more than 2x:
@@ -706,6 +718,8 @@ function frame(ts: number): void {
     // the controls still shape the frozen frame; nothing advances.
     const paused = config.paused;
     if (paused && inst.paintedConfig === config) return;
+    const wait = config.light ? (inst.calm ? LIGHT_INTERVAL : CALM_INTERVAL) : inst.calm ? CALM_INTERVAL : 0;
+    if (wait && inst.paintedConfig === config && ts - s.lastTs < wait) return;
     const dt = paused ? 0 : s.lastTs ? Math.min(0.05, (ts - s.lastTs) / 1000) : 1 / 60;
     s.lastTs = ts;
     s.t += dt;
@@ -833,6 +847,9 @@ function frame(ts: number): void {
     // Flat at silence.
     const lift = config.bend * eff;
     el.style.setProperty(`--vb-bh-${config.id}`, `${Math.max(0, lift).toFixed(1)}px`);
+    const apex = (CEILING_HEIGHT * config.rangeHeight * h + lift) * config.bandPosition;
+    inst.calm = !inst.pixel && morph === 0 && Math.abs(apex - inst.apex) < CALM_SPEED * dt;
+    inst.apex = apex;
     const bendA = config.bend > 0 ? Math.min(1, lift / config.bend) : 0;
     el.style.setProperty(`--vb-bendA-${config.id}`, bendA.toFixed(3));
     // The band sits on that ceiling, fading in with the bend and reacting
@@ -870,7 +887,7 @@ function frame(ts: number): void {
       const pts = bandPoints(config, frame, cw, ch);
       if ((inst.displace && !warpOff) || config.coreLight > 0) writeClips(el, config.id, pts, cw, ch);
       if (inst.filter && !warpOff && FILTER_REGION_OK) fitFilterRegion(inst, pts, ch);
-      if (inst.ctx) drawBand(inst, frame, pts);
+      if (inst.ctx) drawBand(inst, frame, pts, cw, ch);
     }
     if (inst.displace && !warpOff) {
       const amount = config.reducedMotion ? 0 : config.distortion * 120 * config.scale * (0.15 + 0.85 * eff) * warp;
@@ -1047,6 +1064,8 @@ export function registerVoiceInstance(
     filterTop: -1,
     s: stateFor(el),
     paintedConfig: null,
+    apex: 0,
+    calm: false,
     cssBlur: null,
     // Match the mark a previous registration may have left on the element.
     warpOff: el.hasAttribute('data-voice-warp'),

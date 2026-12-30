@@ -61,6 +61,10 @@ function tokens(n: number) {
 function iconOf(i: string | RunIcon | undefined) {
   return typeof i === 'string' ? { icon: i, color: undefined } : i
 }
+function tint(i: string | RunIcon | undefined) {
+  const color = iconOf(i)?.color
+  return color ? `color:${color}` : undefined
+}
 
 const STATUS = {
   queued: { label: 'Queued', icon: 'i-lucide-circle-dashed' },
@@ -71,7 +75,8 @@ const STATUS = {
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import GlintText from '../../agents/_shared/GlintText.vue'
 import { useTicker } from '../../../motion'
 
 export interface RunInspectorProps {
@@ -127,7 +132,16 @@ const clock = computed(() => {
   return props.startedAt != null ? tick.value - props.startedAt : tick.value - mountedAt.value
 })
 const box = ref<HTMLElement>()
-useTicker(box, () => (tick.value = Date.now()), { fps: 10, active: () => anyRunning.value && props.now == null })
+useTicker(box, () => (tick.value = Date.now()), { fps: 15, active: () => anyRunning.value && props.now == null })
+
+// Bars glide to their place on a slow clock; a fast one already moves them
+const fast = ref(false)
+let ticked = 0
+watch(clock, () => {
+  const at = Date.now()
+  fast.value = at - ticked < 250
+  ticked = at
+})
 
 // --- Picking an agent and opening a call
 const selState = ref<string | null>(null)
@@ -304,7 +318,11 @@ function bar(a: RunSpan, c: RunSpan) {
   const to = Math.max(a.end ?? clock.value, from + 1)
   const s = Math.max(from, c.start)
   const e = Math.min(to, c.end ?? clock.value)
-  return { left: `${((s - from) / (to - from)) * 100}%`, width: `${(Math.max(0, e - s) / (to - from)) * 100}%` }
+  const w = (Math.max(0, e - s) / (to - from)) * 100
+  // A string: Vue leaves an unchanged one alone, but writes every part of an object again
+  const box = `left:${(((s - from) / (to - from)) * 100).toFixed(1)}%;width:${w.toFixed(1)}%`
+  // The light's path goes in steps: a new length starts it again
+  return c.status === 'running' ? `${box};--rin-w:${Math.max(1, Math.ceil(w / 15)) * 9}px` : box
 }
 function rowLabel(c: RunSpan) {
   const time = c.status === 'running' ? 'running' : dur((c.end ?? c.start) - c.start)
@@ -341,7 +359,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="rin @container w-full min-w-0 text-[13px] leading-5" :aria-label="`Run: ${run.task ?? run.name}`">
+  <section :data-fast="fast || undefined" class="rin @container w-full min-w-0 text-[13px] leading-5" :aria-label="`Run: ${run.task ?? run.name}`">
     <div class="rin-head mx-auto">
       <header class="mb-4 flex items-center gap-x-2 gap-y-1 @max-[559px]:flex-wrap">
         <svg class="rin-accent size-3.5 shrink-0" viewBox="0 0 14 14" aria-hidden="true">
@@ -375,7 +393,7 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <div ref="box" class="relative w-full" role="tree" :aria-label="run.task ?? run.name" :style="{ height: `${layout.height}px` }">
+    <div ref="box" class="relative w-full" role="tree" :aria-label="run.task ?? run.name" :style="`height:${layout.height}px`">
       <svg class="pointer-events-none absolute inset-0 overflow-visible" width="100%" height="100%" aria-hidden="true">
         <path v-for="l in links" :key="l.id" class="rin-link" :class="l.dashed ? 'rin-dashed' : 'rin-draw'" :d="l.d" :pathLength="l.dashed ? undefined : 1" />
       </svg>
@@ -385,7 +403,7 @@ onBeforeUnmount(() => {
         :key="p.a.id"
         :ref="el => track(p.a.id, el)"
         class="rin-place absolute top-0 left-0"
-        :style="{ width: `${p.w}px`, transform: `translate(${p.x}px, ${p.y}px)` }"
+        :style="`width:${p.w}px;transform:translate(${p.x}px, ${p.y}px)`"
       >
         <div
           class="rin-card rin-node grid cursor-pointer gap-1.5 rounded-lg px-2.5 pt-2.5 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -403,14 +421,14 @@ onBeforeUnmount(() => {
         >
           <div class="flex h-[30px] items-start gap-2">
             <span class="rin-tile mt-1 grid size-[22px] shrink-0 place-items-center rounded-md text-highlighted" aria-hidden="true">
-              <UIcon :name="iconOf(p.a.icon)?.icon ?? 'i-lucide-bot'" class="size-[13px]" :style="{ color: iconOf(p.a.icon)?.color }" />
+              <UIcon :name="iconOf(p.a.icon)?.icon ?? 'i-lucide-bot'" class="size-[13px]" :style="tint(p.a.icon)" />
             </span>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-[13px] leading-4 font-medium text-highlighted" dir="auto" :title="p.a.name">{{ p.a.name }}</span>
               <span v-if="p.a.model" class="rin-dim block truncate text-[11px] leading-[14px]">{{ p.a.model }}</span>
             </span>
             <span class="rin-pill flex h-[18px] shrink-0 items-center gap-1 rounded-[4px] pr-1.5 pl-1 text-[11px] leading-4 font-medium whitespace-nowrap" :data-status="p.a.status">
-              <svg v-if="p.a.status === 'running'" class="size-3 animate-[spin_.9s_linear_infinite]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity=".25" stroke-width="2.5" /><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg>
+              <span v-if="p.a.status === 'running'" class="size-3 animate-[spin_.9s_linear_infinite]" aria-hidden="true"><svg class="block size-3" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity=".25" stroke-width="2.5" /><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg></span>
               <UIcon v-else :name="STATUS[p.a.status].icon" class="size-3" />{{ STATUS[p.a.status].label }}
             </span>
           </div>
@@ -435,7 +453,7 @@ onBeforeUnmount(() => {
                   @keydown.esc.stop="setCall(null)"
                 >
                   <span class="grid size-4 place-items-center" aria-hidden="true">
-                    <UIcon :name="iconOf(c.icon)?.icon ?? (c.kind === 'llm' ? 'i-lucide-sparkles' : 'i-lucide-wrench')" class="size-3" :style="{ color: iconOf(c.icon)?.color }" />
+                    <UIcon :name="iconOf(c.icon)?.icon ?? (c.kind === 'llm' ? 'i-lucide-sparkles' : 'i-lucide-wrench')" class="size-3" :style="tint(c.icon)" />
                   </span>
                   <span class="rin-name truncate" dir="auto" :title="c.name">{{ c.name }}</span>
                   <span class="rin-track relative h-2 overflow-hidden rounded-[3px]" aria-hidden="true">
@@ -467,7 +485,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="flex h-5 items-center text-[11px] leading-4 tabular-nums">
-            <span class="rin-fg min-w-0 flex-1 truncate font-medium"><span class="rin-amount" :data-live="p.a.status === 'running' || undefined">{{ formatCost(branchCost(p.a)) }}</span><span class="rin-dim font-normal whitespace-pre"> · {{ ageOf(p.a) }}</span></span>
+            <span class="rin-fg min-w-0 flex-1 truncate font-medium"><GlintText inline v-if="p.a.status === 'running'" class="rin-amount">{{ formatCost(branchCost(p.a)) }}</GlintText><span v-else>{{ formatCost(branchCost(p.a)) }}</span><span class="rin-dim font-normal whitespace-pre"> · {{ ageOf(p.a) }}</span></span>
             <button
               v-if="subsOf(p.a).length"
               type="button"
@@ -591,11 +609,15 @@ onBeforeUnmount(() => {
 .rin-row[data-kind="llm"] .rin-bar { --rin-c: var(--rin-llm); --rin-a: var(--rin-llm-a); }
 .rin-row[data-status="failed"] .rin-bar { --rin-c: var(--rin-bad); --rin-a: 0.2; }
 /* A running bar: a light sweeps over it and its leading edge is a shade stronger */
-.rin-row[data-status="running"] .rin-bar {
-  overflow: hidden;
-  background:
-    linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent) -40px 0 / 40px 100% no-repeat,
-    color-mix(in srgb, var(--rin-c) calc(var(--rin-a) * 100%), transparent);
+.rin[data-fast] .rin-bar { transition: none; }
+.rin-row[data-status="running"] .rin-bar { overflow: hidden; }
+.rin-row[data-status="running"] .rin-bar::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: -40px;
+  width: 40px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
   animation: rin-sweep 1.3s linear infinite;
 }
 .rin-row[data-status="running"] .rin-bar::after {
@@ -609,13 +631,7 @@ onBeforeUnmount(() => {
 }
 .rin-detail { background: var(--rin-detail); }
 /* A running agent's cost shimmers while it climbs */
-.rin-amount[data-live] {
-  background: linear-gradient(90deg, var(--rin-fg) 0% 38%, color-mix(in srgb, var(--rin-fg) 39%, transparent) 50%, var(--rin-fg) 62% 100%) 0 0 / 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: rin-shine 1.1s linear infinite;
-}
+.rin-amount.glint { --glint-band: 0.39; --glint-size: 3; --glint-from: -2; --glint-ms: 1100ms; }
 .rin-fold {
   grid-template-rows: 0fr;
   opacity: 0;
@@ -636,8 +652,7 @@ onBeforeUnmount(() => {
 @keyframes rin-open { from { opacity: 0; transform: translateY(-3px); } }
 @keyframes rin-grow { from { grid-template-rows: 0fr; opacity: 0; } }
 @keyframes rin-draw { to { stroke-dashoffset: 0; } }
-@keyframes rin-shine { from { background-position-x: 100%; } to { background-position-x: 0; } }
-@keyframes rin-sweep { to { background-position: calc(100% + 40px) 0, 0 0; } }
+@keyframes rin-sweep { to { transform: translateX(calc(var(--rin-w) + 40px)); } }
 @media (prefers-reduced-motion: reduce) {
   .rin *, .rin *::before, .rin *::after { animation: none !important; transition: none !important; }
   .rin-draw { stroke-dashoffset: 0; }

@@ -61,7 +61,9 @@ The presets are exported too: `sizePresets`, `sizeThemePresets` and `themeColors
 - Only the beam's own animations count as faded in or out, not a `fade-out` animation inside the content.
 - A fade-out with no animation to end on (reduced motion, a hidden element) ends at once. In the original the beam stays stuck.
 - With only text in the slot, the preset's radius is used.
-- The files of `dither/` are `dither.ts`, `dither-engine.ts` and `dither-presets.ts`. The dither's loop stops when no instance is in view (`loop` and the observer in `dither-engine.ts`); the original's keeps asking for frames. Apart from that and the colours above, the engine files only have type assertions, import paths and the React types changed.
+- The files of `dither/` are `dither.ts`, `dither-engine.ts` and `dither-presets.ts`. The dither's loop stops when no instance is in view (`loop` and the observer in `dither-engine.ts`); the original's keeps asking for frames. Apart from that, the colours above and the change to `styles.ts` below, the engine files only have type assertions, import paths and the React types changed.
+- `beamClock.ts` is our own: it drives the endless CSS animations of `md`, `sm` and `line` from the page's shared clock (`ui/motion.ts`), the light at most 60 times a second and the hue drift 30 times. The original leaves them to the browser, which works them out for every frame of the display. The animations are the same, but `getAnimations()` reports them as paused.
+- In `styles.ts` (marked `port:`) `--beam-angle-<id>` of `md` and `sm` no longer inherits; its animation runs on the three layers of light instead of the wrapper, so the content is not restyled as the beam turns. Extra `css` can read the angle on those layers only.
 
 ## Limits
 

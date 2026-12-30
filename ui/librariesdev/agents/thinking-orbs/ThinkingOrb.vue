@@ -14,6 +14,10 @@ const LABELS: Record<OrbState, string> = {
   shaping: 'Shaping…',
 }
 
+/** Share of the dots in the lighter version; two states have few enough already */
+const LIGHT_DOTS = 0.6
+const SPARSE: OrbState[] = ['connecting', 'shaping']
+
 // #rgb, #rrggbb and rgb()/rgba(); anything else gives no tint
 function parseTint(color: string | undefined): OrbTint | undefined {
   if (!color) return undefined
@@ -30,13 +34,15 @@ function parseTint(color: string | undefined): OrbTint | undefined {
 </script>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { useLevel, watchPace } from '../../../device'
 import { useTicker } from '../../../motion'
-import { paintFrame } from './engine/core'
 import { scaleCounts, scaleRadii } from './engine/profiles'
 import { MODE_FRAMES } from './engine/registry'
 import { attachGravity } from './gravity'
+import { paintDots } from './painter'
 import { resolvePreset } from './presets'
+import { ORBS_SUPPORT } from './support'
 import { useReducedMotion, useResolvedDark } from './theme'
 
 const props = withDefaults(defineProps<ThinkingOrbProps>(), {
@@ -56,6 +62,8 @@ const props = withDefaults(defineProps<ThinkingOrbProps>(), {
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const dark = useResolvedDark(() => props.theme, canvas)
 const reduced = useReducedMotion()
+const level = useLevel(() => ORBS_SUPPORT)
+const light = computed(() => level.value !== 'full')
 
 let draw: (() => void) | undefined
 let detach: (() => void) | undefined
@@ -73,7 +81,8 @@ function startOrb() {
 
   const { mode, speed, opts: preset } = resolvePreset(props.state, size)
   // resolvePreset caches its result, so never write to it
-  let opts = props.dots !== 1 ? scaleCounts(preset, Math.max(0.1, props.dots)) : preset
+  const dots = props.dots * (light.value && !SPARSE.includes(props.state) ? LIGHT_DOTS : 1)
+  let opts = dots !== 1 ? scaleCounts(preset, Math.max(0.1, dots)) : preset
   if (props.dotSize !== 1) opts = scaleRadii(opts, Math.max(0.1, props.dotSize))
   if (props.opts) opts = { ...opts, ...props.opts }
   const build = props.frame ?? MODE_FRAMES[mode]
@@ -84,7 +93,7 @@ function startOrb() {
   const paint = (t: number) => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, size, size)
-    paintFrame(ctx, build(size, t, opts), isDark, tint)
+    paintDots(ctx, build(size, t, opts), isDark, tint)
   }
 
   if (reduced.value) {
@@ -97,9 +106,19 @@ function startOrb() {
   draw()
 }
 
-// On a small orb a dot moves less than half a pixel in a thirtieth of a second, except in the two quick states
-const slow = () => props.size <= 32 && props.speed <= 1 && !props.frame && props.state !== 'solving' && props.state !== 'connecting'
-useTicker(canvas, () => draw?.(), { fps: () => slow() ? 30 : 60, active: () => !props.paused && !reduced.value })
+// Slow: a dot moves about half a pixel in a thirtieth of a second. On a small orb that is every state but two
+const QUICK: OrbState[] = ['solving', 'connecting']
+const DRIFTING: OrbState[] = ['breathing', 'composing', 'weaving']
+const slow = () => props.speed <= 1 && !props.frame && (props.size <= 32 ? !QUICK.includes(props.state) : DRIFTING.includes(props.state))
+const fps = computed(() => light.value ? slow() ? 20 : 30 : slow() ? 30 : 60)
+const active = () => !props.paused && !reduced.value
+const seen = useTicker(canvas, () => draw?.(), { fps, active })
+
+let unwatch: (() => void) | undefined
+function endWatch() {
+  unwatch?.()
+  unwatch = undefined
+}
 
 function attach() {
   detach?.()
@@ -109,13 +128,17 @@ function attach() {
 // Objects are compared by content, so an inline literal does not restart the orb on every render
 onMounted(() => {
   watch(
-    [() => props.state, () => props.size, dark, () => props.speed, reduced, () => props.color, () => props.dots, () => props.dotSize, () => JSON.stringify(props.opts), () => props.frame],
+    [() => props.state, () => props.size, dark, () => props.speed, reduced, light, () => props.color, () => props.dots, () => props.dotSize, () => JSON.stringify(props.opts), () => props.frame],
     startOrb,
     { immediate: true, flush: 'post' },
   )
+  watch(() => seen.value && active() && fps.value === 60, on => on ? unwatch ??= watchPace() : endWatch(), { immediate: true })
   watch(() => JSON.stringify(props.gravity), attach, { immediate: true, flush: 'post' })
 })
-onBeforeUnmount(() => detach?.())
+onBeforeUnmount(() => {
+  endWatch()
+  detach?.()
+})
 
 defineExpose({ canvas })
 </script>

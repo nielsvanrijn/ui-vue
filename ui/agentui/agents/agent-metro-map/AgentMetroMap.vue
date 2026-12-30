@@ -138,22 +138,22 @@ function lengths(pts: Pt[]) {
   return out
 }
 
-// CSS ease-in-out
-function easeInOut(x: number) {
-  let lo = 0
-  let hi = 1
-  const bez = (t: number, p1: number, p2: number) => 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2
-    if (bez(mid, 0.42, 0.58) < x) lo = mid
-    else hi = mid
+/** The way as keyframes: a point at every bend, placed by the distance covered */
+function glide(pts: Pt[], cum: number[]): Keyframe[] {
+  const total = cum[cum.length - 1]! || 1
+  const turns = (i: number) => {
+    const [a, b, c] = [pts[i - 1]!, pts[i]!, pts[i + 1]!]
+    return Math.abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 1e-6
   }
-  return bez((lo + hi) / 2, 0, 1)
+  return pts.flatMap((p, i) => (i && i < pts.length - 1 && !turns(i)
+    ? []
+    : [{ transform: `translate(${p[0] - 10}px, ${p[1] - 10}px)`, offset: Math.min(1, cum[i]! / total) }]))
 }
 </script>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
 
 export interface AgentMetroMapProps {
@@ -323,14 +323,21 @@ interface Train { x: number, y: number, busy: boolean }
 const trains = reactive<Record<string, Train>>({})
 // Segments a train is gliding over: they draw in, with a trail behind it
 const drawing = ref<Record<string, [number, number]>>({})
-const trails = reactive<Record<string, { d: string, len: number, at: number }>>({})
-let raf = 0
+const trails = reactive<Record<string, { d: string, len: number }>>({})
+let gliding: Animation[] = []
+let arrival: ReturnType<typeof setTimeout> | undefined
 function reduced() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 const prevAt: Record<string, number> = {}
+function stopGlide() {
+  clearTimeout(arrival)
+  for (const a of gliding) a.cancel()
+  gliding = []
+}
+const onScreen = useOnScreen(wrap)
 function syncTrains(animate: boolean) {
-  if (raf) cancelAnimationFrame(raf)
+  stopGlide()
   for (const id of Object.keys(trails)) delete trails[id]
   const runs: { id: string, dense: Pt[], cum: number[], done: boolean }[] = []
   const draws: Record<string, [number, number]> = {}
@@ -350,8 +357,9 @@ function syncTrains(animate: boolean) {
       if (dense.length) {
         runs.push({ id: l.id, dense, cum: lengths(dense), done: l.status === 'done' })
         draws[l.id] = [start, to]
-        trails[l.id] = { d: join(segs), len: 0, at: 0 }
-        trains[l.id] = { x: dense[0]![0], y: dense[0]![1], busy: l.status === 'running' }
+        trails[l.id] = { d: join(segs), len: 0 }
+        const [x, y] = dense[dense.length - 1]!
+        trains[l.id] = { x, y, busy: l.status === 'running' }
         continue
       }
     }
@@ -364,36 +372,24 @@ function syncTrains(animate: boolean) {
   drawing.value = draws
   if (!runs.length) return
   for (const r of runs) trails[r.id]!.len = r.cum[r.cum.length - 1]!
-  const start = performance.now()
-  const step = (t: number) => {
-    const k = Math.min(1, (t - start) / GLIDE)
-    const e = easeInOut(k)
+  void nextTick(() => {
+    if (!wrap.value || !runs.every(r => trails[r.id])) return
+    const timing = { duration: GLIDE, easing: 'ease-in-out', fill: 'both' } as const
     for (const r of runs) {
-      const total = r.cum[r.cum.length - 1]!
-      const at = e * total
-      let i = 1
-      while (i < r.cum.length - 1 && r.cum[i]! < at) i++
-      const a = r.dense[i - 1]!
-      const b = r.dense[i]!
-      const f = (at - r.cum[i - 1]!) / ((r.cum[i]! - r.cum[i - 1]!) || 1)
-      const train = trains[r.id]
-      if (train) {
-        train.x = a[0] + (b[0] - a[0]) * Math.min(1, Math.max(0, f))
-        train.y = a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, f))
-      }
+      const find = (kind: string) => wrap.value!.querySelectorAll(`[data-${kind}="${CSS.escape(r.id)}"]`)
+      find('train').forEach(el => gliding.push(el.animate(glide(r.dense, r.cum), timing)))
       // The trail runs a little ahead and leaves the segment as the train arrives
-      if (trails[r.id]) trails[r.id]!.at = e * (total + 64)
+      const way = trails[r.id]!.len + 64
+      find('trail').forEach((el, i) => gliding.push(el.animate([{ strokeDashoffset: (i + 1) * 8 }, { strokeDashoffset: (i + 1) * 8 - way }], timing)))
     }
-    if (k < 1) {
-      raf = requestAnimationFrame(step)
-      return
-    }
-    for (const r of runs) {
-      delete trails[r.id]
-      if (r.done) delete trains[r.id]
-    }
-  }
-  raf = requestAnimationFrame(step)
+    arrival = setTimeout(() => {
+      stopGlide()
+      for (const r of runs) {
+        delete trails[r.id]
+        if (r.done) delete trains[r.id]
+      }
+    }, GLIDE)
+  })
 }
 // Train positions are known on the server too, so the first paint has them
 syncTrains(false)
@@ -405,13 +401,13 @@ onMounted(() => {
     ro = new ResizeObserver(() => (wrapW.value = wrap.value?.clientWidth ?? 0))
     ro.observe(wrap.value)
   }
-  watch(() => lineList.value.map(l => `${l.id}:${l.atIndex}:${l.status}`).join('|'), () => syncTrains(true))
+  watch(() => lineList.value.map(l => `${l.id}:${l.atIndex}:${l.status}`).join('|'), () => syncTrains(onScreen.value))
   watch(colW, () => syncTrains(false), { immediate: true })
   document.addEventListener('pointerdown', onDocDown)
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
-  if (raf) cancelAnimationFrame(raf)
+  stopGlide()
   document.removeEventListener('pointerdown', onDocDown)
 })
 
@@ -588,7 +584,8 @@ const STATE_TAG: Record<string, string> = { current: 'Train here', done: 'Passed
                   stroke="#fff"
                   stroke-opacity="0.28"
                   :stroke-dasharray="`${k * 8} ${trails[l.id]!.len + 64}`"
-                  :stroke-dashoffset="k * 8 - trails[l.id]!.at"
+                  :stroke-dashoffset="k * 8"
+                  :data-trail="l.id"
                 />
               </template>
             </g>
@@ -622,6 +619,7 @@ const STATE_TAG: Record<string, string> = { current: 'Train here', done: 'Passed
           <span
             v-for="l in lineList.filter(x => trains[x.id])"
             :key="`train-${l.id}`"
+            :data-train="l.id"
             class="amm-train pointer-events-none absolute top-0 left-0 grid size-5 place-items-center rounded-[6px]"
             :style="{
               'transform': `translate(${trains[l.id]!.x - 10}px, ${trains[l.id]!.y - 10}px)`,

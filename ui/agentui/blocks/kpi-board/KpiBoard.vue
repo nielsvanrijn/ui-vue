@@ -122,6 +122,8 @@ const stats = computed(() => d.value.stats.map(s => ({
   value: total(s.series),
   change: changeOf(total(s.series), s.previous),
   format: fmt(s.money),
+  // Kept here: a new array on every render would redraw the chart
+  line: [{ label: s.label, values: s.series, color: 'var(--kb-accent)' }],
 })))
 
 const overview = computed(() => {
@@ -146,6 +148,7 @@ const focus = computed(() => {
   const now = total(f.series)
   return { ...f, now, change: changeOf(now, f.previous) }
 })
+const focusLine = computed(() => [{ label: focus.value.label, values: focus.value.series, color: 'var(--kb-accent)' }])
 const rolled = ref({ now: 0, prev: 0 })
 let raf = 0
 let reduced = false
@@ -232,7 +235,7 @@ onBeforeUnmount(() => {
               :axis="false"
               :height="56"
               :labels="labels"
-              :series="[{ label: s.label, values: s.series, color: 'var(--kb-accent)' }]"
+              :series="s.line"
               :format="s.format"
               :label="`${s.label}, by day`"
             />
@@ -321,7 +324,7 @@ onBeforeUnmount(() => {
               :tooltip="false"
               :height="trendH"
               :labels="labels"
-              :series="[{ label: focus.label, values: focus.series, color: 'var(--kb-accent)' }]"
+              :series="focusLine"
               :label="`${focus.label}, by day`"
             />
           </div>

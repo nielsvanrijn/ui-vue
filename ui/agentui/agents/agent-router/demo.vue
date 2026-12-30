@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useLater } from '../_shared/later'
 import AgentRouter from './AgentRouter.vue'
 import type { RouterAgent, RouterRequest } from './router'
 
@@ -41,8 +42,8 @@ const run = ref(0)
 const agents = ref(startAgents())
 const requests = ref(startRequests())
 
-let timers: ReturnType<typeof setTimeout>[] = []
-const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms))
+const host = ref<HTMLElement>()
+const { later: at, clear } = useLater(host)
 function patch(id: string, p: Partial<RouterRequest>) {
   requests.value = requests.value.map(r => (r.id === id ? { ...r, ...p } : r))
 }
@@ -52,8 +53,7 @@ function setAgent(id: string, p: Partial<RouterAgent>) {
 
 // One request every 5.2 s: routing after 1.8 s, sent 1.7 s later; the agent it reaches works until the next one is sent
 function loop() {
-  timers.forEach(clearTimeout)
-  timers = []
+  clear()
   agents.value = startAgents()
   requests.value = startRequests()
   run.value++
@@ -74,7 +74,6 @@ function loop() {
   at(23340, loop)
 }
 onMounted(loop)
-onBeforeUnmount(() => timers.forEach(clearTimeout))
 
 function reroute(request: RouterRequest, agentId: string) {
   const human = agents.value.find(a => a.id === agentId)?.human
@@ -83,7 +82,7 @@ function reroute(request: RouterRequest, agentId: string) {
 </script>
 
 <template>
-  <div class="mx-auto w-[804px] max-w-full px-[22px] py-[7px]">
+  <div ref="host" class="mx-auto w-[804px] max-w-full px-[22px] py-[7px]">
     <AgentRouter :key="run" title="Support inbox" :router="router" :agents="agents" :requests="requests" @reroute="reroute" />
   </div>
 </template>

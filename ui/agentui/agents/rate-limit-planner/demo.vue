@@ -34,7 +34,7 @@ useTicker(host, (dt) => {
   const p = t < LEG + HOLD ? k : 1 - k
   const at = Math.round((FROM + (TO - FROM) * p) / 5) * 5
   if (runs.value[1]!.at !== at) runs.value = runs.value.map(r => (r.id === 'research' ? { ...r, at: at % DAY } : r))
-}, { active: playing })
+}, { fps: 30, active: playing })
 const stop = () => (playing.value = false)
 </script>
 

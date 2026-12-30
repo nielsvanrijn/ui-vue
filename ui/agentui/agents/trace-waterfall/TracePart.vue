@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
-import { traceAxisKey } from './axis'
+import { inject, ref } from 'vue'
+import { traceAxisKey, usePlace } from './axis'
 
 const props = defineProps<{
   start: number
@@ -10,23 +10,18 @@ const props = defineProps<{
   run: string
   /** Sits at the end of the span instead of covering it */
   tail?: boolean
+  /** Reaches a little past a growing span and keeps still */
+  ahead?: boolean
   /** Not visible now: leaves as it was */
   rest?: boolean
 }>()
 
-const { at, from, to, range, run } = inject(traceAxisKey)!
-
-const pct = (ms: number) => `${(ms / range.value) * 100}%`
-// A span that ended during the glide keeps growing until the drawn clock gets there
-const growing = computed(() => props.end == null || (from.value !== null && props.end > from.value && props.end <= to.value))
-function place(): Record<string, string> {
-  const end = growing.value ? Math.min(props.end ?? Infinity, Math.max(props.start, at.value)) : props.end!
-  return props.tail ? { left: `calc(${pct(end)} + 2px)` } : { left: pct(props.start), width: `max(2px, ${pct(end - props.start)})` }
-}
-let last: Record<string, string> = {}
-const style = computed(() => (props.run === run.value && !props.rest ? (last = place()) : last))
+const axis = inject(traceAxisKey)!
+const el = ref<HTMLElement>()
+const place = () => (props.tail ? { end: props.end, gap: 2 } : { start: props.start, end: props.end, ahead: props.ahead })
+const laid = usePlace(el, axis, () => (props.run !== axis.run.value || props.rest || (props.tail && !axis.chips.value) ? null : place()), place())
 </script>
 
 <template>
-  <span :style="style"><slot /></span>
+  <span ref="el" :style="laid"><slot /></span>
 </template>

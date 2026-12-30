@@ -68,10 +68,15 @@ It turns itself off with reduced motion, forced colours, touch and page zoom, an
 
 `index.ts` exports the same helpers as the package: `resolvePreset`, `STATE_TO_MODE`, `MODE_FRAMES`, `MODE_DRAWS`, `countDots`, `scaleCounts`, `scaleRadii`, the geometry functions for a `frame` of your own, and the gravity functions (`attachGravity`, `setGravitySprite`, `setGravityConfig`, `getGravityConfig`, `getGravityStatus`, `resetGravity`, `GRAVITY_DEFAULTS`). `engine/index.ts` is the package's `thinking-orbs/engine` entry.
 
+## Lighter version
+
+On a slow device (`ui/device.ts`, `support.ts`) the orbs draw 30 times a second, or 20 where the dots move slowly, with 60% of the dots. `connecting` and `shaping` keep all of theirs, since they lose their form with fewer.
+
 ## Differences from the original
 
 - The component and the two hooks in `theme.ts` (`useResolvedDark`, `useReducedMotion`) are rewritten for Vue. `canvas` is exposed; the original keeps its ref to itself.
-- All orbs share one frame loop and one theme observer (`theme.ts`). They draw at most 60 times a second, and 30 times at sizes 32 and 20, except `solving` and `connecting`, a `speed` above 1 and a `frame` of your own. The original draws every orb on every frame of the display. The loop comes from `ui/motion.ts`.
+- All orbs share one frame loop and one theme observer (`theme.ts`). They draw at most 60 times a second, and 30 times where the dots move slowly: at 64 `breathing`, `composing` and `weaving`, at 32 and 20 every state but `solving` and `connecting`. A `speed` above 1 and a `frame` of your own always get 60. The original draws every orb on every frame of the display. The loop comes from `ui/motion.ts`.
+- `painter.ts` is our own and replaces the engine's `paintFrame` in the component: the same dots, with the ink colour kept and only the opacity set per dot. A pixel differs by at most 1 of 255. `paintFrame` is still exported.
 - The engine, the presets and `gravity.ts` are the original's, with only type assertions (`!`) added. `types.ts` drops the React canvas attributes.
 - The original has no pointer picture in the package. The demo uses an arrow drawn for this page, so the pointer changes a little when gravity takes over. Use a picture of the platform's own pointer in an app.
 
@@ -80,5 +85,5 @@ It turns itself off with reduced motion, forced colours, touch and page zoom, an
 - Scaling the canvas with CSS blurs it; stay close to the chosen size.
 - `auto` looks at the theme, not at the background: on a dark card in a light page set `theme="dark"`.
 - The orb is not a live region. Put the status text in your own `role="status"` if it must be announced.
-- Compared with the original in Chromium with the clock held at the same moment: all nine states at 64, 32 and 20 give the same pixels, in dark, light and with a tint; so do `speed`, `dots`, `dotSize`, `opts` and a `frame` of your own at 64.
+- Compared with the original in Chromium, before `painter.ts`, with the clock held at the same moment: all nine states at 64, 32 and 20 give the same pixels, in dark, light and with a tint; so do `speed`, `dots`, `dotSize`, `opts` and a `frame` of your own at 64.
 - Not tested: Safari and Firefox, forced colours, page zoom, and gravity beside the original or with the platform's own pointer picture.

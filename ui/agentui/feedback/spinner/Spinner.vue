@@ -33,7 +33,8 @@ withDefaults(defineProps<SpinnerProps>(), { size: 14 })
   vertical-align: middle;
   animation: spn-turn var(--spn-speed) linear infinite;
 }
-@keyframes spn-turn { to { rotate: 360deg; } }
+/* transform, not rotate: browsers only hand an svg's transform to the compositor */
+@keyframes spn-turn { to { transform: rotate(360deg); } }
 
 /* Reduced motion: it still turns – it is the only sign that work goes on – but slowly */
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useTicker } from '../../../motion'
 import ToolCallsNetwork from './ToolCallsNetwork.vue'
 import type { NetworkAgent, NetworkCall } from './tool-calls-network'
@@ -172,25 +172,33 @@ const SPEED = 1.5
 const END = Math.max(...FULL.map(c => c.end!))
 const now = ref(START)
 const host = ref<HTMLElement>()
-useTicker(host, dt => (now.value = Math.min(END, now.value + dt * SPEED)), { active: () => now.value < END, fps: 30 })
+useTicker(host, dt => (now.value = Math.min(END, now.value + dt * SPEED)), { active: () => now.value < END, fps: 20 })
 
-const calls = computed(() => FULL
-  .filter(c => c.start <= now.value)
+// The list is only new when a call starts, moves on or ends, or some more tokens came in
+const tokensAt = (c: NetworkCall, t: number) => {
+  // output tokens stream in after the first token, bytes arrive at the end
+  const from = c.start + (c.phases?.queued ?? 0) + (c.phases?.waiting ?? 0)
+  return Math.round(((c.tokensOut ?? 0) * Math.max(0, (t - from) / (c.end! - from))) / 50) * 50
+}
+const stage = computed(() => FULL.filter(c => c.start <= now.value).map(c => (
+  c.end! <= now.value ? '' : now.value < c.start + (c.phases?.queued ?? 0) ? 'q' : tokensAt(c, now.value)
+)).join())
+const callsAt = (at: number) => FULL
+  .filter(c => c.start <= at)
   .map((c) => {
-    if (c.end! <= now.value) return c
+    if (c.end! <= at) return c
     const { end: _end, response: _res, error: _err, code: _code, ...rest } = c
-    // output tokens stream in after the first token, bytes arrive at the end
-    const from = c.start + (c.phases?.queued ?? 0) + (c.phases?.waiting ?? 0)
-    const k = Math.max(0, (now.value - from) / (c.end! - from))
-    const queued = now.value < c.start + (c.phases?.queued ?? 0)
+    const queued = at < c.start + (c.phases?.queued ?? 0)
     return {
       ...rest,
       status: queued ? 'queued' as const : 'running' as const,
       tokensIn: queued ? undefined : c.tokensIn,
-      tokensOut: c.tokensOut == null || queued ? undefined : Math.round(c.tokensOut * k),
+      tokensOut: c.tokensOut == null || queued ? undefined : tokensAt(c, at),
       bytes: undefined,
     }
-  }))
+  })
+const calls = shallowRef(callsAt(START))
+watch(stage, () => (calls.value = callsAt(now.value)))
 
 onMounted(() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) now.value = END

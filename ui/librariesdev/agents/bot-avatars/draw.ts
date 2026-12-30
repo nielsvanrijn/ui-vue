@@ -61,6 +61,9 @@ export interface DrawConfig {
    * draws again when it lands (`takeMissed` and `onLanded` in plastic.ts),
    * as the component does */
   furOnIdle?: boolean;
+  /** port: keep the light of the last draw, for a frame between two light
+      updates (see BotAvatar.vue) */
+  holdLight?: boolean;
   /** thin parts (antennae) drawn behind the body with `partsDepth` of its
       depth; a list draws each piece as its own solid */
   parts?: Path2D | Path2D[];

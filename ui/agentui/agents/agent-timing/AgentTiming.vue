@@ -98,8 +98,10 @@ const nowAt = computed(() => props.now ?? runEnd.value)
 // The chart's width is measured; until then a sensible default keeps SSR and the first paint close
 const chartEl = ref<HTMLElement>()
 const width = ref(566)
+const measured = ref(false)
 let ro: ResizeObserver | undefined
 onMounted(() => {
+  measured.value = true
   if (!chartEl.value || typeof ResizeObserver === 'undefined') return
   ro = new ResizeObserver(([e]) => (width.value = Math.max(120, Math.round(e!.contentRect.width))))
   ro.observe(chartEl.value)
@@ -266,10 +268,12 @@ function onKey(e: KeyboardEvent) {
   sel.value = cur
 }
 
-function describe(s: TimingSegment) {
+// The spoken list counts whole seconds
+const spokenNow = computed(() => (props.now === undefined ? nowAt.value : Math.floor(nowAt.value)))
+function describe(s: TimingSegment, at = nowAt.value) {
   const who = rows.value[rowIndex.value.get(s.who) ?? 0]?.name ?? s.who
   const running = s.end === undefined || s.end > nowAt.value
-  const len = (running ? nowAt.value : s.end!) - s.start
+  const len = running ? Math.max(0, at - s.start) : s.end! - s.start
   return {
     who,
     what: [STATE_WORD[s.state], s.label].filter(Boolean).join(', '),
@@ -289,6 +293,16 @@ function axisVisible(t: number) {
   if (props.now === undefined) return true
   return Math.abs(x(props.now) - x(t) - (t === 0 ? 12 : 0)) > 30
 }
+// Whole device pixels, as left and top would be painted
+function place(px: number, py: number) {
+  const dpr = measured.value ? window.devicePixelRatio : 1
+  return { transform: `translate(${Math.round(px * dpr) / dpr}px, ${Math.round(py * dpr) / dpr}px)` }
+}
+// No label is wider than its characters times the font size, so past that the room it gets stops mattering
+const roomFor = (label: string, w: number) => Math.min(label.length * 11 + 4, Math.max(0, w - 14))
+// Nobody sees the hover area, so while a step runs it grows in steps
+const hoverWidth = (w: number, running: boolean) => Math.max(4, running ? Math.ceil(w / 4) * 4 : w)
+const labelOf = (s: TimingSegment) => s.label ?? (s.state === 'waiting' ? 'Waiting on you' : '')
 function hover(s: TimingSegment | null) {
   keyboard.value = false
   if (!s) return (sel.value = null)
@@ -346,12 +360,9 @@ function hover(s: TimingSegment | null) {
               <stop offset="0" style="stop-color: var(--ui-atg-wait); stop-opacity: .2" />
               <stop offset="1" style="stop-color: var(--ui-atg-wait); stop-opacity: .03" />
             </linearGradient>
-            <clipPath v-for="f in flows" :id="`${uid}-f${f.key}`" :key="f.key">
-              <rect :x="f.x - 4" :y="Math.min(f.y1, f.y2) - 1" width="8" :height="Math.abs(f.y2 - f.y1) + 2" class="atg-draw" :class="f.down ? 'origin-top' : 'origin-bottom'" />
-            </clipPath>
           </defs>
 
-          <g v-for="d in drawn" :key="d.key">
+          <g v-for="d in drawn" :key="d.key" v-memo="[d.line, d.area, d.color, d.row]">
             <path :d="d.area" :style="{ fill: d.seg.state === 'waiting' ? `url(#${uid}-gw)` : `url(#${uid}-g${d.row})` }" />
             <path
               :d="d.line"
@@ -364,7 +375,7 @@ function hover(s: TimingSegment | null) {
             <rect
               :x="d.x0"
               :y="d.top"
-              :width="Math.max(4, d.x1 - d.x0)"
+              :width="hoverWidth(d.x1 - d.x0, d.running)"
               :height="base(d.row) - d.top"
               fill="transparent"
               class="cursor-default"
@@ -372,12 +383,22 @@ function hover(s: TimingSegment | null) {
               @pointerenter="hover(d.seg)"
               @pointerleave="hover(null)"
             />
-            <g v-if="d.running && now !== undefined">
-              <circle :cx="d.x1" :cy="d.top" r="3" class="atg-pulse" :style="{ fill: d.color }" />
-              <circle :cx="d.x1" :cy="d.top" r="3" stroke-width="1.5" :style="{ fill: d.color, stroke: 'var(--ui-atg-bg)' }" />
-            </g>
           </g>
+        </svg>
 
+        <template v-if="now !== undefined">
+          <span v-for="d in drawn.filter(d => d.running)" :key="`d${d.key}`" class="pointer-events-none absolute top-0 left-0" :style="{ transform: `translate(${d.x1.toFixed(2)}px, ${d.top.toFixed(2)}px)` }" aria-hidden="true">
+            <i class="atg-pulse" :style="{ background: d.color }" />
+            <i class="atg-dot" :style="{ backgroundColor: d.color }" />
+          </span>
+        </template>
+
+        <svg :width="width" :height="height" class="pointer-events-none absolute top-0 left-0 block overflow-visible" aria-hidden="true">
+          <defs>
+            <clipPath v-for="f in flows" :id="`${uid}-f${f.key}`" :key="f.key">
+              <rect :x="f.x - 4" :y="Math.min(f.y1, f.y2) - 1" width="8" :height="Math.abs(f.y2 - f.y1) + 2" class="atg-draw" :class="f.down ? 'origin-top' : 'origin-bottom'" />
+            </clipPath>
+          </defs>
           <g v-for="f in flows" :key="f.key">
             <line :x1="f.x" :x2="f.x" :y1="f.y1" :y2="f.y2" stroke-width="1" stroke-dasharray="3 3" :clip-path="`url(#${uid}-f${f.key})`" :style="{ stroke: f.color, strokeOpacity: 0.7 }" />
             <circle :cx="f.x" :cy="f.y2" r="2.5" stroke-width="1.25" class="atg-land" :style="{ fill: 'var(--ui-atg-bg)', stroke: f.color }" />
@@ -392,15 +413,15 @@ function hover(s: TimingSegment | null) {
           :style="{
             left: `${d.x0 + 7}px`,
             top: `${d.top + 3}px`,
-            maxWidth: `${Math.max(0, d.x1 - d.x0 - 14)}px`,
+            maxWidth: `${d.x1 - d.x0 < 40 ? 0 : roomFor(labelOf(d.seg), d.x1 - d.x0)}px`,
             color: d.seg.state === 'thinking' ? 'var(--ui-atg-muted)' : d.tint,
             opacity: d.x1 - d.x0 >= 40 && base(d.row) - d.top > 12 ? 1 : 0,
           }"
           aria-hidden="true"
-        >{{ d.seg.label ?? (d.seg.state === 'waiting' ? 'Waiting on you' : '') }}</span>
+        >{{ labelOf(d.seg) }}</span>
 
         <template v-if="now !== undefined">
-          <span class="atg-now pointer-events-none absolute top-0 w-px" :style="{ left: `${x(now) - 0.5}px`, height: `${height + 6}px` }" aria-hidden="true" />
+          <span class="atg-now pointer-events-none absolute top-0 left-0 w-px" :style="{ ...place(x(now) - 0.5, 0), height: `${height + 6}px` }" aria-hidden="true" />
         </template>
 
         <span
@@ -414,8 +435,8 @@ function hover(s: TimingSegment | null) {
 
         <span
           v-if="now !== undefined"
-          class="atg-now-pill pointer-events-none absolute -translate-x-1/2 rounded-[5px] px-1.5 text-[11px] leading-4.5 font-medium tabular-nums"
-          :style="{ left: `${x(now)}px`, top: `${height + 5}px` }"
+          class="atg-now-pill pointer-events-none absolute top-0 left-0 -translate-x-1/2 rounded-[5px] px-1.5 text-[11px] leading-4.5 font-medium tabular-nums"
+          :style="place(x(now), height + 5)"
           aria-hidden="true"
         >{{ formatClock(now) }}</span>
 
@@ -435,7 +456,7 @@ function hover(s: TimingSegment | null) {
 
     <ul :id="`${uid}-list`" class="sr-only">
       <li v-for="s in segments.filter(s => s.start <= nowAt)" :key="s.id ?? `${s.who}@${s.start}`">
-        {{ describe(s).who }}, {{ describe(s).what }}, {{ describe(s).when }}
+        {{ describe(s).who }}, {{ describe(s).what }}, {{ describe(s, spokenNow).when }}
       </li>
       <li v-for="f in flows" :key="`f${f.key}`">
         Hand-off from {{ rows[rowIndex.get(f.h.from)!]!.name }} to {{ rows[rowIndex.get(f.h.to)!]!.name }} at {{ formatClock(f.h.at) }}<template v-if="f.h.label">: {{ f.h.label }}</template>
@@ -499,7 +520,8 @@ function hover(s: TimingSegment | null) {
 .atg-tick { color: var(--ui-atg-faint); transition: opacity .2s; }
 .atg-now { background: linear-gradient(transparent, var(--ui-atg-now-line) 24px); }
 .atg-now-pill { color: var(--ui-atg-now-text); background: color-mix(in srgb, var(--ui-atg-now) 10%, var(--ui-atg-bg)); }
-.atg-pulse { transform-box: fill-box; transform-origin: center; animation: atg-pulse 1.8s cubic-bezier(.32, .72, .24, 1) infinite; }
+.atg-dot { position: absolute; top: -3.75px; left: -3.75px; width: 7.5px; height: 7.5px; border: 1.5px solid var(--ui-atg-bg); border-radius: 50%; background-clip: padding-box; }
+.atg-pulse { position: absolute; top: -3px; left: -3px; width: 6px; height: 6px; border-radius: 50%; animation: atg-pulse 1.8s cubic-bezier(.32, .72, .24, 1) infinite; }
 .atg-draw { transform-box: fill-box; animation: atg-draw .2s ease-out backwards; }
 .atg-land { animation: atg-fade .2s ease .2s backwards; }
 .atg-card { animation: atg-in 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }

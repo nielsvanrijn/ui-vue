@@ -82,8 +82,7 @@ function run(now: number) {
   }
   if (!tickers.size || frame) return
   // Slow clocks sleep in between instead of asking for every frame
-  const wait = next - now
-  if (wait > 40) timer = setTimeout(wake, wait - 20)
+  if (next - now > 20) timer = setTimeout(wake, Math.max(0, next - performance.now() - 3))
   else wake()
 }
 

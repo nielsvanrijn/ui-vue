@@ -172,15 +172,19 @@ const dim = (id: string) => !!props.pointed && props.pointed !== id
 .erv-from--empty { width: auto; margin-left: auto; padding: 0 6px; }
 .erv-value { display: inline-block; animation: erv-value 380ms cubic-bezier(0.25, 0.46, 0.45, 0.94); }
 .erv-skel {
+  position: relative; overflow: hidden;
   margin: 0 6px 0 auto; width: 64px; height: 8px; border-radius: 4px;
+}
+.erv-skel::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 300%;
   background: linear-gradient(90deg, var(--erv-fill) 30%, color-mix(in srgb, var(--erv-fill) 40%, transparent) 50%, var(--erv-fill) 70%);
-  background-size: 300% 100%;
   animation: erv-shimmer 1.4s linear infinite;
 }
 @keyframes erv-value { from { opacity: 0; filter: blur(6px); transform: translateY(6px); } }
 @keyframes erv-from { from { opacity: 0; } }
-@keyframes erv-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes erv-shimmer { from { transform: translateX(-66.6667%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .erv-value, .erv-from, .erv-skel { animation: none; }
+  .erv-value, .erv-from { animation: none; }
+  .erv-skel::before { animation: none; }
 }
 </style>

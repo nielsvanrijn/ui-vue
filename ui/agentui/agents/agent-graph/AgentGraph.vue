@@ -7,15 +7,13 @@ const STATUS_PILL = {
   done: 'bg-success/10 text-success',
   idle: 'bg-elevated text-muted',
 } as const
-// Lanes into one side of a node, and the comet's length
+// Lanes into one side of a node
 const LANE = 8
-const COMET = 31.3
-const easeInOutSine = (p: number) => (1 - Math.cos(Math.PI * p)) / 2
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import { useTicker } from '../../../motion'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import GraphPulses, { type Tone, type Track } from './GraphPulses.vue'
 import { dollars, initials, place, route, type GraphCall, type GraphNode, type Placed, type Point } from './graph'
 
 export interface AgentGraphProps {
@@ -94,8 +92,11 @@ const placed = computed(() => place(props.nodes, links.value, width.value, graph
 // Moves: a node glides to a new place, one that appears later out of the first node it is linked to
 type Move = { from: Point, start: number }
 const moves = new Map<string, Move>()
-const glideTick = ref(0)
 let glideFrame = 0
+const nodeBoxes = new Map<string, HTMLElement>()
+const pathEls = new Map<string, SVGPathElement>()
+/** Routes while nodes glide, by link */
+const gliding = new Map<string, string>()
 const GLIDE_MS = 1200
 const glided = (ms: number) => Math.min(1, (1 - Math.exp(-Math.max(0, ms) / 180)) / (1 - Math.exp(-GLIDE_MS / 180)))
 function at(id: string, map: Map<string, Placed>, t: number): Point | undefined {
@@ -119,17 +120,27 @@ watch(placed, (next, before) => {
     if (from && Math.hypot(from.x - p.x, from.y - p.y) > 0.5) moves.set(id, { from, start: t })
     else moves.delete(id)
   }
-  if (moves.size && !glideFrame) glideFrame = requestAnimationFrame(glide)
-})
+  cancelAnimationFrame(glideFrame)
+  glide(t)
+}, { flush: 'post' })
+/** Vue renders the places where nodes end up; on the way there a glide moves nodes and links itself */
 function glide(t: number) {
-  glideTick.value = t
-  for (const [id, m] of moves) if (t - m.start > GLIDE_MS) moves.delete(id)
+  const px = (n: number) => `${Math.round(n * 100) / 100}px`
+  for (const [id, el] of nodeBoxes) {
+    const m = moves.get(id)
+    if (m && t - m.start > GLIDE_MS) moves.delete(id)
+    const p = placed.value.get(id)
+    const q = moves.has(id) && at(id, placed.value, t)
+    const shift = p && q ? `${px(q.x - p.x)} ${px(q.y - p.y)}` : ''
+    if (el.style.translate !== shift) el.style.translate = shift
+  }
+  gliding.clear()
+  for (const p of moves.size ? routes(id => at(id, placed.value, t)!) : paths.value) {
+    if (moves.size) gliding.set(p.key, p.d)
+    const el = pathEls.get(p.key)
+    if (el && el.getAttribute('d') !== p.d) el.setAttribute('d', p.d)
+  }
   glideFrame = moves.size ? requestAnimationFrame(glide) : 0
-}
-function pos(id: string) {
-  void glideTick.value
-  const p = placed.value.get(id)!
-  return moves.has(id) ? { ...p, ...at(id, placed.value, performance.now()) } : p
 }
 
 function keyOf(a: string, b: string) {
@@ -157,7 +168,8 @@ function hits(x0: number, y0: number, x1: number, y1: number, skip: string[]) {
   }
   return n
 }
-const paths = computed<Path[]>(() => {
+const paths = computed(() => routes(id => placed.value.get(id)!))
+function routes(pos: (id: string) => Point): Path[] {
   // Each link leaves the inner node first along x or y; the elbow that runs through nothing wins,
   // on a tie the lead is left from above or below and an agent from the side
   const legs = links.value.map(([x, y]) => {
@@ -191,60 +203,34 @@ const paths = computed<Path[]>(() => {
     const b = straight ? (l.vertical ? { x: l.o.x + shift, y: l.o.y } : { x: l.o.x, y: l.o.y + shift }) : l.o
     return { key: keyOf(l.x, l.y), a: l.inner, b: l.outer, d: route(a, b, 8, l.vertical) }
   })
-})
-const pathEls = new Map<string, SVGPathElement>()
+}
+const pathOf = computed(() => new Map(paths.value.map(p => [p.key, p])))
 
 // Pulses: a comet runs from → to for every call, its answer runs back; a ring where it lands
-type Tone = 'call' | 'answer' | 'ask' | 'error'
-type Pulse = { id: string, key: string, back: boolean, lands: string, tone: Tone, start: number, dur: number, landed: boolean, d: string, g: [number, number, number, number], op: number }
-type Ripple = { id: string, x: number, y: number, size: number, tone: Tone, start: number, r: number, op: number }
-const pulses = shallowRef<Pulse[]>([])
-const ripples = shallowRef<Ripple[]>([])
-let seq = 0
-const onScreen = useTicker(box, (_, now) => step(now), { active: () => pulses.value.length + ripples.value.length > 0 })
+const fx = ref<InstanceType<typeof GraphPulses>>()
 const asks = new Set<string>()
 
 function send(c: GraphCall, answer: boolean, tone: Tone) {
-  if (!onScreen.value) return
-  const p = paths.value.find(x => x.key === keyOf(c.from, c.to))
+  if (!fx.value?.on) return
+  const key = keyOf(c.from, c.to)
+  const p = pathOf.value.get(key)
   const a = placed.value.get(c.from)
   const b = placed.value.get(c.to)
   if (!p || !a || !b) return
   // From the path's start (the inner node) or back towards it
   const from = answer ? c.to : c.from
-  const dur = Math.max(520, Math.hypot(a.x - b.x, a.y - b.y) * 3.85)
-  if (reduced) return land(answer ? c.from : c.to, tone)
-  pulses.value = [...pulses.value, { id: `p${++seq}`, key: p.key, back: from !== p.a, lands: answer ? c.from : c.to, tone, start: performance.now(), dur, landed: false, d: '', g: [0, 0, 0, 0], op: 0 }]
+  const to = answer ? c.from : c.to
+  if (reduced) return land(to, tone)
+  const back = from !== p.a
+  const track = (): Track | undefined => {
+    const d = gliding.get(key) ?? pathOf.value.get(key)?.d
+    return d ? { d, back } : undefined
+  }
+  fx.value.send(tone, Math.max(520, Math.hypot(a.x - b.x, a.y - b.y) * 3.85), track, () => land(to, tone))
 }
 function land(id: string, tone: Tone) {
   const p = placed.value.get(id)
-  if (!p) return
-  ripples.value = [...ripples.value, { id: `r${++seq}`, x: p.x, y: p.y, size: p.size, tone, start: performance.now(), r: p.size / 2, op: 0 }]
-}
-function step(t: number) {
-  const live: Pulse[] = []
-  for (const p of pulses.value) {
-    const el = pathEls.get(p.key)
-    const age = t - p.start
-    if (!el || age >= p.dur) continue
-    const L = el.getTotalLength()
-    const s = (L + COMET) * easeInOutSine(Math.max(0, age) / p.dur)
-    const head = Math.min(s, L)
-    const tail = Math.max(0, s - COMET)
-    const at = (u: number) => el.getPointAtLength(p.back ? L - u : u)
-    const pts = Array.from({ length: 17 }, (_, k) => at(tail + ((head - tail) * k) / 16))
-    const r = (n: number) => Math.round(n * 10) / 10
-    if (!p.landed && s >= L) {
-      p.landed = true
-      land(p.lands, p.tone)
-    }
-    live.push({ ...p, d: `M${pts.map(q => `${r(q.x)} ${r(q.y)}`).join('L')}`, g: [r(pts[0]!.x), r(pts[0]!.y), r(pts[16]!.x), r(pts[16]!.y)], op: Math.min(1, age / 80, (p.dur - age) / 165) })
-  }
-  pulses.value = live
-  ripples.value = ripples.value.filter(x => t - x.start < 550).map((x) => {
-    const f = 1 - (1 - Math.max(0, t - x.start) / 550) ** 2
-    return { ...x, r: x.size / 2 + 14 * f, op: 0.6 * (1 - f) }
-  })
+  if (p) fx.value?.ripple(tone, p.x, p.y, p.size)
 }
 
 const lastStatus = new Map<string, GraphCall['status']>()
@@ -333,7 +319,7 @@ function label(n: GraphNode) {
 }
 function above(id: string) {
   const p = placed.value.get(id)!
-  return p.ring === 'outer' && pos(id).y < graphH.value * 0.3
+  return p.ring === 'outer' && p.y < graphH.value * 0.3
 }
 function statusText(n: GraphNode) {
   return n.status === 'waiting' ? 'Needs you' : n.status === 'error' ? 'Failed' : n.status === 'working' ? 'Working' : n.status === 'done' ? 'Done' : 'Idle'
@@ -396,11 +382,6 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
               <stop offset="0" style="stop-color: var(--agg-glow)" />
               <stop offset="1" style="stop-color: var(--agg-glow); stop-opacity: 0" />
             </radialGradient>
-            <filter :id="`${uid}-blur`" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.5" /></filter>
-            <linearGradient v-for="p in pulses" :id="`${uid}-${p.id}`" :key="p.id" gradientUnits="userSpaceOnUse" :x1="p.g[0]" :y1="p.g[1]" :x2="p.g[2]" :y2="p.g[3]" :data-tone="p.tone">
-              <stop class="agg-stop" offset="0" stop-opacity="0" />
-              <stop class="agg-stop" offset="1" stop-opacity="1" />
-            </linearGradient>
           </defs>
           <!-- Soft light around the lead -->
           <ellipse v-for="p in [...placed.values()].filter(p => p.ring === 'lead')" :key="`glow-${p.node.id}`" :cx="p.x" :cy="p.y" :rx="width * 0.1865" :ry="graphH * 0.1667" :fill="`url(#${uid}-glow)`" />
@@ -415,15 +396,7 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
               :style="{ animationDelay: `${120 + i * 40}ms` }"
             />
           </g>
-          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-            <template v-for="r in ripples" :key="r.id">
-              <rect class="agg-ripple" :data-tone="r.tone" :x="r.x - r.r" :y="r.y - r.r" :width="r.r * 2" :height="r.r * 2" :rx="r.size * 0.27 + (r.r - r.size / 2) * 0.29" :stroke-width="r.tone === 'error' ? 1.5 : 1" :style="{ opacity: r.op }" />
-            </template>
-            <g v-for="p in pulses" :key="p.id" :style="{ opacity: p.op }">
-              <path :d="p.d" :stroke="`url(#${uid}-${p.id})`" stroke-width="4" opacity="0.2" :filter="`url(#${uid}-blur)`" />
-              <path :d="p.d" :stroke="`url(#${uid}-${p.id})`" stroke-width="2" />
-            </g>
-          </g>
+          <GraphPulses ref="fx" :host="box" />
         </svg>
 
         <!-- Nodes -->
@@ -431,8 +404,9 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
           <div
             v-for="(n, i) in nodes"
             :key="n.id"
+            :ref="el => { if (el) nodeBoxes.set(n.id, el as HTMLElement); else nodeBoxes.delete(n.id) }"
             class="agg-node absolute"
-            :style="{ left: `${pos(n.id).x}px`, top: `${pos(n.id).y}px`, '--s': `${placed.get(n.id)!.size}px`, animationDelay: `${delay(n, i)}ms` }"
+            :style="{ left: `${placed.get(n.id)!.x}px`, top: `${placed.get(n.id)!.y}px`, '--s': `${placed.get(n.id)!.size}px`, animationDelay: `${delay(n, i)}ms` }"
             :data-ring="placed.get(n.id)!.ring"
             :data-kind="n.kind"
             :data-status="n.status"
@@ -650,7 +624,15 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
 }
 .ui-agg .agg-icon { width: 16px; height: 16px; --icon-stroke: 2; }
 .ui-agg [data-kind="agent"] .agg-icon { width: calc(var(--s) * 0.44); height: calc(var(--s) * 0.44); }
-.ui-agg .agg-halo { animation: agg-breathe 1.3s ease-in-out infinite alternate; }
+/* The ring at its widest, scaled down; the tile covers its middle */
+.ui-agg .agg-halo::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+  border-radius: calc(var(--s) * 0.27 + 9.5px);
+  background: rgb(var(--agg-halo));
+  animation: agg-breathe 1.3s ease-in-out infinite alternate;
+}
 .ui-agg .agg-halo-enter-active,
 .ui-agg .agg-halo-leave-active { transition: opacity 260ms ease; }
 .ui-agg .agg-halo-enter-from,
@@ -658,8 +640,14 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
 /* A light that runs round the border of a tile that waits or failed */
 .ui-agg .agg-sweep {
   padding: 1px;
-  background: conic-gradient(from var(--agg-turn), transparent 0deg, transparent 40deg, var(--agg-c) 360deg);
+  overflow: hidden;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.ui-agg .agg-sweep::before {
+  content: '';
+  position: absolute;
+  inset: -21%;
+  background: conic-gradient(transparent 40deg, var(--agg-c) 360deg);
   animation: agg-turn 1.2s linear infinite;
 }
 .ui-agg [data-status="waiting"] .agg-sweep { --agg-c: var(--agg-ask); }
@@ -700,14 +688,13 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
 .ui-agg .agg-pop { animation: agg-card 220ms var(--agg-ease) backwards; }
 .ui-agg .agg-chip { animation: agg-card 260ms var(--agg-ease) backwards; }
 
-@property --agg-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes agg-pop { from { opacity: 0; scale: 0.6; } }
 @keyframes agg-draw { from { opacity: 0; } }
-@keyframes agg-turn { to { --agg-turn: 360deg; } }
+@keyframes agg-turn { to { transform: rotate(360deg); } }
 @keyframes agg-sheen { from { background-position: 120% 0; } to { background-position: -20% 0; } }
 @keyframes agg-breathe {
-  from { box-shadow: 0 0 0 5px rgb(var(--agg-halo) / var(--agg-halo-from)); }
-  to { box-shadow: 0 0 0 11px rgb(var(--agg-halo) / var(--agg-halo-to)); }
+  from { transform: scale(calc((var(--s) + 10px) / (var(--s) + 22px))); opacity: var(--agg-halo-from); }
+  to { opacity: var(--agg-halo-to); }
 }
 @keyframes agg-card { from { opacity: 0; transform: translateY(4px) scale(0.98); } }
 
@@ -715,6 +702,7 @@ const LEGEND: [Tone, string][] = [['call', 'Call'], ['answer', 'Answer'], ['ask'
   .ui-agg .agg-node,
   .ui-agg .agg-link,
   .ui-agg .agg-halo,
-  .ui-agg .agg-sweep { animation: none; transition: none; }
+  .ui-agg .agg-halo::before,
+  .ui-agg .agg-sweep::before { animation: none; transition: none; }
 }
 </style>

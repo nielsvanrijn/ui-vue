@@ -2,7 +2,7 @@
 
 Several lead agents working on one goal at once, each with its own subagents on a line below it, in a list of fixed height that follows the newest work.
 
-Our own build from the public docs and the rendered page; no source was read. `run.ts` holds the types and the clock's format, `RunAvatar.vue` the round marks.
+Our own build from the public docs and the rendered page; no source was read. `run.ts` holds the types and the clock's format, `RunAvatar.vue` the round marks, `RunItem.vue` one lead with its subagents.
 
 **Compared with the original** (Clean preview, dark at 1280 over a whole run; light with a lead folded, the run stopped and the list scrolled; light at 390): card size and place, rows, lines, tags, status marks, the timing of the demo and the gliding list are the same. The goal, the tasks and the results are our own.
 

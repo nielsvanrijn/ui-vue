@@ -280,14 +280,16 @@ watch(msgs, () => {
             </li>
           </ul>
 
-          <!-- Lifelines -->
-          <i
-            v-for="l in lifelines"
-            :key="l.key"
-            class="tnf-life absolute w-px"
-            :class="[l.red && 'tnf-life-red', mounted && 'tnf-down']"
-            :style="{ left: `${l.x}px`, top: `${l.top}px`, height: `${l.h}px` }"
-          />
+          <!-- Lifelines: the growing plot uncovers them -->
+          <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <i
+              v-for="l in lifelines"
+              :key="l.key"
+              class="tnf-life absolute w-px"
+              :class="[l.red && 'tnf-life-red', mounted && 'tnf-down']"
+              :style="{ left: `${l.x}px`, top: `${l.top}px`, height: `${l.h}px` }"
+            />
+          </div>
 
           <!-- Bars -->
           <span
@@ -465,7 +467,7 @@ watch(msgs, () => {
 .tnf-chip { background: var(--tnf-bg); color: var(--tnf-ink); box-shadow: var(--tnf-chip-shadow); transition: box-shadow 0.3s ease, color 0.3s ease; }
 .tnf-chip-red { color: var(--tnf-red-text); }
 .tnf-chip-bad { color: var(--tnf-red-text); background: color-mix(in srgb, var(--tnf-red) 9%, var(--tnf-bg)); box-shadow: none; }
-.tnf-life { background: repeating-linear-gradient(var(--tnf-life) 0 3px, transparent 3px 7px); transition: height 0.42s cubic-bezier(0.32, 0.72, 0.24, 1); }
+.tnf-life { background: repeating-linear-gradient(var(--tnf-life) 0 3px, transparent 3px 7px); }
 .tnf-life-red { background: repeating-linear-gradient(var(--tnf-red-dim) 0 3px, transparent 3px 7px); }
 .tnf-bar {
   background: color-mix(in srgb, var(--c) 14%, transparent);
@@ -480,7 +482,7 @@ watch(msgs, () => {
 .tnf-open::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -60px 0 0;
   background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--c) 55%, transparent), transparent) 0 0 / 100% 60px no-repeat;
   animation: tnf-sweep 2s linear infinite;
 }
@@ -533,12 +535,12 @@ watch(msgs, () => {
 @keyframes tnf-down { from { transform: scaleY(0); } }
 @keyframes tnf-draw-r { from { clip-path: inset(-2px 100% -2px 0); } to { clip-path: inset(-2px 0 -2px 0); } }
 @keyframes tnf-draw-l { from { clip-path: inset(-2px 0 -2px 100%); } to { clip-path: inset(-2px 0 -2px 0); } }
-@keyframes tnf-tip { from { left: var(--x1); } }
+@keyframes tnf-tip { from { transform: translateX(calc(var(--x1) - var(--x2))); } }
 @keyframes tnf-tip-fade { 0% { opacity: 0; } 4% { opacity: 0.5; } 17%, 84% { opacity: 1; } 92%, 100% { opacity: 0; } }
 @keyframes tnf-ripple { from { opacity: 0.7; scale: 0.4; } to { opacity: 0; scale: 2.6; } }
 @keyframes tnf-bump { 0% { opacity: 0; scale: 0.6; } 55% { opacity: 1; scale: 1.18; } }
 @keyframes tnf-pop { from { opacity: 0; transform: translateY(-4px); } }
-@keyframes tnf-sweep { from { background-position: 0 -60px; } to { background-position: 0 calc(100% + 60px); } }
+@keyframes tnf-sweep { to { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {
   .tnf *, .tnf *::before, .tnf *::after, .tnf-card { animation: none !important; transition: none !important; }
 }

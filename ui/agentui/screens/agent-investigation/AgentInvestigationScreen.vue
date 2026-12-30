@@ -78,8 +78,10 @@ function replay() {
   t.value = 0
   runKey.value++
 }
+// The list only changes when a step starts or ends, so the clock moves on in those jumps
+const passed = (s: number) => stepList.value.reduce((n, x) => n + Number(s >= x.start) + Number(s >= x.end), 0)
 function onTime(s: number) {
-  t.value = s
+  if (passed(s) !== passed(t.value)) t.value = s
 }
 const stateOf = (s: AivStep) => (t.value >= s.end ? 'done' : t.value >= s.start ? 'running' : 'ahead')
 

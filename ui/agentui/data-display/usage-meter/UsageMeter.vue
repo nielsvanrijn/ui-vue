@@ -125,30 +125,37 @@ const zero = (): Snapshot => ({ parts: {}, limits: {} })
 const from = ref<Snapshot>(zero())
 const to = ref<Snapshot>(snap())
 const t = ref(0)
+// The numbers count at half the pace of the bars, which nobody can read faster anyway
+const tCount = ref(0)
 let raf = 0
 let reduced = false
 
-const lerp = (a = 0, b = 0) => a + (b - a) * ease(t.value)
+const lerp = (a = 0, b = 0, at = t.value) => a + (b - a) * ease(at)
 const shownParts = computed<Record<string, number>>(() => {
   const out: Record<string, number> = {}
   for (const k of new Set([...Object.keys(from.value.parts), ...Object.keys(to.value.parts)])) out[k] = lerp(from.value.parts[k], to.value.parts[k])
   return out
 })
-const shownLimit = (label: string) => lerp(from.value.limits[label], to.value.limits[label])
+const shownLimit = (label: string, at = t.value) => lerp(from.value.limits[label], to.value.limits[label], at)
 
 function animate(next: Snapshot, duration = 720) {
   cancelAnimationFrame(raf)
   from.value = { parts: { ...shownParts.value }, limits: Object.fromEntries(props.limits.map(l => [l.label, shownLimit(l.label)])) }
   to.value = next
   if (reduced) {
-    t.value = 1
+    t.value = tCount.value = 1
     prune()
     return
   }
-  t.value = 0
+  t.value = tCount.value = 0
   const start = performance.now()
+  let counted = start
   const frame = (now: number) => {
     t.value = Math.min(1, (now - start) / duration)
+    if (t.value === 1 || now - counted > 30) {
+      counted = now
+      tCount.value = t.value
+    }
     if (t.value < 1) raf = requestAnimationFrame(frame)
     else prune()
   }
@@ -171,20 +178,25 @@ watch(() => props.used, (used) => {
 watch(() => props.limits, () => animate(snap()), { deep: true })
 
 const rows = computed(() => {
-  const sum = Object.values(shownParts.value).reduce((a, b) => a + b, 0)
+  const { parts: a } = from.value
+  const { parts: b } = to.value
+  const count = (label: string) => lerp(a[label], b[label], tCount.value)
+  const sum = [...new Set([...Object.keys(a), ...Object.keys(b)])].reduce((n, k) => n + count(k), 0)
   return order.value.map((p) => {
     const value = shownParts.value[p.label] ?? 0
+    const counted = count(p.label)
     const gone = !props.used.some(u => u.label === p.label)
-    return { label: p.label, color: colorOf(p), value, gone, share: sum ? value / sum : 0 }
+    return { label: p.label, color: colorOf(p), value, counted, gone, share: sum ? counted / sum : 0 }
   })
 })
 const usedNow = computed(() => rows.value.reduce((n, r) => n + r.value, 0))
+const usedCount = computed(() => rows.value.reduce((n, r) => n + r.counted, 0))
 const usedTarget = computed(() => props.used.reduce((n, p) => n + p.value, 0))
 const scale = computed(() => Math.max(props.total, usedNow.value) || 1)
-const share = computed(() => (props.total ? usedNow.value / props.total : 0))
+const share = computed(() => (props.total ? usedCount.value / props.total : 0))
 const targetShare = computed(() => (props.total ? usedTarget.value / props.total : 0))
 const state = computed<UsageState>(() => (targetShare.value >= 1 ? 'limit' : targetShare.value >= props.warnAt ? 'warn' : 'ok'))
-const left = computed(() => Math.max(0, props.total - usedNow.value))
+const left = computed(() => Math.max(0, props.total - usedCount.value))
 
 function limitState(l: UsageLimit): UsageState {
   if (l.total == null || !l.total) return 'ok'
@@ -329,7 +341,7 @@ onBeforeUnmount(() => {
 
         <div class="mt-3.5 flex items-center gap-3">
           <p class="m-0 flex min-w-0 flex-1 items-baseline gap-x-2 tabular-nums">
-            <span class="text-2xl leading-8 font-medium tracking-[-0.01em] text-(--um-strong)">{{ fmt(Math.round(usedNow)) }}</span>
+            <span class="text-2xl leading-8 font-medium tracking-[-0.01em] text-(--um-strong)">{{ fmt(Math.round(usedCount)) }}</span>
             <span class="truncate text-xs text-(--um-muted)">of {{ fmt(total) }} {{ unit }}</span>
           </p>
           <span class="um-tag" :data-state="state">
@@ -377,7 +389,7 @@ onBeforeUnmount(() => {
                 <span class="truncate">{{ active.label }}</span>
               </span>
               <span class="text-[13px] leading-5 font-medium whitespace-nowrap text-(--um-text) tabular-nums">
-                {{ fmt(Math.round(active.value)) }} {{ unit }}<span class="font-normal text-(--um-muted)"> · {{ Math.round(active.share * 100) }}%</span>
+                {{ fmt(Math.round(active.counted)) }} {{ unit }}<span class="font-normal text-(--um-muted)"> · {{ Math.round(active.share * 100) }}%</span>
               </span>
             </template>
           </div>
@@ -395,7 +407,7 @@ onBeforeUnmount(() => {
               >
                 <span class="size-2 shrink-0 rounded-[2px]" :style="{ background: r.color }" aria-hidden="true" />
                 <span class="min-w-0 flex-1 truncate text-(--um-text)">{{ r.label }}</span>
-                <span class="font-medium whitespace-nowrap text-(--um-text) tabular-nums">{{ fmt(Math.round(r.value)) }}</span>
+                <span class="font-medium whitespace-nowrap text-(--um-text) tabular-nums">{{ fmt(Math.round(r.counted)) }}</span>
                 <span class="w-10 shrink-0 text-end text-xs text-(--um-muted) tabular-nums">{{ Math.round(r.share * 100) }}%</span>
               </div>
             </div>
@@ -442,7 +454,7 @@ onBeforeUnmount(() => {
               <span v-if="limitState(l) !== 'ok'" :key="limitState(l)" class="um-dot" :data-state="limitState(l)" role="img" :aria-label="limitState(l) === 'limit' ? 'At the limit' : 'Close to the limit'" />
             </span>
             <span class="block leading-5 font-medium whitespace-nowrap text-(--um-text) tabular-nums">
-              {{ fmt(shownLimit(l.label), limitDecimals(l)) }}<span class="font-normal text-(--um-muted)"> of {{ l.total == null ? '∞' : `${fmt(l.total, l.decimals ?? 0)}${l.unit ? ` ${l.unit}` : ''}` }}</span>
+              {{ fmt(shownLimit(l.label, tCount), limitDecimals(l)) }}<span class="font-normal text-(--um-muted)"> of {{ l.total == null ? '∞' : `${fmt(l.total, l.decimals ?? 0)}${l.unit ? ` ${l.unit}` : ''}` }}</span>
             </span>
             <span
               v-if="l.total != null"
@@ -454,7 +466,7 @@ onBeforeUnmount(() => {
               :aria-valuemax="l.total"
               :aria-valuetext="`${fmt(l.used, limitDecimals(l))} of ${fmt(l.total)}${l.unit ? ` ${l.unit}` : ''}`"
             >
-              <span class="um-lim-fill block h-full rounded-xs" :data-state="limitState(l)" :style="{ width: `${Math.min(1, shownLimit(l.label) / (l.total || 1)) * 100}%` }" />
+              <span class="um-lim-fill block h-full rounded-xs" :data-state="limitState(l)" :style="{ transform: `translateX(${Math.min(1, shownLimit(l.label) / (l.total || 1)) * 100 - 100}%)` }" />
             </span>
             <span v-else class="um-unlimited mt-1.5 block h-1 rounded-xs" role="img" :aria-label="`${l.label}: ${fmt(l.used, limitDecimals(l))}, unlimited`" />
           </li>

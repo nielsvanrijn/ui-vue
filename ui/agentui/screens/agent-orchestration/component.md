@@ -8,6 +8,7 @@ A live multi-agent run as a tree on a pan/zoom canvas: an orchestrator hands wor
 - `OrchCanvas.vue`: the canvas (cards, links with the flow animation, toolbar, pan/zoom, roving focus).
 - `RunPanel.vue`: Trace / Tokens & cost / Events, summary, resize grip.
 - `AgentPanel.vue`: Overview / Tasks / Context of one agent (Context uses `agents/context-map`).
+- `FlowLine.vue`, `TraceBar.vue`, `TraceNow.vue`: the lit segment on a link, a running bar and the now line, each moving on its own.
 - `AoMark.vue`, `AoChip.vue`: maker mark and status chip.
 - `orchestration.ts`: types, labels, formatters, tree layout, spans from tasks, and the sample run.
 

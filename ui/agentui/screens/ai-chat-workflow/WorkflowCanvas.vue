@@ -17,6 +17,7 @@ const STACK_BOTTOM = 64
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import Skeleton from '../../feedback/skeleton/Skeleton.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
+import GlintText from '../../agents/_shared/GlintText.vue'
 import PixelMark from '../../agents/_shared/PixelMark.vue'
 
 // The workflow on a dot grid: steps in coloured groups, joined by lines that light up as items flow.
@@ -404,7 +405,8 @@ defineExpose({ fit })
               </span>
             </span>
             <p class="caw-node__task" dir="auto" :title="s.task">
-              {{ s.task }}
+              <GlintText v-if="states[s.id] === 'running'">{{ s.task }}</GlintText>
+              <template v-else>{{ s.task }}</template>
             </p>
             <p class="caw-node__meta">
               <template v-if="meta[s.id]?.items">
@@ -711,12 +713,7 @@ g[data-state="skipped"] > .caw-line {
 .caw-node[data-state="warn"] .caw-node__task {
   color: var(--caw-warn);
 }
-.caw-node[data-state="running"] .caw-node__task {
-  background: linear-gradient(90deg, var(--as-muted) 0, var(--as-muted) 35%, var(--as-strong) 50%, var(--as-muted) 65%, var(--as-muted) 100%) 0 0 / 260% 100%;
-  background-clip: text;
-  color: transparent;
-  animation: caw-shine 2s linear infinite;
-}
+.caw-node__task > .glint { --glint-base: 0.45; --glint-edge: 15%; --glint-size: 2.6; --glint-from: -4.2; --glint-to: -0.04; --glint-ms: 2s; width: auto; color: var(--as-strong); }
 .caw-node__meta {
   display: flex;
   align-items: center;
@@ -937,14 +934,6 @@ g[data-state="skipped"] > .caw-line {
     transform: translate(-50%, calc(-100% - 4px)) scale(0.85);
   }
 }
-@keyframes caw-shine {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -160% 0;
-  }
-}
 @keyframes caw-glow {
   0% {
     box-shadow: var(--as-shadow-card), 0 0 0 0 rgba(79, 176, 254, 0);
@@ -978,8 +967,7 @@ g[data-state="skipped"] > .caw-line {
     transition: none;
     animation: none;
   }
-  .caw-node[data-glow],
-  .caw-node[data-state="running"] .caw-node__task {
+  .caw-node[data-glow] {
     animation: none;
   }
   .caw-light {

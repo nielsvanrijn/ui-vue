@@ -77,10 +77,22 @@ let base = props.time
 let since = 0
 const reduced = ref(false)
 
+/** The progress bar follows the clock without a transition, except for a while after a jump */
+const even = ref(false)
+const SETTLE = 2000
+let jumped = 0
+function jump() {
+  jumped = performance.now()
+  even.value = false
+}
+
 function tick() {
-  now.value = base + (performance.now() - since) / 1000
+  const at = performance.now()
+  now.value = base + (at - since) / 1000
+  even.value = props.progress == null && at - jumped > SETTLE
 }
 function sync() {
+  jump()
   if (props.time < now.value - 1) round.value++
   base = props.time
   since = performance.now()
@@ -89,7 +101,7 @@ function sync() {
 
 const card = ref<InstanceType<typeof FoldCard>>()
 // The lanes slide slowly; folded, or without motion, a few steps a second are enough
-useTicker(() => card.value?.$el, tick, { active: () => props.running, fps: () => (reduced.value ? 2 : isOpen.value ? 30 : 5) })
+useTicker(() => card.value?.$el, tick, { active: () => props.running, fps: () => (reduced.value ? 2 : isOpen.value ? 30 : 10) })
 
 const area = ref<HTMLElement>()
 const width = ref(319)
@@ -109,6 +121,7 @@ onMounted(() => {
   }, { immediate: true })
   sync()
   watch(() => [props.time, props.running], sync)
+  watch(() => props.steps, jump)
 })
 onBeforeUnmount(() => {
   sizes?.disconnect()
@@ -141,7 +154,8 @@ const progress = computed(() => {
     all += length
     behind += Math.min(length, Math.max(0, now.value - s.start))
   }
-  return all ? behind / all : 0
+  // In steps of 0.1 px of the bar
+  return all ? (behind >= all ? 1 : Math.floor(behind / all * 640) / 640) : 0
 })
 
 function laneState(id: string) {
@@ -237,8 +251,9 @@ const wires = computed(() => links.value.map(({ from, to }) => {
 
 <template>
   <FoldCard
-    class="asw"
     ref="card"
+    class="asw"
+    :class="even && 'asw-even'"
     :title="title"
     :icon="icon"
     :color="color"
@@ -301,7 +316,7 @@ const wires = computed(() => links.value.map(({ from, to }) => {
       <div ref="area" class="asw-area" aria-hidden="true" data-in :style="{ '--asw-fade': `${Math.min(24, scroll)}px` }">
         <div :key="round" class="asw-track" dir="ltr" :data-again="round > 0 || undefined" :style="{ transform: `translateX(${-scroll}px)` }">
           <span v-for="t in ticks" :key="t" class="asw-tick" :style="{ left: `${px(t)}px` }">{{ clockLabel(t) }}</span>
-          <span v-if="running || now < planEnd" class="asw-now" :style="{ left: `${px(now)}px` }" />
+          <span v-if="running || now < planEnd" class="asw-now" :style="{ transform: `translateX(${px(now).toFixed(2)}px)` }" />
           <svg class="asw-wires" width="1" :height="height">
             <template v-for="w in wires" :key="w.key">
               <path :d="w.d" />
@@ -405,6 +420,9 @@ const wires = computed(() => links.value.map(({ from, to }) => {
   --asw-tip-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 6px 16px -4px rgb(0 0 0 / 0.7);
 }
 
+/* The clock moves the bar by itself, so a transition would never end */
+.asw-even .fdc-bar i { transition: none; }
+
 .asw-cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asw-mark { display: grid; flex-shrink: 0; width: 16px; height: 16px; place-items: center; }
 .asw-lead { display: flex; align-items: center; gap: 7px; min-width: 0; padding-inline-start: 4px; color: var(--fdc-fg); }
@@ -486,10 +504,12 @@ const wires = computed(() => links.value.map(({ from, to }) => {
   position: absolute;
   top: 15px;
   bottom: 0;
+  left: 0;
   width: 1.5px;
   margin-left: -0.75px;
   border-radius: 1px;
   background: var(--asw-now);
+  will-change: transform;
 }
 .asw-now::before {
   content: '';
@@ -505,7 +525,7 @@ const wires = computed(() => links.value.map(({ from, to }) => {
 .asw-wires .asw-live { stroke: var(--fdc-line); }
 .asw-wires circle { fill: var(--fdc-card); transition: stroke 0.24s; }
 
-.asw-bar { position: absolute; height: 22px; }
+.asw-bar { position: absolute; height: 22px; contain: layout; }
 .asw-plan, .asw-fill {
   position: absolute;
   inset-block: 0;

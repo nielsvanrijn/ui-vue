@@ -59,6 +59,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { useTicker } from '../../../motion'
 
 export interface MergeQueueProps {
   /** In the order they merge */
@@ -185,12 +186,11 @@ const drawn = reactive(new Map<string, number>())
 for (const l of geo.value.lanes) drawn.set(l.id, statusOf(l.b) === 'merged' ? reach(l) : 0)
 const at = (id: string) => drawn.get(id) ?? 0
 
-let raf = 0
-let before = 0
 let motion: MediaQueryList | undefined
-function step(now: number) {
-  const dt = before ? Math.min(0.05, (now - before) / 1000) : 0.016
-  before = now
+const drawing = ref(false)
+const onScreen = useTicker(graph, step, { active: drawing })
+function step(ms: number) {
+  const dt = Math.min(0.05, ms / 1000)
   let busy = false
   for (const [id, goal] of goals.value) {
     const v = at(id)
@@ -199,17 +199,16 @@ function step(now: number) {
     drawn.set(id, Math.min(goal, v + (dt / PIECE) * Math.max(1, left / 1.6)))
     busy = true
   }
-  raf = busy ? requestAnimationFrame(step) : 0
-  if (!busy) before = 0
+  drawing.value = busy
 }
 function sync() {
   for (const l of geo.value.lanes) {
     const goal = goals.value.get(l.id)!
-    // A branch the window just moved to that was already in, or a step back, needs no drawing
-    if (motion?.matches || at(l.id) > goal || (!drawn.has(l.id) && statusOf(l.b) === 'merged')) drawn.set(l.id, goal)
+    // A branch the window just moved to that was already in, or a step back, needs no drawing; nor does one nobody sees
+    if (motion?.matches || !onScreen.value || at(l.id) > goal || (!drawn.has(l.id) && statusOf(l.b) === 'merged')) drawn.set(l.id, goal)
     else if (!drawn.has(l.id)) drawn.set(l.id, 0)
   }
-  if (!raf && !motion?.matches) raf = requestAnimationFrame(step)
+  drawing.value = !motion?.matches
 }
 
 const view = computed(() => geo.value.lanes.map((l) => {
@@ -281,7 +280,6 @@ watch([goals, geo], sync)
 watch(currentIndex, () => nextTick(follow))
 onBeforeUnmount(() => {
   ro?.disconnect()
-  cancelAnimationFrame(raf)
 })
 </script>
 
@@ -338,9 +336,14 @@ onBeforeUnmount(() => {
                 <path v-for="t in TRAIL" :key="t" class="mgq-line" :d="l.comet.d" :stroke-dasharray="trail(l.comet.at, t)" />
               </g>
             </g>
+          </svg>
+          <!-- Between two drawings, so its pulse redraws neither -->
+          <template v-for="l in view" :key="l.id">
+            <i v-if="l.active && l.v >= 1" class="mgq-pulse" :data-hue="l.hue" :data-in="l.landed || undefined" :data-red="l.s === 'conflict' || undefined" :style="{ left: `${l.tip.x - 4}px`, top: `${l.tip.y - 4}px` }" />
+          </template>
+          <svg class="absolute inset-0 block" :width="geo.w" :height="GRAPH_H" :viewBox="`0 0 ${geo.w} ${GRAPH_H}`" fill="none">
             <circle v-for="x in geo.mains" :key="x" class="mgq-knot mgq-mknot" :cx="x" :cy="MAIN_Y" r="4" />
             <g v-for="l in view" :key="l.id" :data-hue="l.hue" :data-in="l.landed || undefined">
-              <circle v-if="l.active && l.v >= 1" class="mgq-pulse" :data-red="l.s === 'conflict' || undefined" :cx="l.tip.x" :cy="l.tip.y" r="4" />
               <circle
                 v-for="(p, j) in l.dots"
                 :key="j"
@@ -381,7 +384,7 @@ onBeforeUnmount(() => {
       :style="scrolls ? { maxHeight: `${ROWS * 32}px` } : undefined"
     >
       <ul class="mgq-list m-0 list-none p-0">
-        <li v-for="b in branches" :key="b.id" class="mgq-row h-8" :data-hue="hueOf(b.id)" :data-in="statusOf(b) === 'merged' || undefined" :data-wait="statusOf(b) === 'queued' || undefined">
+        <li v-for="b in branches" :key="b.id" v-memo="[b.name, b.status, b.commit, b.commits, b.added, b.removed, onResolve]" class="mgq-row h-8" :data-hue="hueOf(b.id)" :data-in="statusOf(b) === 'merged' || undefined" :data-wait="statusOf(b) === 'queued' || undefined">
           <UIcon name="i-lucide-git-branch" class="mgq-bicon ms-px me-[9px] size-3.5" />
           <bdi class="mgq-name truncate text-start rtl:text-right text-[13px] leading-5" :title="b.name">{{ b.name }}</bdi>
           <span class="mgq-commits mgq-muted w-[82px] ps-2 text-end text-xs leading-5 whitespace-nowrap tabular-nums">
@@ -492,8 +495,8 @@ onBeforeUnmount(() => {
 .mgq-knot[data-lit] { fill: var(--mgq-c); }
 .mgq-knot[data-red] { fill: var(--mgq-red); }
 .mgq-mknot { fill: var(--mgq-main); }
-.mgq-pulse { fill: var(--mgq-c); opacity: 0; transform-box: fill-box; transform-origin: center; animation: mgq-pulse 1.6s ease-out infinite; }
-.mgq-pulse[data-red] { fill: var(--mgq-red); }
+.mgq-pulse { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--mgq-c); opacity: 0; animation: mgq-pulse 1.6s ease-out infinite; }
+.mgq-pulse[data-red] { background: var(--mgq-red); }
 @keyframes mgq-pulse { 0% { opacity: 0.5; transform: scale(0.9); } 70%, 100% { opacity: 0; transform: scale(2.1); } }
 
 .mgq-label { --icon-stroke: 2; position: absolute; display: flex; align-items: center; gap: 4px; font-size: 11px; line-height: 14px; white-space: nowrap; color: var(--mgq-muted); transform: translateY(-50%); transition: color 300ms; }

@@ -9,8 +9,10 @@ const FIRST_WORD = 40
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useOnScreen } from '../../../motion'
+import Gloss from '../../agents/_shared/Gloss.vue'
 import AnswerLine from './AnswerLine.vue'
-import { copyText, parseAnswer, plainAnswer, type AnswerSource } from './answer'
+import { copyText, parseAnswer, plainAnswer, type AnswerSource, type AnswerUnit } from './answer'
 
 export interface AIAnswerProps {
   /** Shown as the title above the sources */
@@ -66,6 +68,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 
 // Up to three cards fit the row, two below 480px – the rest is a "+N" tile
 const root = ref<HTMLElement>()
+const onScreen = useOnScreen(root)
 const narrow = ref(false)
 const cardCount = computed(() => Math.min(props.sources.length, narrow.value ? 2 : 3))
 const extra = computed(() => props.sources.length - cardCount.value)
@@ -88,11 +91,15 @@ function step() {
   if (shown.value < total) {
     const due = Math.floor((performance.now() - writeAt) / interval()) + 1
     shown.value = reduced.value ? total : Math.min(total, Math.max(shown.value + 1, due))
-    timer = setTimeout(step, Math.max(0, writeAt + shown.value * interval() - performance.now()))
+    // Out of view a glance now and then keeps up with the clock
+    const next = onScreen.value ? shown.value : Math.min(total, shown.value + Math.ceil(500 / interval()))
+    timer = setTimeout(step, Math.max(0, writeAt + next * interval() - performance.now()))
   }
   else if (!props.streaming) finish()
   else waiting = true
 }
+
+watch(onScreen, on => on && shown.value > 0 && shown.value < parsed.value.total && step())
 
 function resume() {
   waiting = false
@@ -178,6 +185,9 @@ function regenerate() {
 }
 
 const visibleShown = computed(() => (phase.value === 'done' && !stopped.value ? Number.MAX_SAFE_INTEGER : shown.value))
+// A line only hears about its own words, so the lines before and after the one being written stay as they are
+const shownIn = (units: AnswerUnit[]) => Math.max(units[0]?.i ?? 0, Math.min((units.at(-1)?.i ?? 0) + 1, visibleShown.value))
+const cursorIn = (units: AnswerUnit[]) => (cursor.value >= (units[0]?.i ?? 0) && cursor.value <= (units.at(-1)?.i ?? -1) ? cursor.value : -1)
 const cursor = computed(() => (phase.value === 'writing' ? Math.min(shown.value, parsed.value.total) - 1 : -2))
 
 // Hovering a chip lights its source cards, hovering a card lights its chips
@@ -315,22 +325,22 @@ onBeforeUnmount(() => ro?.disconnect())
 
           <!-- Answer -->
           <p class="m-0 mt-4 mb-1.5 flex items-center gap-1.5 text-xs/4 text-(--aia-muted)">
-            <svg viewBox="0 0 16 16" class="aia-mark size-4 shrink-0" :class="phase !== 'done' && 'aia-busy'" aria-hidden="true">
-              <path class="aia-mark-big" d="M6.55 2.2C7.2 4.9 8.6 6.3 11.3 6.95 8.6 7.6 7.2 9 6.55 11.7 5.9 9 4.5 7.6 1.8 6.95 4.5 6.3 5.9 4.9 6.55 2.2Z" />
-              <path class="aia-mark-small" d="M12 9.6c.34 1.42.98 2.16 2.5 2.5-1.52.34-2.16 1.08-2.5 2.5-.34-1.42-.98-2.16-2.5-2.5 1.52-.34 2.16-1.08 2.5-2.5Z" />
-            </svg>
-            <span :key="label" class="aia-label" :class="phase !== 'done' && 'aia-shimmer'" :data-text="label">{{ label }}</span>
+            <span class="aia-mark relative size-4 shrink-0" :class="phase !== 'done' && 'aia-busy'" aria-hidden="true">
+              <span class="aia-mark-big absolute inset-0"><svg viewBox="0 0 16 16" class="block size-4"><path d="M6.55 2.2C7.2 4.9 8.6 6.3 11.3 6.95 8.6 7.6 7.2 9 6.55 11.7 5.9 9 4.5 7.6 1.8 6.95 4.5 6.3 5.9 4.9 6.55 2.2Z" /></svg></span>
+              <span class="aia-mark-small absolute inset-0"><svg viewBox="0 0 16 16" class="block size-4"><path d="M12 9.6c.34 1.42.98 2.16 2.5 2.5-1.52.34-2.16 1.08-2.5 2.5-.34-1.42-.98-2.16-2.5-2.5 1.52-.34 2.16-1.08 2.5-2.5Z" /></svg></span>
+            </span>
+            <span :key="label" class="aia-label">{{ label }}<Gloss v-if="phase !== 'done'" class="aia-shimmer" :text="label" /></span>
           </p>
           <div class="aia-answer" :aria-busy="phase !== 'done'">
             <span v-if="phase === 'writing' && shown === 0" class="aia-caret ml-0!" aria-hidden="true" />
             <template v-for="(b, bi) in parsed.blocks" :key="bi">
               <p v-if="b.type === 'p' && (b.units[0]?.i ?? 0) < visibleShown" class="m-0 mb-2 last:mb-0">
-                <AnswerLine :units="b.units" :shown="visibleShown" :cursor="cursor" :sources="sources" :lit="hotFromCard" :animate="animate && !reduced" :boundary="root" @hover="r => (hotFromChip = r ?? [])" />
+                <AnswerLine :units="b.units" :shown="shownIn(b.units)" :cursor="cursorIn(b.units)" :sources="sources" :lit="hotFromCard" :animate="animate && !reduced" :boundary="root" @hover="r => (hotFromChip = r ?? [])" />
               </p>
               <ul v-else-if="b.type === 'ul' && (b.items[0]?.[0]?.i ?? 0) < visibleShown" class="m-0 mb-2 list-disc pl-[18px] last:mb-0">
                 <template v-for="(item, ii) in b.items" :key="ii">
                   <li v-if="(item[0]?.i ?? 0) < visibleShown" class="mb-1 pl-0.5 last:mb-0">
-                    <AnswerLine :units="item" :shown="visibleShown" :cursor="cursor" :sources="sources" :lit="hotFromCard" :animate="animate && !reduced" :boundary="root" @hover="r => (hotFromChip = r ?? [])" />
+                    <AnswerLine :units="item" :shown="shownIn(item)" :cursor="cursorIn(item)" :sources="sources" :lit="hotFromCard" :animate="animate && !reduced" :boundary="root" @hover="r => (hotFromChip = r ?? [])" />
                   </li>
                 </template>
               </ul>
@@ -472,20 +482,12 @@ a.aia-card:hover, .aia-card.aia-lit { background: var(--aia-tint); box-shadow: v
 }
 
 .aia-mark { fill: var(--aia-accent); }
-.aia-mark path { transform-box: fill-box; transform-origin: center; }
+.aia-mark-big { transform-origin: 6.55px 6.95px; }
+.aia-mark-small { transform-origin: 12px 12.1px; }
 .aia-busy .aia-mark-big { animation: aia-breathe 1.4s ease-in-out infinite; }
 .aia-busy .aia-mark-small { animation: aia-twinkle 1.4s ease-in-out infinite; }
 .aia-label { position: relative; animation: aia-fade 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.aia-shimmer::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  color: transparent;
-  background: linear-gradient(90deg, transparent 38%, var(--aia-strong) 50%, transparent 62%) 0 0 / 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: aia-sweep 1.6s linear infinite;
-}
+.aia-shimmer { --gloss: var(--aia-strong); }
 
 .aia-answer li::marker { color: var(--aia-dim); }
 .aia-cite {
@@ -585,12 +587,10 @@ a.aia-pop-item:hover { background: var(--aia-tint); }
 @keyframes aia-pulse { 50% { opacity: 0.3; } }
 @keyframes aia-breathe { 50% { transform: scale(0.85); } }
 @keyframes aia-twinkle { 50% { opacity: 0.35; transform: rotate(45deg) scale(0.6); } }
-@keyframes aia-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .aia-glide { transition: none; }
   .aia-card { transition: none; }
-  .aia-word, .aia-chip, .aia-fade, .aia-rise, .aia-acts > *, .aia-label, .aia-busy path { animation: none; }
-  .aia-shimmer::after { display: none; }
+  .aia-word, .aia-chip, .aia-fade, .aia-rise, .aia-acts > *, .aia-label, .aia-busy .aia-mark-big, .aia-busy .aia-mark-small { animation: none; }
   .aia-caret { animation-duration: 2s; }
 }
 </style>

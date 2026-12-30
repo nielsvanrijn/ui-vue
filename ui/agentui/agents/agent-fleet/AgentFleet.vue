@@ -17,6 +17,7 @@ const R_NESTED = 5.5
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import GlintText from '../_shared/GlintText.vue'
 import FleetBadge from './FleetBadge.vue'
 import FleetSubCard from './FleetSubCard.vue'
 import { branchCost, descendants, dollars, elapsed, phrase, type FleetAgent, type FleetResolveAction } from './fleet'
@@ -210,7 +211,7 @@ watch(taskFor, (id) => {
         <span>{{ agents.length }} {{ agents.length === 1 ? 'agent' : 'agents' }} / {{ subCount }} sub-agents</span>
         <span v-if="running">{{ running }} running</span>
         <span v-if="waiting">{{ waiting }} needs you</span>
-        <span class="agf-strong pl-2.5 font-medium"><span :class="running ? 'agf-shine' : undefined">{{ formatCost(total) }}</span></span>
+        <span class="agf-strong pl-2.5 font-medium"><GlintText inline v-if="running">{{ formatCost(total) }}</GlintText><template v-else>{{ formatCost(total) }}</template></span>
       </span>
     </header>
 
@@ -268,7 +269,7 @@ watch(taskFor, (id) => {
                 </svg>
                 <span class="truncate">{{ phrase(agent).text }}</span>
               </span>
-              <span class="agf-strong ml-auto shrink-0"><span :class="agent.status === 'running' && 'agf-shine'">{{ formatCost(branchCost(agent)) }}</span><span v-if="timeOf(agent)" class="agf-dim font-normal"> · {{ timeOf(agent) }}</span></span>
+              <span class="agf-strong ml-auto shrink-0"><GlintText inline v-if="agent.status === 'running'">{{ formatCost(branchCost(agent)) }}</GlintText><template v-else>{{ formatCost(branchCost(agent)) }}</template><span v-if="timeOf(agent)" class="agf-dim font-normal"> · {{ timeOf(agent) }}</span></span>
             </span>
           </button>
 
@@ -385,6 +386,7 @@ watch(taskFor, (id) => {
   --agf-mark: rgb(0 96 226 / 0.77);
   --agf-strong-mix: 88%;
   --agf-shine-mix: 22%;
+  --glint-band: 0.25;
   --agf-running: rgb(0 109 203 / 0.95);
   --agf-running-bg: rgb(0 143 245 / 0.1);
   --agf-done: rgb(0 125 46 / 0.88);
@@ -395,6 +397,7 @@ watch(taskFor, (id) => {
   --agf-failed-bg: rgb(245 43 0 / 0.09);
   --agf-idle-bg: color-mix(in srgb, var(--ui-text-highlighted) 6%, transparent);
 }
+.ui-agf .glint { --glint-size: 3; --glint-from: -2; --glint-ms: 1100ms; }
 .dark .ui-agf {
   --agf-card: color-mix(in oklab, var(--ui-bg), var(--ui-bg-muted) 33%);
   --agf-edge: 0 0 0 0.5px color-mix(in srgb, var(--ui-text-highlighted) 10%, transparent), 0 1px 2px rgb(0 0 0 / 0.4);
@@ -403,6 +406,7 @@ watch(taskFor, (id) => {
   --agf-mark: #4fb0fe;
   --agf-strong-mix: 90%;
   --agf-shine-mix: 35%;
+  --glint-band: 0.39;
   --agf-running: #70b8ff;
   --agf-running-bg: rgb(0 119 255 / 0.23);
   --agf-done: #5fc88a;

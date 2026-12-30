@@ -110,7 +110,7 @@ useTicker(box, (dt) => {
     selected.value = p === 1 ? 'coder' : null
     call.value = p === 1 ? 'c4' : null
   }
-}, { fps: 10 })
+}, { fps: 15 })
 
 // Laid out at 1100px and scaled to the stage, like the original preview; narrow previews stack at full size
 const W = 1100
@@ -151,6 +151,8 @@ onBeforeUnmount(() => ro?.disconnect())
 </template>
 
 <style>
+/* Not inherited: the height changes while cards grow, and would restyle the whole block each time */
+@property --rid-h { syntax: '*'; inherits: false; }
 .rid { container-type: inline-size; }
 .rid__box { height: var(--rid-h); }
 .rid__canvas { width: var(--rid-w); min-height: 720px; transform-origin: top left; transform: scale(var(--rid-s)); }

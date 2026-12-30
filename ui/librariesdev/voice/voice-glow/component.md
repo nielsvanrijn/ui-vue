@@ -15,7 +15,7 @@ const { stream, state, start, stop } = useMicrophone()
 </template>
 ```
 
-Without a microphone: `<VoiceBeam :level="() => player.level">`, a number or a getter (0–1) that is read every frame.
+Without a microphone: `<VoiceBeam :level="() => player.level">`, a number or a getter (0–1) that is read for every picture.
 
 ## Slot
 
@@ -58,13 +58,17 @@ For your own surface look: `dotSize`, `dotGap`, `dotShape`, `lineWidth`, `lineGa
 
 `types.ts` describes them all; the defaults per type are in `presets.ts`.
 
-Events: `level(level)` every frame, `activate` and `deactivate` when a fade ends. Exposed: `element`.
+Events: `level(level)` with every picture drawn (30 to 60 a second), `activate` and `deactivate` when a fade ends. Exposed: `element`.
 
 CSS variables on the wrapper: `--voice-stroke-opacity`, `--voice-inner-opacity`, `--voice-bloom-opacity`, `--voice-band-opacity` and `--voice-hue-base`.
 
 ## useMicrophone
 
 `useMicrophone({ constraints, autoStart })` returns `stream`, `state` (`idle`, `requesting`, `live`, `denied`, `unsupported`, `error`), `error`, `supported`, `start()` and `stop()`. Call `start()` from a click. The audio is analysed in the page, never played or sent. The tracks stop on unmount.
+
+## Lighter version
+
+On a slow device (`ui/device.ts`, `support.ts`) the glow is drawn 30 times a second, or 20 while it hardly moves, and without the warp (`distortion`). Everything else works the same.
 
 ## Differences from the original
 
@@ -75,6 +79,7 @@ CSS variables on the wrapper: `--voice-stroke-opacity`, `--voice-inner-opacity`,
 - The generated stylesheet sits inside the wrapper, so the component has one root element.
 - The Pro looks (mosaic, dots, lines) and the Pro processing state are not included; their public hooks (`look` objects, `motion`, the surface props) are.
 - `audio.ts` resumes the `AudioContext` from every state but `running`; the original only from `suspended`, and iOS also has `interrupted`, after a call or a locked screen.
+- `voiceDriver.ts` (marked `port:`) draws 30 times a second while the glow rises or falls slowly, and at the full rate as soon as it moves faster, while it is gathered, and always for the dither and other surface looks. So `level` is also emitted less often then. It works out the wrapper's size once per picture instead of twice, writes the full-size clip paths only where they are used, and has a `light` setting for the lighter version.
 - The other engine files are the original's, with only type assertions (`!`) added; `types.ts` lost its React types.
 
 ## Limits

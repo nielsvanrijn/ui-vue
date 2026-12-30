@@ -30,12 +30,12 @@ const SPARK = 0.042
 // Widths of the loading bars, as a share of the row
 const SKELETON = [0.6, 0.64, 0.78, 0.58, 0.68, 0.72]
 
-/** Half k of the spiral: k even is the writer on the right, k odd the critic on the left */
-function half(k: number, step: number) {
+/** Half k of the spiral: k even is the writer on the right, k odd the critic on the left. `t0` to `t1` is the stretch of it */
+function half(k: number, step: number, t0 = 0, t1 = 1) {
   const r0 = OUTER - (k * step) / 2
   const pts: string[] = []
   for (let i = 0; i <= SEGMENTS; i++) {
-    const t = i / SEGMENTS
+    const t = t0 + (t1 - t0) * i / SEGMENTS
     const a = (k + t) * Math.PI
     const r = r0 - (t * step) / 2
     pts.push(`${(100 + r * Math.sin(a)).toFixed(2)} ${(100 - r * Math.cos(a)).toFixed(2)}`)
@@ -47,6 +47,7 @@ function half(k: number, step: number) {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import GlintText from '../_shared/GlintText.vue'
 import SelfReviewMark from './SelfReviewMark.vue'
 
 const props = withDefaults(defineProps<{
@@ -125,6 +126,23 @@ const passLine = computed(() => {
   return `M100 ${end[1].toFixed(2)}L100 ${100 - CORE}`
 })
 
+/**
+ * The spark of the half at work is a still drawing just before its start, turned along the half: the spiral shrinks evenly,
+ * so turning and scaling it keeps it on the line.
+ */
+const spark = computed(() => {
+  const k = halves.value.findIndex(h => h.running)
+  if (k < 0) return null
+  const r = (t: number) => OUTER - ((k + t) * step.value) / 2
+  return {
+    key: halves.value[k]!.key,
+    color: halves.value[k]!.color,
+    left: k % 2 === 1,
+    scale: r(1 + TRAIL * SPARK) / r(0),
+    dots: Array.from({ length: TRAIL }, (_, i) => half(k, step.value, -(i + 1) * SPARK, -i * SPARK).d),
+  }
+})
+
 /* ---------- Score in the middle ---------- */
 
 const target = computed(() => {
@@ -165,7 +183,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
         role="status"
         class="srl-status mt-px shrink-0 text-xs leading-6 tabular-nums"
         :data-tone="passed ? 'pass' : finished ? 'stop' : last ? 'run' : undefined"
-      >{{ status }}</span>
+      ><GlintText inline v-if="!passed && !finished && last">{{ status }}</GlintText><template v-else>{{ status }}</template></span>
     </header>
 
     <div class="srl-body flex items-center gap-6 px-4 pt-3 pb-4">
@@ -203,16 +221,25 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
           <template v-for="h in halves" :key="h.key">
             <path v-if="!h.running" :d="h.d" pathLength="1" class="srl-arc" :style="{ stroke: h.color }" />
           </template>
-          <g v-for="h in halves" :key="`${h.key}-spark`" class="srl-spark" :style="{ '--srl-glow': h.color }">
-            <path
-              v-for="i in TRAIL"
-              :key="i"
-              :d="h.d"
-              pathLength="1"
-              :class="h.running ? 'srl-spark-loop' : 'srl-spark-once'"
-              :style="{ stroke: h.color, strokeOpacity: 1 - (i - 1) / TRAIL, '--srl-from': i * SPARK, '--srl-to': -1 - (TRAIL - i) * SPARK }"
-            />
-          </g>
+          <template v-for="h in halves" :key="`${h.key}-spark`">
+            <g v-if="!h.running" class="srl-spark" :style="{ '--srl-glow': h.color }">
+              <path
+                v-for="i in TRAIL"
+                :key="i"
+                :d="h.d"
+                pathLength="1"
+                class="srl-spark-once"
+                :style="{ stroke: h.color, strokeOpacity: 1 - (i - 1) / TRAIL, '--srl-from': i * SPARK, '--srl-to': -1 - (TRAIL - i) * SPARK }"
+              />
+            </g>
+          </template>
+        </svg>
+        <div v-if="spark" :key="spark.key" class="srl-orbit absolute inset-0" :data-left="spark.left || undefined">
+          <svg viewBox="0 0 200 200" class="srl-spark size-full overflow-visible" :style="{ '--srl-glow': spark.color, '--srl-scale': spark.scale.toFixed(4) }">
+            <path v-for="(d, i) in spark.dots" :key="i" :d="d" :style="{ stroke: spark.color, strokeOpacity: 1 - i / TRAIL }" />
+          </svg>
+        </div>
+        <svg viewBox="0 0 200 200" class="absolute inset-0 size-full overflow-visible">
           <path v-if="passLine" :d="passLine" pathLength="1" class="srl-arc srl-pass-line" />
           <template v-for="h in halves" :key="`${h.key}-dot`">
             <circle v-if="!h.running" :cx="h.end[0]" :cy="h.end[1]" r="3.5" class="srl-dot" :style="{ fill: h.color, transformOrigin: `${h.end[0]}px ${h.end[1]}px` }" />
@@ -248,7 +275,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
             :data-current="i === rows.length - 1 || undefined"
             :title="r.draft"
           >
-            <svg viewBox="0 0 16 16" class="size-[15px] shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 16 16" class="size-[15px] shrink-0" :class="phaseOf(r) !== 'done' && 'srl-ring-turn'" aria-hidden="true">
               <circle cx="8" cy="8" r="6" fill="none" class="srl-ring-track" stroke-width="2" />
               <circle
                 v-if="phaseOf(r) === 'done'"
@@ -259,7 +286,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
               <circle
                 v-else
                 cx="8" cy="8" r="6" fill="none" stroke-width="2" pathLength="100" stroke-linecap="round"
-                class="srl-ring-turn"
+                stroke-dasharray="25 100"
                 :style="{ stroke: phaseOf(r) === 'writing' ? writerColor : criticColor }"
               />
             </svg>
@@ -275,9 +302,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
                 </b>
               </span>
             </template>
-            <span v-else class="srl-shine min-w-0 flex-1 truncate text-[13px] leading-5">
-              {{ phaseOf(r) === 'writing' ? 'Writing' : 'Reviewing' }} draft {{ i + 1 }}
-            </span>
+            <GlintText inline v-else class="srl-shine min-w-0 flex-1 text-[13px] leading-5">{{ phaseOf(r) === 'writing' ? 'Writing' : 'Reviewing' }} draft {{ i + 1 }}</GlintText>
           </li>
           <li
             v-for="k in max - rows.length"
@@ -304,7 +329,6 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   --srl-strong: #000;
   --srl-text: rgba(0, 0, 0, 0.88);
   --srl-muted: rgba(0, 0, 0, 0.45);
-  --srl-faint: rgba(0, 0, 0, 0.27);
   --srl-track: rgba(0, 0, 0, 0.07);
   --srl-sheen: rgba(255, 255, 255, 0.7);
   --srl-writer: rgba(0, 96, 226, 0.78);
@@ -329,7 +353,6 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   --srl-strong: #fff;
   --srl-text: rgba(255, 255, 255, 0.9);
   --srl-muted: rgba(255, 255, 255, 0.45);
-  --srl-faint: rgba(255, 255, 255, 0.28);
   --srl-track: rgba(255, 255, 255, 0.09);
   --srl-sheen: rgba(255, 255, 255, 0.06);
   --srl-writer: rgba(77, 141, 255, 0.85);
@@ -351,17 +374,8 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 
 .srl-status { color: var(--srl-muted); }
 .srl-status[data-tone='pass'] { color: var(--srl-pass); }
-.srl-status[data-tone='run'], .srl-shine {
-  color: transparent;
-  background: linear-gradient(90deg, var(--srl-muted) 0, var(--srl-muted) 40%, var(--srl-faint) 50%, var(--srl-muted) 60%, var(--srl-muted) 100%) 0 0 / 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: srl-shine 1.1s linear infinite;
-}
-@keyframes srl-shine {
-  from { background-position: 100% 0; }
-  to { background-position: 0 0; }
-}
+.srl .glint { --glint-band: 0.6; --glint-edge: 10%; --glint-ms: 1100ms; vertical-align: top; }
+.srl-shine { color: var(--srl-muted); }
 
 .srl-disc { filter: drop-shadow(0 -1px 2px var(--srl-disc-shadow)); transition: opacity 0.4s; }
 .srl-disc-rim { stroke: var(--srl-disc-stroke); stroke-width: 0.5; }
@@ -383,15 +397,13 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   fill: none;
   stroke-width: 2.5;
   stroke-linecap: round;
-  stroke-dasharray: 0.042 3;
-  stroke-dashoffset: calc(var(--srl-from) * 1px);
 }
-.srl-spark-loop { animation: srl-spark 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-.srl-spark-once { animation: srl-spark-once 0.864s cubic-bezier(0.45, 0, 0.25, 1) both; }
-@keyframes srl-spark {
-  from { stroke-dashoffset: calc(var(--srl-from) * 1px); }
-  to { stroke-dashoffset: calc(var(--srl-to) * 1px); }
-}
+/* Shows the spark on its own side only, with room for its round end and glow */
+.srl-orbit { clip-path: inset(-6px -6px -6px calc(50% - 2px)); }
+.srl-orbit[data-left] { clip-path: inset(-6px calc(50% - 2px) -6px -6px); }
+.srl-orbit > svg { animation: srl-orbit 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes srl-orbit { to { transform: rotate(255.6deg) scale(var(--srl-scale)); } }
+.srl-spark .srl-spark-once { stroke-dasharray: 0.042 3; stroke-dashoffset: calc(var(--srl-from) * 1px); animation: srl-spark-once 0.864s cubic-bezier(0.45, 0, 0.25, 1) both; }
 @keyframes srl-spark-once {
   from { stroke-dashoffset: calc(var(--srl-from) * 1px); }
   to { stroke-dashoffset: calc(var(--srl-to) * 1px); }
@@ -420,11 +432,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   animation: srl-fill 0.7s cubic-bezier(0.32, 0.72, 0.24, 1) backwards;
 }
 @keyframes srl-fill { from { stroke-dashoffset: 100; } }
-.srl-ring-turn {
-  stroke-dasharray: 25 100;
-  transform-origin: 8px 8px;
-  animation: srl-turn 0.9s linear infinite;
-}
+.srl-ring-turn { animation: srl-turn 0.9s linear infinite; }
 @keyframes srl-turn {
   from { transform: rotate(-90deg); }
   to { transform: rotate(270deg); }

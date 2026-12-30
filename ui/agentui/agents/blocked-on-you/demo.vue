@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useLater } from '../_shared/later'
 import BlockedOnYou, { type BlockedAgent, type BlockedSpan } from './BlockedOnYou.vue'
 
 const agents: BlockedAgent[] = [
@@ -60,22 +61,22 @@ function resolve(s: BlockedSpan) {
   answered.value = { ...answered.value, [s.id]: minute.value }
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  timer = setInterval(() => {
-    if (minute.value < STOP) {
-      minute.value++
-      return
-    }
-    answered.value = {}
-    minute.value = START
-  }, 400)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const host = ref<HTMLElement>()
+const { later } = useLater(host)
+function tick() {
+  later(400, tick)
+  if (minute.value < STOP) {
+    minute.value++
+    return
+  }
+  answered.value = {}
+  minute.value = START
+}
+onMounted(() => later(400, tick))
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[760px] py-8">
+  <div ref="host" class="mx-auto w-full max-w-[760px] py-8">
     <BlockedOnYou :agents="agents" :spans="spans" :now="at(minute)" :from="at(0)" :to="at(180)" @resolve="resolve" />
   </div>
 </template>

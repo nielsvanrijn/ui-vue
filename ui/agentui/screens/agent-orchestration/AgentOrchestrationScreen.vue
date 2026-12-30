@@ -91,7 +91,16 @@ watch(() => [props.agents, props.elapsed, props.empty] as const, reset)
 
 const ticking = computed(() => !paused.value && !stopped.value && !props.loading && !props.empty)
 const root = ref<HTMLElement>()
-useTicker(root, dt => (now.value += dt), { fps: 10, active: ticking })
+/** Bars and the now line follow this one; everything else reads `now`, which takes bigger steps */
+const fine = ref(now.value)
+const clock = () => fine.value
+const STEP = 250
+watch(now, v => (fine.value = v), { flush: 'sync' })
+useTicker(root, (dt) => {
+  const t = fine.value + dt
+  if (Math.floor(t / STEP) !== Math.floor(now.value / STEP)) now.value = t
+  else fine.value = t
+}, { fps: 10, active: ticking })
 onBeforeUnmount(() => clearTimeout(toastTimer))
 
 function figuresOf(a: AoAgent): AoFigures {
@@ -407,6 +416,7 @@ const flowing = computed(() => ticking.value)
         :spans="spans"
         :events="events"
         :now="now"
+        :at="clock"
         :selected="selected"
         :summary="summary"
         :loading="loading"
@@ -532,8 +542,9 @@ const flowing = computed(() => ticking.value)
 .ao-links [data-dim] { opacity: 0.35; }
 .ao-link { fill: none; stroke: var(--ao-link); stroke-width: 1.5px; }
 [data-muted] > .ao-link { stroke: var(--ao-link-muted); }
-.ao-flow__line { fill: none; stroke-width: 2px; stroke-linecap: round; }
-.ao-flow__stop { stop-color: var(--ao-flow); }
+.ao-flow { position: absolute; overflow: hidden; -webkit-mask: 0 0 / 100% 100% no-repeat; mask: 0 0 / 100% 100% no-repeat; pointer-events: none; transition: opacity 0.24s; }
+.ao-flow[data-dim] { opacity: 0.35; }
+.ao-flow__light { position: absolute; top: -30px; left: 0; width: 47px; height: 60px; background: linear-gradient(90deg, transparent, var(--ao-flow) 46px); transform-origin: 0 50%; }
 .ao-dot { fill: var(--ao-card); stroke: var(--ao-link); stroke-width: 1.5px; transition: opacity 0.24s; }
 .ao-dot[data-muted] { stroke: var(--ao-link-muted); }
 .ao-dot[data-dim] { opacity: 0.35; }
@@ -684,7 +695,8 @@ button.ao-row:hover { background: var(--as-hover); }
 .ao-trace__rows { position: relative; padding-top: 4px; }
 .ao-trace__grid { position: absolute; top: 0; bottom: 0; left: 284px; right: 88px; pointer-events: none; }
 .ao-trace__grid > i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ao-grid); }
-.ao-trace__now { position: absolute; z-index: 1; top: 0; bottom: 0; width: 1px; background: var(--ao-now); }
+.ao-trace__now { position: absolute; z-index: 1; inset: 0; }
+.ao-trace__now > b { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--ao-now); }
 .ao-trace__row { position: relative; height: 28px; color: var(--as-ink); cursor: default; transition: background-color 0.12s, opacity 0.2s; scroll-margin-top: 32px; }
 .ao-trace__row:hover { background: var(--as-hover); }
 .ao-trace__row[data-on], .ao-trace__row[data-on]:hover { background: var(--ao-row-on); }
@@ -702,21 +714,22 @@ button.ao-row:hover { background: var(--as-hover); }
 .ao-trace__sq[data-kind="tool"] { background: var(--ao-tool); }
 .ao-trace__call { flex: none; max-width: 60%; overflow: hidden; color: var(--as-ink); text-overflow: ellipsis; white-space: nowrap; }
 .ao-trace__detail { min-width: 0; overflow: hidden; color: var(--as-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.ao-trace__track { position: relative; height: 28px; }
+.ao-trace__track { position: relative; height: 28px; container-type: inline-size; }
 .ao-trace__dur { color: var(--as-muted); font-size: 12.5px; text-align: right; white-space: nowrap; }
 .ao-bar { position: absolute; top: 9px; height: 10px; overflow: hidden; border-radius: 4px; background: var(--ao-bar); box-shadow: inset 0 0 0 0.5px var(--ao-bar-ring); animation: ao-grow 0.56s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .ao-bar[data-status="waiting"] { background: repeating-linear-gradient(-45deg, var(--ao-bar) 0 4px, transparent 4px 7px); }
 .ao-bar[data-status="failed"] { background: var(--ao-fail-bg); box-shadow: inset 0 0 0 0.5px var(--ao-fail-ring); }
-.ao-bar[data-status="running"]::before, .ao-call[data-status="running"]::before { content: ""; position: absolute; inset: 0; opacity: 0.7; background: linear-gradient(90deg, transparent, var(--as-card), transparent) no-repeat -60px 0 / 60px 100%; animation: ao-sweep 1.5s linear infinite; }
-.ao-bar[data-status="running"]::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px; background: linear-gradient(90deg, transparent, var(--ao-glow)); animation: ao-glow 1.1s ease-in-out infinite alternate; }
+.ao-sheen { position: absolute; top: 0; bottom: 0; left: -60px; opacity: 0.7; background: linear-gradient(90deg, transparent, var(--as-card), transparent) no-repeat 0 0 / 60px 100%; animation: ao-sweep 1.5s linear infinite; }
+.ao-glow { position: absolute; top: 0; right: 0; bottom: 0; width: 28px; background: linear-gradient(90deg, transparent, var(--ao-glow)); animation: ao-glow 1.1s ease-in-out infinite alternate; }
+.ao-call > .ao-glow { display: none; }
 .ao-bar__call { position: absolute; top: 2px; height: 6px; border-radius: 2px; background: var(--ao-llm); opacity: 0.45; }
 .ao-bar__call[data-kind="tool"] { background: var(--ao-tool); }
 .ao-call { position: absolute; top: 8px; height: 12px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--ao-llm) 30%, transparent); box-shadow: inset 0 0 0 1px var(--ao-llm); animation: ao-grow 0.56s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .ao-call[data-kind="tool"] { background: color-mix(in srgb, var(--ao-tool) 30%, transparent); box-shadow: inset 0 0 0 1px var(--ao-tool); }
 .ao-call[data-status="failed"] { background: var(--ao-fail-bg); box-shadow: inset 0 0 0 1px var(--ao-fail-ring); }
-.ao[data-paused] .ao-bar::before, .ao[data-paused] .ao-bar::after, .ao[data-paused] .ao-call::before { animation-play-state: paused; }
+.ao[data-paused] :is(.ao-sheen, .ao-glow) { animation-play-state: paused; }
 @keyframes ao-grow { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 round 4px); } }
-@keyframes ao-sweep { to { background-position: calc(100% + 60px) 0; } }
+@keyframes ao-sweep { to { transform: translateX(100%); } }
 @keyframes ao-glow { from { opacity: 0.45; } to { opacity: 1; } }
 
 .ao-cost { width: 100%; min-width: 760px; border-collapse: collapse; color: var(--as-ink); font-variant-numeric: tabular-nums; }
@@ -763,7 +776,7 @@ button.ao-event:hover { background: var(--as-hover); }
 .ao-toast-enter-from, .ao-toast-leave-to { opacity: 0; transform: translateY(6px); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ao-bar::before, .ao-bar::after, .ao-call::before { display: none; }
+  .ao-sheen, .ao-glow { display: none; }
   .ao-tabs__fill, .ao-world[data-glide], .ao-panel-enter-active, .ao-events > li, .ao-bar, .ao-call { transition: none; animation: none; }
 }
 .ao { container-type: inline-size; }

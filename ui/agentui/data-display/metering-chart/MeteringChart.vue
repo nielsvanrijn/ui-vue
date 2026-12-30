@@ -65,10 +65,25 @@ function drift(colors: string[], t: number) {
 
 const PALETTE = ['#b9dafa', '#c6d2f5', '#d4cbf3', '#dccff1', '#e8dfec', '#dcdcef', '#d2d7f3']
 const easeOut = (t: number) => 1 - (1 - t) ** 3
+/** cubic-bezier(0.22, 1, 0.36, 1), the curve of the other bars */
+function glide(x: number) {
+  let lo = 0
+  let hi = 1
+  let s = x
+  for (let i = 0; i < 20; i++) {
+    const at = 3 * (1 - s) ** 2 * s * 0.22 + 3 * (1 - s) * s * s * 0.36 + s ** 3
+    if (at < x) lo = s
+    else hi = s
+    s = (lo + hi) / 2
+  }
+  return 3 * (1 - s) ** 2 * s + 3 * (1 - s) * s * s + s ** 3
+}
 </script>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import type { FunctionalComponent } from 'vue'
+import { computed, createVNode, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { pace } from '../../agents/_shared/pace'
 
 export interface MeteringChartProps {
   title?: string
@@ -155,24 +170,61 @@ const labelled = (k: number) => {
 }
 
 let reduced = false
-const h = (v: number) => `${Math.min(100, (v / axis.value.max) * 100)}%`
 const top = (v: number) => `${100 - Math.min(100, (v / axis.value.max) * 100)}%`
+
+/** Runs `step` from 0 to 1 in 600 ms, every `gap` ms or every frame */
+function runner() {
+  let halt = () => {}
+  return {
+    stop: () => halt(),
+    run(step: (t: number) => void, gap = 0) {
+      halt()
+      const t0 = performance.now()
+      halt = pace((now) => {
+        const t = Math.min(1, (now - t0) / 600)
+        step(t)
+        return t < 1
+      }, gap)
+    },
+  }
+}
 
 // Totals roll to their new values
 const totalShown = ref<number[]>(props.totals.map(t => t.value))
-let rafT = 0
+const roll = runner()
 watch(() => props.totals.map(t => t.value), (to) => {
-  cancelAnimationFrame(rafT)
   const from = to.map((v, i) => totalShown.value[i] ?? v)
-  if (reduced) { totalShown.value = to; return }
-  const t0 = performance.now()
-  const tick = (now: number) => {
-    const t = Math.min(1, (now - t0) / 600)
-    totalShown.value = to.map((v, i) => from[i]! + (v - from[i]!) * easeOut(t))
-    if (t < 1) rafT = requestAnimationFrame(tick)
+  if (reduced) {
+    roll.stop()
+    totalShown.value = to
+    return
   }
-  rafT = requestAnimationFrame(tick)
+  roll.run(t => (totalShown.value = to.map((v, i) => from[i]! + (v - from[i]!) * easeOut(t))), 30)
 })
+// Redraws on its own, not with the whole chart
+const RolledTotal: FunctionalComponent<{ i: number }> = ({ i }) => {
+  const t = props.totals[i]!
+  return (t.format ?? props.format)(totalShown.value[i] ?? t.value)
+}
+RolledTotal.props = ['i']
+
+// The live bar grows a few pixels at a time, so it is written per whole device pixel
+const share = (v: number) => Math.min(1, v / axis.value.max)
+const liveDay = computed(() => days.value.find(d => d.isLive))
+const liveShown = ref(liveDay.value ? share(liveDay.value.v) : 0)
+const grow = runner()
+watch(() => [liveDay.value?.label, liveDay.value ? share(liveDay.value.v) : 0] as const, ([label, to], [before]) => {
+  const from = liveShown.value
+  if (reduced || label !== before) {
+    grow.stop()
+    liveShown.value = to
+    return
+  }
+  const px = props.height * window.devicePixelRatio
+  grow.run(t => (liveShown.value = t < 1 ? Math.round((from + (to - from) * glide(t)) * px) / px : to), Math.abs(to - from) * props.height < 8 ? 30 : 0)
+}, { flush: 'sync' })
+const DayBar: FunctionalComponent<{ live: boolean, v: number }> = p => createVNode('span', { 'class': 'mtr-bar', 'data-live': p.live || undefined, 'style': { height: `${(p.live ? liveShown.value : share(p.v)) * 100}%` } })
+DayBar.props = ['live', 'v']
 
 const entered = ref(false)
 let ro: ResizeObserver | undefined
@@ -186,7 +238,8 @@ onMounted(() => {
   requestAnimationFrame(() => (entered.value = true))
 })
 onBeforeUnmount(() => {
-  cancelAnimationFrame(rafT)
+  roll.stop()
+  grow.stop()
   ro?.disconnect()
 })
 
@@ -244,10 +297,12 @@ const tagLeft = computed(() => {
         {{ title }}
       </h3>
       <span v-if="badgeText" class="mtr-badge inline-flex h-5 shrink-0 items-center gap-1.5 rounded-[5px] px-1.5 text-xs">
-        <svg v-if="live" class="mtr-spin" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="2" />
-          <path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>{{ badgeText }}
+        <span v-if="live" class="mtr-spin" aria-hidden="true">
+          <svg class="block" width="12" height="12" viewBox="0 0 16 16">
+            <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="2" />
+            <path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </span>{{ badgeText }}
       </span>
       <span v-if="period" class="mtr-period mtr-dim ms-auto shrink-0 text-xs">{{ period }}</span>
     </header>
@@ -256,7 +311,7 @@ const tagLeft = computed(() => {
       <div v-for="(t, i) in totals" :key="t.label" class="flex items-baseline gap-1.5">
         <dt class="mtr-muted text-[13px]/6">{{ t.label }}</dt>
         <dd class="m-0 text-[15px]/6 font-medium">
-          <span aria-hidden="true">{{ (t.format ?? format)(totalShown[i] ?? t.value) }}</span>
+          <span aria-hidden="true"><RolledTotal :i="i" /></span>
           <span class="sr-only">{{ (t.format ?? format)(t.value) }}</span>
         </dd>
       </div>
@@ -294,12 +349,7 @@ const tagLeft = computed(() => {
             :data-on="active === d.i || undefined"
             @mouseenter="active = d.i"
           >
-            <span
-              v-if="d.ok"
-              class="mtr-bar"
-              :data-live="d.isLive || undefined"
-              :style="{ height: h(d.v), '--c': colorOf(d.i), animationDelay: `${k * 28}ms` }"
-            />
+            <DayBar v-if="d.ok" :live="d.isLive" :v="d.v" :style="{ '--c': colorOf(d.i), 'animationDelay': `${k * 28}ms` }" />
           </div>
         </div>
 
@@ -312,7 +362,7 @@ const tagLeft = computed(() => {
             :data-parts="parts.length ? '' : undefined"
             :style="parts.length
               ? { left: `${tagLeft}px`, top: '16px' }
-              : { left: `${slotOf(activePos)}%`, bottom: `calc(${h(activeDay.v)} + 10px)` }"
+              : { left: `${slotOf(activePos)}%`, bottom: `calc(${share(activeDay.v) * 100}% + 10px)` }"
           >
             <div class="flex items-baseline gap-1.5 whitespace-nowrap">
               <span class="font-medium tabular-nums">{{ activeDay.ok ? format(activeDay.v) : '–' }}</span>
@@ -404,7 +454,7 @@ const tagLeft = computed(() => {
 .mtr-plot:not([data-entered]) .mtr-bar { transform: scaleY(0); }
 .mtr-plot[data-entered] .mtr-bar { animation: mtr-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 @keyframes mtr-rise { from { transform: scaleY(0); } }
-.mtr-bar[data-live] { background: linear-gradient(var(--mtr-accent), color-mix(in srgb, var(--mtr-accent) 58%, transparent)); }
+.mtr-bar[data-live] { transition: opacity 180ms; background: linear-gradient(var(--mtr-accent), color-mix(in srgb, var(--mtr-accent) 58%, transparent)); }
 .mtr-bar[data-live]::after {
   content: '';
   position: absolute;

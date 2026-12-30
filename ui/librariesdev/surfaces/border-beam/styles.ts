@@ -1452,9 +1452,11 @@ function generateSmallVariantCSS(options: GenerateStylesOptions): string {
   const finalInnerOpacity = innerOpacity * monoOpacityMultiplier;
   const finalBloomOpacity = bloomOpacity * monoOpacityMultiplier;
   
+  // port: the angle turns on the three layers of light themselves, so a turn does not restyle the content
+  const spinAnimation = `beam-spin-${id} ${duration}s linear infinite`;
   const hueShiftAnimation = staticColors 
-    ? '' 
-    : `animation: beam-hue-shift-${id} 12s ease-in-out infinite;`;
+    ? `animation: ${spinAnimation};` 
+    : `animation: ${spinAnimation}, beam-hue-shift-${id} 12s ease-in-out infinite;`;
   
   const hueShiftKeyframes = staticColors ? '' : `
 @keyframes beam-hue-shift-${id} {
@@ -1540,7 +1542,7 @@ function generateSmallVariantCSS(options: GenerateStylesOptions): string {
 @property --beam-angle-${id} {
   syntax: "<angle>";
   initial-value: 0deg;
-  inherits: true;
+  inherits: false;
 }
 
 @property --beam-opacity-${id} {
@@ -1556,15 +1558,11 @@ function generateSmallVariantCSS(options: GenerateStylesOptions): string {
 }
 
 [data-beam="${id}"][data-active] {
-  animation:
-    beam-spin-${id} ${duration}s linear infinite,
-    beam-fade-in-${id} 0.6s ease forwards;
+  animation: beam-fade-in-${id} 0.6s ease forwards;
 }
 
 [data-beam="${id}"][data-fading] {
-  animation:
-    beam-spin-${id} ${duration}s linear infinite,
-    beam-fade-out-${id} 0.5s ease forwards;
+  animation: beam-fade-out-${id} 0.5s ease forwards;
 }
 
 [data-beam="${id}"][data-active]::after,
@@ -1647,6 +1645,7 @@ function generateSmallVariantCSS(options: GenerateStylesOptions): string {
 [data-beam="${id}"][data-fading] [data-beam-bloom] {
   display: block;
   opacity: calc(var(--beam-opacity-${id}) * ${finalBloomOpacity.toFixed(2)} * var(--beam-bloom-opacity, 1) * var(--beam-strength, 1));
+  animation: ${spinAnimation};
 }
 
 @keyframes beam-spin-${id} {
@@ -1693,9 +1692,11 @@ function generateBorderVariantCSS(options: GenerateStylesOptions): string {
   const finalInnerOpacity = innerOpacity * monoOpacityMultiplier;
   const finalBloomOpacity = bloomOpacity * monoOpacityMultiplier;
   
+  // port: the angle turns on the three layers of light themselves, so a turn does not restyle the content
+  const spinAnimation = `beam-spin-${id} ${duration}s linear infinite`;
   const hueShiftAnimation = staticColors 
-    ? '' 
-    : `animation: beam-hue-shift-${id} 12s ease-in-out infinite;`;
+    ? `animation: ${spinAnimation};` 
+    : `animation: ${spinAnimation}, beam-hue-shift-${id} 12s ease-in-out infinite;`;
   
   const hueShiftKeyframes = staticColors ? '' : `
 @keyframes beam-hue-shift-${id} {
@@ -1771,7 +1772,7 @@ function generateBorderVariantCSS(options: GenerateStylesOptions): string {
 @property --beam-angle-${id} {
   syntax: "<angle>";
   initial-value: 0deg;
-  inherits: true;
+  inherits: false;
 }
 
 @property --beam-opacity-${id} {
@@ -1787,15 +1788,11 @@ function generateBorderVariantCSS(options: GenerateStylesOptions): string {
 }
 
 [data-beam="${id}"][data-active] {
-  animation:
-    beam-spin-${id} ${duration}s linear infinite,
-    beam-fade-in-${id} 0.6s ease forwards;
+  animation: beam-fade-in-${id} 0.6s ease forwards;
 }
 
 [data-beam="${id}"][data-fading] {
-  animation:
-    beam-spin-${id} ${duration}s linear infinite,
-    beam-fade-out-${id} 0.5s ease forwards;
+  animation: beam-fade-out-${id} 0.5s ease forwards;
 }
 
 [data-beam="${id}"][data-active]::after,
@@ -1898,6 +1895,7 @@ function generateBorderVariantCSS(options: GenerateStylesOptions): string {
 [data-beam="${id}"][data-fading] [data-beam-bloom] {
   display: block;
   opacity: calc(var(--beam-opacity-${id}) * ${finalBloomOpacity.toFixed(2)} * var(--beam-bloom-opacity, 1) * var(--beam-strength, 1));
+  animation: ${spinAnimation};
 }
 
 @keyframes beam-spin-${id} {

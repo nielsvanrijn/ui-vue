@@ -36,7 +36,7 @@ const SCALE_TAU = 1
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useId, watch } from 'vue'
 import { useTicker } from '../../../motion'
 import { useKeepInside } from '../_shared/keep-inside'
 import TokenFlowGlyph from './TokenFlowGlyph.vue'
@@ -215,7 +215,7 @@ const labelOf = (id: string) => props.sources.find(x => x.id === id)?.label ?? m
 // ---- Layout -------------------------------------------------------------
 const root = ref<HTMLElement | null>(null)
 // The bands swell slowly; only the switch between units needs every frame
-useTicker(root, frame, { active: flowing, fps: () => (mix.value === (unit.value === 'cost' ? 1 : 0) ? 30 : 60) })
+useTicker(root, frame, { active: flowing, fps: () => (mix.value === (unit.value === 'cost' ? 1 : 0) ? 15 : 60) })
 const width = ref(724)
 const compact = computed(() => width.value < 600)
 const oneLine = (n: number) => n > 7
@@ -235,6 +235,8 @@ const cardH = (id: string, base: number) => {
 }
 const colHeights = computed(() => colSpec.value.map(c => c.ids.map(id => (c.h === LINE_H ? c.h : cardH(id, c.h)))))
 const H = computed(() => Math.max(props.height, ...colHeights.value.map(hs => hs.reduce((a, h) => a + h + GAP, -GAP) + 2 * PAD)))
+// Finer steps than a screen shows would only cost work
+const tenth = (v: number) => Math.round(v * 10) / 10
 interface Card { id: string, col: 0 | 1 | 2, x: number, y: number, w: number, h: number, i: number, line: boolean }
 const cards = computed(() => {
   const list: Card[] = []
@@ -242,14 +244,16 @@ const cards = computed(() => {
     const hs = colHeights.value[col]!
     let y = (H.value - hs.reduce((a, h) => a + h + GAP, -GAP)) / 2
     c.ids.forEach((id, i) => {
-      list.push({ id, col: col as 0 | 1 | 2, x: c.x, y, w: c.w, h: hs[i]!, i, line: c.h === LINE_H })
+      list.push({ id, col: col as 0 | 1 | 2, x: c.x, y: tenth(y), w: c.w, h: tenth(hs[i]!), i, line: c.h === LINE_H })
       y += hs[i]! + GAP
     })
   })
   return list
 })
 const cardById = computed(() => new Map(cards.value.map(c => [c.id, c])))
+// The waves are as wide as this and half a lap apart
 const waveW = computed(() => Math.round(width.value * 0.42))
+const waveGap = computed(() => (width.value + waveW.value) / 2)
 
 const bandW = (k: string) => {
   const v = val(k)
@@ -280,10 +284,12 @@ const bands = computed<Band[]>(() => {
     const z = cardById.value.get(b.to)!
     const x0 = a.x + a.w - INSET
     const x1 = z.x + INSET
-    const y0 = offOut.get(b.key)!
-    const y1 = offIn.get(b.key)!
+    const y0 = tenth(offOut.get(b.key)!)
+    const y1 = tenth(offIn.get(b.key)!)
+    const e0 = tenth(offOut.get(b.key)! + b.w)
+    const e1 = tenth(offIn.get(b.key)! + b.w)
     const xm = (x0 + x1) / 2
-    const d = `M${x0} ${y0}C${xm} ${y0} ${xm} ${y1} ${x1} ${y1}L${x1} ${y1 + b.w}C${xm} ${y1 + b.w} ${xm} ${y0 + b.w} ${x0} ${y0 + b.w}Z`
+    const d = `M${x0} ${y0}C${xm} ${y0} ${xm} ${y1} ${x1} ${y1}L${x1} ${e1}C${xm} ${e1} ${xm} ${e0} ${x0} ${e0}Z`
     const intoModel = modIds.value.has(b.to)
     const model = modIds.value.get(intoModel ? b.to : b.from)!
     const side = colorOf(intoModel ? b.from : b.to)
@@ -327,13 +333,21 @@ const modelSplit = (id: string) => {
   const all = outs.reduce((x, k) => x + amount(val(k)), 0) || 1
   return outs.map(k => ({ k, color: colorOf(targets.value.get(k)!.to), w: (amount(val(k)) / all) * 100 }))
 }
-const ariaOf = (c: Card) => {
+const labelFor = (c: Card) => {
   const n = nums.value.get(c.id)!
   const outs = c.col === 2 ? keysOf(c.id, 'to') : keysOf(c.id, 'from')
   const parts = outs.map(k => `${labelOf(c.col === 2 ? targets.value.get(k)!.from : targets.value.get(k)!.to)} ${fmtTokens(val(k).tokens)}`)
   const price = priceOf(c.id)
   return `${labelOf(c.id)}, ${fmtTokens(n.tokens)} tokens, ${fmtCost(n.cost, '$0')}, ${fmtShare(n.tokens, total.value.tokens)} of all${price ? `, ${price} per 1K tokens` : ''}${parts.length ? ` – ${c.col === 2 ? 'from' : 'to'} ${parts.join(', ')}` : ''}`
 }
+
+// Counting numbers would rename every card many times a second
+const names = shallowRef(new Map<string, string>())
+const rename = () => (names.value = new Map(cards.value.map(c => [c.id, labelFor(c)])))
+rename()
+watch(flowing, (on) => { if (!on) rename() })
+watch(cards, (now, old) => { if (now.map(c => c.id).join() !== old.map(c => c.id).join()) rename() })
+useTicker(root, rename, { active: flowing, fps: 1 })
 
 // ---- Head ---------------------------------------------------------------
 const badge = computed(() => {
@@ -484,21 +498,21 @@ onBeforeUnmount(() => {
             <stop offset="0" :stop-color="b.c0" :stop-opacity="b.o0" />
             <stop offset="1" :stop-color="b.c1" :stop-opacity="b.o1" />
           </linearGradient>
-          <linearGradient :id="`${uid}-wg`" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stop-color="#fff" stop-opacity="0" />
-            <stop offset="0.55" stop-color="#fff" stop-opacity="1" />
-            <stop offset="1" stop-color="#fff" stop-opacity="0" />
-          </linearGradient>
-          <!-- Two soft fronts sweep across the bands, half a lap apart -->
-          <mask :id="`${uid}-wm`" maskUnits="userSpaceOnUse" x="0" y="0" :width="width" :height="H">
-            <rect v-for="n in 2" :key="n" class="tflc-wave" :data-n="n" :width="waveW" :height="H" :fill="`url(#${uid}-wg)`" :style="{ '--tflc-w': `${width}px`, '--tflc-ww': `${waveW}px` }" />
-          </mask>
         </defs>
         <g v-for="(b, i) in bands" :key="b.key" class="tflc-lane" :data-on="lit?.keys.has(b.key) || undefined">
           <path class="tflc-band" :d="b.d" :fill="`url(#${uid}-g-${i})`" :stroke="`url(#${uid}-g-${i})`" />
-          <path class="tflc-swell" :d="b.d" :fill="`url(#${uid}-g-${i})`" :mask="`url(#${uid}-wm)`" />
         </g>
       </svg>
+      <!-- Two soft fronts sweep across the bands, half a lap apart: a mask slides one way, the bright bands in it the other -->
+      <div class="tflc-waves pointer-events-none absolute inset-0 overflow-hidden" :style="`--tflc-ww:${waveW}px;--tflc-gap:${waveGap}px`" aria-hidden="true">
+        <div class="tflc-wave">
+          <svg class="tflc-still" :width="width" :height="H">
+            <g v-for="(b, i) in bands" :key="b.key" class="tflc-lane" :data-on="lit?.keys.has(b.key) || undefined">
+              <path class="tflc-swell" :d="b.d" :fill="`url(#${uid}-g-${i})`" />
+            </g>
+          </svg>
+        </div>
+      </div>
 
       <button
         v-for="c in cards"
@@ -509,10 +523,10 @@ onBeforeUnmount(() => {
         :data-col="c.col"
         :data-line="c.line || undefined"
         :data-dim="lit && !lit.nodes.has(c.id) || undefined"
-        :aria-label="ariaOf(c)"
+        :aria-label="names.get(c.id)"
         :aria-expanded="openId === c.id"
         :aria-haspopup="'dialog'"
-        :style="{ left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` }"
+        :style="`left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`"
         @click="toggle(c.id)"
         @focus="active = c.id"
         @blur="active = openId"
@@ -547,21 +561,21 @@ onBeforeUnmount(() => {
               </span>
               <template v-if="c.col === 0 && sources.find(s => s.id === c.id)?.apps?.length">
                 <span class="ms-auto flex items-center">
-                  <span v-for="a in sources.find(s => s.id === c.id)!.apps!.slice(0, 3)" :key="a.name" class="tflc-app" :style="a.tile ? { background: a.tile } : undefined" :title="a.name">
+                  <span v-for="a in sources.find(s => s.id === c.id)!.apps!.slice(0, 3)" :key="a.name" class="tflc-app" :style="a.tile ? `background:${a.tile}` : undefined" :title="a.name">
                     <svg v-if="a.path" viewBox="0 0 24 24" width="10" height="10" :fill="a.color ?? 'currentColor'" aria-hidden="true"><path :d="a.path" /></svg>
-                    <UIcon v-else-if="a.icon" :name="a.icon" class="size-2.5" :style="a.color ? { color: a.color } : undefined" />
+                    <UIcon v-else-if="a.icon" :name="a.icon" class="size-2.5" :style="a.color ? `color:${a.color}` : undefined" />
                   </span>
                 </span>
                 <span v-if="(sources.find(s => s.id === c.id)!.total ?? 0) > 3" class="tflc-dim -ms-[3px] font-medium">+{{ sources.find(s => s.id === c.id)!.total! - 3 }}</span>
               </template>
             </span>
             <span v-if="c.col !== 1" class="mt-[5px] flex h-4 items-center gap-2">
-              <span class="tflc-track flex-1"><i :style="{ width: `${shareNum(c.id) * 100}%`, background: colorOf(c.id) }" /></span>
+              <span class="tflc-track flex-1"><i :style="`width:${tenth(shareNum(c.id) * 100)}%;background:${colorOf(c.id)}`" /></span>
               <span class="tflc-dim text-[11px] leading-4 tabular-nums">{{ shareOf(c.id) }} of all</span>
             </span>
             <span v-else-if="!compact" class="mt-[5px] flex h-4 items-center gap-2">
               <span class="tflc-track tflc-split flex w-[54px] shrink-0">
-                <i v-for="sp in modelSplit(c.id)" :key="sp.k" :style="{ width: `${sp.w}%`, background: sp.color }" />
+                <i v-for="sp in modelSplit(c.id)" :key="sp.k" :style="`width:${tenth(sp.w)}%;background:${sp.color}`" />
               </span>
               <span v-if="priceOf(c.id)" class="tflc-dim ms-auto text-[11px] leading-4 whitespace-nowrap tabular-nums">{{ priceOf(c.id) }} / 1K</span>
             </span>
@@ -747,14 +761,16 @@ onBeforeUnmount(() => {
 .tflc-diagram[data-lit] .tflc-lane:not([data-on]) { opacity: 0.12; }
 .tflc-band { fill-opacity: var(--tflc-band-fill); stroke-opacity: var(--tflc-band-line); stroke-width: 0.75; }
 .tflc-swell { fill-opacity: var(--tflc-swell); }
-.tflc-wave { animation: tflc-wave 7s linear infinite; }
-.tflc-wave[data-n="2"] { animation-delay: -3.5s; }
-.tflc[data-streaming] .tflc-wave { animation-duration: 3.8s; }
-.tflc[data-streaming] .tflc-wave[data-n="2"] { animation-delay: -1.9s; }
-@keyframes tflc-wave {
-  from { transform: translateX(calc(var(--tflc-ww) * -1)); }
-  to { transform: translateX(var(--tflc-w)); }
+.tflc-wave {
+  position: absolute;
+  inset: 0 0 0 calc(var(--tflc-gap) * -1);
+  mask: linear-gradient(90deg, transparent, #000 calc(var(--tflc-ww) * 0.55), transparent var(--tflc-ww)) calc(var(--tflc-ww) * -1) 0 / var(--tflc-gap) 100% repeat-x;
+  animation: tflc-wave 3.5s linear infinite;
 }
+.tflc-still { position: absolute; top: 0; left: var(--tflc-gap); max-width: none; animation: tflc-still 3.5s linear infinite; }
+.tflc[data-streaming] :is(.tflc-wave, .tflc-still) { animation-duration: 1.9s; }
+@keyframes tflc-wave { to { transform: translateX(var(--tflc-gap)); } }
+@keyframes tflc-still { to { transform: translateX(calc(var(--tflc-gap) * -1)); } }
 @keyframes tflc-in { from { opacity: 0; } }
 .tflc-tip {
   translate: 0 -50%;

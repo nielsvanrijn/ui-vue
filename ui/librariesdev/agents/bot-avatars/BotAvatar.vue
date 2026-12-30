@@ -48,12 +48,15 @@ function showReady() {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { levelOf, useLevel, watchPace } from '../../../device'
 import { autoInk, richer, shade } from './color'
 import { draw, LIGHT_DEFAULTS, OVERSCAN, RISE, type DrawConfig } from './draw'
 import { restPose, Sim } from './engine'
+import { createPace, FULL, LIGHTER } from './pace'
 import { hurry, onLanded, stockLights, takeMissed, warmPlastic } from './plastic'
 import { botAvatarPresets, stateLabels } from './presets'
 import { SHAPE_PARTS } from './shapes'
+import { AVATARS_SUPPORT } from './support'
 import { pointer, subscribe } from './ticker'
 import type { BotAvatarProps, BotAvatarShading, BotAvatarState } from './types'
 
@@ -103,6 +106,7 @@ const props = withDefaults(defineProps<BotAvatarProps>(), {
 })
 
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
+const level = useLevel(() => AVATARS_SUPPORT)
 const id = useId()
 
 const preset = computed(() => botAvatarPresets[props.type] ?? botAvatarPresets.clover)
@@ -197,10 +201,13 @@ function buildConfig(): DrawConfig {
 
 let sim: Sim | undefined
 let config: DrawConfig | undefined
+const pace = createPace()
 let lastSize = 0
 let lastLook: string | undefined
 
-const ratio = () => Math.min(2, devicePixelRatio || 1)
+/** Chosen once: another sharpness needs a new pile, just when the device has no time for one */
+let sharpest = 2
+const ratio = () => Math.min(sharpest, devicePixelRatio || 1)
 const numericSize = () => typeof props.size === 'number' ? props.size : 64
 
 function currentPose() {
@@ -210,7 +217,8 @@ function currentPose() {
   return reduced.value || !sim ? rest : sim.pose
 }
 
-function paint() {
+/** `held`: with the light of the last picture */
+function paint(held = false) {
   const ctx = canvas.value?.getContext('2d')
   if (!canvas.value || !ctx || !config) return
   // A hidden ancestor measures 0: keep the last size rather than wipe the canvas
@@ -221,6 +229,7 @@ function paint() {
   lastSize = px
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   config.dpr = dpr
+  config.holdLight = held
   draw(ctx, px, currentPose(), config)
 }
 
@@ -300,6 +309,7 @@ function warm() {
 function update() {
   if (!canvas.value) return
   config = buildConfig()
+  pace.reset()
   if (sim) sim.setState(stateKey.value)
   else sim = new Sim(Math.min(1, Math.max(0, props.seed ?? hashSeed(id))), stateKey.value)
   sim.setTurn(clamp(props.turn, 0, 2))
@@ -346,13 +356,27 @@ function tick(dt: number) {
   sim.setPointer(x, y, strength)
   sim.update(dt * props.speed)
   // Not drawn while it waits: those frames go to its bakes
-  if (shown.value && !endHold) paint()
+  if (!shown.value || endHold) return
+  const pose = currentPose()
+  // A pile that lands or a stand-in that is replaced shows in a pose that stands still too
+  if (material.value && bakesPending()) pace.reset()
+  const rate = level.value === 'full' ? FULL : LIGHTER
+  if (pace.due(pose, dt * 1000, lastSize || numericSize(), ratio(), rate)) paint(!pace.draw(pose, rate))
+  // Baking holds the page up on a quick device too, so that is not timed
+  if (rate === FULL && pace.quick && !bakesPending()) unwatch ??= watchPace()
+  else rest()
 }
 
 // The shared frame loop, only while it moves and is on screen
 let unsubscribe: (() => void) | undefined
 let observer: IntersectionObserver | undefined
+let unwatch: (() => void) | undefined
+function rest() {
+  unwatch?.()
+  unwatch = undefined
+}
 function stop() {
+  rest()
   unsubscribe?.()
   unsubscribe = undefined
 }
@@ -381,6 +405,7 @@ let motion: MediaQueryList | undefined
 const readMotion = () => reduced.value = !!motion?.matches
 
 onMounted(() => {
+  if (levelOf(AVATARS_SUPPORT) !== 'full') sharpest = 1.5
   motion = matchMedia('(prefers-reduced-motion: reduce)')
   motion.addEventListener('change', readMotion)
   readMotion()

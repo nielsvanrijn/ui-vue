@@ -4,7 +4,7 @@ import ContextMap from '../../agents/context-map/ContextMap.vue'
 import Spinner from '../../feedback/spinner/Spinner.vue'
 import AoChip from './AoChip.vue'
 import AoMark from './AoMark.vue'
-import { MAKER_ICON, contextOf, dur, money, tok, type AoAgent, type AoAnswer, type AoFigures, type AoTool } from './orchestration'
+import { MAKER_ICON, contextOf, dur, iconMode, money, tok, type AoAgent, type AoAnswer, type AoFigures, type AoTool } from './orchestration'
 
 const props = defineProps<{
   agent: AoAgent
@@ -211,7 +211,7 @@ defineExpose({ focusTabs, focusClose, body })
       <template v-else>
         <ContextMap :blocks="ctx.blocks" :limit="ctx.limit" :model="agent.model">
           <template #model-icon>
-            <UIcon :name="agent.mark ?? MAKER_ICON[agent.maker ?? 'anthropic']" class="size-3.5" :class="!agent.mark && agent.maker === 'openai' ? 'ao-ink' : ''" />
+            <UIcon :name="agent.mark ?? MAKER_ICON[agent.maker ?? 'anthropic']" :mode="iconMode(agent.mark ?? MAKER_ICON[agent.maker ?? 'anthropic'])" class="size-3.5" :class="!agent.mark && agent.maker === 'openai' ? 'ao-ink' : ''" />
           </template>
         </ContextMap>
       </template>

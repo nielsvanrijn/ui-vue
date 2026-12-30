@@ -2,28 +2,12 @@
    the seconds since their last tick; the loop stops while the tab is
    hidden and while nobody is subscribed. */
 
+import { addTicker } from '../../../motion';
+
 type Tick = (dt: number) => void;
 
 /** The last pointer position on the page, NaN while it is away. */
 export const pointer = { x: NaN, y: NaN };
-
-const subs = new Set<Tick>();
-let raf = 0;
-let last = 0;
-
-function frame(now: number) {
-  raf = 0;
-  const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
-  last = now;
-  subs.forEach((fn) => fn(dt));
-  if (subs.size) raf = requestAnimationFrame(frame);
-}
-
-function start() {
-  if (raf || typeof document === 'undefined' || document.hidden) return;
-  last = 0;
-  raf = requestAnimationFrame(frame);
-}
 
 let wired = false;
 function wire() {
@@ -32,23 +16,10 @@ function wire() {
   document.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
   document.addEventListener('pointerleave', () => { pointer.x = NaN; pointer.y = NaN; });
   window.addEventListener('blur', () => { pointer.x = NaN; pointer.y = NaN; });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (raf) cancelAnimationFrame(raf);
-      raf = 0;
-    } else if (subs.size) start();
-  });
 }
 
+/* port: on the page's shared loop, at 60 a second on a faster screen too */
 export function subscribe(fn: Tick): () => void {
   wire();
-  subs.add(fn);
-  start();
-  return () => {
-    subs.delete(fn);
-    if (!subs.size && raf) {
-      cancelAnimationFrame(raf);
-      raf = 0;
-    }
-  };
+  return addTicker((dt) => fn(Math.min(0.1, dt / 1000)), 60);
 }

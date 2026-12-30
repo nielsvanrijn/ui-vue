@@ -28,6 +28,7 @@ const scaleOf = (size: number, reference: number) => +Math.max(0.35, Math.min(4,
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { runBeam } from './beamClock'
 import type { DitherConfig, DitherController } from './dither'
 import { registerPulseInstance } from './pulseDriver'
 import { generateBeamCSS, getPulseDriverConfig, sizePresets, sizeThemePresets } from './styles'
@@ -217,6 +218,12 @@ onMounted(() => {
   watch([driver, () => (isActive.value || isFading.value) && isVisible.value], ([config, on], _, onCleanup) => {
     if (!config || !on || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     onCleanup(registerPulseInstance(el, config))
+  }, live)
+
+  // New styles or a new state can bring new animations, so they are looked up again
+  watch([styles, isActive, isFading, isVisible], (_, __, onCleanup) => {
+    if (isDither.value || isPulse.value || !isVisible.value || !(isActive.value || isFading.value)) return
+    onCleanup(runBeam(el, id))
   }, live)
 
   // The dither is loaded on first use, so the glow never pays for it

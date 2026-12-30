@@ -30,6 +30,7 @@ Model Router now looks frame-identical to the original in dark mode, and the lig
 - **Streaks:**
   - Ours were a fixed set of looping, blurred dashes with a hard head. The original keeps launching streaks at random, about four a second, picking a lane in proportion to its share.
   - Each streak is a soft glow made of twelve centred dashes 3–36px long, each at 14% opacity, with a 2.5px drop shadow in the lane colour.
+  - Ours draws the same glow as one gradient that moves under a mask in the lane's shape (`RouterStreak.vue`), so it stays off the main thread.
   - Each streak runs the lane at a random 112–144px/s.
   - I rebuilt that, including about nine streaks already in flight on load, so the first frame isn't empty.
 - **Table:** the numbers (share %, p95, cost) are 0.9 white, not muted. The columns are 78, 48 and 62px with 12px left padding, the rows are 32px and the header is 28px. The share bars are 28 × 4px with 2px corners and an 8px gap.

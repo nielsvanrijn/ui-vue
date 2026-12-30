@@ -257,6 +257,10 @@ function trailStyle(s: Seg, n: number) {
   return { 'strokeDasharray': `${u * n} ${s.len + 8 * u}`, '--dpl-from': `${u * n}px`, '--dpl-to': `${u * n - s.len - 4 * u}px` }
 }
 
+function bandStyle(s: Seg) {
+  return { 'left': `${s.from[0]}px`, 'top': `${s.from[1]}px`, '--dpl-len': `${s.len}px`, '--dpl-u': `${s.len > 200 ? 18 : 14}px`, 'rotate': s.label.mode === 'beside' ? '90deg' : undefined }
+}
+
 function toggleTray(i: number) {
   openTray.value = openTray.value === i ? null : i
 }
@@ -300,10 +304,16 @@ const fillFrom = (i: number) => (stacked.value || i % 3 === 0 ? 'top' : 'left')
       <svg class="pointer-events-none absolute inset-0 z-[3] overflow-visible" :width="box.w" :height="box.h" aria-hidden="true">
         <path v-for="(s, k) in segs" :key="`w-${k}-${stacked}`" :d="s.d" fill="none" class="dpl-wire" :data-live="segLive(k) || undefined" stroke-width="1.25" />
         <template v-for="(s, k) in segs" :key="`t-${k}`">
-          <g v-if="traveling(k)" :key="`t-${runIndex}-${k}`" class="dpl-comet">
+          <g v-if="traveling(k) && s.label.mode === 'on'" :key="`t-${runIndex}-${k}`" class="dpl-comet">
             <path v-for="n in 4" :key="n" :d="s.d" fill="none" stroke-width="2" :style="trailStyle(s, n)" />
           </g>
         </template>
+      </svg>
+      <!-- On a straight line the comet is a moving band, off the main thread -->
+      <template v-for="(s, k) in segs" :key="`b-${k}`">
+        <span v-if="traveling(k) && s.label.mode !== 'on'" :key="`b-${runIndex}-${k}`" class="dpl-comet dpl-band" :style="bandStyle(s)" aria-hidden="true"><span><i /></span></span>
+      </template>
+      <svg class="pointer-events-none absolute inset-0 z-[3] overflow-visible" :width="box.w" :height="box.h" aria-hidden="true">
         <template v-for="(s, k) in segs" :key="`p-${k}`">
           <circle :cx="s.from[0]" :cy="s.from[1]" r="3.25" class="dpl-port" :data-on="segLive(k) || undefined" />
           <circle :cx="s.to[0]" :cy="s.to[1]" r="3.25" class="dpl-port" :data-on="traveling(k) || undefined" />
@@ -659,11 +669,19 @@ const fillFrom = (i: number) => (stacked.value || i % 3 === 0 ? 'top' : 'left')
 .dpl-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 7px; border-radius: 5px; background: var(--dpl-ok-bg); color: var(--dpl-ok); font-size: 11px; font-weight: 500; }
 .dpl-status[data-tone='warning'] { background: var(--dpl-warn-bg); color: var(--dpl-warn); }
 .dpl-skel {
+  position: relative;
   display: block;
+  overflow: hidden;
   width: 72px;
   height: 8px;
   border-radius: 4px;
-  background: linear-gradient(90deg, var(--dpl-skel) 30%, var(--dpl-skel-hi) 50%, var(--dpl-skel) 70%) 0 0 / 200% 100%;
+}
+.dpl-skel::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -216px;
+  width: 288px;
+  background: linear-gradient(90deg, var(--dpl-skel) 30%, var(--dpl-skel-hi) 50%, var(--dpl-skel) 70%) 0 0 / 144px 100%;
   animation: dpl-sheen 1.4s linear infinite;
 }
 .dpl-foot { display: flex; justify-content: space-between; height: 18px; margin-top: 8px; padding: 0 6px 2px; font-size: 11px; line-height: 16px; color: var(--dpl-mute); font-variant-numeric: tabular-nums; }
@@ -703,6 +721,16 @@ const fillFrom = (i: number) => (stacked.value || i % 3 === 0 ? 'top' : 'left')
 .dpl-port[data-on] { stroke: rgb(var(--dpl-blue)); }
 .dpl-comet { filter: drop-shadow(0 0 3px rgb(var(--dpl-blue) / 0.6)); }
 .dpl-comet path { stroke: rgb(var(--dpl-blue)); stroke-opacity: 0.3; animation: dpl-trail 0.56s cubic-bezier(0.45, 0, 0.25, 1) both; }
+/* Four steps of light, brightest at the head */
+.dpl-band { position: absolute; z-index: 3; width: 0; height: 0; pointer-events: none; }
+.dpl-band > span { position: absolute; top: -1px; left: 0; overflow: hidden; width: var(--dpl-len); height: 2px; }
+.dpl-band i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(4 * var(--dpl-u));
+  background: linear-gradient(90deg, rgb(var(--dpl-blue) / 0.3) 25%, rgb(var(--dpl-blue) / 0.51) 25% 50%, rgb(var(--dpl-blue) / 0.657) 50% 75%, rgb(var(--dpl-blue) / 0.76) 75%);
+  animation: dpl-band 0.56s cubic-bezier(0.45, 0, 0.25, 1) both;
+}
 .dpl-value {
   position: absolute;
   z-index: 4;
@@ -768,6 +796,7 @@ const fillFrom = (i: number) => (stacked.value || i % 3 === 0 ? 'top' : 'left')
 .dpl-in { animation: dpl-in 0.42s cubic-bezier(0.33, 1, 0.68, 1) backwards; }
 
 @keyframes dpl-trail { from { stroke-dashoffset: var(--dpl-from); } to { stroke-dashoffset: var(--dpl-to); } }
+@keyframes dpl-band { from { transform: translateX(calc(-4 * var(--dpl-u))); } to { transform: translateX(var(--dpl-len)); } }
 @keyframes dpl-pass-x {
   0% { transform: translateX(-110%); opacity: 0; }
   18%, 76% { opacity: 1; }
@@ -785,10 +814,10 @@ const fillFrom = (i: number) => (stacked.value || i % 3 === 0 ? 'top' : 'left')
   100% { transform: translate(34%, -16%) rotate(110deg) scale(1.08); }
 }
 @keyframes dpl-in { from { opacity: 0; filter: blur(6px); translate: 0 6px; } }
-@keyframes dpl-tick { from { scale: 0.4; } }
+@keyframes dpl-tick { from { transform: scale(0.4); } }
 @keyframes dpl-spin { to { rotate: 360deg; } }
-@keyframes dpl-sheen { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes dpl-sheen { to { transform: translateX(144px); } }
 @media (prefers-reduced-motion: reduce) {
-  .dpl *, .dpl *::after { animation: none !important; transition: none !important; }
+  .dpl *, .dpl *::before, .dpl *::after { animation: none !important; transition: none !important; }
 }
 </style>
