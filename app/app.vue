@@ -53,7 +53,7 @@ const credited = collections.filter(c => c.notice)
     <USeparator />
     <UFooter :ui="{ root: 'py-5', container: 'block max-w-[1736px] px-4 py-0 sm:px-4 min-[641px]:px-7 lg:block lg:px-7 lg:py-0', left: 'mt-0 block' }">
       <template #left>
-        <div class="grid gap-x-8 gap-y-4 text-start md:grid-cols-3">
+        <div class="grid gap-x-8 gap-y-4 text-start md:grid-cols-2 xl:grid-cols-4">
           <CollectionNotice v-for="c in credited" :key="c.id" :collection="c" compact />
         </div>
         <p class="mt-4 text-[11px]/4 text-dimmed">

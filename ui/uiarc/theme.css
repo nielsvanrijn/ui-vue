@@ -1,0 +1,64 @@
+/*
+ * Arc's own values that Nuxt UI has no token for, from registry/foundation.css (MIT, see LICENSE).
+ * Surfaces, text and borders follow Nuxt UI's tokens instead. Override any of these on an ancestor.
+ */
+:where(:root) {
+  --arc-accent: oklch(54% 0.2 259);
+  /* The accent as text or icon */
+  --arc-link: var(--arc-accent);
+  --arc-accent-strong: color-mix(in oklab, var(--arc-accent) 86%, black);
+  --arc-accent-subtle: color-mix(in oklab, var(--arc-accent) 12%, transparent);
+
+  /* Chart series */
+  --arc-series-1: oklch(54% 0.2 259);
+  --arc-series-2: oklch(45% 0.19 316);
+  --arc-series-3: oklch(68% 0.18 83);
+  --arc-series-4: oklch(54% 0.21 191);
+
+  --arc-teal: oklch(50% 0.095 182);
+  --arc-sky: oklch(51% 0.11 240);
+  --arc-orchid: oklch(52% 0.17 322);
+  --arc-violet: oklch(51% 0.16 290);
+  --arc-rose: oklch(53% 0.18 10);
+  --arc-amber: oklch(55% 0.12 68);
+  --arc-success: oklch(52% 0.165 150);
+  --arc-warning: oklch(57% 0.15 68);
+  --arc-danger: oklch(54% 0.21 25);
+
+  --arc-shadow-resting: 0 1px 2px oklch(0% 0 0 / 0.04);
+  --arc-shadow-raised: 0 8px 24px -8px oklch(0% 0 0 / 0.1), 0 1px 3px oklch(0% 0 0 / 0.035);
+  --arc-shadow-floating: 0 16px 36px -10px oklch(0% 0 0 / 0.16), 0 2px 6px -2px oklch(0% 0 0 / 0.05);
+
+  --arc-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --arc-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --arc-ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --arc-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Critically damped: a fast start and a soft landing, never past the goal. Made for 240ms */
+  --arc-ease-spring: linear(0, 0.0213, 0.0739, 0.1443, 0.2235, 0.305, 0.3849, 0.4606, 0.5305, 0.594, 0.6508, 0.7011, 0.7452, 0.7836, 0.8168, 0.8454, 0.8699, 0.8907, 0.9084, 0.9234, 0.9361, 0.9467, 0.9557, 0.9632, 0.9694, 0.9747, 0.979, 0.9826, 0.9857, 0.9882, 0.9902, 0.992, 0.9934, 0.9946, 0.9955, 0.9963, 1);
+}
+
+:where(.dark) {
+  --arc-accent: oklch(60% 0.19 258);
+  --arc-link: oklch(72% 0.17 257);
+  --arc-accent-strong: oklch(66% 0.18 258);
+  --arc-accent-subtle: color-mix(in oklab, var(--arc-accent) 22%, transparent);
+
+  --arc-series-1: var(--arc-link);
+  --arc-series-2: oklch(48.5% 0.21 324);
+  --arc-series-3: oklch(62% 0.21 73);
+  --arc-series-4: oklch(50% 0.18 168);
+
+  --arc-teal: oklch(79% 0.13 182);
+  --arc-sky: oklch(79% 0.095 236);
+  --arc-orchid: oklch(76% 0.15 322);
+  --arc-violet: oklch(74% 0.125 290);
+  --arc-rose: oklch(71% 0.155 8);
+  --arc-amber: oklch(83% 0.12 78);
+  --arc-success: oklch(78% 0.175 150);
+  --arc-warning: oklch(84% 0.16 78);
+  --arc-danger: oklch(72% 0.18 23);
+
+  --arc-shadow-resting: 0 1px 2px oklch(0% 0 0 / 0.24);
+  --arc-shadow-raised: 0 10px 28px -8px oklch(0% 0 0 / 0.45);
+  --arc-shadow-floating: 0 18px 44px -10px oklch(0% 0 0 / 0.6), 0 0 0 1px oklch(100% 0 0 / 0.04);
+}

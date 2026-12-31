@@ -71,4 +71,10 @@ export const items = {
   'untitledui/pagination-dots': { minFrame: 360, pad: 24 },
   'untitledui/rating-badge': { minFrame: 360, pad: 24 },
   'untitledui/tags': { minFrame: 360, pad: 24 },
+
+  // The pill opened into its card
+  'uiarc/agent-crew': { until: `(() => { const pill = document.querySelector('.acw-pill'); if (pill?.getAttribute('aria-expanded') === 'false') pill.click(); return pill?.getAttribute('aria-expanded') === 'true' })()`, settle: 5000 },
+  // The query is on its way
+  'uiarc/dns-resolution': { settle: 8500 },
+  'uiarc/race-bar-chart': { settle: 6000 },
 }

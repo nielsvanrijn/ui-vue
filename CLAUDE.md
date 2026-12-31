@@ -43,4 +43,11 @@ A collection of Vue components on Nuxt UI v4, with a Nuxt docs site in `app/`. S
 - `children` and node props become slots, refs become `defineExpose`, callbacks become emits; other props keep their names and defaults (give optional booleans an explicit `undefined` default).
 - Demos show our own content, not copies of the original's scenes. The plan and status are in `ui/librariesdev/TODO.md`; `component.md` lists the props and every difference from the original.
 
+## Porting uiarc
+
+- `ui/uiarc/` is an unofficial Vue remake of components from Arc (https://uiarc.dev) by Elia Kuratli. Only items without a close Nuxt UI component, picked by the user.
+- Free items (`Access: Free, open source`) are ports of https://github.com/kuratlielia/uiarc (MIT, `registry/components/<slug>/`). Items of Arc Pro are written from scratch from the public page and its `/markdown` docs only, with `tier: 'pro'`; never from Pro source, the Pro registry or a repo that reconstructs it.
+- Stay as close as possible to the original's look, sizes, motion, props, keyboard and accessibility. Only names, texts, figures and pictures in the demo are our own. The maker agreed to the Pro remakes being online on two conditions: the notice says the collection is purely inspiration, and it links to the original repo. Keep both in `collection.ts` and the READMEs. Never imply it is official, never use Arc's logo. Keep `ui/uiarc/LICENSE` as it is.
+- Surfaces, text and borders map to Nuxt UI's tokens (`--surface` is `bg-default`, `--surface-muted` `bg-muted`, `--foreground` `text-highlighted`, `--text-secondary` `text-toned`, `--text-muted` `text-muted`, `--border` `border-default`). Accent, series, tones, shadows and easings are `--arc-*` in `ui/uiarc/theme.css`; springs in script use `ui/uiarc/spring.ts`.
+
 Run `pnpm typecheck` after changes.

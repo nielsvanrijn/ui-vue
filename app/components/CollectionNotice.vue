@@ -26,6 +26,8 @@ const parts = computed(() => {
         <p v-if="collection.license" class="text-dimmed" :class="!compact && 'text-xs'">
           Portions {{ collection.license.holder }}, {{ collection.license.name }}<template v-if="collection.licenseUrl">
             · <ULink :to="collection.licenseUrl" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-default">licence</ULink>
+          </template><template v-if="collection.source?.repo">
+            · <ULink :to="collection.source.repo" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-default">original repository</ULink>
           </template>
         </p>
       </div>

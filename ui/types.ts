@@ -44,8 +44,8 @@ export interface CollectionMeta {
   /** Shown on the site, e.g. "agentui" */
   name: string
   description: string
-  /** Where the components come from */
-  source?: { name: string, url: string, author?: string }
+  /** Where the components come from; `repo` is linked in the credit */
+  source?: { name: string, url: string, author?: string, repo?: string }
   /** Licence of the ported code, e.g. MIT, with the file in the collection folder */
   license?: { name: string, holder?: string, file?: string }
   /** Credit shown on the collection page and in the site footer */
