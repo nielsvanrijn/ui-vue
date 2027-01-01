@@ -55,7 +55,7 @@ Import [`ui/icons.css`](./ui/icons.css) once after Nuxt UI's CSS: components set
 | [`agentui`](./ui/agentui) | Components for agent and AI interfaces, plus general inputs, cards and navigation. An unofficial remake of [affectUI](https://www.affectui.com) by Florian Höller, see the notice below |
 | [`untitledui`](./ui/untitledui) | The distinctive pieces of [Untitled UI React](https://github.com/untitleduico/react) that Nuxt UI lacks: featured icons, patterns, illustrations, badge groups, charts, mockups. Unofficial remake, see the notice below |
 | [`librariesdev`](./ui/librariesdev) | The open-source UI effects of [Libraries.dev](https://github.com/Jakubantalik/Libraries.dev) by Jakub Antalik, for Vue: distortion waves, liquid metal, gooey, border beam, thinking orbs, bot avatars, voice visuals, image reveals. Unofficial port, see the notice below |
-| [`uiarc`](./ui/uiarc) | A selection of charts, agent, media and input components after [Arc](https://uiarc.dev) by Elia Kuratli. Unofficial remake, see the notice below |
+| [`uiarc`](./ui/uiarc) | A selection of charts, text effects, navigation, agent, media and input components after [Arc](https://uiarc.dev) by Elia Kuratli. Unofficial remake, see the notice below |
 | [`labs`](./ui/labs) | Own experiments, designed and built here: interaction effects such as electric sparks |
 
 The home page lists the collections; `/<collection>` shows one collection's categories and items with a text filter, and `/<collection>/<slug>` one item. The search button in the header (Cmd/Ctrl+K) finds items in every collection by name, collection, category, group and description.

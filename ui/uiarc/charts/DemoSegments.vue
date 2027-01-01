@@ -34,10 +34,10 @@ onBeforeUnmount(() => sizes?.disconnect())
 </script>
 
 <template>
-  <div role="group" :aria-label="label" class="inline-flex max-w-full rounded-[14px] bg-muted ring ring-default ring-inset">
+  <div role="group" :aria-label="label" class="inline-flex max-w-full rounded-[14px] bg-elevated/80 ring ring-default/70 ring-inset dark:bg-muted/45 dark:ring-default">
     <div ref="track" class="relative isolate flex gap-0.5 p-1">
       <span
-        class="absolute top-1 bottom-1 left-0 -z-10 rounded-[10px] bg-default ring ring-default ring-inset motion-reduce:transition-none"
+        class="absolute top-1 bottom-1 left-0 -z-10 rounded-[10px] bg-default ring ring-default/70 ring-inset dark:ring-default motion-reduce:transition-none"
         :class="[glide && 'transition-[width,transform] duration-240 ease-(--arc-ease-spring)', !pill && 'opacity-0']"
         :style="pill"
         aria-hidden="true"

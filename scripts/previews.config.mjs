@@ -77,4 +77,9 @@ export const items = {
   // The query is on its way
   'uiarc/dns-resolution': { settle: 8500 },
   'uiarc/race-bar-chart': { settle: 6000 },
+  // The whole trace is drawn, before it starts over
+  'uiarc/observability-trace': { settle: 6500 },
+  'uiarc/realtime-stream': { settle: 6000 },
+  // Small demos
+  ...Object.fromEntries(['text-morph', 'text-reveal', 'text-shimmer', 'theme-switch-rise', 'theme-switch-split', 'wave-text'].map(s => [`uiarc/${s}`, { minFrame: 400 }])),
 }
