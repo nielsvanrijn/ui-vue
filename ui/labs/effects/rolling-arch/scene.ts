@@ -18,6 +18,8 @@ uniform float night;
 // The same arch without a ball
 uniform sampler2D empty;
 uniform bool whole;
+// For one pass out of many: a shift within the pixel, and a lean of the surface
+uniform vec4 nudge;
 out vec4 result;
 
 vec3 ball;
@@ -27,6 +29,7 @@ float slot = 0.;
 const float BALL = ${BALL.toFixed(2)};
 // The arch, its gutter and the thickness of the wall
 const float R = 3.02, DEEP = .1, WALL = .22, MID = 1.12 - WALL * .5;
+const float ROUGH = .045;
 const float PI = 3.14159265, PIECE = PI / 4.;
 
 const float YAW = .855, PITCH = .274;
@@ -132,8 +135,8 @@ vec4 timber(vec3 p, vec3 base, float seed) {
   float part = fract(ring), late = pow(part, 5.) * (1. - smoothstep(.95, 1., part));
   float year = noise(vec3(floor(ring) * 3.7, seed, 1.)) - .5;
   float fibre = .6 * noise(p * vec3(34., 34., 3.) + seed) + .4 * noise(p * vec3(90., 90., 8.) + seed) - .5;
-  float tone = .34 * late + .92 * year + .55 * fibre + .50 * (cloud(p * vec3(1.2, 1.2, .5) + seed * 5.) - .5);
-  return vec4(base * mix(vec3(1.16, 1.15, 1.10), vec3(.52, .36, .22), clamp(tone + .22, 0., 1.)), 1.5 * fibre + .5 * noise(p * vec3(13., 13., 4.) + seed));
+  float tone = .26 * late + .60 * year + .30 * fibre + .42 * (cloud(p * vec3(1.2, 1.2, .5) + seed * 5.) - .5);
+  return vec4(base * mix(vec3(1.16, 1.15, 1.10), vec3(.52, .36, .22), clamp(tone + .22, 0., 1.)), fibre);
 }
 
 float crack(vec3 p, float thin) {
@@ -175,7 +178,7 @@ vec3 shadeBall(vec3 p, vec3 dir) {
   vec3 col;
   if (kind == 3) {
     float brush = noise(vec3(q.x * 60., atan(q.z, q.y) * 3., 1.)) - .5, worn = cloud(q * 3.4);
-    vec3 m = normalize(n + .10 * (vec3(noise(q * 7.), noise(q * 7. + 5.), noise(q * 7. + 9.)) - .5) + .06 * brush);
+    vec3 m = normalize(n + .10 * (vec3(noise(q * 7.), noise(q * 7. + 5.), noise(q * 7. + 9.)) - .5) + .018 * brush);
     vec3 r = reflect(dir, m);
     col = base * (studio(r, .16) * .85 + .035 + .10 * max(r.y, 0.)) * mix(.35, 1.1, smoothstep(.3, .55, worn)) * air;
     // The heart of a lamp bleaches
@@ -216,11 +219,11 @@ vec3 shadeArch(vec3 p, vec3 n) {
   if (finish.x == 1) {
     vec4 w = timber(q, colour, piece + 2.);
     base = w.rgb;
-    // The fibres stand out a little
+    // Sanded smooth: the fibres only just catch the light
     vec3 side = vec3(1., 0., 0.);
     float h = .012;
     float dx = timber(q + vec3(h, 0., 0.), colour, piece + 2.).a - w.a, dz = timber(q + vec3(0., h, 0.), colour, piece + 2.).a - w.a;
-    n = normalize(n - .9 * (side * dx + vec3(0., 0., 1.) * dz));
+    n = normalize(n - .07 * (side * dx + vec3(0., 0., 1.) * dz));
   }
   else {
     vec2 h = vec2(.012, 0.);
@@ -260,11 +263,12 @@ vec4 solid(vec3 from, vec3 dir) {
   return vec4(film(over.rgb / cover) * cover, cover);
 }
 
-// Follows a look through every wall of the glass
-vec4 clear(vec3 from, vec3 dir) {
+// Follows a look through every wall of the glass. Returns the glass; \`over\` is the ball in it, and how much of the look it fills
+vec4 clear(vec3 from, vec3 dir, out vec4 over) {
   vec3 p = from + dir * 2., d = dir, light = vec3(0.), body = vec3(0.);
-  float left = 1., solid_ = 0., pass = 0.;
+  float left = 1., open_ = 1., pass = 0.;
   bool inside = false;
+  over = vec4(0.);
   for (int k = 0; k < 11; k++) {
     float t = 0., way = inside ? -1. : 1.;
     bool met = false;
@@ -274,12 +278,11 @@ vec4 clear(vec3 from, vec3 dir) {
       t += a + .0002;
       if (t > 14.) break;
     }
-    if (!inside) {
-      vec4 over = passing(p, d, met ? t : 100.);
-      body += left * over.rgb;
-      solid_ += left * over.a;
-      left *= 1. - over.a;
-      if (left < .01) break;
+    if (!whole && !inside) {
+      vec4 seen = passing(p, d, met ? t : 100.);
+      over += open_ * vec4(seen.rgb * left + light * seen.a, seen.a);
+      open_ *= 1. - seen.a;
+      if (open_ < .01) break;
     }
     if (!met) {
       // Hardly bent looks pass to what lies behind
@@ -288,16 +291,18 @@ vec4 clear(vec3 from, vec3 dir) {
       // Light that comes out through the edges is milky, not blinding
       light += left * 1.1 * g / (g + 2.6) * (1. - straight);
       pass = left * mix(.55, 1., straight);
-      left = 0.;
       break;
     }
     p += d * t;
+    // A trace of roughness: every pass leans the surface another way
+    float a = 6.2832 * (nudge.z + float(k) * .618);
     vec3 n = normal(p, .008) * way;
-    float facing = clamp(-dot(d, n), 0., 1.), mirror = .04 + .96 * pow(1. - facing, 5.);
-    vec3 through = refract(d, n, inside ? 1.49 : 1. / 1.49);
-    light += left * mirror * glare(reflect(d, n));
+    vec3 m = normalize(n + ROUGH * sqrt(nudge.w) * vec3(cos(a), sin(a), cos(a * 1.7 + 1.)));
+    float facing = clamp(-dot(d, m), 0., 1.), mirror = .04 + .96 * pow(1. - facing, 5.);
+    vec3 through = refract(d, m, inside ? 1.49 : 1. / 1.49);
+    light += left * mirror * glare(reflect(d, m));
     if (dot(through, through) < .5) {
-      d = reflect(d, n);
+      d = reflect(d, m);
       p += n * .003;
     }
     else {
@@ -307,23 +312,14 @@ vec4 clear(vec3 from, vec3 dir) {
       inside = !inside;
     }
   }
-  light *= colour;
-  vec3 bright = film(light);
+  if (over.a > 0.) over = vec4(film(over.rgb / over.a) * over.a, over.a);
+  vec3 bright = film(light * colour);
   float glow = max(bright.r, max(bright.g, bright.b));
   // On a light page glass shows by its dark edges
-  vec3 ink = mix(vec3(.30, .36, .38) * .62 * glow, bright, night);
-  float cover = mix(.62 * glow, max(glow, .25 * (1. - solid_) * (1. - pass)), night);
-  vec3 b = film(body / max(solid_, .001)) * solid_;
-  return vec4(b + ink * (1. - solid_ * .6), clamp(solid_ + cover * (1. - solid_), 0., 1.));
+  return vec4(mix(vec3(.30, .36, .38) * .62 * glow, bright, night), mix(.62 * glow, max(glow, .25 * (1. - pass)), night));
 }
 
 vec2 place(vec2 pixel) { return vec2((pixel.x - .5 * size.x) / size.x * 6., pixel.y / size.x * 6. - 1.03); }
-vec4 see(vec2 pixel) {
-  vec2 uv = place(pixel);
-  vec3 from = RIGHT * uv.x + UP * uv.y + BACK * 8.;
-  return finish.x == 0 ? clear(from, -BACK) : solid(from, -BACK);
-}
-
 void main() {
   ball = mix(opens, closes, .5);
   // Only what lies round the ball is worked out again
@@ -338,7 +334,13 @@ void main() {
   for (int y = 0; y < looks; y++)
     for (int x = 0; x < looks; x++) {
       slot = float(y * looks + x) / float(looks * looks);
-      sum += see(gl_FragCoord.xy + (vec2(x, y) + .5) / float(looks) - .5);
+      vec2 uv = place(gl_FragCoord.xy + (vec2(x, y) + .5) / float(looks) - .5 + nudge.xy);
+      vec3 from = RIGHT * uv.x + UP * uv.y + BACK * 8.;
+      if (finish.x > 0) sum += solid(from, -BACK);
+      else {
+        vec4 over, glass = clear(from, -BACK, over);
+        sum += whole ? glass : over + kept * (1. - over.a);
+      }
     }
   result = mix(sum / float(looks * looks), kept, away);
 }`
@@ -347,6 +349,13 @@ void main() {
 export type Tone = [number, number, number]
 export interface Paint { arch: Arch, colour: Tone, ball: { finish: Finish, colour: Tone }[] }
 const KINDS: Record<Arch | Finish, number> = { glass: 0, wood: 1, stone: 2, metal: 3, gloss: 4 }
+
+/** Evenly spread numbers from 0 to 1 */
+function spread(n: number, base: number) {
+  let value = 0
+  for (let part = 1 / base; n > 0; n = Math.floor(n / base), part /= base) value += (n % base) * part
+  return value
+}
 
 /** Returns undefined when WebGL is missing or refuses */
 export function createScene(canvas: HTMLCanvasElement) {
@@ -372,12 +381,15 @@ export function createScene(canvas: HTMLCanvasElement) {
   gl.enableVertexAttribArray(corner)
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0)
   const at = (name: string) => gl.getUniformLocation(program, name)
-  const places = { size: at('size'), opens: at('opens'), closes: at('closes'), colour: at('colour'), first: at('first'), second: at('second'), finish: at('finish'), looks: at('looks'), night: at('night'), whole: at('whole') }
-  const kept = new Map<Paint, WebGLTexture>()
+  const places = { size: at('size'), opens: at('opens'), closes: at('closes'), colour: at('colour'), first: at('first'), second: at('second'), finish: at('finish'), looks: at('looks'), night: at('night'), whole: at('whole'), nudge: at('nudge') }
+  // Passes add up in half floats; without those there is one pass of four samples
+  const deep = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))
+  const PASSES = deep ? 64 : 1
+  const kept = new Map<Paint, { texture: WebGLTexture, passes: number }>()
   const buffer = gl.createFramebuffer()
   const NOWHERE: Ball = [0, -99, 0]
 
-  function render(opens: Ball, closes: Ball, paint: Paint, night: boolean, looks: number, whole: boolean) {
+  function render(opens: Ball, closes: Ball, paint: Paint, night: boolean, looks: number, whole: boolean, nudge = [0, 0, 0, 0]) {
     gl!.viewport(0, 0, canvas.width, canvas.height)
     gl!.uniform2f(places.size, canvas.width, canvas.height)
     gl!.uniform3fv(places.opens, opens)
@@ -389,34 +401,50 @@ export function createScene(canvas: HTMLCanvasElement) {
     gl!.uniform1i(places.looks, looks)
     gl!.uniform1f(places.night, night ? 1 : 0)
     gl!.uniform1i(places.whole, whole ? 1 : 0)
+    gl!.uniform4fv(places.nudge, nudge)
     gl!.drawArrays(gl!.TRIANGLES, 0, 3)
   }
 
-  /** The arch alone, drawn once per material */
-  function keep(paint: Paint, night: boolean, looks: number) {
-    const texture = gl!.createTexture()
-    gl!.bindTexture(gl!.TEXTURE_2D, texture)
-    gl!.texStorage2D(gl!.TEXTURE_2D, 1, gl!.RGBA8, canvas.width, canvas.height)
-    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.NEAREST)
+  /** The arch alone, per material: a picture that gets finer with every pass */
+  function refine(paint: Paint, night: boolean, count: number) {
+    let own = kept.get(paint)
+    if (!own) {
+      own = { texture: gl!.createTexture(), passes: 0 }
+      kept.set(paint, own)
+      gl!.bindTexture(gl!.TEXTURE_2D, own.texture)
+      gl!.texStorage2D(gl!.TEXTURE_2D, 1, deep ? gl!.RGBA16F : gl!.RGBA8, canvas.width, canvas.height)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.NEAREST)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.NEAREST)
+    }
     gl!.bindTexture(gl!.TEXTURE_2D, null)
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, buffer)
-    gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, texture, 0)
-    render(NOWHERE, NOWHERE, paint, night, looks, true)
+    gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, own.texture, 0)
+    gl!.enable(gl!.BLEND)
+    gl!.blendFunc(gl!.CONSTANT_ALPHA, gl!.ONE_MINUS_CONSTANT_ALPHA)
+    for (let i = 0; i < count && own.passes < PASSES; i++) {
+      const n = ++own.passes
+      gl!.blendColor(0, 0, 0, 1 / n)
+      render(NOWHERE, NOWHERE, paint, night, deep ? 1 : 2, true, deep ? [spread(n, 2) * 1.4 - 0.7, spread(n, 3) * 1.4 - 0.7, spread(n, 5), spread(n, 7)] : undefined)
+    }
+    gl!.disable(gl!.BLEND)
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, null)
-    kept.set(paint, texture)
-    return texture
+    return own.texture
   }
 
   return {
     /** `opens` and `closes` are the ball at the start and the end of the exposure; the same for a sharp picture */
-    draw(opens: Ball, closes: Ball, paint: Paint, night: boolean, looks: number) {
-      const texture = kept.get(paint) ?? keep(paint, night, looks)
+    draw(opens: Ball, closes: Ball, paint: Paint, night: boolean) {
+      const texture = refine(paint, night, kept.has(paint) ? 1 : 6)
       gl.bindTexture(gl.TEXTURE_2D, texture)
-      render(opens, closes, paint, night, looks, false)
+      render(opens, closes, paint, night, 2, false)
     },
+    /** Whether the arch in this material has had all its passes */
+    done: (paint: Paint) => kept.get(paint)?.passes === PASSES,
+    /** Works ahead on a material that comes later */
+    ahead: (paint: Paint, night: boolean) => void refine(paint, night, 1),
     /** After a change of size, colours or theme */
     forget() {
-      kept.forEach(texture => gl.deleteTexture(texture))
+      kept.forEach(own => gl.deleteTexture(own.texture))
       kept.clear()
     },
     destroy() {

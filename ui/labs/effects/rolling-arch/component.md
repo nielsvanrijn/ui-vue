@@ -34,6 +34,7 @@ const look: Look = {
 
 - Put it on the bottom edge of its box: the legs run off the picture there.
 - Everything is drawn live by one shader: the glass bends the light through every wall, and the grain, the cracks and the blur of movement are worked out per pixel. There are no images or 3D models.
+- The empty arch is drawn once per material and gets finer over its first 64 frames; after that only the part round the ball is drawn again.
 - The background is see-through. Glass shows by its light edges on a dark page and by dark edges on a light one.
 - It rests out of view. Slow devices get fewer pixels; compare with `?speed=low`.
 - With `prefers-reduced-motion: reduce` it is a still with the ball at the top. Without WebGL 2 nothing is drawn.

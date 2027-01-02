@@ -29,6 +29,8 @@ const props = withDefaults(defineProps<{
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const still = ref(false)
 const ready = ref(false)
+/** The picture of the arch still gets finer */
+const rough = ref(true)
 const running = computed(() => ready.value && !still.value && !props.paused)
 
 let scene: ReturnType<typeof createScene>
@@ -41,7 +43,7 @@ let time = 1.36
 function paint() {
   const current = paints[round % paints.length]
   const blur = running.value ? SHUTTER * Math.min(props.speed, 2) : 0
-  if (current) scene?.draw(ballAt(wayAt(time - blur)), ballAt(wayAt(time)), current, night, 2)
+  if (current) scene?.draw(ballAt(wayAt(time - blur)), ballAt(wayAt(time)), current, night)
 }
 
 function readTones() {
@@ -56,13 +58,19 @@ function readTones() {
 }
 
 useTicker(canvas, (ms) => {
-  time += (Math.min(ms, 50) / 1000) * props.speed
+  if (running.value) time += (Math.min(ms, 50) / 1000) * props.speed
   if (time >= ROUND) {
     time %= ROUND
     round++
   }
   paint()
-}, { active: running })
+  const current = paints[round % paints.length]
+  if (!current || !scene?.done(current)) return
+  const next = paints.find(p => !scene!.done(p))
+  rough.value = !!next
+  if (next && running.value) scene.ahead(next, night)
+  else if (next) rough.value = false
+}, { active: () => ready.value && (running.value || rough.value) })
 
 const stops: (() => void)[] = []
 onMounted(() => {
@@ -78,6 +86,7 @@ onMounted(() => {
   const redraw = () => {
     readTones()
     scene?.forget()
+    rough.value = true
     paint()
   }
   watch(() => props.size, () => {
